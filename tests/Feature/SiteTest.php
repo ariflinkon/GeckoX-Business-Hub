@@ -1,0 +1,102 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Coupon;
+use App\Models\Order;
+use App\Models\Plan;
+use App\Models\User;
+use App\Services\LicenseClient;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class SiteTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected bool $seed = true;
+
+    public function test_public_pages_render_in_both_languages(): void
+    {
+        foreach (['/', '/studio', '/technology', '/services', '/products', '/pricing', '/about', '/contact', '/faq', '/blog', '/careers', '/work', '/privacy-policy', '/login', '/sitemap.xml', '/robots.txt'] as $path) {
+            foreach (['en', 'bn'] as $lang) {
+                $this->get($path.(str_contains($path, '.') ? '' : '?lang='.$lang))->assertOk();
+            }
+        }
+        $this->get('/does-not-exist')->assertNotFound();
+    }
+
+    public function test_bangladesh_visitors_get_bangla(): void
+    {
+        $this->withHeader('CF-IPCountry', 'BD')->get('/')->assertOk()->assertSee('lang="bn"', false);
+        $this->withHeader('CF-IPCountry', 'US')->get('/')->assertOk()->assertSee('lang="en"', false);
+    }
+
+    public function test_admin_pages_open_for_admins_only(): void
+    {
+        $this->get('/admin')->assertRedirect();
+
+        $admin = User::factory()->create(['role' => 'admin']);
+        foreach (['/admin', '/admin/pages', '/admin/products', '/admin/orders', '/admin/coupons', '/admin/coupons/create', '/admin/products/1/edit', '/admin/general-settings', '/admin/license-settings'] as $path) {
+            $this->actingAs($admin)->get($path)->assertOk();
+        }
+
+        $customer = User::factory()->create(['role' => 'customer']);
+        $this->actingAs($customer)->get('/admin')->assertForbidden();
+    }
+
+    public function test_manual_payment_checkout_creates_an_order(): void
+    {
+        $plan = Plan::where('is_active', true)->where('price_bdt', '>', 0)->firstOrFail();
+
+        $response = $this->post('/checkout/'.$plan->id, [
+            'customer_name' => 'Test Buyer', 'email' => 'buyer@example.test', 'phone' => '01700000000',
+            'payment_method' => 'manual', 'manual_method' => 'bKash', 'manual_sender' => '01800000000', 'manual_trx' => 'TRX123TEST', 'agree' => '1',
+        ]);
+
+        $response->assertRedirect();
+        $this->assertDatabaseHas('orders', ['email' => 'buyer@example.test', 'payment_status' => 'pending', 'manual_trx' => 'TRX123TEST']);
+    }
+
+    public function test_coupon_and_advance_payment_set_the_amount_due(): void
+    {
+        $plan = Plan::where('deposit_percent', 50)->where('is_active', true)->firstOrFail();
+        Coupon::create(['code' => 'SAVE10', 'type' => 'percent', 'value' => 10, 'is_active' => true]);
+
+        $this->get('/checkout/'.$plan->id.'?coupon=save10')->assertOk()->assertSee('SAVE10');
+
+        $this->post('/checkout/'.$plan->id, [
+            'customer_name' => 'Deposit Buyer', 'email' => 'deposit@example.test', 'phone' => '01700000001',
+            'payment_method' => 'manual', 'manual_method' => 'bKash', 'manual_sender' => '01800000001', 'manual_trx' => 'TRXDEP1', 'agree' => '1',
+            'coupon' => 'save10', 'pay_deposit' => '1',
+        ])->assertRedirect();
+
+        $order = Order::where('email', 'deposit@example.test')->firstOrFail();
+        $total = $plan->price_bdt * 0.9;
+        $this->assertEquals($plan->price_bdt, $order->subtotal);
+        $this->assertEquals('SAVE10', $order->coupon_code);
+        $this->assertTrue($order->is_deposit);
+        $this->assertEquals(round($total / 2), $order->amount);
+        $this->assertEquals($total - round($total / 2), $order->balance_due);
+        $this->assertSame(1, Coupon::where('code', 'SAVE10')->value('used_count'));
+
+        $order->update(['payment_status' => 'paid']);
+        $this->get($order->invoiceUrl())->assertOk()->assertSee($order->number);
+    }
+
+    public function test_cost_calculator_and_quote_pages_render(): void
+    {
+        $this->get('/cost-calculator')->assertOk()->assertSee('data-estimator', false);
+        $this->get('/get-a-quote?service=PSEM&demo=1')->assertOk()->assertSee('PSEM');
+        $this->get('/technology/pricing')->assertOk();
+    }
+
+    public function test_license_spec_follows_the_billing_period(): void
+    {
+        $plan = new Plan(['billing_period' => 'yearly']);
+        $this->assertSame('term:12', LicenseClient::specFor($plan, false));
+        $this->assertSame('renew:12', LicenseClient::specFor($plan, true));
+        $this->assertSame('plan:starter', LicenseClient::specFor(new Plan(['billing_period' => 'yearly', 'license_plan_code' => 'plan:starter']), true));
+        $this->assertSame('lifetime', LicenseClient::specFor(new Plan(['billing_period' => 'lifetime']), false));
+    }
+}

@@ -1,0 +1,164 @@
+<?php
+
+namespace App\Filament\Resources\Orders;
+
+use App\Mail\OrderCompleted;
+use App\Models\Order;
+use App\Services\LicenseClient;
+use App\Services\OrderFulfillment;
+use BackedEnum;
+use Filament\Actions;
+use Filament\Forms\Components\KeyValue;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
+use Filament\Notifications\Notification;
+use Filament\Resources\Resource;
+use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Schema;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\SelectFilter;
+use Filament\Tables\Table;
+use Illuminate\Support\Facades\Mail;
+use Throwable;
+use UnitEnum;
+
+class OrderResource extends Resource
+{
+    protected static ?string $model = Order::class;
+
+    protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-shopping-bag';
+
+    protected static string|UnitEnum|null $navigationGroup = 'Sales & Marketing';
+
+    protected static ?int $navigationSort = 1;
+
+    protected static ?string $recordTitleAttribute = 'number';
+
+    public static function canViewAny(): bool
+    {
+        return (bool) auth()->user()?->isAdmin();
+    }
+
+    public static function getNavigationBadge(): ?string
+    {
+        $n = Order::where('payment_method', 'manual')->where('payment_status', 'pending')->count()
+            + Order::where('payment_status', 'paid')->where('status', 'processing')->count();
+
+        return $n ? (string) $n : null;
+    }
+
+    public static function getNavigationBadgeTooltip(): ?string
+    {
+        return 'Manual payments to verify, or paid orders waiting for a license';
+    }
+
+    public static function form(Schema $schema): Schema
+    {
+        return $schema->components([
+            Section::make('Customer')->schema([
+                Grid::make(3)->schema([TextInput::make('customer_name')->required(), TextInput::make('email')->email()->required(), TextInput::make('phone')]),
+                Grid::make(3)->schema([TextInput::make('company'), TextInput::make('domain'), TextInput::make('country')->maxLength(2)]),
+            ])->columnSpanFull(),
+            Section::make('Order')->schema([
+                Grid::make(4)->schema([
+                    TextInput::make('number')->disabled(),
+                    TextInput::make('item_name')->disabled()->columnSpan(2),
+                    TextInput::make('amount')->numeric()->prefix('৳'),
+                ]),
+                Grid::make(4)->schema([
+                    TextInput::make('payment_method')->disabled(),
+                    Select::make('payment_status')->options(['pending' => 'Pending', 'paid' => 'Paid', 'failed' => 'Failed', 'cancelled' => 'Cancelled', 'refunded' => 'Refunded'])->native(false)
+                        ->helperText('Use the "Mark paid" button to also issue the license.'),
+                    Select::make('status')->options(['pending' => 'Pending', 'processing' => 'Processing', 'completed' => 'Completed', 'cancelled' => 'Cancelled'])->native(false),
+                    TextInput::make('gateway_txn_id')->label('Gateway transaction'),
+                ]),
+                Grid::make(3)->schema([TextInput::make('manual_method'), TextInput::make('manual_sender'), TextInput::make('manual_trx')->label('Customer’s transaction ID')]),
+            ])->columnSpanFull(),
+            Section::make('License')->schema([
+                Grid::make(3)->schema([TextInput::make('license_key'), TextInput::make('license_ref')->label('Dashboard license ID'), TextInput::make('license_status')]),
+                Textarea::make('license_error')->rows(2)->disabled(),
+            ])->columnSpanFull(),
+            Section::make('Notes & tracking')->collapsed()->schema([
+                Textarea::make('notes')->rows(3),
+                KeyValue::make('utm')->label('Campaign data')->disabled(),
+            ])->columnSpanFull(),
+        ]);
+    }
+
+    public static function table(Table $table): Table
+    {
+        return $table
+            ->columns([
+                TextColumn::make('number')->searchable()->copyable()->weight('bold'),
+                TextColumn::make('customer_name')->description(fn ($record) => $record->email)->searchable(['customer_name', 'email', 'phone']),
+                TextColumn::make('item_name')->label('Item')->limit(40)->wrap(),
+                TextColumn::make('amount')->money('BDT')->sortable(),
+                TextColumn::make('payment_method')->badge()->color('gray'),
+                TextColumn::make('payment_status')->badge()->color(fn ($state) => match ($state) { 'paid' => 'success', 'pending' => 'warning', 'refunded' => 'gray', default => 'danger' }),
+                TextColumn::make('status')->badge()->color(fn ($state) => match ($state) { 'completed' => 'success', 'processing' => 'warning', default => 'gray' }),
+                TextColumn::make('license_key')->label('License')->limit(18)->copyable()->placeholder('—'),
+                TextColumn::make('created_at')->dateTime('d M Y, H:i')->sortable(),
+            ])
+            ->defaultSort('created_at', 'desc')
+            ->filters([
+                SelectFilter::make('payment_status')->options(['pending' => 'Pending', 'paid' => 'Paid', 'failed' => 'Failed', 'cancelled' => 'Cancelled', 'refunded' => 'Refunded']),
+                SelectFilter::make('payment_method')->options(['eps' => 'EPS', 'manual' => 'Manual', 'free' => 'Free']),
+                SelectFilter::make('status')->options(['pending' => 'Pending', 'processing' => 'Processing', 'completed' => 'Completed', 'cancelled' => 'Cancelled']),
+            ])
+            ->recordActions([...self::orderActions(), Actions\EditAction::make()]);
+    }
+
+    /** Shared between the table rows and the edit page header. */
+    public static function orderActions(): array
+    {
+        return [
+            Actions\Action::make('markPaid')->label('Mark paid & issue license')->icon('heroicon-o-check-badge')->color('success')
+                ->visible(fn (Order $record) => ! $record->isPaid() && $record->payment_status !== 'refunded')
+                ->requiresConfirmation()
+                ->modalDescription(fn (Order $record) => 'Confirm you received ৳'.$record->amount.($record->manual_trx ? ' (transaction '.$record->manual_trx.')' : '').'. The license is issued and emailed right away.')
+                ->action(function (Order $record) {
+                    $record = app(OrderFulfillment::class)->markPaid($record);
+                    $record->license_error
+                        ? Notification::make()->title('Paid, but the license was not issued')->body($record->license_error)->warning()->send()
+                        : Notification::make()->title('Order completed')->body($record->license_key ? 'License: '.$record->license_key : null)->success()->send();
+                }),
+            Actions\Action::make('issueLicense')->label('Retry license')->icon('heroicon-o-key')->color('warning')
+                ->visible(fn (Order $record) => $record->isPaid() && ! $record->license_key && ! $record->license_ref && $record->plan?->requires_license)
+                ->action(function (Order $record) {
+                    app(OrderFulfillment::class)->issueLicense($record);
+                    $record->refresh();
+                    $record->license_error
+                        ? Notification::make()->title('License dashboard error')->body($record->license_error)->danger()->send()
+                        : Notification::make()->title('License issued')->body($record->license_key)->success()->send();
+                }),
+            Actions\Action::make('resend')->label('Email customer')->icon('heroicon-o-envelope')->color('gray')
+                ->visible(fn (Order $record) => $record->isPaid())
+                ->action(function (Order $record) {
+                    try {
+                        Mail::to($record->email)->send(new OrderCompleted($record));
+                        Notification::make()->title('Email sent to '.$record->email)->success()->send();
+                    } catch (Throwable $e) {
+                        Notification::make()->title('Email failed')->body($e->getMessage())->danger()->send();
+                    }
+                }),
+            Actions\Action::make('refund')->label('Refund / cancel')->icon('heroicon-o-receipt-refund')->color('danger')
+                ->visible(fn (Order $record) => $record->isPaid())
+                ->schema([Select::make('why')->options(['refunded' => 'Refunded', 'cancelled' => 'Cancelled'])->default('refunded')->required()])
+                ->modalDescription('Marks the order refunded and tells the License Dashboard to suspend the license it issued. Return the money in EPS / bKash yourself.')
+                ->action(function (Order $record, array $data) {
+                    app(OrderFulfillment::class)->reverse($record, $data['why']);
+                    Notification::make()->title('Order '.$data['why'])->success()->send();
+                }),
+        ];
+    }
+
+    public static function getPages(): array
+    {
+        return [
+            'index' => Pages\ListOrders::route('/'),
+            'edit' => Pages\EditOrder::route('/{record}/edit'),
+        ];
+    }
+}

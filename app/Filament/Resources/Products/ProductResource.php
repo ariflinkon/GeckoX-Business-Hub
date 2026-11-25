@@ -1,0 +1,157 @@
+<?php
+
+namespace App\Filament\Resources\Products;
+
+use App\Models\Product;
+use App\Filament\Support\Fields;
+use BackedEnum;
+use Filament\Actions;
+use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\DateTimePicker;
+use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\KeyValue;
+use Filament\Forms\Components\Repeater;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TagsInput;
+use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
+use Filament\Resources\Resource;
+use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Tabs;
+use Filament\Schemas\Components\Tabs\Tab;
+use Filament\Schemas\Schema;
+use Filament\Tables;
+use Filament\Tables\Columns\IconColumn;
+use Filament\Tables\Columns\ImageColumn;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\SelectFilter;
+use Filament\Tables\Table;
+use UnitEnum;
+
+class ProductResource extends Resource
+{
+    protected static ?string $model = Product::class;
+
+    protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-cube';
+
+    protected static string|UnitEnum|null $navigationGroup = 'Catalog';
+
+    protected static ?int $navigationSort = 2;
+
+    protected static ?string $navigationLabel = 'Products & packages';
+
+    protected static ?string $modelLabel = 'Product';
+
+    protected static ?string $recordTitleAttribute = 'slug';
+
+    public static function form(Schema $schema): Schema
+    {
+        return $schema->components([
+            Tabs::make('product')->tabs([
+                Tab::make('Product')->schema([
+                    Grid::make(3)->schema([
+                        Fields::division(),
+                        Select::make('type')->options(['saas' => 'Software / SaaS (issues a license)', 'package' => 'Service package'])->default('saas')->required()->native(false),
+                        Fields::slug('name.en'),
+                    ]),
+                    Fields::text('name', 'Product name', true),
+                    Fields::textarea('tagline', 'One-line pitch', false, 2),
+                    Fields::rich('description', 'Long description'),
+                    Grid::make(2)->schema([Fields::image('logo', 'Logo / icon', 'products'), Fields::image('cover', 'Cover / screenshot', 'products')]),
+                    Grid::make(2)->schema([TextInput::make('demo_url')->url()->label('Live demo URL'), TextInput::make('docs_url')->url()->label('Documentation URL')]),
+                ]),
+                Tab::make('Plans & pricing')->badge(fn ($record) => $record?->plans()->count())->schema([
+                    Repeater::make('plans')->relationship()->orderColumn('sort')->schema([
+                        Fields::text('name', 'Plan name', true),
+                        Fields::text('summary', 'Who it is for'),
+                        Grid::make(4)->schema([
+                            TextInput::make('price_bdt')->label('Price (৳)')->numeric()->required()->default(0)->prefix('৳'),
+                            TextInput::make('compare_price_bdt')->label('Old price (৳, optional)')->numeric()->prefix('৳'),
+                            TextInput::make('price_usd')->label('Price for international visitors ($)')->numeric()->prefix('$'),
+                            Select::make('billing_period')->options(['monthly' => 'Monthly', 'quarterly' => '3 months', 'half_yearly' => '6 months', 'yearly' => 'Yearly', 'lifetime' => 'Lifetime', 'one_time' => 'One-time'])->default('monthly')->required()->native(false),
+                        ]),
+                        Grid::make(2)->schema([
+                            TextInput::make('deposit_percent')->label('Allow advance payment (%)')->numeric()->minValue(10)->maxValue(90)->suffix('%')
+                                ->helperText('e.g. 50: the buyer can pay half now and the rest on delivery. Empty = full payment only.'),
+                            TextInput::make('delivery_days')->label('Delivery time (working days)')->numeric()->minValue(1),
+                        ]),
+                        Section::make('License dashboard')->compact()->schema([
+                            Grid::make(3)->schema([
+                                Toggle::make('requires_license')->label('Issue a license after payment')->default(true)->inline(false),
+                                TextInput::make('license_plan_code')->label('License type')->placeholder('auto from billing period')
+                                    ->helperText('lifetime · term:1/3/6/12/24 · trial:MINUTES · plan:CODE (subscription plan, e.g. plan:business)'),
+                                TextInput::make('max_activations')->label('Devices (info only)')->numeric(),
+                            ]),
+                        ]),
+                        Repeater::make('features')->label('Plan features')->schema([
+                            Grid::make(3)->schema([
+                                TextInput::make('text.en')->label('English')->required(),
+                                TextInput::make('text.bn')->label('বাংলা'),
+                                Toggle::make('included')->default(true)->inline(false),
+                            ]),
+                        ])->defaultItems(0)->collapsible()->collapsed()->itemLabel(fn (array $state) => $state['text']['en'] ?? null),
+                        Grid::make(4)->schema([
+                            TextInput::make('cta_label.en')->label('Button · English')->placeholder('Get started'),
+                            TextInput::make('cta_label.bn')->label('Button · বাংলা'),
+                            Toggle::make('is_popular')->label('Highlight as popular')->inline(false),
+                            Toggle::make('is_active')->label('On sale')->default(true)->inline(false),
+                        ]),
+                    ])->collapsible()->collapsed()->cloneable()->itemLabel(fn (array $state) => trim(($state['name']['en'] ?? 'Plan').' · ৳'.($state['price_bdt'] ?? 0).' · '.($state['billing_period'] ?? '')))->addActionLabel('Add plan')->defaultItems(0),
+                ]),
+                Tab::make('License dashboard')->schema([
+                    TextInput::make('license_product_code')->label('Product code on license.geckox.net')
+                        ->helperText('Exactly as in the License Dashboard (e.g. PSEM, INVENTPRO, geckox-grocery). Settings → License dashboard → "Fetch product codes" lists them.')
+                        ->datalist(fn () => collect(cache('geckox.license_products', []))->pluck('code')->all()),
+                ]),
+                Tab::make('Features & FAQ')->schema([
+                    Repeater::make('features')->schema([
+                        Select::make('icon')->options(Fields::heroicons())->searchable(),
+                        Fields::text('title', 'Feature', true),
+                        Fields::textarea('text', 'Explanation', false, 2),
+                    ])->collapsible()->collapsed()->itemLabel(fn (array $state) => $state['title']['en'] ?? null)->defaultItems(0),
+                    Fields::faqs(),
+                ]),
+                Tab::make('SEO')->schema([
+                    Fields::text('seo.title', 'Meta title'),
+                    Fields::textarea('seo.description', 'Meta description', false, 2),
+                ]),
+            ])->columnSpanFull(),
+            Grid::make(3)->schema([Toggle::make('is_active')->label('Visible')->default(true), Toggle::make('is_featured')->label('Featured'), TextInput::make('sort')->numeric()->default(0)]),
+        ]);
+    }
+
+    public static function table(Table $table): Table
+    {
+        return $table
+            ->columns([
+                ImageColumn::make('logo')->disk('public_uploads')->square()->label(''),
+                TextColumn::make('name')->formatStateUsing(fn ($record) => $record->tr('name', 'en'))->description(fn ($record) => $record->tr('tagline', 'en'))->wrap(),
+                TextColumn::make('type')->badge(),
+                TextColumn::make('license_product_code')->label('License code')->placeholder('—'),
+                TextColumn::make('plans_count')->counts('plans')->label('Plans'),
+                IconColumn::make('is_active')->boolean()->label('Visible'),
+            ])
+            ->filters([
+                SelectFilter::make('type')->options(['saas' => 'Software', 'package' => 'Package']),
+            ])
+            ->recordActions([
+                Actions\EditAction::make(),
+            ])
+            ->toolbarActions([
+                Actions\BulkActionGroup::make([
+                    Actions\DeleteBulkAction::make(),
+                ]),
+            ])->reorderable('sort')->defaultSort('sort');
+    }
+
+    public static function getPages(): array
+    {
+        return [
+            'index' => Pages\ListProducts::route('/'),
+            'create' => Pages\CreateProduct::route('/create'),
+            'edit' => Pages\EditProduct::route('/{record}/edit'),
+        ];
+    }
+}
