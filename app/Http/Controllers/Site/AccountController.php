@@ -25,7 +25,7 @@ class AccountController extends Controller
         }
         $request->session()->regenerate();
 
-        return redirect()->intended(Auth::user()->isStaff() ? '/admin' : route('account.dashboard'));
+        return redirect()->intended(Auth::user()->isStaff() ? admin_url() : route('account.dashboard'));
     }
 
     public function register()

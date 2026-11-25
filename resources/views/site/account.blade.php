@@ -5,7 +5,7 @@
         <div class="flex flex-wrap items-end justify-between gap-4">
             <div><p class="eyebrow">{{ __('site.account.title') }}</p><h1 class="mt-3 font-display text-4xl font-semibold">{{ __('site.account.welcome', ['name' => $user->name]) }}</h1></div>
             <div class="flex gap-2">
-                @if($user->isStaff())<a href="{{ url('/admin') }}" class="btn btn-ghost btn-sm">Admin</a>@endif
+                @if($user->isStaff())<a href="{{ admin_url() }}" class="btn btn-ghost btn-sm">Admin</a>@endif
                 <form method="post" action="{{ route('logout') }}">@csrf<button class="btn btn-ghost btn-sm">{{ __('site.account.logout') }}</button></form>
             </div>
         </div>

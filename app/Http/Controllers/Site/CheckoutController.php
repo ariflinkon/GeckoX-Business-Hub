@@ -233,7 +233,7 @@ class CheckoutController extends Controller
                 'Order' => $order->number, 'Item' => $order->item_name, 'Amount' => 'BDT '.$order->amount,
                 'Method' => $order->manual_method, 'Sender' => $order->manual_sender, 'Transaction ID' => $order->manual_trx,
                 'Customer' => $order->customer_name.' <'.$order->email.'> '.$order->phone,
-            ], url('/admin/orders/'.$order->id.'/edit')));
+            ], admin_url('orders/'.$order->id.'/edit')));
         } catch (Throwable $e) {
             Log::warning('Manual payment email failed: '.$e->getMessage());
         }

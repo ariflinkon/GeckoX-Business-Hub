@@ -49,7 +49,7 @@ class InstallCommand extends Command
         }
 
         $this->call('optimize:clear');
-        $this->info('Done. Open /admin to sign in.');
+        $this->info('Done. Open '.admin_url().' to sign in.');
 
         return self::SUCCESS;
     }

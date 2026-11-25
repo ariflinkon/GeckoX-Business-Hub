@@ -53,7 +53,7 @@ class FormController extends Controller
                     'Name' => $lead->name, 'Phone' => $lead->phone, 'Email' => $lead->email, 'Company' => $lead->company,
                     'Interested in' => $lead->service_interest, 'Budget' => $lead->budget, 'Message' => $lead->message,
                     'Source' => $lead->source, 'Campaign' => $lead->utm['campaign'] ?? null,
-                ], url('/admin/leads/'.$lead->id.'/edit')));
+                ], admin_url('leads/'.$lead->id.'/edit')));
             } catch (Throwable $e) {
                 Log::warning('Lead email failed: '.$e->getMessage());
             }

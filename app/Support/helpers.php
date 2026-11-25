@@ -111,3 +111,11 @@ if (! function_exists('localized_url')) {
         return request()->fullUrlWithQuery(['lang' => $locale]);
     }
 }
+
+if (! function_exists('admin_url')) {
+    /** URL inside the admin panel, e.g. admin_url('orders/5/edit'). */
+    function admin_url(string $path = ''): string
+    {
+        return url(trim(config('geckox.admin_path', 'panel'), '/').($path !== '' ? '/'.ltrim($path, '/') : ''));
+    }
+}

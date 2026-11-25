@@ -31,7 +31,7 @@ class SeoController extends Controller
     {
         $lines = setting('seo.noindex')
             ? ['User-agent: *', 'Disallow: /']
-            : ['User-agent: *', 'Disallow: /admin', 'Disallow: /checkout', 'Disallow: /account', 'Disallow: /orders', '', 'Sitemap: '.route('sitemap')];
+            : ['User-agent: *', 'Disallow: /'.trim(config('geckox.admin_path', 'panel'), '/'), 'Disallow: /checkout', 'Disallow: /account', 'Disallow: /orders', '', 'Sitemap: '.route('sitemap')];
 
         return response(implode("\n", $lines)."\n")->header('Content-Type', 'text/plain');
     }
