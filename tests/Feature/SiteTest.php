@@ -34,15 +34,15 @@ class SiteTest extends TestCase
 
     public function test_admin_pages_open_for_admins_only(): void
     {
-        $this->get('/admin')->assertRedirect();
+        $this->get('/panel')->assertRedirect();
 
         $admin = User::factory()->create(['role' => 'admin']);
-        foreach (['/admin', '/admin/pages', '/admin/products', '/admin/orders', '/admin/coupons', '/admin/coupons/create', '/admin/products/1/edit', '/admin/general-settings', '/admin/license-settings'] as $path) {
+        foreach (['/panel', '/panel/pages', '/panel/products', '/panel/orders', '/panel/coupons', '/panel/coupons/create', '/panel/products/1/edit', '/panel/general-settings', '/panel/license-settings'] as $path) {
             $this->actingAs($admin)->get($path)->assertOk();
         }
 
         $customer = User::factory()->create(['role' => 'customer']);
-        $this->actingAs($customer)->get('/admin')->assertForbidden();
+        $this->actingAs($customer)->get('/panel')->assertForbidden();
     }
 
     public function test_manual_payment_checkout_creates_an_order(): void
@@ -96,7 +96,7 @@ class SiteTest extends TestCase
         $this->get('/setup')->assertForbidden();
         $url = \Illuminate\Support\Facades\URL::temporarySignedRoute('setup', now()->addHour());
         $this->get($url)->assertOk();
-        $this->post($url, ['name' => 'Owner', 'email' => 'owner@example.test', 'password' => 'long-enough-pass', 'password_confirmation' => 'long-enough-pass'])->assertRedirect('/admin');
+        $this->post($url, ['name' => 'Owner', 'email' => 'owner@example.test', 'password' => 'long-enough-pass', 'password_confirmation' => 'long-enough-pass'])->assertRedirect('/panel');
         $this->assertSame('admin', User::where('email', 'owner@example.test')->value('role'));
         $this->get($url)->assertNotFound();
     }

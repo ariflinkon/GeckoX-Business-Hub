@@ -34,7 +34,7 @@ class AdminPanelProvider extends PanelProvider
         return $panel
             ->default()
             ->id('admin')
-            ->path('admin')
+            ->path(config('geckox.admin_path', 'panel'))
             ->login()
             ->passwordReset()
             ->profile()

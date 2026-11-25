@@ -106,7 +106,7 @@ class OrderFulfillment
                     'Order' => $order->number, 'Item' => $order->item_name, 'Amount' => $order->currency.' '.$order->amount,
                     'Customer' => $order->customer_name.' <'.$order->email.'>', 'Phone' => $order->phone,
                     'Method' => $order->payment_method, 'License' => $order->license_key ?: ($order->license_error ?: '—'),
-                ], url('/admin/orders/'.$order->id.'/edit')));
+                ], admin_url('orders/'.$order->id.'/edit')));
             }
         } catch (Throwable $e) {
             Log::warning('Order email failed: '.$e->getMessage());

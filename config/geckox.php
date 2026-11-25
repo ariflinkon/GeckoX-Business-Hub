@@ -1,6 +1,9 @@
 <?php
 
 return [
+    // URL path of the admin panel (geckox.net/panel). A folder named admin/ already exists on the server for admin.geckox.net.
+    'admin_path' => env('ADMIN_PATH', 'panel'),
+
     'locales' => [
         'en' => ['name' => 'English', 'native' => 'English', 'currency' => 'USD'],
         'bn' => ['name' => 'Bangla', 'native' => 'বাংলা', 'currency' => 'BDT'],

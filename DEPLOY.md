@@ -75,7 +75,7 @@ php artisan geckox:install --email=আপনার-ইমেইল --name="আ�
 php artisan optimize
 ```
 
-এটা অ্যাপ কী তৈরি করে, টেবিল বানায়, শুরুর পেজ/সার্ভিস/প্রোডাক্ট যোগ করে এবং অ্যাডমিন অ্যাকাউন্ট খোলে (পাসওয়ার্ড জিজ্ঞেস করবে)। এরপর `https://geckox.net/admin`-এ লগইন করুন।
+এটা অ্যাপ কী তৈরি করে, টেবিল বানায়, শুরুর পেজ/সার্ভিস/প্রোডাক্ট যোগ করে এবং অ্যাডমিন অ্যাকাউন্ট খোলে (পাসওয়ার্ড জিজ্ঞেস করবে)। এরপর `https://geckox.net/panel`-এ লগইন করুন।
 
 `storage` ও `bootstrap/cache` ফোল্ডারে লেখার অনুমতি লাগবে (Hostinger-এ সাধারণত আগে থেকেই থাকে; না থাকলে `chmod -R 775 storage bootstrap/cache`)।
 
@@ -132,6 +132,6 @@ php artisan up
 2. Clone into `~/domains/geckox.net/geckox`, `composer install --no-dev -o`, and symlink `public_html` → `geckox/public`. Without SSH, run `scripts/build-release.sh` locally and upload the zip into `public_html`; the root `.htaccess` serves `public/` and blocks everything else.
 3. Create `.env` from the block above (`APP_DEBUG=false`, MySQL, Hostinger SMTP, `QUEUE_CONNECTION=sync`).
 4. `php artisan geckox:install --email=you@geckox.net` then `php artisan optimize`.
-5. In `/admin`: set General, Payment (EPS keys, real bKash/Nagad numbers), License (shop secret), Tracking, and give every product plan a price and make it Active.
+5. In `/panel`: set General, Payment (EPS keys, real bKash/Nagad numbers), License (shop secret), Tracking, and give every product plan a price and make it Active.
 6. Test EPS in sandbox first, then switch to live.
 7. License dashboard: generate the shop secret, paste it in Settings → License, and apply the dashboard patch for plan-based subscriptions.

@@ -35,6 +35,6 @@ class SetupController extends Controller
         Auth::login($user);
         $request->session()->regenerate();
 
-        return redirect('/admin');
+        return redirect(admin_url());
     }
 }
