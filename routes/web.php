@@ -6,12 +6,16 @@ use App\Http\Controllers\Site\ContentController;
 use App\Http\Controllers\Site\FormController;
 use App\Http\Controllers\Site\PageController;
 use App\Http\Controllers\Site\SeoController;
+use App\Http\Controllers\Site\SetupController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('sitemap.xml', [SeoController::class, 'sitemap'])->name('sitemap');
 Route::get('robots.txt', [SeoController::class, 'robots']);
 
 Route::middleware('site')->group(function () {
+    Route::get('setup', [SetupController::class, 'show'])->middleware('signed')->name('setup');
+    Route::post('setup', [SetupController::class, 'store'])->middleware(['signed', 'throttle:5,1']);
+
     Route::get('/', [PageController::class, 'home'])->name('home');
 
     Route::get('services', [ContentController::class, 'services'])->name('services.index');
