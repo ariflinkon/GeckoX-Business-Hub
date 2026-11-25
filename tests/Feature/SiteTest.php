@@ -91,6 +91,16 @@ class SiteTest extends TestCase
         $this->get('/technology/pricing')->assertOk();
     }
 
+    public function test_first_admin_is_created_through_the_signed_setup_link(): void
+    {
+        $this->get('/setup')->assertForbidden();
+        $url = \Illuminate\Support\Facades\URL::temporarySignedRoute('setup', now()->addHour());
+        $this->get($url)->assertOk();
+        $this->post($url, ['name' => 'Owner', 'email' => 'owner@example.test', 'password' => 'long-enough-pass', 'password_confirmation' => 'long-enough-pass'])->assertRedirect('/admin');
+        $this->assertSame('admin', User::where('email', 'owner@example.test')->value('role'));
+        $this->get($url)->assertNotFound();
+    }
+
     public function test_license_spec_follows_the_billing_period(): void
     {
         $plan = new Plan(['billing_period' => 'yearly']);
