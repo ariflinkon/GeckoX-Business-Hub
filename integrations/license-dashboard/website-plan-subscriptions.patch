@@ -1,0 +1,88 @@
+--- a/app/Shop.php
++++ b/app/Shop.php
+@@ -212,6 +212,21 @@
+         $ref = 'WooCommerce order #' . $number;
+         $opt = ['actor' => 'shop', 'order' => $number, 'notes' => $ref];
+         switch ($spec['action']) {
++            case 'plan':
++                // Subscription product: extend the customer's current subscription, or create one.
++                $cur = Db::one("SELECT id FROM licenses WHERE customer_id = ? AND product_id = ? AND type = 'subscription' AND status IN ('active','suspended','expired') ORDER BY id DESC LIMIT 1", [$customerId, $pid]);
++                if ($cur) {
++                    if ((int) Db::val('SELECT plan_id FROM licenses WHERE id = ?', [(int) $cur['id']]) !== $spec['plan_id']) {
++                        Subscriptions::changePlan((int) $cur['id'], $spec['plan_id'], 0, $ref);
++                    }
++                    $sub = Subscriptions::recordPayment((int) $cur['id'], 0, 'woocommerce', $ref, 'Paid online', $spec['months']);
++                    $lic = Db::one('SELECT * FROM licenses WHERE id = ?', [(int) $cur['id']]);
++                    return ['status' => 'renewed', 'license_id' => (int) $lic['id'],
++                        'message' => 'Subscription ' . $lic['public_id'] . ' (key ending ' . $lic['key_hint'] . ') paid until ' . Util::dt((int) $sub['period_end'], false) . '. Keep using your current key.'];
++                }
++                [$lic, $key] = Subscriptions::createLicense($customerId, $spec['plan_id'], 0, $ref);
++                Subscriptions::recordPayment((int) $lic['id'], 0, 'woocommerce', $ref, 'First period, paid online', $spec['months']);
++                break;
+             case 'trial':
+                 try {
+                     [$lic, $key] = LicenseService::create($customerId, $pid, 'trial', $opt + ['trial_minutes' => $spec['minutes']], 0);
+@@ -264,7 +279,8 @@
+         $r = ['line_id' => $row['line_ref'], 'status' => $row['status'], 'message' => $row['message']];
+         if ($lic) {
+             $r += ['license_id' => $lic['public_id'], 'key_hint' => $lic['key_hint'], 'type' => $lic['type'], 'period' => LicenseService::periodLabel($lic),
+-                'license_status' => $lic['status'], 'expires_at' => (int) ($lic['type'] === 'trial' ? $lic['trial_expires_at'] : $lic['expires_at']),
++                'license_status' => $lic['status'], 'expires_at' => (int) ($lic['type'] === 'trial' ? $lic['trial_expires_at']
++                    : ($lic['type'] === 'subscription' ? (Subscriptions::current((int) $lic['id'])['period_end'] ?? 0) : $lic['expires_at'])),
+                 'max_devices' => (int) $lic['max_devices']];
+             if ($row['status'] === 'issued') {
+                 $key = Crypto::open($row['key_enc'], 'shop-key');
+@@ -301,17 +317,28 @@
+     private static function product(array $in): array
+     {
+         $code = strtoupper(trim((string) ($in['product'] ?? '')));
+-        $p = $code !== '' ? Db::one('SELECT * FROM products WHERE code = ?', [$code]) : Db::one("SELECT * FROM products WHERE status = 'active' ORDER BY id LIMIT 1");
++        $p = $code !== '' ? Db::one('SELECT * FROM products WHERE UPPER(code) = ?', [$code]) : Db::one("SELECT * FROM products WHERE status = 'active' ORDER BY id LIMIT 1");   // codes such as geckox-jobwork are lower case
+         if (!$p || $p['status'] !== 'active') {
+             throw new ApiError('VALIDATION', 'Unknown or inactive product code "' . $code . '". Check the product code in the plugin settings.');
+         }
+         return $p;
+     }
+ 
+-    /** lifetime | term:N | renew:N | trial:MINUTES */
++    /** lifetime | term:N | renew:N | trial:MINUTES | plan:CODE[:MONTHS] (subscription products) */
+     public static function spec(string $s, array $product): array
+     {
+         $s = strtolower(trim($s));
++        if (preg_match('/^plan:([a-z0-9_-]{1,32})(?::(\d{1,2}))?$/', $s, $m)) {
++            $plan = Db::one("SELECT * FROM plans WHERE product_id = ? AND code = ? AND status = 'active'", [(int) $product['id'], $m[1]]);
++            if (!$plan) {
++                throw new ApiError('VALIDATION', 'Unknown or inactive plan "' . $m[1] . '" for product ' . $product['code'] . '.');
++            }
++            $months = isset($m[2]) && $m[2] !== '' ? (int) $m[2] : (int) $plan['billing_months'];
++            if ($months < 1 || $months > 60) {
++                throw new ApiError('VALIDATION', 'Plan months must be between 1 and 60.');
++            }
++            return ['action' => 'plan', 'plan_id' => (int) $plan['id'], 'months' => $months, 'label' => 'plan:' . $plan['code'] . ':' . $months];
++        }
+         if ($s === 'lifetime') {
+             return ['action' => 'lifetime', 'label' => 'lifetime'];
+         }
+--- a/app/Core.php
++++ b/app/Core.php
+@@ -109,6 +109,20 @@
+     /** Write transaction. SQLite takes the write lock up front (BEGIN IMMEDIATE); MySQL uses row locks via lockRow(). */
+     public static function tx(callable $fn): mixed
+     {
++        static $depth = 0;
++        if ($depth > 0) {
++            return $fn();                                   // already inside a transaction: join it (the outer one commits)
++        }
++        $depth++;
++        try {
++            return self::txRun($fn);
++        } finally {
++            $depth--;
++        }
++    }
++
++    private static function txRun(callable $fn): mixed
++    {
+         $pdo = self::pdo();
+         if (self::isSqlite()) {
+             $pdo->exec('BEGIN IMMEDIATE');

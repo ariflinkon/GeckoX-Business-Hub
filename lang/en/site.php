@@ -1,0 +1,87 @@
+<?php
+
+return [
+    'nav' => [
+        'menu' => 'Menu', 'close' => 'Close', 'cta' => 'Book a free call', 'account' => 'My account', 'login' => 'Log in',
+        'language' => 'Language', 'skip' => 'Skip to content',
+    ],
+    'common' => [
+        'learn_more' => 'Learn more', 'view_all' => 'View all', 'read_more' => 'Read more', 'from' => 'From',
+        'starting_at' => 'Starting at', 'contact_us' => 'Contact us', 'get_started' => 'Get started', 'back' => 'Back',
+        'see_details' => 'See details', 'live_demo' => 'Live demo', 'docs' => 'Documentation', 'apply' => 'Apply now',
+        'chat' => 'Chat with us', 'whatsapp' => 'WhatsApp', 'messenger' => 'Messenger', 'call' => 'Call',
+        'min_read' => ':count min read', 'share' => 'Share', 'all' => 'All', 'included' => 'Included',
+        'popular' => 'Most chosen', 'save' => 'Save :percent%', 'no_items' => 'Nothing here yet.',
+        'updated' => 'Updated :date', 'deadline' => 'Apply by :date', 'results' => 'Results',
+    ],
+    'period' => [
+        'monthly' => '/month', 'quarterly' => '/quarter', 'half_yearly' => '/6 months', 'yearly' => '/year',
+        'lifetime' => 'one-time, lifetime', 'one_time' => 'one-time',
+    ],
+    'period_name' => [
+        'monthly' => 'Monthly', 'quarterly' => 'Quarterly', 'half_yearly' => 'Half-yearly', 'yearly' => 'Yearly',
+        'lifetime' => 'Lifetime', 'one_time' => 'One-time',
+    ],
+    'pages' => [
+        'services' => 'Services', 'services_intro' => 'Two teams, one brief. Pick what you need, or let us put the plan together.',
+        'products' => 'Products', 'products_intro' => 'Subscription software built and supported by GeckoX Technology. Licenses are issued the moment payment clears.',
+        'work' => 'Work', 'work_intro' => 'Campaigns we ran and products we shipped, with the numbers that mattered to the client.',
+        'blog' => 'Journal', 'blog_intro' => 'Notes on ads, growth and building software in Bangladesh.',
+        'careers' => 'Careers', 'careers_intro' => 'We hire people who like shipping. Here is what is open right now.',
+        'no_openings' => 'No open roles right now. Send your CV to :email and we will keep it on file.',
+        'related' => 'Related', 'other_services' => 'Other services in :division', 'faq' => 'Questions people ask',
+        'whats_included' => "What's included", 'deliverables' => 'What you get', 'pricing' => 'Pricing', 'features' => 'Features',
+        'project_overview' => 'Project overview', 'client' => 'Client', 'industry' => 'Industry', 'visit' => 'Visit site',
+    ],
+    'form' => [
+        'name' => 'Your name', 'email' => 'Email', 'phone' => 'Phone / WhatsApp', 'company' => 'Company or brand',
+        'message' => 'What do you need?', 'service' => 'Interested in', 'budget' => 'Monthly budget', 'send' => 'Send message',
+        'sending' => 'Sending…', 'thanks' => 'Thanks! We got your message and will reply within one business day.',
+        'select' => 'Choose one', 'not_sure' => 'Not sure yet', 'subscribe' => 'Subscribe', 'newsletter' => 'Monthly notes on ads and software. No spam.',
+        'subscribed' => 'You are on the list.', 'cv' => 'CV (PDF, max 5 MB)', 'portfolio' => 'Portfolio / LinkedIn URL',
+        'cover' => 'A few lines about you', 'applied' => 'Application received. We will get back to you if it is a match.',
+        'password' => 'Password', 'password_confirm' => 'Confirm password', 'remember' => 'Keep me signed in',
+        'budgets' => ['< ৳25,000', '৳25,000 – ৳75,000', '৳75,000 – ৳2,00,000', '৳2,00,000+'],
+    ],
+    'checkout' => [
+        'title' => 'Checkout', 'summary' => 'Order summary', 'your_details' => 'Your details', 'payment' => 'Payment method',
+        'domain' => 'Website / domain where you will use it (optional)', 'create_account' => 'Create an account to manage licenses',
+        'agree' => 'I agree to the :terms and :refund.', 'terms' => 'Terms of Service', 'refund' => 'Refund Policy',
+        'pay' => 'Pay :amount', 'place' => 'Place order', 'eps' => 'Card, bKash, Nagad, Rocket & bank (EPS)',
+        'eps_note' => 'You will be taken to the secure EPS payment page.', 'manual' => 'Send money manually',
+        'manual_note' => 'Send the exact amount to the number below, then enter your sender number and transaction ID.',
+        'sender' => 'Sender number', 'trx' => 'Transaction ID', 'total' => 'Total', 'secure' => 'Payments are processed by EPS, a Bangladesh Bank–licensed gateway.',
+        'currency_note' => 'Prices in :currency.', 'free' => 'Free', 'billing' => 'Billing', 'license' => 'License delivered by email instantly after payment.',
+        'unavailable' => 'Online payment is not configured yet. Please contact us to order.',
+    ],
+    'order' => [
+        'title' => 'Order :number', 'number' => 'Order number', 'amount' => 'Amount', 'status' => 'Status',
+        'license_key' => 'Your license key', 'valid_until' => 'Valid until', 'view' => 'View order',
+        'term_from_activation' => 'The :period period starts on the day you first activate the software.',
+        'license_pending' => 'Your license is being prepared. You will receive it by email shortly.',
+        'paid' => 'Payment received. Thank you!', 'pending' => 'Waiting for payment confirmation.',
+        'manual_pending' => 'We received your payment details. We verify manual payments within a few working hours and email your license.',
+        'manual_title' => 'Payment details received',
+        'failed' => 'Payment was not completed.', 'cancelled' => 'Payment was cancelled.', 'try_again' => 'Try again',
+        'copy' => 'Copy', 'copied' => 'Copied', 'manage' => 'Manage licenses', 'renew' => 'Renew',
+        'statuses' => ['pending' => 'Pending', 'paid' => 'Paid', 'failed' => 'Failed', 'cancelled' => 'Cancelled', 'refunded' => 'Refunded', 'processing' => 'Processing', 'completed' => 'Completed'],
+    ],
+    'account' => [
+        'title' => 'My account', 'welcome' => 'Hi, :name', 'orders' => 'Orders & licenses', 'empty' => 'You have no orders yet.',
+        'login' => 'Log in', 'register' => 'Create account', 'logout' => 'Log out', 'no_account' => 'New here?', 'have_account' => 'Already have an account?',
+        'login_intro' => 'Access your licenses, invoices and renewals.', 'browse' => 'Browse products',
+        'forgot' => 'Forgot password?', 'reset' => 'Reset password', 'reset_sent' => 'If that email exists, a reset link is on its way.', 'send_link' => 'Email me a reset link',
+    ],
+    'footer' => [
+        'company' => 'Company', 'legal' => 'Legal', 'rights' => 'All rights reserved.', 'newsletter' => 'Newsletter',
+        'talk' => 'Have a project in mind?', 'talk_cta' => 'Tell us about it',
+    ],
+    'mail' => [
+        'order_subject' => 'Your GeckoX order :number', 'thanks' => 'Thank you, :name!',
+        'order_paid' => 'Your payment for :item is confirmed.', 'help' => 'Need help? Reply to this email or write to :email.',
+    ],
+    'errors' => [
+        '404' => 'This page does not exist.', '404_text' => 'The link may be old, or the page has moved.', 'home' => 'Go to homepage',
+        'payment' => 'We could not start the payment. Please try again or choose another method.',
+    ],
+];

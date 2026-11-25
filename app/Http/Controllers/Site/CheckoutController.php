@@ -1,0 +1,190 @@
+<?php
+
+namespace App\Http\Controllers\Site;
+
+use App\Http\Controllers\Controller;
+use App\Mail\AdminNotification;
+use App\Models\Order;
+use App\Models\Plan;
+use App\Models\User;
+use App\Services\EpsGateway;
+use App\Services\OrderFulfillment;
+use App\Services\Tracking;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
+use Throwable;
+
+class CheckoutController extends Controller
+{
+    protected function available(Plan $plan): void
+    {
+        abort_unless($plan->is_active && $plan->product?->is_active, 404);
+    }
+
+    protected function methods(Plan $plan, EpsGateway $eps): array
+    {
+        if ((float) $plan->price_bdt <= 0) {
+            return ['free'];
+        }
+
+        return array_values(array_filter([
+            $eps->enabled() ? 'eps' : null,
+            setting('payment.manual_enabled') && ! empty(setting('payment.manual_methods')) ? 'manual' : null,
+        ]));
+    }
+
+    public function show(Request $request, Plan $plan, EpsGateway $eps)
+    {
+        $this->available($plan);
+        $plan->load('product');
+        $methods = $this->methods($plan, $eps);
+        $renewal = $request->boolean('renew') && auth()->check();
+        $trackEvents = [['event' => 'InitiateCheckout', 'data' => ['content_ids' => [(string) $plan->id], 'content_name' => $plan->product->tr('name', 'en').' — '.$plan->tr('name', 'en'), 'value' => (float) $plan->price_bdt, 'currency' => 'BDT']]];
+
+        return view('site.checkout', compact('plan', 'methods', 'renewal', 'trackEvents'));
+    }
+
+    public function store(Request $request, Plan $plan, EpsGateway $eps, OrderFulfillment $fulfillment)
+    {
+        $this->available($plan);
+        $methods = $this->methods($plan, $eps);
+        abort_if(empty($methods), 422, __('site.checkout.unavailable'));
+
+        $data = $request->validate([
+            'customer_name' => 'required|string|max:120',
+            'email' => 'required|email|max:190',
+            'phone' => 'required|string|min:6|max:30',
+            'company' => 'nullable|string|max:190',
+            'domain' => 'nullable|string|max:190',
+            'payment_method' => 'required|in:'.implode(',', $methods),
+            'manual_method' => 'required_if:payment_method,manual|nullable|string|max:60',
+            'manual_sender' => 'required_if:payment_method,manual|nullable|string|max:30',
+            'manual_trx' => 'required_if:payment_method,manual|nullable|string|max:60',
+            'create_account' => 'nullable|boolean',
+            'password' => 'nullable|required_if:create_account,1|min:8|max:100',
+            'renew' => 'nullable|boolean',
+            'agree' => 'accepted',
+        ]);
+
+        $user = Auth::user();
+        if (! $user && $request->boolean('create_account')) {
+            $existing = User::where('email', $data['email'])->first();
+            if ($existing) {
+                return back()->withInput()->withErrors(['email' => __('auth.failed').' — '.__('site.account.have_account')]);
+            }
+            $user = User::create([
+                'name' => $data['customer_name'], 'email' => $data['email'], 'phone' => $data['phone'],
+                'company' => $data['company'] ?? null, 'password' => $data['password'], 'role' => 'customer',
+            ]);
+            Auth::login($user);
+        }
+
+        $order = Order::create([
+            'number' => Order::generateNumber(),
+            'user_id' => $user?->id,
+            'product_id' => $plan->product_id,
+            'plan_id' => $plan->id,
+            'item_name' => $plan->product->tr('name', 'en').' — '.$plan->tr('name', 'en').' ('.$plan->billing_period.')',
+            'customer_name' => $data['customer_name'],
+            'email' => strtolower($data['email']),
+            'phone' => $data['phone'],
+            'company' => $data['company'] ?? null,
+            'domain' => $data['domain'] ?? null,
+            'country' => $request->attributes->get('country') ?: 'BD',
+            'locale' => app()->getLocale(),
+            'currency' => 'BDT',
+            'amount' => $plan->price_bdt,
+            'payment_method' => $data['payment_method'],
+            'manual_method' => $data['manual_method'] ?? null,
+            'manual_sender' => $data['manual_sender'] ?? null,
+            'manual_trx' => isset($data['manual_trx']) ? strtoupper(trim($data['manual_trx'])) : null,
+            'is_renewal' => $user && $request->boolean('renew'),
+            'utm' => session('utm'),
+            'ip' => $request->ip(),
+        ]);
+
+        if ($order->payment_method === 'free') {
+            $fulfillment->markPaid($order);
+
+            return redirect()->to($order->statusUrl());
+        }
+
+        if ($order->payment_method === 'manual') {
+            $this->notifyManual($order);
+
+            return redirect()->to($order->statusUrl());
+        }
+
+        try {
+            return redirect()->away($eps->initialize($order));
+        } catch (Throwable $e) {
+            Log::error('EPS init failed for '.$order->number.': '.$e->getMessage());
+            $order->update(['payment_status' => 'failed', 'notes' => 'EPS init: '.$e->getMessage()]);
+
+            return back()->withInput()->withErrors(['payment_method' => __('site.errors.payment')]);
+        }
+    }
+
+    public function epsCallback(Request $request, string $status, EpsGateway $eps, OrderFulfillment $fulfillment)
+    {
+        $txn = (string) ($request->input('merchantTransactionId') ?? $request->input('MerchantTransactionId') ?? $request->input('merchant_transaction_id') ?? '');
+        $order = $txn !== '' ? Order::where('merchant_txn_id', $txn)->first() : null;
+        abort_unless($order, 404);
+
+        $payload = (array) $order->payment_payload;
+        $payload['callback_'.$status] = $request->except(['_token']);
+
+        if ($order->isPaid()) {
+            return redirect()->to($order->statusUrl());
+        }
+
+        // Never trust the redirect alone: ask EPS for the real status.
+        try {
+            $verify = $eps->verify($txn);
+            $payload['verify'] = $verify;
+            $order->update(['payment_payload' => $payload]);
+            if ($eps->isSuccessful($verify, $order)) {
+                $fulfillment->markPaid($order, $verify, (string) ($verify['EpsTransactionId'] ?? $verify['epsTransactionId'] ?? ''));
+                Tracking::flash('Purchase', ['value' => (float) $order->amount, 'currency' => $order->currency, 'content_ids' => [(string) $order->plan_id], 'content_type' => 'product'], 'purchase-'.$order->number);
+
+                return redirect()->to($order->statusUrl());
+            }
+        } catch (Throwable $e) {
+            Log::error('EPS verify failed for '.$order->number.': '.$e->getMessage());
+            $order->update(['payment_payload' => $payload, 'notes' => 'EPS verify: '.$e->getMessage()]);
+        }
+
+        if ($status !== 'success') {
+            $order->update(['payment_status' => $status === 'cancel' ? 'cancelled' : 'failed']);
+        }
+
+        return redirect()->to($order->statusUrl());
+    }
+
+    public function order(Request $request, string $order)
+    {
+        $order = Order::where('number', $order)->with('plan.product')->firstOrFail();
+        $owner = auth()->check() && (auth()->id() === $order->user_id || auth()->user()->isStaff());
+        abort_unless($owner || $request->hasValidSignature(), 403);
+
+        return view('site.order', compact('order'));
+    }
+
+    protected function notifyManual(Order $order): void
+    {
+        if (! ($to = setting('mail.admin_email'))) {
+            return;
+        }
+        try {
+            Mail::to($to)->send(new AdminNotification('Verify manual payment '.$order->number, [
+                'Order' => $order->number, 'Item' => $order->item_name, 'Amount' => 'BDT '.$order->amount,
+                'Method' => $order->manual_method, 'Sender' => $order->manual_sender, 'Transaction ID' => $order->manual_trx,
+                'Customer' => $order->customer_name.' <'.$order->email.'> '.$order->phone,
+            ], url('/admin/orders/'.$order->id.'/edit')));
+        } catch (Throwable $e) {
+            Log::warning('Manual payment email failed: '.$e->getMessage());
+        }
+    }
+}

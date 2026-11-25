@@ -1,0 +1,15 @@
+@props(['d' => [], 'pad' => 'py-20 md:py-28'])
+@php
+    $bg = $d['background'] ?? 'paper';
+    $classes = match ($bg) {
+        'dark' => 'bg-dark text-paper',
+        'surface' => 'bg-surface',
+        'primary' => 'bg-primary text-primary-ink',
+        'accent' => 'bg-accent text-ink',
+        default => '',
+    };
+    $pad = match ($d['spacing'] ?? null) { 'tight' => 'py-12 md:py-16', 'none' => '', 'loose' => 'py-24 md:py-36', default => $pad };
+@endphp
+<section @if(!empty($d['anchor'])) id="{{ $d['anchor'] }}" @endif data-bg="{{ $bg }}" {{ $attributes->merge(['class' => "$classes $pad"]) }}>
+    {{ $slot }}
+</section>

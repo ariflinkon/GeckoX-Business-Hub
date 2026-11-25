@@ -1,0 +1,22 @@
+<?php
+
+namespace App\Filament\Resources\Orders\Pages;
+
+use App\Filament\Resources\Orders\OrderResource;
+use Filament\Resources\Pages\ListRecords;
+use Filament\Schemas\Components\Tabs\Tab;
+
+class ListOrders extends ListRecords
+{
+    protected static string $resource = OrderResource::class;
+
+    public function getTabs(): array
+    {
+        return [
+            'all' => Tab::make('All'),
+            'verify' => Tab::make('To verify')->modifyQueryUsing(fn ($q) => $q->where('payment_method', 'manual')->where('payment_status', 'pending')),
+            'license' => Tab::make('Waiting for license')->modifyQueryUsing(fn ($q) => $q->where('payment_status', 'paid')->where('status', 'processing')),
+            'paid' => Tab::make('Paid')->modifyQueryUsing(fn ($q) => $q->where('payment_status', 'paid')),
+        ];
+    }
+}
