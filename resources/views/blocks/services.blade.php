@@ -2,6 +2,7 @@
     $q = \App\Models\Service::active();
     if (!empty($d['division']) && $d['division'] !== 'all') $q->where('division', $d['division']);
     if (!empty($d['featured_only'])) $q->where('is_featured', true);
+    if (!empty($d['quote_only'])) $q->whereNull('product_id');
     $items = $q->limit((int) ($d['limit'] ?? 9) ?: 9)->get();
     $dark = ($d['background'] ?? '') === 'dark';
 @endphp
@@ -19,7 +20,7 @@
                         <span class="font-mono text-sm opacity-50">{{ str_pad($i + 1, 2, '0', STR_PAD_LEFT) }}</span>
                         <h3 class="font-display text-2xl md:text-[1.75rem] font-semibold tracking-tight transition group-hover:translate-x-1">{{ $s->tr('title') }}</h3>
                         <p class="{{ $dark ? 'text-paper/60' : 'text-muted' }}">{{ $s->tr('excerpt') }}</p>
-                        <span class="hidden md:grid h-11 w-11 place-items-center rounded-full border {{ $dark ? 'border-white/15' : 'border-line' }} transition group-hover:bg-{{ $s->division }} group-hover:border-transparent group-hover:text-white">→</span>
+                        <span class="hidden md:grid h-11 w-11 place-items-center rounded-[calc(var(--gx-radius)*.75)] border {{ $dark ? 'border-white/15' : 'border-line' }} transition group-hover:bg-{{ $s->division }} group-hover:border-transparent group-hover:text-white">→</span>
                     </a>
                 @endforeach
             </div>
@@ -28,7 +29,7 @@
                 @foreach($items as $s)
                     <a href="{{ $s->url() }}" class="reveal group flex flex-col rounded-[var(--gx-radius)] border p-7 transition {{ $dark ? 'border-white/10 bg-white/[.03] hover:bg-white/[.06]' : 'card hover:border-ink' }}">
                         <div class="flex items-center justify-between">
-                            <span class="grid h-11 w-11 place-items-center rounded-xl bg-{{ $s->division }}/10 text-{{ $s->division }}"><x-site.icon :name="$s->icon" class="h-5 w-5" /></span>
+                            <span class="grid h-11 w-11 place-items-center rounded-[var(--gx-radius)] bg-{{ $s->division }}/10 text-{{ $s->division }}"><x-site.icon :name="$s->icon" class="h-5 w-5" /></span>
                             <span class="text-sm opacity-0 transition group-hover:opacity-100">→</span>
                         </div>
                         <h3 class="mt-8 font-display text-xl font-semibold">{{ $s->tr('title') }}</h3>

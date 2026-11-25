@@ -7,9 +7,9 @@
 <div @if($toggle) data-billing @endif class="mt-12">
     @if($toggle)
         <div class="mb-10 flex justify-center">
-            <div class="inline-flex rounded-full border border-line bg-surface p-1">
+            <div class="inline-flex rounded-[calc(var(--gx-radius)*.75)] border border-line bg-surface p-1">
                 @foreach($periods as $period)
-                    <button type="button" data-period="{{ $period }}" class="rounded-full px-4 py-2 text-sm font-semibold text-muted aria-pressed:bg-ink aria-pressed:text-paper transition">{{ __('site.period_name.'.$period) }}</button>
+                    <button type="button" data-period="{{ $period }}" class="rounded-[calc(var(--gx-radius)*.75)] px-4 py-2 text-sm font-semibold text-muted aria-pressed:bg-ink aria-pressed:text-paper transition">{{ __('site.period_name.'.$period) }}</button>
                 @endforeach
             </div>
         </div>
@@ -20,7 +20,7 @@
             @foreach($group as $plan)
                 @php($price = $plan->priceFor())
                 <div class="relative flex flex-col rounded-[var(--gx-radius)] p-7 md:p-8 {{ $plan->is_popular ? 'bg-dark text-paper ring-1 ring-dark' : 'card' }}">
-                    @if($plan->is_popular)<span class="absolute -top-3 left-7 rounded-full bg-accent px-3 py-1 text-xs font-bold text-ink">{{ __('site.common.popular') }}</span>@endif
+                    @if($plan->is_popular)<span class="absolute -top-3 left-7 rounded-[3px] bg-accent px-3 py-1 text-xs font-bold text-ink">{{ __('site.common.popular') }}</span>@endif
                     <h3 class="font-display text-xl font-semibold">{{ $plan->tr('name') }}</h3>
                     @if($s = $plan->tr('summary'))<p class="mt-1.5 text-sm {{ $plan->is_popular ? 'text-paper/60' : 'text-muted' }}">{{ $s }}</p>@endif
                     <div class="mt-6 flex items-baseline gap-1.5">

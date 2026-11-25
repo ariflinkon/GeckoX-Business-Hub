@@ -40,6 +40,8 @@ class PageResource extends Resource
 
     protected static ?int $navigationSort = 1;
 
+    protected static ?string $navigationLabel = 'Website pages';
+
     protected static ?string $modelLabel = 'Page';
 
     protected static ?string $recordTitleAttribute = 'slug';

@@ -62,6 +62,11 @@ class ServiceResource extends Resource
                     TextInput::make('starting_price')->label('Starting price (৳)')->numeric()->prefix('৳'),
                     TextInput::make('price_note.en')->label('Price note · English')->placeholder('per month + ad spend'),
                     TextInput::make('price_note.bn')->label('Price note · বাংলা'),
+                    Select::make('product_id')->label('Package sold on this page')
+                        ->helperText('Pick a product of type "Package". Its active plans appear on the service page with a Buy button. Leave empty for quote-only services.')
+                        ->relationship('package', 'slug', fn ($query) => $query->where('type', 'package'))
+                        ->getOptionLabelFromRecordUsing(fn ($record) => $record->tr('name', 'en'))->searchable()->preload()
+                        ->columnSpanFull(),
                 ]),
             ])->collapsible(),
             Section::make('FAQ')->schema([Fields::faqs()])->collapsible()->collapsed(),

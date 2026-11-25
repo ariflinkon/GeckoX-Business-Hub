@@ -5,8 +5,8 @@
         <div class="container-x">
             @if($categories->isNotEmpty())
                 <div class="mb-10 flex flex-wrap gap-2">
-                    <a href="{{ route('blog.index') }}" class="rounded-full border px-4 py-2 text-sm font-medium {{ !$category ? 'bg-ink text-paper border-ink' : 'border-line hover:border-ink' }}">{{ __('site.common.all') }}</a>
-                    @foreach($categories as $c)<a href="{{ route('blog.category', $c->slug) }}" class="rounded-full border px-4 py-2 text-sm font-medium {{ $category?->id === $c->id ? 'bg-ink text-paper border-ink' : 'border-line hover:border-ink' }}">{{ $c->tr('name') }}</a>@endforeach
+                    <a href="{{ route('blog.index') }}" class="rounded-[calc(var(--gx-radius)*.75)] border px-4 py-2 text-sm font-medium {{ !$category ? 'bg-ink text-paper border-ink' : 'border-line hover:border-ink' }}">{{ __('site.common.all') }}</a>
+                    @foreach($categories as $c)<a href="{{ route('blog.category', $c->slug) }}" class="rounded-[calc(var(--gx-radius)*.75)] border px-4 py-2 text-sm font-medium {{ $category?->id === $c->id ? 'bg-ink text-paper border-ink' : 'border-line hover:border-ink' }}">{{ $c->tr('name') }}</a>@endforeach
                 </div>
             @endif
             @if($posts->isEmpty())

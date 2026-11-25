@@ -33,7 +33,7 @@
                     @csrf
                     <label for="nl-email" class="text-sm font-semibold">{{ __('site.footer.newsletter') }}</label>
                     <p class="text-[13px] text-paper/50 mt-0.5">{{ __('site.form.newsletter') }}</p>
-                    <div class="mt-3 flex rounded-full border border-white/15 bg-white/5 p-1 focus-within:border-accent">
+                    <div class="mt-3 flex rounded-[calc(var(--gx-radius)*.75)] border border-white/15 bg-white/5 p-1 focus-within:border-accent">
                         <input id="nl-email" type="email" name="email" required placeholder="you@company.com" class="min-w-0 flex-1 bg-transparent px-4 text-sm text-paper placeholder:text-paper/35 focus:outline-none">
                         <button class="btn btn-accent btn-sm">{{ __('site.form.subscribe') }}</button>
                     </div>

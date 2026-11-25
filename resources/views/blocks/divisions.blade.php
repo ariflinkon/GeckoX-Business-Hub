@@ -12,7 +12,7 @@
                     <h3 class="mt-10 font-display text-3xl md:text-4xl font-semibold tracking-tight" style="letter-spacing:-.02em">{{ t($d[$div.'_title'] ?? null) ?: division_name($div) }}</h3>
                     <p class="mt-4 text-lg leading-relaxed {{ $div === 'studio' ? 'text-paper/70' : 'text-muted' }}">{{ t($d[$div.'_text'] ?? null) }}</p>
                     @if($pts->isNotEmpty())
-                        <ul class="mt-8 grid gap-px overflow-hidden rounded-xl {{ $div === 'studio' ? 'bg-white/10' : 'bg-line' }} sm:grid-cols-2">
+                        <ul class="mt-8 grid gap-px overflow-hidden rounded-[var(--gx-radius)] {{ $div === 'studio' ? 'bg-white/10' : 'bg-line' }} sm:grid-cols-2">
                             @foreach($pts as $p)
                                 <li class="{{ $div === 'studio' ? 'bg-dark' : 'bg-surface' }} px-4 py-3.5 text-[15px] flex items-center gap-2.5"><span class="text-{{ $div }}">↗</span>{{ $p }}</li>
                             @endforeach

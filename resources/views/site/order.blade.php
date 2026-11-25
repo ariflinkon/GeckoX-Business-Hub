@@ -16,7 +16,7 @@
                 @if($paid)
                     @if($order->license_key)
                         <p class="text-sm font-semibold">{{ __('site.order.license_key') }}</p>
-                        <div class="mt-2 flex items-center gap-3 rounded-xl border-2 border-dashed border-primary/40 bg-primary/5 p-4">
+                        <div class="mt-2 flex items-center gap-3 rounded-[var(--gx-radius)] border-2 border-dashed border-primary/40 bg-primary/5 p-4">
                             <code class="flex-1 break-all font-mono text-lg">{{ $order->license_key }}</code>
                             <button type="button" class="btn btn-dark btn-sm" data-copy="{{ $order->license_key }}" data-copied="{{ __('site.order.copied') }}">{{ __('site.order.copy') }}</button>
                         </div>
@@ -24,9 +24,9 @@
                             <p class="mt-3 text-sm text-muted">{{ __('site.order.term_from_activation', ['period' => mb_strtolower(__('site.period_name.'.$order->plan->billing_period))]) }}</p>
                         @endif
                     @elseif($order->license_ref && $order->is_renewal)
-                        <p class="rounded-xl border border-line bg-paper p-4">{{ $order->notes ?: __('site.order.paid') }}</p>
+                        <p class="rounded-[var(--gx-radius)] border border-line bg-paper p-4">{{ $order->notes ?: __('site.order.paid') }}</p>
                     @elseif($order->plan?->requires_license)
-                        <p class="rounded-xl border border-line bg-paper p-4">{{ __('site.order.license_pending') }}</p>
+                        <p class="rounded-[var(--gx-radius)] border border-line bg-paper p-4">{{ __('site.order.license_pending') }}</p>
                     @endif
                 @elseif($state === 'manual_pending')
                     <p class="text-muted">{{ __('site.order.manual_pending') }}</p>

@@ -15,7 +15,7 @@
                 <details class="group border-b border-line py-5 [&_summary::-webkit-details-marker]:hidden">
                     <summary class="flex cursor-pointer list-none items-start justify-between gap-6 text-lg font-semibold">
                         {{ $f['q'] }}
-                        <span class="mt-1 grid h-7 w-7 shrink-0 place-items-center rounded-full border border-line transition group-open:rotate-45 group-open:bg-ink group-open:text-paper">+</span>
+                        <span class="mt-1 grid h-7 w-7 shrink-0 place-items-center rounded-[calc(var(--gx-radius)*.75)] border border-line transition group-open:rotate-45 group-open:bg-ink group-open:text-paper">+</span>
                     </summary>
                     <div class="prose-gx mt-3 pr-12 text-muted !text-base">{!! nl2br(e(strip_tags($f['a']))) !!}</div>
                 </details>

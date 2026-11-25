@@ -18,7 +18,7 @@
             @php($price = $start->priceFor())
             <div class="mt-auto flex items-end justify-between pt-6">
                 <p><span class="block text-xs text-muted">{{ __('site.common.starting_at') }}</span><span class="font-display text-2xl font-semibold">{{ $price['amount'] > 0 ? money($price['amount'], $price['currency']) : __('site.checkout.free') }}</span><span class="text-sm text-muted">{{ $price['amount'] > 0 ? $start->periodLabel() : '' }}</span></p>
-                <span class="grid h-10 w-10 place-items-center rounded-full border border-line transition group-hover:bg-ink group-hover:text-paper">→</span>
+                <span class="grid h-10 w-10 place-items-center rounded-[calc(var(--gx-radius)*.75)] border border-line transition group-hover:bg-ink group-hover:text-paper">→</span>
             </div>
         @endif
     </div>

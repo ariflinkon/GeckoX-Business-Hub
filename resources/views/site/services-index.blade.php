@@ -14,7 +14,7 @@
                     <div class="grid gap-4 sm:grid-cols-2">
                         @foreach($items as $s)
                             <a href="{{ $s->url() }}" class="group card p-6 transition hover:border-ink">
-                                <span class="grid h-10 w-10 place-items-center rounded-xl bg-{{ $div }}/10 text-{{ $div }}"><x-site.icon :name="$s->icon" class="h-5 w-5" /></span>
+                                <span class="grid h-10 w-10 place-items-center rounded-[var(--gx-radius)] bg-{{ $div }}/10 text-{{ $div }}"><x-site.icon :name="$s->icon" class="h-5 w-5" /></span>
                                 <h3 class="mt-6 font-display text-xl font-semibold">{{ $s->tr('title') }}</h3>
                                 <p class="mt-2 text-[15px] text-muted leading-relaxed">{{ $s->tr('excerpt') }}</p>
                                 @if($s->starting_price)<p class="mt-5 text-sm text-muted">{{ __('site.common.starting_at') }} <strong class="text-ink">{{ money($s->starting_price) }}</strong></p>@endif

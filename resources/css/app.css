@@ -56,17 +56,13 @@
     @media (min-width: 640px) { .container-x { padding-inline: 1.5rem; } }
     @media (min-width: 1024px) { .container-x { padding-inline: 2.5rem; } }
 
-    .eyebrow {
-        font-family: var(--font-mono);
-        font-size: .72rem; letter-spacing: .08em; text-transform: uppercase;
-        color: var(--gx-muted); display: inline-flex; align-items: center; gap: .6rem;
-    }
-    html[lang='bn'] .eyebrow { font-family: var(--gx-font-body); font-size: .85rem; letter-spacing: 0; text-transform: none; }
-    .eyebrow::before { content: ''; width: .5rem; height: .5rem; background: currentColor; border-radius: 1px; }
+    /* Section label: plain text, set like a running head in print. */
+    .eyebrow { font-size: .9rem; font-weight: 600; color: var(--gx-primary); display: inline-block; }
+    .bg-dark .eyebrow, .bg-ink .eyebrow { color: var(--gx-accent); }
 
     .btn {
         display: inline-flex; align-items: center; justify-content: center; gap: .55rem;
-        border-radius: 999px; padding: .8rem 1.35rem; font-weight: 600; font-size: .95rem; line-height: 1.1;
+        border-radius: calc(var(--gx-radius) * .75); padding: .8rem 1.3rem; font-weight: 600; font-size: .95rem; line-height: 1.1;
         transition: background-color .18s, color .18s, border-color .18s, transform .18s;
         white-space: nowrap;
     }
@@ -93,7 +89,7 @@
         width: 100%; border: 1px solid var(--gx-line); background: var(--gx-surface); border-radius: calc(var(--gx-radius) * .7);
         padding: .8rem .95rem; font-size: .95rem; color: var(--gx-ink); transition: border-color .15s, box-shadow .15s;
     }
-    .field:focus { outline: none; border-color: var(--gx-primary); box-shadow: 0 0 0 3px color-mix(in oklab, var(--gx-primary) 18%, transparent); }
+    .field:focus { outline: none; border-color: var(--gx-ink); }
     .label { display: block; font-size: .85rem; font-weight: 600; margin-bottom: .4rem; }
 
     .prose-gx { font-size: 1.05rem; line-height: 1.75; color: color-mix(in oklab, var(--gx-ink) 88%, var(--gx-paper)); }
@@ -111,24 +107,16 @@
     .prose-gx th, .prose-gx td { border-bottom: 1px solid var(--gx-line); padding: .6em .4em; text-align: left; }
     .prose-gx code { font-family: var(--font-mono); font-size: .88em; background: color-mix(in oklab, var(--gx-ink) 6%, transparent); padding: .1em .35em; border-radius: 4px; }
 
-    .grain { position: relative; isolation: isolate; }
-    .grain::after {
-        content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: .5;
-        background-image: radial-gradient(color-mix(in oklab, var(--gx-ink) 9%, transparent) 1px, transparent 1px);
-        background-size: 22px 22px;
-        mask-image: linear-gradient(to bottom, black, transparent 85%);
-    }
+    .grain { position: relative; }
 
     .marquee { display: flex; width: max-content; animation: gx-marquee 38s linear infinite; }
     .marquee:hover { animation-play-state: paused; }
     @keyframes gx-marquee { to { transform: translateX(-50%); } }
     @media (prefers-reduced-motion: reduce) { .marquee { animation: none; } html { scroll-behavior: auto; } }
 
-    .reveal { opacity: 0; transform: translateY(14px); transition: opacity .6s ease, transform .6s ease; }
-    .reveal.is-in { opacity: 1; transform: none; }
-    @media (prefers-reduced-motion: reduce) { .reveal { opacity: 1; transform: none; } }
+    .reveal { opacity: 1; }
 
-    .tag { display: inline-flex; align-items: center; gap: .4rem; font-size: .78rem; font-weight: 600; padding: .28rem .65rem; border-radius: 999px; border: 1px solid var(--gx-line); }
-    .tag-studio { color: var(--gx-studio); border-color: color-mix(in oklab, var(--gx-studio) 35%, transparent); background: color-mix(in oklab, var(--gx-studio) 7%, transparent); }
-    .tag-technology { color: var(--gx-technology); border-color: color-mix(in oklab, var(--gx-technology) 35%, transparent); background: color-mix(in oklab, var(--gx-technology) 7%, transparent); }
+    .tag { display: inline-flex; align-items: center; gap: .4rem; font-size: .78rem; font-weight: 600; padding: .28rem .65rem; border-radius: 3px; border: 1px solid var(--gx-line); }
+    .tag-studio { color: var(--gx-studio); border-color: currentColor; }
+    .tag-technology { color: var(--gx-technology); border-color: currentColor; }
 }

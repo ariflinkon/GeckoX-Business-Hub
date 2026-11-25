@@ -24,5 +24,8 @@ class Service extends Model
 
     public function scopeActive($q) { return $q->where('is_active', true)->orderBy('sort'); }
 
+    /** Package product whose plans can be bought directly from this service's page. */
+    public function package() { return $this->belongsTo(Product::class, 'product_id'); }
+
     public function url(): string { return route('services.show', $this->slug); }
 }

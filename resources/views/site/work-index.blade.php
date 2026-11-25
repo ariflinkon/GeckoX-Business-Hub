@@ -5,7 +5,7 @@
         <div class="container-x">
             <div class="mb-10 flex flex-wrap gap-2">
                 @foreach(['' => __('site.common.all'), 'studio' => division_name('studio'), 'technology' => division_name('technology')] as $k => $label)
-                    <a href="{{ route('work.index', $k ? ['division' => $k] : []) }}" class="rounded-full border px-4 py-2 text-sm font-medium {{ ($division ?? '') === $k ? 'bg-ink text-paper border-ink' : 'border-line hover:border-ink' }}">{{ $label }}</a>
+                    <a href="{{ route('work.index', $k ? ['division' => $k] : []) }}" class="rounded-[calc(var(--gx-radius)*.75)] border px-4 py-2 text-sm font-medium {{ ($division ?? '') === $k ? 'bg-ink text-paper border-ink' : 'border-line hover:border-ink' }}">{{ $label }}</a>
                 @endforeach
             </div>
             @if($projects->isEmpty())

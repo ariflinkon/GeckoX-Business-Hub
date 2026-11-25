@@ -19,7 +19,7 @@
             <input type="hidden" name="renew" value="{{ $renewal ? 1 : 0 }}">
             <div class="space-y-6">
                 @if($errors->any())
-                    <div class="rounded-xl border border-red-300 bg-red-50 p-4 text-sm text-red-800"><ul class="list-disc pl-5">@foreach($errors->all() as $e)<li>{{ $e }}</li>@endforeach</ul></div>
+                    <div class="rounded-[var(--gx-radius)] border border-red-300 bg-red-50 p-4 text-sm text-red-800"><ul class="list-disc pl-5">@foreach($errors->all() as $e)<li>{{ $e }}</li>@endforeach</ul></div>
                 @endif
 
                 <fieldset class="card p-6 md:p-8">
@@ -33,7 +33,7 @@
                         <div class="sm:col-span-2"><label class="label" for="c-domain">{{ __('site.checkout.domain') }}</label><input id="c-domain" name="domain" class="field" value="{{ old('domain') }}" placeholder="example.com"></div>
                     </div>
                     @guest
-                        <div class="mt-6 rounded-xl border border-line bg-paper p-4">
+                        <div class="mt-6 rounded-[var(--gx-radius)] border border-line bg-paper p-4">
                             <label class="flex items-center gap-3 text-[15px] font-medium"><input type="checkbox" name="create_account" value="1" class="h-4 w-4 accent-[var(--gx-primary)]" data-toggle="#c-pass" @checked(old('create_account'))> {{ __('site.checkout.create_account') }}</label>
                             <div id="c-pass" @unless(old('create_account')) hidden @endunless class="mt-4"><label class="label" for="c-password">{{ __('site.form.password') }}</label><input id="c-password" type="password" name="password" minlength="8" class="field" autocomplete="new-password"></div>
                             <p class="mt-3 text-sm text-muted">{{ __('site.account.have_account') }} <a href="{{ route('login') }}" class="link-u text-ink font-medium">{{ __('site.account.login') }}</a></p>
@@ -46,7 +46,7 @@
                     <h2 class="font-display text-xl font-semibold"><span class="font-mono text-sm text-muted mr-2">02</span>{{ __('site.checkout.payment') }}</h2>
                     <div class="mt-6 grid gap-3">
                         @foreach($methods as $m)
-                            <label class="group block cursor-pointer rounded-xl border border-line p-4 has-[:checked]:border-primary has-[:checked]:bg-primary/5">
+                            <label class="group block cursor-pointer rounded-[var(--gx-radius)] border border-line p-4 has-[:checked]:border-primary has-[:checked]:bg-primary/5">
                                 <span class="flex items-center gap-3">
                                     <input type="radio" name="payment_method" value="{{ $m }}" class="h-4 w-4 accent-[var(--gx-primary)]" @checked(old('payment_method', $methods[0]) === $m) required>
                                     <span class="font-semibold">{{ $m === 'eps' ? __('site.checkout.eps') : ($m === 'manual' ? __('site.checkout.manual') : __('site.checkout.free')) }}</span>
@@ -81,7 +81,7 @@
             <aside class="card p-6 md:p-8 lg:sticky lg:top-28">
                 <h2 class="font-display text-xl font-semibold">{{ __('site.checkout.summary') }}</h2>
                 <div class="mt-6 flex items-start gap-4">
-                    @if($product->logo)<img src="{{ media($product->logo) }}" alt="" class="h-12 w-12 rounded-xl border border-line object-contain p-1">@endif
+                    @if($product->logo)<img src="{{ media($product->logo) }}" alt="" class="h-12 w-12 rounded-[var(--gx-radius)] border border-line object-contain p-1">@endif
                     <div><p class="font-semibold">{{ $product->tr('name') }}</p><p class="text-sm text-muted">{{ $plan->tr('name') }} · {{ __('site.period_name.'.$plan->billing_period) }}@if($renewal) · {{ __('site.order.renew') }}@endif</p></div>
                 </div>
                 @if(!empty($plan->features))

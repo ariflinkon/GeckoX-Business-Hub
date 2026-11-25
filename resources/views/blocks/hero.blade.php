@@ -33,18 +33,18 @@
             <div class="grid gap-3 reveal">
                 @foreach(['studio', 'technology'] as $div)
                     @php($svc = \App\Models\Service::active()->where('division', $div)->limit(4)->get())
-                    <a href="{{ url('/'.$div) }}" class="group card relative overflow-hidden p-6 transition hover:-translate-y-0.5 hover:shadow-[0_20px_40px_-24px_rgba(0,0,0,.35)]">
+                    <a href="{{ url('/'.$div) }}" class="group card relative overflow-hidden p-6 transition hover:-translate-y-0.5 hover:">
                         <div class="absolute inset-y-0 left-0 w-1 bg-{{ $div }}"></div>
                         <div class="flex items-start justify-between gap-4">
                             <div>
                                 <span class="tag tag-{{ $div }}">{{ division_name($div) }}</span>
                                 <p class="mt-3 font-display text-xl font-semibold leading-snug">{{ t($d[$div.'_line'] ?? null) }}</p>
                             </div>
-                            <span class="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-line transition group-hover:bg-ink group-hover:text-paper group-hover:border-ink">→</span>
+                            <span class="grid h-10 w-10 shrink-0 place-items-center rounded-[calc(var(--gx-radius)*.75)] border border-line transition group-hover:bg-ink group-hover:text-paper group-hover:border-ink">→</span>
                         </div>
                         @if($svc->isNotEmpty())
                             <div class="mt-5 flex flex-wrap gap-1.5">
-                                @foreach($svc as $s)<span class="rounded-full bg-paper px-2.5 py-1 text-[12.5px] text-ink/75">{{ $s->tr('title') }}</span>@endforeach
+                                @foreach($svc as $s)<span class="rounded-[calc(var(--gx-radius)*.75)] bg-paper px-2.5 py-1 text-[12.5px] text-ink/75">{{ $s->tr('title') }}</span>@endforeach
                             </div>
                         @endif
                     </a>
@@ -69,12 +69,11 @@
 {{-- split / division --}}
 <section class="relative overflow-hidden border-b border-line {{ $division ? 'bg-dark text-paper' : 'grain' }}">
     @if($division)
-        <div class="pointer-events-none absolute -right-24 -top-24 h-[420px] w-[420px] rounded-full opacity-25 blur-3xl bg-{{ $division }}"></div>
     @endif
     <div class="container-x relative grid gap-12 py-16 md:py-24 lg:grid-cols-[1.15fr_1fr] lg:items-center">
         <div>
             @if($division)
-                <span class="inline-flex items-center gap-2 rounded-full border border-white/15 px-3 py-1 text-sm reveal"><span class="h-2 w-2 rounded-full bg-{{ $division }}"></span>{{ division_name($division) }}</span>
+                <span class="inline-flex items-center gap-2 rounded-[calc(var(--gx-radius)*.75)] border border-white/15 px-3 py-1 text-sm reveal"><span class="h-2 w-2 rounded-full bg-{{ $division }}"></span>{{ division_name($division) }}</span>
             @elseif($e = t($d['eyebrow'] ?? null))
                 <p class="eyebrow reveal">{{ $e }}</p>
             @endif

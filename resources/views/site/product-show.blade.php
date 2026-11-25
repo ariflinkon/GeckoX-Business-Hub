@@ -5,7 +5,7 @@
             <div>
                 <nav class="mb-6 flex gap-2 text-sm text-muted"><a href="{{ route('products.index') }}" class="hover:text-ink">{{ __('site.pages.products') }}</a><span>/</span><span class="text-ink">{{ $product->tr('name') }}</span></nav>
                 <div class="flex items-center gap-4">
-                    @if($product->logo)<img src="{{ media($product->logo) }}" alt="" class="h-14 w-14 rounded-2xl border border-line bg-surface object-contain p-1.5">@endif
+                    @if($product->logo)<img src="{{ media($product->logo) }}" alt="" class="h-14 w-14 rounded-[var(--gx-radius)] border border-line bg-surface object-contain p-1.5">@endif
                     <span class="tag tag-{{ $product->division }}">{{ division_name($product->division) }}</span>
                 </div>
                 <h1 class="mt-6 font-display text-4xl sm:text-5xl lg:text-6xl font-semibold tracking-tight leading-[1.03]" style="letter-spacing:-.03em">{{ $product->tr('name') }}</h1>
@@ -18,7 +18,7 @@
             </div>
             <div>
                 @if($product->cover)
-                    <img src="{{ media($product->cover) }}" alt="{{ $product->tr('name') }}" class="w-full rounded-[var(--gx-radius)] border border-line shadow-[0_40px_80px_-40px_rgba(0,0,0,.35)]">
+                    <img src="{{ media($product->cover) }}" alt="{{ $product->tr('name') }}" class="w-full rounded-[var(--gx-radius)] border border-line">
                 @else
                     <div class="aspect-[4/3]">@include('site.partials.product-placeholder', ['p' => $product])</div>
                 @endif

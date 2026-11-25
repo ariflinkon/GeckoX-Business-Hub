@@ -19,7 +19,7 @@ class ContentController extends Controller
 
     public function service(string $slug)
     {
-        $service = Service::where('slug', $slug)->where('is_active', true)->firstOrFail();
+        $service = Service::where('slug', $slug)->where('is_active', true)->with('package.activePlans')->firstOrFail();
         $others = Service::active()->where('division', $service->division)->whereKeyNot($service->id)->limit(6)->get();
 
         return view('site.service-show', compact('service', 'others'));
@@ -27,7 +27,7 @@ class ContentController extends Controller
 
     public function products()
     {
-        return view('site.products-index', ['products' => Product::active()->with('activePlans')->get()]);
+        return view('site.products-index', ['products' => Product::active()->where('type', 'saas')->with('activePlans')->get()]);
     }
 
     public function product(string $slug)

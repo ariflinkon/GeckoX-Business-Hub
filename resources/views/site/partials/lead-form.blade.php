@@ -10,10 +10,10 @@
     <div class="hidden" aria-hidden="true"><label>Website <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
 
     @if(session('lead_sent'))
-        <div class="mb-6 rounded-xl border border-primary/30 bg-primary/5 p-4 text-[15px] text-ink">{{ __('site.form.thanks') }}</div>
+        <div class="mb-6 rounded-[var(--gx-radius)] border border-primary/30 bg-primary/5 p-4 text-[15px] text-ink">{{ __('site.form.thanks') }}</div>
     @endif
     @if($errors->any())
-        <div class="mb-6 rounded-xl border border-red-300 bg-red-50 p-4 text-sm text-red-800">{{ $errors->first() }}</div>
+        <div class="mb-6 rounded-[var(--gx-radius)] border border-red-300 bg-red-50 p-4 text-sm text-red-800">{{ $errors->first() }}</div>
     @endif
 
     <div class="grid gap-5 sm:grid-cols-2">

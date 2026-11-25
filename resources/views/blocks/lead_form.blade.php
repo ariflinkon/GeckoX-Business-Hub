@@ -13,7 +13,7 @@
             @include('site.partials.lead-form', [
                 'source' => 'landing:'.(request()->path()),
                 'division' => $d['division'] ?? null,
-                'service' => $d['service_interest'] ?? null,
+                'service' => ($d['service_interest'] ?? null) ?: request('service'),
                 'button' => t($d['button_label'] ?? null),
                 'compact' => !empty($d['compact']),
             ])

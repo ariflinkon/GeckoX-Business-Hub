@@ -32,13 +32,18 @@ class MenuSeeder extends Seeder
                 $division === 'studio' ? $t('Ads, strategy and creative under one roof.', 'বিজ্ঞাপন, স্ট্র্যাটেজি আর ক্রিয়েটিভ এক জায়গায়।')
                     : $t('Websites, apps, software and our SaaS products.', 'ওয়েবসাইট, অ্যাপ, সফটওয়্যার আর আমাদের SaaS প্রোডাক্ট।'));
 
-            foreach (Service::where('division', $division)->where('is_active', true)->orderBy('sort')->limit(7)->get() as $service) {
+            foreach (Service::where('division', $division)->where('is_active', true)->orderBy('sort')->get() as $service) {
                 $excerpt = $service->excerpt ?? [];
                 $add('header', $service->title, '/services/'.$service->slug, $i++, $parent->id, [
                     'en' => str($excerpt['en'] ?? '')->limit(70)->toString(),
                     'bn' => str($excerpt['bn'] ?? '')->limit(70)->toString(),
                 ]);
             }
+        }
+
+        foreach (['studio' => $studio, 'technology' => $tech] as $division => $parent) {
+            $add('header', $t('Packages & pricing', 'প্যাকেজ ও দাম'), '/'.$division.'/pricing', 99, $parent->id,
+                $t('Fixed prices you can pay for online.', 'নির্দিষ্ট দাম, অনলাইনে পেমেন্ট করা যায়।'));
         }
 
         foreach ([
@@ -58,6 +63,8 @@ class MenuSeeder extends Seeder
             }
         }
         $add('footer_technology', $t('Our products', 'আমাদের প্রোডাক্ট'), '/products', 10);
+        $add('footer_studio', $t('Packages & pricing', 'প্যাকেজ ও দাম'), '/studio/pricing', 10);
+        $add('footer_technology', $t('Packages & pricing', 'প্যাকেজ ও দাম'), '/technology/pricing', 11);
 
         foreach ([
             [$t('About us', 'আমাদের সম্পর্কে'), '/about'],
@@ -66,6 +73,7 @@ class MenuSeeder extends Seeder
             [$t('Careers', 'ক্যারিয়ার'), '/careers'],
             [$t('Blog', 'ব্লগ'), '/blog'],
             [$t('FAQ', 'প্রশ্নোত্তর'), '/faq'],
+            [$t('Get a quote', 'কোটেশন নিন'), '/get-a-quote'],
             [$t('Contact', 'যোগাযোগ'), '/contact'],
             [$t('Client login', 'ক্লায়েন্ট লগইন'), '/account'],
         ] as $i => [$label, $url]) {

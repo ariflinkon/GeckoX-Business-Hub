@@ -105,6 +105,7 @@ class PageBlocks
                 Toggle::make('show_all_link')->label('"View all" link')->default(true)->inline(false),
             ]),
             Toggle::make('featured_only')->label('Only featured services'),
+            Toggle::make('quote_only')->label('Only services without packages (quote-based)'),
             self::layout(),
         ]);
     }
@@ -127,7 +128,9 @@ class PageBlocks
     {
         return Block::make('pricing')->label('Pricing table')->icon('heroicon-o-currency-bangladeshi')->schema([
             ...self::heading(),
-            Select::make('product_id')->label('Show plans of')->options(fn () => Product::query()->get()->mapWithKeys(fn ($p) => [$p->id => $p->tr('name', 'en')]))->required()->searchable(),
+            Select::make('product_id')->label('Show plans of one product')->options(fn () => Product::query()->get()->mapWithKeys(fn ($p) => [$p->id => $p->tr('name', 'en')]))->searchable()
+                ->helperText('Or leave empty and pick a division below to list every service package of that division.'),
+            Select::make('division')->label('…or all packages of')->options(['studio' => 'GeckoX Studio', 'technology' => 'GeckoX Technology', 'all' => 'Both divisions'])->native(false),
             self::layout(),
         ]);
     }

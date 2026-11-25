@@ -40,6 +40,8 @@ class ProductResource extends Resource
 
     protected static ?int $navigationSort = 2;
 
+    protected static ?string $navigationLabel = 'Products & packages';
+
     protected static ?string $modelLabel = 'Product';
 
     protected static ?string $recordTitleAttribute = 'slug';

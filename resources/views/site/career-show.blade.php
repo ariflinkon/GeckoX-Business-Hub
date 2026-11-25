@@ -15,8 +15,8 @@
             <form action="{{ route('careers.apply', $job->slug) }}" method="post" enctype="multipart/form-data" class="card p-6 md:p-8 lg:sticky lg:top-28 lg:self-start space-y-4">
                 @csrf
                 <h2 class="font-display text-2xl font-semibold">{{ __('site.common.apply') }}</h2>
-                @if(session('applied'))<div class="rounded-xl border border-primary/30 bg-primary/5 p-4 text-sm">{{ __('site.form.applied') }}</div>@endif
-                @if($errors->any())<div class="rounded-xl border border-red-300 bg-red-50 p-4 text-sm text-red-800">{{ $errors->first() }}</div>@endif
+                @if(session('applied'))<div class="rounded-[var(--gx-radius)] border border-primary/30 bg-primary/5 p-4 text-sm">{{ __('site.form.applied') }}</div>@endif
+                @if($errors->any())<div class="rounded-[var(--gx-radius)] border border-red-300 bg-red-50 p-4 text-sm text-red-800">{{ $errors->first() }}</div>@endif
                 <div><label class="label">{{ __('site.form.name') }}</label><input name="name" required class="field" value="{{ old('name') }}"></div>
                 <div><label class="label">{{ __('site.form.email') }}</label><input type="email" name="email" required class="field" value="{{ old('email') }}"></div>
                 <div><label class="label">{{ __('site.form.phone') }}</label><input name="phone" class="field" value="{{ old('phone') }}"></div>

@@ -1,6 +1,6 @@
 @php
     $th = app(\App\Support\Settings::class)->group('theme');
-    $radius = ['sharp' => '4px', 'soft' => '14px', 'round' => '24px'][$th['radius'] ?? 'soft'] ?? '14px';
+    $radius = ['sharp' => '2px', 'soft' => '6px', 'round' => '14px'][$th['radius'] ?? 'soft'] ?? '6px';
     $fontsEn = array_unique(array_filter([$th['font_display_en'] ?? null, $th['font_body_en'] ?? null]));
     $fontsBn = array_unique(array_filter([$th['font_display_bn'] ?? null, $th['font_body_bn'] ?? null]));
     $families = collect(array_unique(array_merge($fontsEn, $fontsBn)))

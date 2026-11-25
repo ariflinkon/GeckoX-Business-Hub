@@ -2,7 +2,7 @@
 
 return [
     'nav' => [
-        'menu' => 'Menu', 'close' => 'Close', 'cta' => 'Book a free call', 'account' => 'My account', 'login' => 'Log in',
+        'menu' => 'Menu', 'close' => 'Close', 'cta' => 'Get a quote', 'account' => 'My account', 'login' => 'Log in',
         'language' => 'Language', 'skip' => 'Skip to content',
     ],
     'common' => [
@@ -23,6 +23,7 @@ return [
         'lifetime' => 'Lifetime', 'one_time' => 'One-time',
     ],
     'pages' => [
+        'packages' => 'Packages', 'packages_for' => ':service packages', 'need_custom' => 'Need something different? Get a custom quote', 'see_packages' => 'See packages', 'get_quote' => 'Get a quote',
         'services' => 'Services', 'services_intro' => 'Two teams, one brief. Pick what you need, or let us put the plan together.',
         'products' => 'Products', 'products_intro' => 'Subscription software built and supported by GeckoX Technology. Licenses are issued the moment payment clears.',
         'work' => 'Work', 'work_intro' => 'Campaigns we ran and products we shipped, with the numbers that mattered to the client.',
