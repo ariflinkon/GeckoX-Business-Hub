@@ -15,6 +15,10 @@ class Order extends Model
         'paid_at' => 'datetime',
         'license_expires_at' => 'datetime',
         'amount' => 'decimal:2',
+        'subtotal' => 'decimal:2',
+        'discount' => 'decimal:2',
+        'balance_due' => 'decimal:2',
+        'is_deposit' => 'boolean',
     ];
 
     public function user() { return $this->belongsTo(User::class); }
@@ -37,5 +41,10 @@ class Order extends Model
     public function statusUrl(): string
     {
         return \Illuminate\Support\Facades\URL::signedRoute('orders.show', ['order' => $this->number]);
+    }
+
+    public function invoiceUrl(): string
+    {
+        return \Illuminate\Support\Facades\URL::signedRoute('orders.invoice', ['order' => $this->number]);
     }
 }

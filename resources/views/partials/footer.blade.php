@@ -63,6 +63,7 @@
             <div class="flex flex-wrap items-center gap-x-5 gap-y-2">
                 <span>© {{ bn_digits(date('Y')) }} {{ t(setting('general.site_name')) }}. {{ __('site.footer.rights') }}</span>
                 @if($reg = setting('general.company_reg'))<span>{{ $reg }}</span>@endif
+                @if($basis = setting('general.basis_member'))<span>BASIS {{ __('site.invoice.basis_short') }} {{ $basis }}</span>@endif
                 @foreach(\App\Support\Menu::get('footer_legal') as $l)
                     <a href="{{ $l->href() }}" class="hover:text-paper">{{ $l->tr('label') }}</a>
                 @endforeach

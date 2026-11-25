@@ -20,7 +20,7 @@ class PageBlocks
         return [
             self::hero(), self::divisions(), self::services(), self::products(), self::pricing(), self::stats(),
             self::features(), self::mediaText(), self::steps(), self::projects(), self::testimonials(), self::logos(),
-            self::faq(), self::cta(), self::leadForm(), self::contact(), self::richText(), self::posts(), self::team(),
+            self::faq(), self::cta(), self::leadForm(), self::estimator(), self::contact(), self::richText(), self::posts(), self::team(),
             self::careers(), self::marquee(), self::html(),
         ];
     }
@@ -306,6 +306,22 @@ class PageBlocks
         return Block::make('html')->label('Custom HTML / embed')->icon('heroicon-o-code-bracket')->schema([
             Textarea::make('code_raw')->label('HTML (shown in both languages)')->rows(8)->helperText('For embeds such as YouTube, Calendly or a Google Form. Only paste code you trust.'),
             TextInput::make('anchor')->label('Anchor ID')->alphaDash(),
+        ]);
+    }
+
+    public static function estimator(): Block
+    {
+        return Block::make('estimator')->label('Project cost calculator')->icon('heroicon-o-calculator')->schema([
+            ...self::heading(),
+            Repeater::make('types')->label('Project types (base price)')->schema([
+                Grid::make(3)->schema([Fields::text('label', 'Project type', true), TextInput::make('price')->label('Base price (৳)')->numeric()->required(), TextInput::make('pages')->label('Pages included')->numeric()->default(5)]),
+            ])->collapsible()->collapsed()->defaultItems(0),
+            TextInput::make('page_price')->label('Price per extra page (৳)')->numeric()->default(1500),
+            Repeater::make('extras')->label('Optional features')->schema([
+                Grid::make(2)->schema([Fields::text('label', 'Feature', true), TextInput::make('price')->label('Price (৳)')->numeric()->required()]),
+            ])->collapsible()->collapsed()->defaultItems(0),
+            TextInput::make('spread')->label('Range shown (± %)')->numeric()->default(15),
+            self::layout(),
         ]);
     }
 }

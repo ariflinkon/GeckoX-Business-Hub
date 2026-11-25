@@ -33,6 +33,7 @@ Route::middleware('site')->group(function () {
     Route::get('checkout/{plan}', [CheckoutController::class, 'show'])->name('checkout.show');
     Route::post('checkout/{plan}', [CheckoutController::class, 'store'])->middleware('throttle:10,1')->name('checkout.store');
     Route::get('orders/{order}', [CheckoutController::class, 'order'])->name('orders.show');
+    Route::get('orders/{order}/invoice', [CheckoutController::class, 'invoice'])->name('orders.invoice');
     Route::match(['get', 'post'], 'payment/eps/{status}', [CheckoutController::class, 'epsCallback'])
         ->whereIn('status', ['success', 'fail', 'cancel'])->name('payment.eps.callback');
 

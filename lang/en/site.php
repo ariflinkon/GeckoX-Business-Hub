@@ -8,7 +8,7 @@ return [
     'common' => [
         'learn_more' => 'Learn more', 'view_all' => 'View all', 'read_more' => 'Read more', 'from' => 'From',
         'starting_at' => 'Starting at', 'contact_us' => 'Contact us', 'get_started' => 'Get started', 'back' => 'Back',
-        'see_details' => 'See details', 'live_demo' => 'Live demo', 'docs' => 'Documentation', 'apply' => 'Apply now',
+        'see_details' => 'See details', 'request_demo' => 'Book a free demo', 'live_demo' => 'Live demo', 'docs' => 'Documentation', 'apply' => 'Apply now',
         'chat' => 'Chat with us', 'whatsapp' => 'WhatsApp', 'messenger' => 'Messenger', 'call' => 'Call',
         'min_read' => ':count min read', 'share' => 'Share', 'all' => 'All', 'included' => 'Included',
         'popular' => 'Most chosen', 'save' => 'Save :percent%', 'no_items' => 'Nothing here yet.',
@@ -35,6 +35,7 @@ return [
         'project_overview' => 'Project overview', 'client' => 'Client', 'industry' => 'Industry', 'visit' => 'Visit site',
     ],
     'form' => [
+        'demo_message' => 'I would like a free demo of :product. A good time to call me is: ', 
         'name' => 'Your name', 'email' => 'Email', 'phone' => 'Phone / WhatsApp', 'company' => 'Company or brand',
         'message' => 'What do you need?', 'service' => 'Interested in', 'budget' => 'Monthly budget', 'send' => 'Send message',
         'sending' => 'Sending…', 'thanks' => 'Thanks! We got your message and will reply within one business day.',
@@ -45,6 +46,7 @@ return [
         'budgets' => ['< ৳25,000', '৳25,000 – ৳75,000', '৳75,000 – ৳2,00,000', '৳2,00,000+'],
     ],
     'checkout' => [
+        'coupon' => 'Coupon code', 'apply' => 'Apply', 'subtotal' => 'Subtotal', 'discount' => 'Discount', 'coupon_invalid' => 'This coupon code is not valid.', 'coupon_expired' => 'This coupon has expired.', 'coupon_used_up' => 'This coupon has been fully used.', 'coupon_not_for_plan' => 'This coupon does not apply to this package.', 'coupon_min_amount' => 'This coupon needs a larger order.', 'how_pay' => 'How would you like to pay?', 'pay_deposit' => 'Pay :percent% now as advance', 'pay_full' => 'Pay the full amount', 'deposit_note' => 'With the advance option the remaining :amount is paid on delivery.', 'continue_pay' => 'Continue to payment', 'delivery' => 'Delivery', 'delivery_days' => ':days working days',
         'title' => 'Checkout', 'summary' => 'Order summary', 'your_details' => 'Your details', 'payment' => 'Payment method',
         'domain' => 'Website / domain where you will use it (optional)', 'create_account' => 'Create an account to manage licenses',
         'agree' => 'I agree to the :terms and :refund.', 'terms' => 'Terms of Service', 'refund' => 'Refund Policy',
@@ -56,6 +58,7 @@ return [
         'unavailable' => 'Online payment is not configured yet. Please contact us to order.',
     ],
     'order' => [
+        'balance_due' => 'Balance due on delivery', 'invoice' => 'Download invoice', 'discount' => 'Discount',
         'title' => 'Order :number', 'number' => 'Order number', 'amount' => 'Amount', 'status' => 'Status',
         'license_key' => 'Your license key', 'valid_until' => 'Valid until', 'view' => 'View order',
         'term_from_activation' => 'The :period period starts on the day you first activate the software.',
@@ -84,5 +87,14 @@ return [
     'errors' => [
         '404' => 'This page does not exist.', '404_text' => 'The link may be old, or the page has moved.', 'home' => 'Go to homepage',
         'payment' => 'We could not start the payment. Please try again or choose another method.',
+    ],
+    'invoice' => [
+        'title' => 'Invoice', 'bill_to' => 'Billed to', 'item' => 'Item', 'amount' => 'Amount', 'paid' => 'Paid', 'reg' => 'Trade licence', 'basis' => 'BASIS membership', 'basis_short' => 'member no.',
+        'note' => 'This invoice was generated electronically and is valid without a signature.', 'print' => 'Print or save as PDF',
+    ],
+    'estimator' => [
+        'type' => 'What do you need?', 'how_many_pages' => 'How many pages?', 'features' => 'Extra features', 'estimate' => 'Estimated cost',
+        'disclaimer' => 'A rough range to plan your budget. Send it to us for a fixed quote within one business day.', 'send' => 'Send me a fixed quote',
+        'pages' => 'Pages', 'extras' => 'Features',
     ],
 ];

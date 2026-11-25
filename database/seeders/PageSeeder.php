@@ -252,6 +252,38 @@ class PageSeeder extends Seeder
             ]]),
         ], ['sort' => 7]);
 
+        // ---------------------------------------------------------------- Cost calculator
+        $type = fn ($en, $bn, $price, $pages) => ['label' => $t($en, $bn), 'price' => $price, 'pages' => $pages];
+        $extra = fn ($en, $bn, $price) => ['label' => $t($en, $bn), 'price' => $price];
+        $this->page('cost-calculator', $t('Website cost calculator', 'ওয়েবসাইট খরচ ক্যালকুলেটর'), [
+            $this->b('estimator', [
+                'eyebrow' => $t('Free estimate in 30 seconds', '৩০ সেকেন্ডে ফ্রি হিসাব'),
+                'heading' => $t('How much will my website cost?', 'আমার ওয়েবসাইট বানাতে কত খরচ হবে?'),
+                'subheading' => $t('Pick the type of project, the number of pages and the features you need. You see a price range right away, and we send a fixed quote after a short call.', 'প্রজেক্টের ধরন, পেজের সংখ্যা আর দরকারি ফিচার বাছুন। সাথে সাথে একটা দামের রেঞ্জ দেখবেন, ছোট একটা কলের পর আমরা নির্দিষ্ট কোটেশন পাঠাব।'),
+                'types' => [
+                    $type('Landing page', 'ল্যান্ডিং পেজ', 6000, 1),
+                    $type('Portfolio / personal', 'পোর্টফোলিও / পার্সোনাল', 8000, 3),
+                    $type('Business website', 'বিজনেস ওয়েবসাইট', 15000, 5),
+                    $type('E-commerce store', 'ই-কমার্স স্টোর', 35000, 10),
+                    $type('News portal / magazine', 'নিউজ পোর্টাল / ম্যাগাজিন', 30000, 10),
+                    $type('Web application', 'ওয়েব অ্যাপ্লিকেশন', 80000, 10),
+                ],
+                'page_price' => 1500,
+                'extras' => [
+                    $extra('Bangla + English', 'বাংলা + ইংরেজি', 5000),
+                    $extra('Online payment (bKash, Nagad, card)', 'অনলাইন পেমেন্ট (বিকাশ, নগদ, কার্ড)', 8000),
+                    $extra('Courier integration (Pathao, Steadfast)', 'কুরিয়ার ইন্টিগ্রেশন (পাঠাও, স্টেডফাস্ট)', 6000),
+                    $extra('SEO setup', 'এসইও সেটআপ', 5000),
+                    $extra('Logo and brand design', 'লোগো ও ব্র্যান্ড ডিজাইন', 4000),
+                    $extra('Admin panel / CRM', 'অ্যাডমিন প্যানেল / সিআরএম', 15000),
+                    $extra('Blog', 'ব্লগ', 3000),
+                    $extra('Live chat / WhatsApp', 'লাইভ চ্যাট / হোয়াটসঅ্যাপ', 1500),
+                ],
+                'spread' => 15, 'spacing' => 'loose',
+            ]),
+            $this->b('faq', ['heading' => $t('Billing questions', 'বিলিং প্রশ্ন'), 'group' => 'billing', 'background' => 'surface']),
+        ], ['sort' => 8]);
+
         // ---------------------------------------------------------------- Legal
         $legal = [
             ['privacy-policy', $t('Privacy Policy', 'গোপনীয়তা নীতি'),

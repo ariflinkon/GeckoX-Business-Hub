@@ -35,6 +35,7 @@ return [
             'office_hours' => ['en' => 'Sat–Thu, 10:00–19:00 (GMT+6)', 'bn' => 'শনি–বৃহস্পতি, সকাল ১০টা–সন্ধ্যা ৭টা'],
             'socials' => [],
             'company_reg' => null,
+            'basis_member' => null,
             'footer_note' => ['en' => 'GeckoX Studio and GeckoX Technology are divisions of GeckoX.', 'bn' => 'GeckoX স্টুডিও এবং GeckoX টেকনোলজি, GeckoX-এর দুটি বিভাগ।'],
             'announcement' => ['en' => null, 'bn' => null],
             'announcement_url' => null,

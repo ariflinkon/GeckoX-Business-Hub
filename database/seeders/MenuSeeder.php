@@ -45,6 +45,8 @@ class MenuSeeder extends Seeder
             $add('header', $t('Packages & pricing', 'প্যাকেজ ও দাম'), '/'.$division.'/pricing', 99, $parent->id,
                 $t('Fixed prices you can pay for online.', 'নির্দিষ্ট দাম, অনলাইনে পেমেন্ট করা যায়।'));
         }
+        $add('header', $t('Website cost calculator', 'ওয়েবসাইট খরচ ক্যালকুলেটর'), '/cost-calculator', 100, $tech->id,
+            $t('See a price range in 30 seconds.', '৩০ সেকেন্ডে দামের ধারণা নিন।'));
 
         foreach ([
             [$t('Products', 'প্রোডাক্ট'), '/products'],
@@ -65,6 +67,7 @@ class MenuSeeder extends Seeder
         $add('footer_technology', $t('Our products', 'আমাদের প্রোডাক্ট'), '/products', 10);
         $add('footer_studio', $t('Packages & pricing', 'প্যাকেজ ও দাম'), '/studio/pricing', 10);
         $add('footer_technology', $t('Packages & pricing', 'প্যাকেজ ও দাম'), '/technology/pricing', 11);
+        $add('footer_technology', $t('Cost calculator', 'খরচ ক্যালকুলেটর'), '/cost-calculator', 12);
 
         foreach ([
             [$t('About us', 'আমাদের সম্পর্কে'), '/about'],

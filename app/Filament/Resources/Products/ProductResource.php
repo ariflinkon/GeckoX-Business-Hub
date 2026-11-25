@@ -72,6 +72,11 @@ class ProductResource extends Resource
                             TextInput::make('price_usd')->label('Price for international visitors ($)')->numeric()->prefix('$'),
                             Select::make('billing_period')->options(['monthly' => 'Monthly', 'quarterly' => '3 months', 'half_yearly' => '6 months', 'yearly' => 'Yearly', 'lifetime' => 'Lifetime', 'one_time' => 'One-time'])->default('monthly')->required()->native(false),
                         ]),
+                        Grid::make(2)->schema([
+                            TextInput::make('deposit_percent')->label('Allow advance payment (%)')->numeric()->minValue(10)->maxValue(90)->suffix('%')
+                                ->helperText('e.g. 50: the buyer can pay half now and the rest on delivery. Empty = full payment only.'),
+                            TextInput::make('delivery_days')->label('Delivery time (working days)')->numeric()->minValue(1),
+                        ]),
                         Section::make('License dashboard')->compact()->schema([
                             Grid::make(3)->schema([
                                 Toggle::make('requires_license')->label('Issue a license after payment')->default(true)->inline(false),

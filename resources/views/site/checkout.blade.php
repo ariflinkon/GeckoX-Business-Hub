@@ -91,14 +91,45 @@
                 @endif
                 <dl class="mt-6 space-y-2 border-t border-line pt-5 text-[15px]">
                     <div class="flex justify-between"><dt class="text-muted">{{ __('site.checkout.billing') }}</dt><dd>{{ __('site.period_name.'.$plan->billing_period) }}</dd></div>
-                    <div class="flex justify-between items-baseline"><dt class="font-semibold">{{ __('site.checkout.total') }}</dt><dd class="font-display text-3xl font-semibold">{{ (float) $plan->price_bdt > 0 ? money($plan->price_bdt) : __('site.checkout.free') }}</dd></div>
+                    @if($plan->delivery_days)<div class="flex justify-between"><dt class="text-muted">{{ __('site.checkout.delivery') }}</dt><dd>{{ __('site.checkout.delivery_days', ['days' => bn_digits((string) $plan->delivery_days)]) }}</dd></div>@endif
+                    @if($discount > 0)
+                        <div class="flex justify-between"><dt class="text-muted">{{ __('site.checkout.subtotal') }}</dt><dd>{{ money($plan->price_bdt) }}</dd></div>
+                        <div class="flex justify-between text-primary"><dt>{{ __('site.checkout.discount') }} ({{ $coupon->code }})</dt><dd>−{{ money($discount) }}</dd></div>
+                    @endif
+                    <div class="flex justify-between items-baseline"><dt class="font-semibold">{{ __('site.checkout.total') }}</dt><dd class="font-display text-3xl font-semibold">{{ $total > 0 ? money($total) : __('site.checkout.free') }}</dd></div>
                     @if($usd && $plan->price_usd)<div class="text-right text-xs text-muted">≈ {{ money($plan->price_usd, 'USD') }} · {{ __('site.checkout.currency_note', ['currency' => 'BDT']) }}</div>@endif
                 </dl>
+                @if((float) $plan->price_bdt > 0)
+                    <div class="mt-5 border-t border-line pt-5">
+                        <label class="label" for="coupon">{{ __('site.checkout.coupon') }}</label>
+                        <div class="flex gap-2">
+                            <input id="coupon" name="coupon" value="{{ old('coupon', $coupon?->code) }}" class="field !py-2.5 uppercase" autocomplete="off" data-coupon-input>
+                            <button type="button" class="btn btn-ghost btn-sm" data-coupon-apply>{{ __('site.checkout.apply') }}</button>
+                        </div>
+                        @if($couponError)<p class="mt-1.5 text-sm text-red-600">{{ $couponError }}</p>@endif
+                        @error('coupon')<p class="mt-1.5 text-sm text-red-600">{{ $message }}</p>@enderror
+                    </div>
+                @endif
+                @if($plan->deposit_percent && $total > 0)
+                    @php($now = round($total * $plan->deposit_percent / 100))
+                    <fieldset class="mt-5 space-y-2 border-t border-line pt-5 text-[15px]">
+                        <legend class="label">{{ __('site.checkout.how_pay') }}</legend>
+                        <label class="flex items-center justify-between gap-3 rounded-[calc(var(--gx-radius)*.75)] border border-line px-3.5 py-3 has-checked:border-ink">
+                            <span class="flex items-center gap-3"><input type="radio" name="pay_deposit" value="1" class="h-4 w-4 accent-[var(--gx-primary)]" @checked(old('pay_deposit', '1') === '1')>{{ __('site.checkout.pay_deposit', ['percent' => bn_digits((string) $plan->deposit_percent)]) }}</span>
+                            <strong>{{ money($now) }}</strong>
+                        </label>
+                        <label class="flex items-center justify-between gap-3 rounded-[calc(var(--gx-radius)*.75)] border border-line px-3.5 py-3 has-checked:border-ink">
+                            <span class="flex items-center gap-3"><input type="radio" name="pay_deposit" value="0" class="h-4 w-4 accent-[var(--gx-primary)]" @checked(old('pay_deposit') === '0')>{{ __('site.checkout.pay_full') }}</span>
+                            <strong>{{ money($total) }}</strong>
+                        </label>
+                        <p class="text-xs text-muted">{{ __('site.checkout.deposit_note', ['amount' => money($total - $now)]) }}</p>
+                    </fieldset>
+                @endif
                 <label class="mt-6 flex gap-3 text-sm">
                     <input type="checkbox" name="agree" value="1" required class="mt-0.5 h-4 w-4 accent-[var(--gx-primary)]" @checked(old('agree'))>
                     <span>{!! __('site.checkout.agree', ['terms' => '<a class="link-u font-medium" target="_blank" href="'.url('/terms').'">'.__('site.checkout.terms').'</a>', 'refund' => '<a class="link-u font-medium" target="_blank" href="'.url('/refund-policy').'">'.__('site.checkout.refund').'</a>']) !!}</span>
                 </label>
-                <button type="submit" data-loading="{{ __('site.form.sending') }}" class="btn btn-primary mt-6 w-full !py-4 text-base">{{ (float) $plan->price_bdt > 0 ? __('site.checkout.pay', ['amount' => money($plan->price_bdt)]) : __('site.checkout.place') }}</button>
+                <button type="submit" data-loading="{{ __('site.form.sending') }}" class="btn btn-primary mt-6 w-full !py-4 text-base">{{ $total <= 0 ? __('site.checkout.place') : ($plan->deposit_percent ? __('site.checkout.continue_pay') : __('site.checkout.pay', ['amount' => money($total)])) }}</button>
                 <p class="mt-4 flex items-start gap-2 text-xs text-muted"><svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>{{ __('site.checkout.secure') }} {{ __('site.checkout.license') }}</p>
             </aside>
         </form>

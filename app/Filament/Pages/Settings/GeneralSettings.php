@@ -50,6 +50,7 @@ class GeneralSettings extends SettingsPage
                 Fields::text('address', 'Office address'),
                 Fields::text('office_hours', 'Office hours'),
                 TextInput::make('company_reg')->label('Trade license / BIN / registration line (footer)'),
+                TextInput::make('basis_member')->label('BASIS membership no. (footer & invoices, leave empty if none)'),
             ]),
             Section::make('Social profiles')->schema([
                 Repeater::make('socials')->schema([

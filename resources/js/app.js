@@ -54,3 +54,50 @@ document.querySelectorAll('form[data-track]').forEach((form) => {
         if (btn && btn.dataset.loading) { btn.disabled = true; btn.textContent = btn.dataset.loading; }
     });
 });
+
+// Coupon "Apply": reload the checkout with ?coupon= so the summary shows the discount (no personal data in the URL).
+document.querySelectorAll('[data-coupon-apply]').forEach((btn) => btn.addEventListener('click', () => {
+    const input = document.querySelector('[data-coupon-input]');
+    const url = new URL(window.location.href);
+    url.searchParams.set('coupon', (input?.value || '').trim().toUpperCase());
+    window.location.href = url.toString();
+}));
+
+// Project cost calculator block: live estimate range, copied into the lead form's message.
+const gxMoney = (n, bn) => {
+    const s = '৳' + Math.round(n).toLocaleString('en-IN');
+    return bn ? s.replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[d]) : s;
+};
+document.querySelectorAll('[data-estimator]').forEach((root) => {
+    const cfg = JSON.parse(root.dataset.estimator || '{}');
+    const pages = root.querySelector('[data-est-pages]');
+    const out = root.querySelector('[data-est-out]');
+    const pagesOut = root.querySelector('[data-est-pages-out]');
+    const message = root.querySelector('[data-est-form] textarea[name="message"]');
+    const update = () => {
+        const type = root.querySelector('input[name="est_type"]:checked');
+        if (!type) return;
+        const included = Number(type.dataset.pages || 0);
+        const n = Number(pages?.value || included);
+        let total = Number(type.dataset.price) + Math.max(0, n - included) * (cfg.pagePrice || 0);
+        const chosen = [];
+        root.querySelectorAll('[data-extra]:checked').forEach((x) => { total += Number(x.dataset.price); chosen.push(x.dataset.label); });
+        const spread = (cfg.spread || 0) / 100;
+        if (pagesOut) pagesOut.textContent = '(' + (cfg.bn ? String(n).replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[d]) : n) + ')';
+        out.textContent = gxMoney(total * (1 - spread), cfg.bn) + ' – ' + gxMoney(total * (1 + spread), cfg.bn);
+        if (message) {
+            message.value = `${cfg.labels.estimate}: ${gxMoney(total * (1 - spread))} – ${gxMoney(total * (1 + spread))}\n${type.dataset.label}, ${cfg.labels.pages}: ${n}` + (chosen.length ? `\n${cfg.labels.extras}: ${chosen.join(', ')}` : '');
+        }
+    };
+    const syncPages = () => {
+        const type = root.querySelector('input[name="est_type"]:checked');
+        if (type && pages) pages.value = Math.max(1, Number(type.dataset.pages || 1));
+    };
+    root.addEventListener('input', update);
+    root.addEventListener('change', (e) => {
+        if (e.target.name === 'est_type') syncPages();
+        update();
+    });
+    syncPages();
+    update();
+});

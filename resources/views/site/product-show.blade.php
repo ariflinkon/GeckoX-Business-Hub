@@ -13,6 +13,7 @@
                 <div class="mt-8 flex flex-wrap gap-3">
                     <a href="#pricing" class="btn btn-primary">{{ __('site.pages.pricing') }} <span aria-hidden="true">↓</span></a>
                     @if($product->demo_url)<a href="{{ $product->demo_url }}" target="_blank" rel="noopener" class="btn btn-ghost">{{ __('site.common.live_demo') }} ↗</a>@endif
+                    <a href="{{ url('/get-a-quote') }}?service={{ urlencode($product->tr('name', 'en')) }}&amp;demo=1" class="btn btn-ghost">{{ __('site.common.request_demo') }}</a>
                     @if($product->docs_url)<a href="{{ $product->docs_url }}" target="_blank" rel="noopener" class="btn btn-ghost">{{ __('site.common.docs') }} ↗</a>@endif
                 </div>
             </div>

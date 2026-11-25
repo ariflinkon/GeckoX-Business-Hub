@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Models\Coupon;
+use App\Models\Order;
 use App\Models\Plan;
 use App\Models\User;
 use App\Services\LicenseClient;
@@ -35,7 +37,7 @@ class SiteTest extends TestCase
         $this->get('/admin')->assertRedirect();
 
         $admin = User::factory()->create(['role' => 'admin']);
-        foreach (['/admin', '/admin/pages', '/admin/products', '/admin/orders', '/admin/general-settings', '/admin/license-settings'] as $path) {
+        foreach (['/admin', '/admin/pages', '/admin/products', '/admin/orders', '/admin/coupons', '/admin/coupons/create', '/admin/products/1/edit', '/admin/general-settings', '/admin/license-settings'] as $path) {
             $this->actingAs($admin)->get($path)->assertOk();
         }
 
@@ -54,6 +56,39 @@ class SiteTest extends TestCase
 
         $response->assertRedirect();
         $this->assertDatabaseHas('orders', ['email' => 'buyer@example.test', 'payment_status' => 'pending', 'manual_trx' => 'TRX123TEST']);
+    }
+
+    public function test_coupon_and_advance_payment_set_the_amount_due(): void
+    {
+        $plan = Plan::where('deposit_percent', 50)->where('is_active', true)->firstOrFail();
+        Coupon::create(['code' => 'SAVE10', 'type' => 'percent', 'value' => 10, 'is_active' => true]);
+
+        $this->get('/checkout/'.$plan->id.'?coupon=save10')->assertOk()->assertSee('SAVE10');
+
+        $this->post('/checkout/'.$plan->id, [
+            'customer_name' => 'Deposit Buyer', 'email' => 'deposit@example.test', 'phone' => '01700000001',
+            'payment_method' => 'manual', 'manual_method' => 'bKash', 'manual_sender' => '01800000001', 'manual_trx' => 'TRXDEP1', 'agree' => '1',
+            'coupon' => 'save10', 'pay_deposit' => '1',
+        ])->assertRedirect();
+
+        $order = Order::where('email', 'deposit@example.test')->firstOrFail();
+        $total = $plan->price_bdt * 0.9;
+        $this->assertEquals($plan->price_bdt, $order->subtotal);
+        $this->assertEquals('SAVE10', $order->coupon_code);
+        $this->assertTrue($order->is_deposit);
+        $this->assertEquals(round($total / 2), $order->amount);
+        $this->assertEquals($total - round($total / 2), $order->balance_due);
+        $this->assertSame(1, Coupon::where('code', 'SAVE10')->value('used_count'));
+
+        $order->update(['payment_status' => 'paid']);
+        $this->get($order->invoiceUrl())->assertOk()->assertSee($order->number);
+    }
+
+    public function test_cost_calculator_and_quote_pages_render(): void
+    {
+        $this->get('/cost-calculator')->assertOk()->assertSee('data-estimator', false);
+        $this->get('/get-a-quote?service=PSEM&demo=1')->assertOk()->assertSee('PSEM');
+        $this->get('/technology/pricing')->assertOk();
     }
 
     public function test_license_spec_follows_the_billing_period(): void

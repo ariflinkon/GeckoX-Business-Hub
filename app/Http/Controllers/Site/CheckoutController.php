@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Site;
 
 use App\Http\Controllers\Controller;
 use App\Mail\AdminNotification;
+use App\Models\Coupon;
 use App\Models\Order;
 use App\Models\Plan;
 use App\Models\User;
@@ -43,7 +44,20 @@ class CheckoutController extends Controller
         $renewal = $request->boolean('renew') && auth()->check();
         $trackEvents = [['event' => 'InitiateCheckout', 'data' => ['content_ids' => [(string) $plan->id], 'content_name' => $plan->product->tr('name', 'en').' — '.$plan->tr('name', 'en'), 'value' => (float) $plan->price_bdt, 'currency' => 'BDT']]];
 
-        return view('site.checkout', compact('plan', 'methods', 'renewal', 'trackEvents'));
+        $coupon = null;
+        $couponError = null;
+        if ($code = $request->query('coupon', old('coupon'))) {
+            $coupon = Coupon::findCode($code);
+            $problem = $coupon ? $coupon->problemFor($plan) : 'invalid';
+            if ($problem) {
+                $couponError = __('site.checkout.coupon_'.$problem);
+                $coupon = null;
+            }
+        }
+        $discount = $coupon ? $coupon->discountOn((float) $plan->price_bdt) : 0;
+        $total = max(0, (float) $plan->price_bdt - $discount);
+
+        return view('site.checkout', compact('plan', 'methods', 'renewal', 'trackEvents', 'coupon', 'couponError', 'discount', 'total'));
     }
 
     public function store(Request $request, Plan $plan, EpsGateway $eps, OrderFulfillment $fulfillment)
@@ -65,8 +79,28 @@ class CheckoutController extends Controller
             'create_account' => 'nullable|boolean',
             'password' => 'nullable|required_if:create_account,1|min:8|max:100',
             'renew' => 'nullable|boolean',
+            'coupon' => 'nullable|string|max:40',
+            'pay_deposit' => 'nullable|boolean',
             'agree' => 'accepted',
         ]);
+
+        // Coupon and advance payment (e.g. 50% now, the rest on delivery).
+        $subtotal = (float) $plan->price_bdt;
+        $coupon = null;
+        if (filled($data['coupon'] ?? null)) {
+            $coupon = Coupon::findCode($data['coupon']);
+            $problem = $coupon ? $coupon->problemFor($plan) : 'invalid';
+            if ($problem) {
+                return back()->withInput()->withErrors(['coupon' => __('site.checkout.coupon_'.$problem)]);
+            }
+        }
+        $discount = $coupon ? $coupon->discountOn($subtotal) : 0;
+        $total = max(0, $subtotal - $discount);
+        $deposit = $plan->deposit_percent && $total > 0 && $request->boolean('pay_deposit');
+        $amount = $deposit ? round($total * $plan->deposit_percent / 100) : $total;
+        if ($amount <= 0) {
+            $data['payment_method'] = 'free';
+        }
 
         $user = Auth::user();
         if (! $user && $request->boolean('create_account')) {
@@ -95,7 +129,12 @@ class CheckoutController extends Controller
             'country' => $request->attributes->get('country') ?: 'BD',
             'locale' => app()->getLocale(),
             'currency' => 'BDT',
-            'amount' => $plan->price_bdt,
+            'subtotal' => $subtotal,
+            'discount' => $discount,
+            'coupon_code' => $coupon?->code,
+            'is_deposit' => $deposit,
+            'balance_due' => $deposit ? $total - $amount : 0,
+            'amount' => $amount,
             'payment_method' => $data['payment_method'],
             'manual_method' => $data['manual_method'] ?? null,
             'manual_sender' => $data['manual_sender'] ?? null,
@@ -104,6 +143,8 @@ class CheckoutController extends Controller
             'utm' => session('utm'),
             'ip' => $request->ip(),
         ]);
+
+        $coupon?->increment('used_count');
 
         if ($order->payment_method === 'free') {
             $fulfillment->markPaid($order);
@@ -170,6 +211,16 @@ class CheckoutController extends Controller
         abort_unless($owner || $request->hasValidSignature(), 403);
 
         return view('site.order', compact('order'));
+    }
+
+    /** Printable invoice (browser "Save as PDF"), same access rule as the order page. */
+    public function invoice(Request $request, string $order)
+    {
+        $order = Order::where('number', $order)->with('plan.product')->firstOrFail();
+        $owner = auth()->check() && (auth()->id() === $order->user_id || auth()->user()->isStaff());
+        abort_unless($owner || $request->hasValidSignature(), 403);
+
+        return view('site.invoice', compact('order'));
     }
 
     protected function notifyManual(Order $order): void
