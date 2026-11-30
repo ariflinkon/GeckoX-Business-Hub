@@ -31,7 +31,7 @@ class SeoTest extends TestCase
             ->assertSee('TL-999')
             ->assertSee('tel:+8801700000000', false)
             ->assertSee('Mymensingh City Corporation')
-            ->assertSee('images/payments/eps-footer-light.webp', false);
+            ->assertSee('images/payments/eps-footer-dark.webp', false);
 
         app(Settings::class)->setGroup('payment', array_merge(setting('payment') ?? [], ['footer_badge' => false]));
         $this->get('/?lang=en')->assertDontSee('eps-footer-light.webp', false);

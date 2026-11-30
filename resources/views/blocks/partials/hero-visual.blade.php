@@ -1,4 +1,4 @@
-{{-- Homepage hero visual when no image is uploaded: one clean app window on a flat brand-colour panel.
+{{-- Homepage hero visual when no image is uploaded: one clean app window on a flat deep-green (Pine) panel.
      The figures are an example and say so; wording comes from lang/{locale}/site.php → ui. --}}
 @php
     $orders = [142, 158, 151, 183, 196, 213, 241];
@@ -14,8 +14,9 @@
     $n = fn ($v) => bn_digits($v);
 @endphp
 <div class="relative" aria-hidden="true">
-    <div class="relative overflow-hidden rounded-[28px] bg-lime px-5 pt-8 sm:px-9 sm:pt-11">
-        <div class="frame relative translate-y-px !rounded-b-none">
+    <div class="band-pine relative overflow-hidden rounded-[28px] px-5 pt-8 sm:px-9 sm:pt-11">
+        <p class="mb-6 flex items-center gap-2 text-[13px] font-medium text-muted"><span class="h-2 w-2 rounded-full bg-spark"></span>{{ __('site.ui.panel') }}</p>
+        <div class="theme-scope frame relative translate-y-px !rounded-b-none">
             <div class="frame-bar"><i></i><i></i><i></i><span class="ml-auto text-[11px] text-muted">{{ __('site.ui.example') }}</span></div>
             <div class="p-5 sm:p-6">
                 <div class="flex flex-wrap items-end justify-between gap-3">

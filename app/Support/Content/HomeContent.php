@@ -4,8 +4,9 @@ namespace App\Support\Content;
 
 /**
  * The homepage, as written for launch (ajl, 2026-11-30: final copy, Bangla + English).
- * Order is built for a first visit: what we do and where to click (hero), then each
- * offer, then why to trust us, how it works, answers, and one clear next step.
+ * Order is built for a first visit (ajl, 2026-12-01, after BairesDev, Superside and Brain Station 23): what we do
+ * (hero + facts), who we work with, prices, work, products on a deep-green band, an honest comparison, the process,
+ * then clients' words and the footer's call to action on deep green.
  * Everything stays editable in Admin → Pages → Home.
  */
 class HomeContent
@@ -71,30 +72,35 @@ class HomeContent
                     'Made for how businesses in Bangladesh really work: taka accounts, Bangla labels, local rules. Pay online and your licence key arrives by email straight away.',
                     'বাংলাদেশের ব্যবসা যেভাবে চলে সেভাবেই তৈরি: টাকায় হিসাব, বাংলা লেবেল, স্থানীয় নিয়ম। অনলাইনে পেমেন্ট করলেই লাইসেন্স কী সাথে সাথে ইমেইলে চলে আসে।'
                 ),
-                'type' => 'saas', 'limit' => 3, 'show_all_link' => true,
+                'type' => 'saas', 'limit' => 3, 'show_all_link' => true, 'background' => 'dark',
             ]),
 
-            self::b('features', [
-                'eyebrow' => $t('Our commitments', 'আমাদের প্রতিশ্রুতি'),
-                'heading' => $t('Six promises we keep on every project.', 'প্রতিটি কাজে যে ছয়টি কথা আমরা রাখি।'),
-                'columns' => 3, 'background' => 'surface',
-                'items' => [
-                    ['icon' => 'shield-check', 'title' => $t('Your accounts stay yours', 'আপনার অ্যাকাউন্ট আপনারই থাকে'),
-                        'text' => $t('Ad accounts, pages, domains and hosting are registered in your name. We work through partner access you can remove at any time.', 'অ্যাড অ্যাকাউন্ট, পেজ, ডোমেইন আর হোস্টিং আপনার নামেই থাকে। আমরা কাজ করি পার্টনার অ্যাক্সেসে, যা আপনি যেকোনো সময় সরিয়ে দিতে পারেন।')],
-                    ['icon' => 'code-bracket', 'title' => $t('You own the code', 'কোডের মালিক আপনি'),
-                        'text' => $t('Custom work is handed over with the full source code and admin access. Nothing is held back.', 'কাস্টম কাজ হস্তান্তরের সময় সম্পূর্ণ সোর্স কোড আর অ্যাডমিন অ্যাক্সেস পাবেন। কিছুই আটকে রাখা হয় না।')],
-                    ['icon' => 'document-text', 'title' => $t('A fixed price before we start', 'কাজের আগেই নির্দিষ্ট দাম'),
-                        'text' => $t('Scope, timeline and price are agreed in writing. Anything extra is quoted first, never added to the bill later.', 'কাজের পরিধি, সময় আর দাম আগে লিখিতভাবে ঠিক হয়। বাড়তি কিছু লাগলে আগে কোটেশন, পরে বিলে যোগ করা হয় না।')],
-                    ['icon' => 'chart-bar', 'title' => $t('Reports you can check', 'যাচাই করার মতো রিপোর্ট'),
-                        'text' => $t('Weekly numbers in plain language, from the same dashboards you can open yourself.', 'সহজ ভাষায় সাপ্তাহিক রিপোর্ট, সেই একই ড্যাশবোর্ড থেকে, যা আপনি নিজেও খুলে দেখতে পারেন।')],
-                    ['icon' => 'chat-bubble-left-right', 'title' => $t('A real person replies', 'উত্তর দেন একজন মানুষ'),
-                        'text' => $t('Phone, WhatsApp or email, answered within one business day by someone who knows your project.', 'ফোন, হোয়াটসঅ্যাপ বা ইমেইল, এক কর্মদিবসের মধ্যে উত্তর দেন এমন একজন, যিনি আপনার কাজটা জানেন।')],
-                    ['icon' => 'credit-card', 'title' => $t('Pay the way you prefer', 'যেভাবে সুবিধা, সেভাবে পেমেন্ট'),
-                        'text' => $t('bKash, Nagad, Rocket or bank card, with a proper invoice for every payment.', 'বিকাশ, নগদ, রকেট বা ব্যাংক কার্ড, আর প্রতিটি পেমেন্টের সঠিক ইনভয়েস।')],
-                ],
+            // Why GeckoX: an honest comparison with the other ways to get this work done.
+            self::b('compare', [
+                'eyebrow' => $t('Why GeckoX', 'কেন GeckoX'),
+                'heading' => $t('An honest comparison.', 'একটা সৎ তুলনা।'),
+                'subheading' => $t(
+                    'A good freelancer or a large agency can be the right choice too. This is where the difference usually is, so you can decide for yourself.',
+                    'ভালো ফ্রিল্যান্সার বা বড় এজেন্সিও সঠিক পছন্দ হতে পারে। সাধারণত পার্থক্যটা কোথায়, দেখে নিজেই ঠিক করুন।'
+                ),
+                'col_us' => $t('GeckoX', 'GeckoX'), 'col_a' => $t('Freelancer', 'ফ্রিল্যান্সার'), 'col_b' => $t('Large agency', 'বড় এজেন্সি'),
+                'rows' => array_map(fn ($r) => ['label' => $t($r[0], $r[1]), 'us' => $r[2], 'a' => $r[3], 'b' => $r[4]], [
+                    ['Starting prices published before you call', 'কল করার আগেই শুরুর দাম জানা যায়', 'yes', 'partly', 'no'],
+                    ['Ads and software from the same team', 'অ্যাড আর সফটওয়্যার একই টিমে', 'yes', 'no', 'partly'],
+                    ['Scope, timeline and price agreed in writing', 'কাজ, সময় আর দাম লিখিতভাবে ঠিক হয়', 'yes', 'partly', 'yes'],
+                    ['Ad accounts, domain and code in your name', 'অ্যাড অ্যাকাউন্ট, ডোমেইন আর কোড আপনার নামে', 'yes', 'partly', 'partly'],
+                    ['Weekly reports or demos', 'প্রতি সপ্তাহে রিপোর্ট বা ডেমো', 'yes', 'partly', 'yes'],
+                    ['Support after launch, on a monthly plan', 'চালুর পরেও সাপোর্ট, মাসিক প্ল্যানে', 'yes', 'partly', 'yes'],
+                    ['Pay by bKash, Nagad or card, with an invoice', 'বিকাশ, নগদ বা কার্ডে পেমেন্ট, ইনভয়েসসহ', 'yes', 'partly', 'partly'],
+                ]),
+                'note' => $t('A general guide, not a rule: every freelancer and agency works differently.', 'এটা সাধারণ ধারণা, নিয়ম নয়: প্রত্যেক ফ্রিল্যান্সার আর এজেন্সি আলাদাভাবে কাজ করে।'),
+                'button_label' => $t('Get a free quote', 'ফ্রি কোটেশন নিন'), 'button_url' => '/get-a-quote',
             ]),
 
-            // Testimonials: Admin → Testimonials. Shown as a band in the brand colour.
+            // The same four steps as on the Studio and Technology pages.
+            array_replace_recursive(self::process(), ['data' => ['background' => 'surface']]),
+
+            // Testimonials: Admin → Testimonials. Shown on the second deep green (Leaf), just above the Pine footer.
             self::b('testimonials', ['eyebrow' => $t('Clients', 'ক্লায়েন্টদের কথা'), 'heading' => $t('In our clients’ words.', 'ক্লায়েন্টরা যা বলেন।')]),
 
             // No closing banner here: the footer opens with the call to action.

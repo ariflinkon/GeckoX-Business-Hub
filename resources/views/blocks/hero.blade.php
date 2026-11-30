@@ -9,7 +9,7 @@
     $lines = preg_split('/\R/u', trim((string) t($d['heading'] ?? null)));
 @endphp
 <section class="overflow-hidden">
-    <div class="container-x grid gap-14 pb-16 pt-12 md:pb-24 md:pt-20 lg:grid-cols-[1.12fr_1fr] lg:items-center lg:gap-14">
+    <div class="container-x grid gap-14 pb-14 pt-12 md:pb-20 md:pt-20 lg:grid-cols-[1.12fr_1fr] lg:items-center lg:gap-14">
         <div>
             @if($e = t($d['eyebrow'] ?? null))<p class="eyebrow reveal">{{ $e }}</p>@endif
             <h1 class="reveal mt-5 font-display font-semibold text-ink {{ is_bn() ? 'text-[2.3rem] leading-[1.22] sm:text-[3.1rem] xl:text-[3.4rem]' : 'text-[2.6rem] leading-[1.04] sm:text-[3.4rem] xl:text-[3.75rem]' }}" style="letter-spacing:-.04em; --d:60ms">
@@ -24,13 +24,6 @@
                 <x-site.button :label="$d['primary_label'] ?? null" :url="$d['primary_url'] ?? null" variant="primary" />
                 <x-site.button :label="$d['secondary_label'] ?? null" :url="$d['secondary_url'] ?? null" variant="ghost" />
             </div>
-            @if($points->isNotEmpty())
-                <ul class="reveal mt-10 grid max-w-xl gap-x-6 gap-y-2.5 text-[14px] text-ink/75 sm:grid-cols-2" style="--d:240ms">
-                    @foreach($points as $p)
-                        <li class="flex items-start gap-2.5"><x-site.icon name="check-circle" class="mt-px h-[18px] w-[18px] shrink-0 text-primary" />{{ $p }}</li>
-                    @endforeach
-                </ul>
-            @endif
         </div>
 
         <div class="reveal" style="--d:160ms">
@@ -41,6 +34,16 @@
             @endif
         </div>
     </div>
+    {{-- Facts row under the hero: real, checkable facts in place of the big numbers other sites put here --}}
+    @if($points->isNotEmpty())
+        <div class="container-x">
+            <ul class="reveal grid border-t border-line text-[14.5px] leading-snug text-ink/80 sm:grid-cols-2 lg:grid-cols-{{ min(4, $points->count()) }}">
+                @foreach($points as $p)
+                    <li class="flex items-center gap-3 border-b border-line py-5 sm:pr-6 lg:border-b-0 {{ $loop->first ? '' : 'lg:border-l lg:pl-6' }}"><x-site.icon name="check-circle" class="h-5 w-5 shrink-0 text-primary" />{{ $p }}</li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
 </section>
 @elseif($style === 'centered')
 <x-site.section :d="$d" class="grain border-b border-line" pad="pt-20 pb-20 md:pt-28 md:pb-24">

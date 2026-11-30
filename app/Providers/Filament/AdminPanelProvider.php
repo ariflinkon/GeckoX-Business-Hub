@@ -26,9 +26,9 @@ class AdminPanelProvider extends PanelProvider
     public function panel(Panel $panel): Panel
     {
         try {
-            $primary = setting('theme.primary', '#4E7A1C');
+            $primary = setting('theme.primary', '#2A4E45');
         } catch (Throwable) {
-            $primary = '#4E7A1C';
+            $primary = '#2A4E45';
         }
 
         return $panel
@@ -40,7 +40,7 @@ class AdminPanelProvider extends PanelProvider
             ->profile()
             ->brandName('GeckoX Admin')
             ->favicon(asset('favicon.svg'))
-            ->colors(['primary' => Color::hex(preg_match('/^#[0-9a-f]{6}$/i', (string) $primary) ? $primary : '#4E7A1C'), 'gray' => Color::Stone])
+            ->colors(['primary' => Color::hex(preg_match('/^#[0-9a-f]{6}$/i', (string) $primary) ? $primary : '#2A4E45'), 'gray' => Color::Stone])
             ->font('Instrument Sans')
             ->sidebarCollapsibleOnDesktop()
             ->maxContentWidth('full')

@@ -6,11 +6,24 @@
         'aside' => $item->children->filter(fn ($c) => $c->tr('group') === '')->values(),
     ];
     $active = fn ($item) => request()->url() === $item->href() || $item->children->contains(fn ($c) => request()->url() === $c->href());
+    // One recent project per division for the menu's "from our work" column (plain arrays, cached for ten minutes).
+    $work = \Illuminate\Support\Facades\Cache::remember('geckox.menu.work.'.app()->getLocale(), 600, function () {
+        try {
+            return \App\Models\Project::active()->get()->groupBy('division')->map(fn ($g) => [
+                'url' => $g->first()->url(), 'title' => $g->first()->tr('title'), 'client' => $g->first()->client,
+                'industry' => $g->first()->tr('industry'), 'cover' => $g->first()->cover ? media($g->first()->cover) : null,
+                'value' => $g->first()->results[0]['value'] ?? null, 'label' => t($g->first()->results[0]['label'] ?? null),
+            ])->all();
+        } catch (\Throwable) {
+            return [];
+        }
+    });
+    $division = fn ($item) => collect(['studio', 'technology'])->first(fn ($k) => str_contains((string) $item->url, $k));
 @endphp
 @if($msg = t(setting('general.announcement')))
-    <div class="bg-ink text-paper text-[13px]">
+    <div class="band-pine text-[13px]">
         <div class="container-x py-2 flex items-center justify-center gap-3 text-center">
-            <span class="inline-block h-1.5 w-1.5 rounded-full bg-accent"></span>
+            <span class="inline-block h-1.5 w-1.5 rounded-full bg-spark"></span>
             @if($u = setting('general.announcement_url'))<a href="{{ $u }}" class="link-u">{{ $msg }} →</a>@else<span>{{ $msg }}</span>@endif
         </div>
     </div>
@@ -29,48 +42,60 @@
                             <svg class="h-3.5 w-3.5 opacity-60 transition group-hover/mm:rotate-180" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M5.3 7.3a1 1 0 0 1 1.4 0L10 10.6l3.3-3.3a1 1 0 1 1 1.4 1.4l-4 4a1 1 0 0 1-1.4 0l-4-4a1 1 0 0 1 0-1.4Z"/></svg>
                         </button>
 
-                        {{-- Mega panel: opens on hover or keyboard focus, pure CSS --}}
+                        {{-- Mega panel: what this section is (left), its links in groups, one recent project (right), and a help line --}}
+                        @php($lead = $aside->first())
+                        @php($case = ($k = $division($item)) ? ($work[$k] ?? null) : null)
                         <div class="invisible absolute inset-x-0 top-full -translate-y-1 opacity-0 transition duration-200 group-hover/mm:visible group-hover/mm:translate-y-0 group-hover/mm:opacity-100 group-focus-within/mm:visible group-focus-within/mm:translate-y-0 group-focus-within/mm:opacity-100">
-                            <div class="border-b border-line bg-surface shadow-[0_18px_30px_-22px_rgba(11,15,8,.28)]">
-                                <div class="container-x grid gap-8 py-7" style="grid-template-columns: repeat({{ max(1, $groups->count()) }}, minmax(0, 1fr)) {{ $aside->isNotEmpty() ? '300px' : '' }}">
-                                    @forelse($groups as $groupName => $links)
+                            <div class="border-b border-line bg-surface shadow-[0_24px_40px_-28px_rgba(10,33,31,.35)]">
+                                <div class="container-x grid gap-8 py-9" style="grid-template-columns: 210px repeat({{ max(1, $groups->count()) }}, minmax(0, 1fr)) {{ $case ? '220px' : '' }}">
+                                    <div class="border-r border-line pr-7">
+                                        <p class="font-display text-[26px] font-semibold leading-tight text-ink" style="letter-spacing:-.02em">{{ $item->tr('label') }}</p>
+                                        @if($lead && ($desc = $lead->tr('description')))<p class="mt-3 text-[14px] leading-relaxed text-muted">{{ $desc }}</p>@endif
+                                        @if($lead)
+                                            <a href="{{ $lead->href() }}" class="group/lead mt-5 inline-flex items-center gap-1.5 text-[14px] font-semibold text-primary">{{ $lead->tr('label') }} <span class="transition group-hover/lead:translate-x-0.5" aria-hidden="true">→</span></a>
+                                        @endif
+                                        @if($aside->count() > 1)
+                                            <ul class="mt-5 space-y-2.5 border-t border-line pt-5">
+                                                @foreach($aside->slice(1) as $child)
+                                                    <li><a href="{{ $child->href() }}" @if($child->new_tab) target="_blank" rel="noopener" @endif class="text-[14px] text-ink/75 transition hover:text-ink">{{ $child->tr('label') }}</a></li>
+                                                @endforeach
+                                            </ul>
+                                        @endif
+                                    </div>
+                                    @foreach($groups as $groupName => $links)
                                         <div>
-                                            <p class="mb-2 px-2.5 text-[11.5px] font-semibold uppercase tracking-[.12em] text-muted">{{ $groupName }}</p>
+                                            <p class="mb-2 px-2.5 text-[13px] font-semibold text-muted">{{ $groupName }}</p>
                                             <ul class="space-y-0.5">
                                                 @foreach($links as $child)
                                                     <li>@include('partials.mega-link', ['link' => $child])</li>
                                                 @endforeach
                                             </ul>
                                         </div>
-                                    @empty
-                                        <ul class="grid grid-cols-2 gap-0.5">
-                                            @foreach($aside as $child)<li>@include('partials.mega-link', ['link' => $child])</li>@endforeach
-                                        </ul>
-                                    @endforelse
-
-                                    @if($groups->isNotEmpty() && $aside->isNotEmpty())
-                                        @php($lead = $aside->first())
-                                        <aside class="flex flex-col rounded-xl border border-line bg-paper p-5">
-                                            <a href="{{ $lead->href() }}" class="group/lead block">
-                                                <span class="grid h-9 w-9 place-items-center rounded-lg bg-ink text-paper"><x-site.icon :name="$lead->icon ?: 'sparkles'" class="h-[18px] w-[18px]" /></span>
-                                                <span class="mt-4 flex items-center gap-1.5 font-display text-[17px] font-semibold leading-snug text-ink">{{ $lead->tr('label') }} <span class="text-primary transition group-hover/lead:translate-x-0.5" aria-hidden="true">→</span></span>
-                                                @if($d = $lead->tr('description'))<span class="mt-1 block text-[13px] leading-relaxed text-muted">{{ $d }}</span>@endif
-                                            </a>
-                                            @if($aside->count() > 1)
-                                                <ul class="mb-5 mt-4 space-y-0.5 border-t border-line pt-3">
-                                                    @foreach($aside->slice(1) as $child)
-                                                        <li>
-                                                            <a href="{{ $child->href() }}" @if($child->new_tab) target="_blank" rel="noopener" @endif class="flex items-center gap-2.5 rounded-md px-2 py-1.5 text-[13.5px] text-ink/80 transition hover:bg-surface hover:text-ink">
-                                                                <x-site.icon :name="$child->icon ?: 'arrow-right'" class="h-4 w-4 text-muted" />
-                                                                {{ $child->tr('label') }}
-                                                            </a>
-                                                        </li>
-                                                    @endforeach
-                                                </ul>
-                                            @endif
-                                            <a href="{{ url('/get-a-quote') }}" class="btn btn-dark btn-sm mt-auto w-full justify-center">{{ __('site.nav.cta') }}</a>
-                                        </aside>
+                                    @endforeach
+                                    @if($case)
+                                        <a href="{{ $case['url'] }}" class="group/case block">
+                                            <p class="text-[13px] font-semibold text-muted">{{ __('site.nav.from_work') }}</p>
+                                            <span class="band-pine mt-3 flex aspect-[4/3] flex-col justify-between overflow-hidden rounded-xl p-5">
+                                                @if($case['cover'])
+                                                    <img src="{{ $case['cover'] }}" alt="" loading="lazy" class="-m-5 h-[calc(100%+2.5rem)] w-[calc(100%+2.5rem)] max-w-none object-cover">
+                                                @else
+                                                    <span class="text-[12.5px] text-muted">{{ $case['industry'] }}</span>
+                                                    <span class="font-display text-[1.6rem] font-semibold leading-none text-spark" style="letter-spacing:-.03em">{{ $case['client'] }}</span>
+                                                @endif
+                                            </span>
+                                            <span class="mt-3 block text-[14.5px] font-semibold leading-snug text-ink decoration-1 underline-offset-4 group-hover/case:underline">{{ $case['title'] }}</span>
+                                            @if($case['value'])<span class="mt-1 block text-[13px] text-muted"><span class="font-semibold text-primary">{{ bn_digits($case['value']) }}</span> {{ $case['label'] }}</span>@endif
+                                        </a>
                                     @endif
+                                </div>
+                                <div class="border-t border-line bg-paper">
+                                    <div class="container-x flex items-center justify-between gap-6 py-3.5 text-[13.5px]">
+                                        <span class="text-muted">{{ __('site.nav.mega_help') }}</span>
+                                        <span class="flex items-center gap-6">
+                                            @if($p = setting('general.phone'))<a href="tel:{{ preg_replace('/[^\d+]/', '', (string) $p) }}" class="inline-flex items-center gap-1.5 text-ink/80 hover:text-ink"><x-site.icon name="phone" class="h-4 w-4" />{{ bn_digits($p) }}</a>@endif
+                                            <a href="{{ url('/get-a-quote') }}" class="font-semibold text-ink">{{ __('site.nav.cta') }} →</a>
+                                        </span>
+                                    </div>
                                 </div>
                             </div>
                         </div>

@@ -4,7 +4,8 @@
     $eyebrow = t($d['eyebrow'] ?? null);
     $heading = t($d['heading'] ?? null);
     $sub = t($d['subheading'] ?? null);
-    $dark = in_array($d['background'] ?? '', ['dark', 'primary']);
+    // Text colours come from the section's tokens, so the same markup reads on light and deep-green bands.
+    $dark = ($d['background'] ?? '') === 'primary';
 @endphp
 @if($eyebrow || $heading || $sub || $href)
 <div {{ $attributes->merge(['class' => 'reveal grid gap-6 lg:grid-cols-[1.15fr_1fr] lg:items-end lg:gap-16']) }}>

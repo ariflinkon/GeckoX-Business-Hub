@@ -19,7 +19,7 @@ class PageBlocks
     {
         return [
             self::hero(), self::divisions(), self::services(), self::products(), self::pricing(), self::stats(),
-            self::features(), self::mediaText(), self::steps(), self::projects(), self::testimonials(), self::logos(),
+            self::features(), self::compare(), self::mediaText(), self::steps(), self::projects(), self::testimonials(), self::logos(),
             self::faq(), self::cta(), self::leadForm(), self::estimator(), self::contact(), self::richText(), self::posts(), self::team(),
             self::careers(), self::marquee(), self::html(),
         ];
@@ -29,7 +29,7 @@ class PageBlocks
     {
         return Section::make('Section style')->collapsed()->compact()->schema([
             Grid::make(3)->schema([
-                Select::make('background')->options(['paper' => 'Paper (default)', 'surface' => 'White', 'dark' => 'Dark', 'primary' => 'Brand colour', 'accent' => 'Accent colour'])->default('paper')->native(false),
+                Select::make('background')->options(['paper' => 'Paper (default)', 'surface' => 'White', 'dark' => 'Deep green (Pine)', 'deep' => 'Second deep green (Leaf)', 'primary' => 'Brand colour', 'accent' => 'Accent colour'])->default('paper')->native(false),
                 Select::make('spacing')->options(['normal' => 'Normal', 'tight' => 'Tight', 'loose' => 'Loose', 'none' => 'None'])->default('normal')->native(false),
                 TextInput::make('anchor')->label('Anchor ID')->helperText('For links like #pricing')->alphaDash(),
             ]),
@@ -161,6 +161,30 @@ class PageBlocks
                 Fields::text('title', 'Title', true),
                 Fields::textarea('text', 'Text', false, 2),
             ])->collapsible()->itemLabel(fn (array $state) => $state['title']['en'] ?? null),
+            self::layout(),
+        ]);
+    }
+
+    public static function compare(): Block
+    {
+        $mark = fn (string $name, string $label) => Select::make($name)->label($label)->options(['yes' => 'Yes', 'partly' => 'Sometimes', 'no' => 'No'])->default('yes')->native(false);
+
+        return Block::make('compare')->label('Comparison table (us vs other options)')->icon('heroicon-o-scale')->schema([
+            ...self::heading(),
+            Grid::make(3)->schema([
+                TextInput::make('col_us.en')->label('Our column · English')->default('GeckoX'),
+                TextInput::make('col_a.en')->label('Option 2 · English'),
+                TextInput::make('col_b.en')->label('Option 3 · English'),
+                TextInput::make('col_us.bn')->label('Our column · বাংলা')->default('GeckoX'),
+                TextInput::make('col_a.bn')->label('Option 2 · বাংলা'),
+                TextInput::make('col_b.bn')->label('Option 3 · বাংলা'),
+            ])->columnSpanFull(),
+            Repeater::make('rows')->schema([
+                Fields::text('label', 'What is compared', true),
+                Grid::make(3)->schema([$mark('us', 'Us'), $mark('a', 'Option 2'), $mark('b', 'Option 3')]),
+            ])->collapsible()->itemLabel(fn (array $state) => $state['label']['en'] ?? null),
+            Fields::text('note', 'Small note under the table'),
+            self::button('button', 'Button'),
             self::layout(),
         ]);
     }

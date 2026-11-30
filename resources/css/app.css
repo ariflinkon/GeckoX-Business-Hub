@@ -23,6 +23,9 @@
     --color-dark: var(--gx-dark);
     --color-lime: var(--gx-accent-fixed);
     --color-olive: var(--gx-primary-fixed);
+    --color-spark: var(--gx-accent-fixed);
+    --color-deep: var(--gx-deep);
+    --color-band: var(--gx-band);
     --color-studio: var(--gx-studio);
     --color-technology: var(--gx-technology);
 
@@ -189,7 +192,7 @@
     .frame-bar { display: flex; align-items: center; gap: .4rem; height: 34px; padding: 0 .9rem; border-bottom: 1px solid var(--gx-line); }
     .frame-bar > i { width: 9px; height: 9px; border-radius: 99px; background: var(--gx-line); }
     /* Highlighter mark behind a word: flat brand colour, no gradient */
-    .mark { background: linear-gradient(transparent 58%, color-mix(in oklab, var(--gx-accent-fixed) 70%, transparent) 58%, color-mix(in oklab, var(--gx-accent-fixed) 70%, transparent) 92%, transparent 92%); padding: 0 .06em; }
+    .mark { background: linear-gradient(transparent 58%, var(--gx-accent-fixed) 58%, var(--gx-accent-fixed) 92%, transparent 92%); padding: 0 .06em; }
     html[data-theme='dark'] .mark { background: none; color: var(--gx-accent-fixed); }
     .js .draw { stroke-dasharray: 1200; stroke-dashoffset: 1200; transition: stroke-dashoffset 2s cubic-bezier(.22,.9,.24,1) .2s; }
     .js .is-in .draw { stroke-dashoffset: 0; }

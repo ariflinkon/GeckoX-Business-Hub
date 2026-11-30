@@ -4,6 +4,11 @@
     // Fonts are self-hosted once they are built (Admin → Appearance → Save); until then Google Fonts serves them.
     $selfHosted = !empty($th['font_faces']) && ($th['font_families'] ?? []) === \App\Services\FontKit::families($th);
     $q = fn ($f) => "'".str_replace("'", '', (string) $f)."'";
+    $deep = $th['deep'] ?? $th['technology'];
+    // Token sets: the light page, the dark page (visitor's switch), and text on the deep-green bands.
+    $light = "--gx-paper:{$th['paper']};--gx-surface:{$th['surface']};--gx-ink:{$th['ink']};--gx-muted:{$th['muted']};--gx-line:{$th['line']};--gx-primary:{$th['primary']};--gx-primary-ink:{$th['primary_ink']};";
+    $darkT = "--gx-paper:{$th['dark']};--gx-surface:color-mix(in oklab,{$th['dark']} 80%,{$deep});--gx-ink:{$th['paper']};--gx-muted:color-mix(in oklab,{$th['paper']} 66%,{$th['dark']});--gx-line:color-mix(in oklab,{$th['paper']} 13%,transparent);--gx-primary:{$th['accent']};--gx-primary-ink:{$th['dark']};";
+    $band = "--gx-paper:{$th['paper']};--gx-surface:color-mix(in oklab,{$th['paper']} 7%,transparent);--gx-ink:{$th['paper']};--gx-muted:color-mix(in oklab,{$th['paper']} 72%,transparent);--gx-line:color-mix(in oklab,{$th['paper']} 16%,transparent);--gx-primary:{$th['accent']};--gx-primary-ink:{$th['dark']};";
 @endphp
 @if($selfHosted)
     @if($pre = ($th['font_preload'][app()->getLocale()] ?? null))<link rel="preload" href="{{ $pre }}" as="font" type="font/woff2" crossorigin>@endif
@@ -16,12 +21,13 @@
 @endif
 <style>
 :root{
-  --gx-primary:{{ $th['primary'] }};--gx-primary-ink:{{ $th['primary_ink'] }};--gx-accent:{{ $th['accent'] }};
-  --gx-ink:{{ $th['ink'] }};--gx-paper:{{ $th['paper'] }};--gx-surface:{{ $th['surface'] }};--gx-muted:{{ $th['muted'] }};
-  --gx-line:{{ $th['line'] }};--gx-dark:{{ $th['dark'] }};--gx-studio:{{ $th['studio'] }};--gx-technology:{{ $th['technology'] }};
+  {!! $light !!}
+  --gx-accent:{{ $th['accent'] }};--gx-dark:{{ $th['dark'] }};--gx-deep:{{ $deep }};--gx-studio:{{ $th['studio'] }};--gx-technology:{{ $th['technology'] }};
   --gx-radius:{{ $radius }};
   /* Brand colours that never change with the light/dark switch */
   --gx-accent-fixed:{{ $th['accent'] }};--gx-primary-fixed:{{ $th['primary'] }};
+  /* Deep-green bands: Pine and Leaf */
+  --gx-band:{{ $th['dark'] }};--gx-band-2:{{ $deep }};
   color-scheme:light;
   /* English pages use only the English fonts: a stray Bangla glyph (৳, the language switch) uses the system
      Bangla font instead of downloading a 100 KB Bangla font file */
@@ -32,20 +38,19 @@ html[lang=bn]{
   --gx-font-display:{!! $q($th['font_display_bn']) !!},{!! $q($th['font_display_en']) !!},ui-sans-serif,system-ui,sans-serif;
   --gx-font-body:{!! $q($th['font_body_bn']) !!},{!! $q($th['font_body_en']) !!},ui-sans-serif,system-ui,sans-serif;
 }
-/* Dark theme: the visitor's choice (header switch). Built from the same brand colours. */
+/* Dark theme: the visitor's choice (header switch). The page becomes Pine; bands lift to a lighter deep green. */
 html[data-theme=dark]{
-  color-scheme:dark;
-  --gx-paper:color-mix(in oklab,{{ $th['dark'] }} 96%,{{ $th['accent'] }});
-  --gx-surface:color-mix(in oklab,{{ $th['dark'] }} 90%,{{ $th['accent'] }});
-  --gx-ink:{{ $th['paper'] }};
-  --gx-muted:color-mix(in oklab,{{ $th['paper'] }} 62%,{{ $th['dark'] }});
-  --gx-line:color-mix(in oklab,{{ $th['paper'] }} 12%,transparent);
-  --gx-primary:{{ $th['accent'] }};--gx-primary-ink:{{ $th['dark'] }};
+  color-scheme:dark;{!! $darkT !!}
+  --gx-band:color-mix(in oklab,{{ $th['dark'] }} 55%,{{ $deep }});
 }
-/* Panels that are dark in both themes keep the light theme's text colours */
-html[data-theme=dark] .bg-dark,html[data-theme=dark] .keep-light{
-  --gx-paper:{{ $th['paper'] }};--gx-surface:{{ $th['surface'] }};--gx-ink:{{ $th['ink'] }};--gx-muted:{{ $th['muted'] }};
-  --gx-line:{{ $th['line'] }};--gx-primary:{{ $th['primary'] }};--gx-primary-ink:{{ $th['primary_ink'] }};
-}
+/* Text on the deep-green bands, in both themes */
+.band-pine,.band-leaf{ {!! $band !!} color:var(--gx-ink); }
+.band-pine{background:var(--gx-band)}
+.band-leaf{background:var(--gx-band-2)}
+/* Follows the page theme again inside a band (e.g. the app window in the hero) */
+.theme-scope{ {!! $light !!} }
+html[data-theme=dark] .theme-scope{ {!! $darkT !!} }
+/* Always light: panels that sit on Spark or must keep dark text; .bg-dark keeps its light-on-dark text colours */
+.keep-light,html[data-theme=dark] .bg-dark{ {!! $light !!} }
 @if(!empty($th['custom_css'])){!! $th['custom_css'] !!}@endif
 </style>

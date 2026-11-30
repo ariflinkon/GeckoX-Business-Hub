@@ -1,15 +1,16 @@
 {{-- Portfolio card: the project's cover image; without one, a flat brand-colour cover with the client's name. --}}
 @php
-    $tone = ['bg-lime text-dark', 'bg-olive text-white', 'bg-dark text-lime'][($toneIndex ?? $p->id) % 3];
+    // Flat covers in the brand's greens: Pine, Spark, Leaf.
+    [$tone, $name] = [['band-pine', 'text-spark'], ['keep-light bg-spark text-dark', ''], ['band-leaf', 'text-ink']][($toneIndex ?? $p->id) % 3];
 @endphp
 <a href="{{ $p->url() }}" class="reveal group block {{ ($big ?? false) ? 'md:col-span-2' : '' }}">
-    <div class="relative overflow-hidden rounded-2xl {{ ($big ?? false) ? 'aspect-[16/8]' : 'aspect-[4/3]' }} {{ $p->cover ? 'bg-surface' : $tone }}">
+    <div class="relative overflow-hidden rounded-2xl {{ ($big ?? false) ? 'aspect-[4/3] md:aspect-[16/8] lg:aspect-[21/8]' : 'aspect-[4/3]' }} {{ $p->cover ? 'bg-surface' : $tone }}">
         @if($p->cover)
             <img src="{{ media($p->cover) }}" alt="{{ $p->tr('title') }}" loading="lazy" class="h-full w-full object-cover transition duration-700 group-hover:scale-[1.03]">
         @else
             <div class="flex h-full flex-col justify-between p-6 sm:p-7">
                 <span class="text-[13px] font-semibold opacity-75">{{ $p->tr('industry') ?: division_name($p->division) }}</span>
-                <span class="font-display text-[2rem] font-bold leading-[1.02] sm:text-[2.4rem]" style="letter-spacing:-.035em">{{ $p->client ?: $p->tr('title') }}</span>
+                <span class="font-display font-bold leading-[1.02] {{ $name }} {{ ($big ?? false) ? 'text-[2.4rem] sm:text-[3.6rem]' : 'text-[2rem] sm:text-[2.4rem]' }}" style="letter-spacing:-.035em">{{ $p->client ?: $p->tr('title') }}</span>
             </div>
         @endif
     </div>

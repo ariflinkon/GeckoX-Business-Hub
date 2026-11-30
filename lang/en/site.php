@@ -4,6 +4,7 @@ return [
     'nav' => [
         'theme' => 'Light or dark mode', 'menu' => 'Menu', 'close' => 'Close', 'cta' => 'Get a quote', 'account' => 'My account', 'login' => 'Log in',
         'language' => 'Language', 'skip' => 'Skip to content', 'home' => 'Home', 'back' => 'Back',
+        'from_work' => 'From our work', 'mega_help' => 'Not sure what you need? Tell us about the business and we will suggest a plan.',
     ],
     'common' => [
         'learn_more' => 'Learn more', 'view_all' => 'View all', 'read_more' => 'Read more', 'from' => 'From',
@@ -79,7 +80,7 @@ return [
         'forgot' => 'Forgot password?', 'reset' => 'Reset password', 'reset_sent' => 'If that email exists, a reset link is on its way.', 'send_link' => 'Email me a reset link',
     ],
     'ui' => [
-        'example' => 'Example', 'report' => 'Campaign report', 'last7' => 'Last 7 days',
+        'panel' => 'What a client sees each week', 'example' => 'Example', 'report' => 'Campaign report', 'last7' => 'Last 7 days',
         'orders' => 'Orders', 'cpo' => 'Cost per order', 'roas' => 'Return on ad spend',
         'days' => ['Sat', 'Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri'],
         'new_order' => 'New order', 'paid_bkash' => 'Paid with bKash', 'sms_sent' => 'Confirmation SMS sent',
@@ -101,11 +102,12 @@ return [
         'hint' => 'Type at least 2 letters', 'close' => 'Close',
         'types' => ['service' => 'Service', 'product' => 'Product', 'work' => 'Case study', 'post' => 'Article', 'career' => 'Job', 'page' => 'Page'],
     ],
+    'compare' => ['yes' => 'Yes', 'partly' => 'Sometimes', 'no' => 'No'],
     'footer' => [
         'visit' => 'Visit us', 'call' => 'Call', 'write' => 'E-mail', 'trade_license' => 'Trade license no.',
         'pay_with' => 'We accept',
         'company' => 'Company', 'legal' => 'Legal', 'rights' => 'All rights reserved.', 'newsletter' => 'Newsletter',
-        'talk' => 'Have a project in mind?', 'talk_cta' => 'Tell us about it',
+        'talk' => 'Have a project in mind?', 'talk_cta' => 'Tell us about it', 'talk_sub' => 'A real person replies within one business day, in Bangla or English.',
     ],
     'mail' => [
         'order_subject' => 'Your GeckoX order :number', 'thanks' => 'Thank you, :name!',

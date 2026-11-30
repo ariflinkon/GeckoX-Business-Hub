@@ -63,17 +63,19 @@ return [
             'show_chat_button' => true,
         ],
         'theme' => [
-            'primary' => '#4E7A1C',
+            // Pine, Leaf, Spark and Cloud (ajl, 2026-12-01): deep greens carry the dark bands, Spark the highlights.
+            'primary' => '#2A4E45',
             'primary_ink' => '#FFFFFF',
-            'accent' => '#A3C83A',
-            'ink' => '#141A0E',
-            'paper' => '#F6F6F1',
+            'accent' => '#D8FF85',
+            'ink' => '#0A211F',
+            'paper' => '#F7F9F2',
             'surface' => '#FFFFFF',
-            'muted' => '#5C6552',
-            'line' => '#E3E6DA',
-            'dark' => '#0B0F08',
-            'studio' => '#A3C83A',
-            'technology' => '#62902C',
+            'muted' => '#4F615C',
+            'line' => '#DCE3D9',
+            'dark' => '#0A211F',
+            'deep' => '#2A4E45',
+            'studio' => '#D8FF85',
+            'technology' => '#2A4E45',
             'radius' => 'soft',
             'font_display_en' => 'Geist',
             'font_body_en' => 'Geist',
@@ -122,7 +124,7 @@ return [
             ],
             'usd_enabled' => true,
             'footer_badge' => true,         // EPS payment-methods banner in the footer
-            'footer_badge_style' => 'light', // light (white card) | dark
+            'footer_badge_style' => 'dark', // dark (sits on the deep-green footer) | light (white card)
         ],
         'license' => [
             'enabled' => false,

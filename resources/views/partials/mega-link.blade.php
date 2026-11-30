@@ -7,7 +7,7 @@
             {{ $link->tr('label') }}
             @if($b = $link->tr('badge'))<span class="rounded-full bg-accent px-1.5 py-px text-[10px] font-bold uppercase text-dark">{{ $b }}</span>@endif
         </span>
-        @if($d = $link->tr('description'))<span class="mt-0.5 line-clamp-1 text-[12.5px] leading-snug text-muted">{{ $d }}</span>@endif
+        @if($d = $link->tr('description'))<span class="mt-0.5 line-clamp-2 text-[12.5px] leading-snug text-muted">{{ $d }}</span>@endif
         @if($m = $link->tr('meta'))<span class="mt-1 inline-flex items-center gap-1 text-[11px] font-medium text-muted"><x-site.icon name="server" class="h-3 w-3" />{{ $m }}</span>@endif
     </span>
 </a>
