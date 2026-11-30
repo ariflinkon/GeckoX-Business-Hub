@@ -9,10 +9,7 @@
 @if($items->isNotEmpty())
 <x-site.section :d="$d">
     <div class="container-x">
-        <div class="flex flex-wrap items-end justify-between gap-6">
-            <x-site.heading :d="$d" />
-            @if(!empty($d['show_all_link']))<a href="{{ route('services.index') }}" class="btn {{ $dark ? 'btn-ghost-light' : 'btn-ghost' }} btn-sm reveal">{{ __('site.common.view_all') }} →</a>@endif
-        </div>
+        <x-site.section-head :d="$d" :href="!empty($d['show_all_link']) ? route('services.index').(!empty($d['division']) && $d['division'] !== 'all' ? '#'.$d['division'] : '') : null" />
         @if(($d['style'] ?? 'grid') === 'list')
             <div class="mt-12 border-t {{ $dark ? 'border-white/10' : 'border-line' }}">
                 @foreach($items as $i => $s)

@@ -78,6 +78,7 @@ return [
         'login_intro' => 'Access your licenses, invoices and renewals.', 'browse' => 'Browse products',
         'forgot' => 'Forgot password?', 'reset' => 'Reset password', 'reset_sent' => 'If that email exists, a reset link is on its way.', 'send_link' => 'Email me a reset link',
     ],
+    'home' => ['doors' => 'Where would you like to start?', 'services' => ':count services', 'products' => ':count products', 'from' => 'From', 'see_plans' => 'See plans', 'software' => 'Software'],
     'products_menu' => [
         'all' => 'All products', 'all_desc' => 'Ready-made software on subscription. Licensed the moment you pay.',
         'other' => 'More products', 'see_all' => 'See all :count', 'filter_all' => 'All',

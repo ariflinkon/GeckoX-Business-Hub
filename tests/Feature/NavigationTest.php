@@ -86,4 +86,15 @@ class NavigationTest extends TestCase
         $this->get('/panel/product-categories/'.ProductCategory::first()->id.'/edit')->assertOk();
         $this->get('/panel/products/'.Product::first()->id.'/edit')->assertOk()->assertSee('Where it runs');
     }
+
+    public function test_home_page_shows_three_ways_in_and_launch_copy(): void
+    {
+        $this->get('/?lang=en')->assertOk()
+            ->assertSee('Where would you like to start?')
+            ->assertSee('Ads that sell.')
+            ->assertSee('Government trade licence 2026-03445')
+            ->assertSee('Six promises we keep on every project.')
+            ->assertDontSee('Dhaka');
+        $this->get('/?lang=bn')->assertOk()->assertSee('কোথা থেকে শুরু করবেন?')->assertSee('ময়মনসিংহ');
+    }
 }

@@ -1,4 +1,4 @@
-@props(['d' => [], 'pad' => 'py-20 md:py-28'])
+@props(['d' => [], 'pad' => 'py-16 md:py-24'])
 @php
     $bg = $d['background'] ?? 'paper';
     $classes = match ($bg) {

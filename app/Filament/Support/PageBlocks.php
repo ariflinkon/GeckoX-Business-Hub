@@ -63,7 +63,7 @@ class PageBlocks
     {
         return Block::make('hero')->label('Hero (top banner)')->icon('heroicon-o-star')->schema([
             Grid::make(2)->schema([
-                Select::make('style')->options(['home' => 'Homepage (with division cards)', 'split' => 'Text + image', 'centered' => 'Centered', 'division' => 'Division (dark)'])->default('split')->required()->live()->native(false),
+                Select::make('style')->options(['home' => 'Homepage (Studio / Technology / Products picker)', 'split' => 'Text + image', 'centered' => 'Centered', 'division' => 'Division (dark)'])->default('split')->required()->live()->native(false),
                 Select::make('division')->options(['studio' => 'GeckoX Studio', 'technology' => 'GeckoX Technology'])->placeholder('None')->native(false),
             ]),
             ...self::heading(),
@@ -72,6 +72,7 @@ class PageBlocks
             Fields::lines('points', 'Short points under the buttons'),
             Fields::text('studio_line', 'Studio card line (homepage style)'),
             Fields::text('technology_line', 'Technology card line (homepage style)'),
+            Fields::text('products_line', 'Products card line (homepage style)'),
             Fields::image('image', 'Image (text + image style)', 'blocks'),
         ]);
     }

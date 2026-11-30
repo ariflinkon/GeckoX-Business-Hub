@@ -4,54 +4,67 @@
     $points = collect($d['points'] ?? [])->map(fn ($p) => t($p['text'] ?? null))->filter();
 @endphp
 @if($style === 'home')
-<section class="grain relative overflow-hidden border-b border-line">
-    <div class="container-x pt-14 pb-16 md:pt-20 md:pb-24">
-        <div class="grid gap-12 lg:grid-cols-[1.25fr_1fr] lg:gap-16 items-end">
+@php
+    // Three ways in: the visitor picks a door at a glance. Counts come from the catalog, so they never go stale.
+    $doors = [
+        ['url' => '/studio', 'icon' => 'megaphone', 'title' => division_name('studio'), 'line' => t($d['studio_line'] ?? null),
+            'count' => \App\Models\Service::active()->where('division', 'studio')->count(), 'unit' => 'site.home.services'],
+        ['url' => '/technology', 'icon' => 'code-bracket', 'title' => division_name('technology'), 'line' => t($d['technology_line'] ?? null),
+            'count' => \App\Models\Service::active()->where('division', 'technology')->count(), 'unit' => 'site.home.services'],
+        ['url' => '/products', 'icon' => 'cube', 'title' => __('site.pages.products'), 'line' => t($d['products_line'] ?? null),
+            'count' => \App\Models\Product::active()->where('type', 'saas')->count(), 'unit' => 'site.home.products'],
+    ];
+@endphp
+<section class="border-b border-line">
+    <div class="container-x pt-12 pb-12 md:pt-20 md:pb-16">
+        <div class="grid gap-12 lg:grid-cols-[1.3fr_1fr] lg:items-center lg:gap-16">
             <div>
                 @if($e = t($d['eyebrow'] ?? null))
-                    <p class="eyebrow reveal">{{ $e }}</p>
+                    <p class="reveal inline-flex items-center gap-2 text-[13px] font-medium text-muted"><span class="h-1.5 w-1.5 rounded-full bg-primary"></span>{{ $e }}</p>
                 @endif
-                <h1 class="reveal mt-6 font-display font-semibold text-[2.7rem] leading-[1] sm:text-6xl lg:text-[5.4rem] tracking-tight" style="letter-spacing:-.035em">
+                <h1 class="reveal mt-5 font-display font-semibold tracking-tight {{ is_bn() ? 'text-[2.3rem] leading-[1.15] sm:text-5xl lg:text-[3.3rem]' : 'text-[2.6rem] leading-[1.02] sm:text-6xl lg:text-[4.6rem]' }}" style="letter-spacing:-.035em">
                     {!! nl2br(e(t($d['heading'] ?? null))) !!}
                 </h1>
                 @if($s = t($d['subheading'] ?? null))
-                    <p class="reveal mt-7 max-w-xl text-lg md:text-xl leading-relaxed text-muted">{{ $s }}</p>
+                    <p class="reveal mt-6 max-w-xl text-lg leading-relaxed text-muted md:text-[1.2rem]">{{ $s }}</p>
                 @endif
-                <div class="reveal mt-9 flex flex-wrap gap-3">
-                    <x-site.button :label="$d['primary_label'] ?? null" :url="$d['primary_url'] ?? null" variant="primary" />
+                <div class="reveal mt-8 flex flex-wrap gap-3">
+                    <x-site.button :label="$d['primary_label'] ?? null" :url="$d['primary_url'] ?? null" variant="dark" />
                     <x-site.button :label="$d['secondary_label'] ?? null" :url="$d['secondary_url'] ?? null" variant="ghost" />
                 </div>
-                @if($points->isNotEmpty())
-                    <ul class="reveal mt-10 flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted">
-                        @foreach($points as $p)
-                            <li class="flex items-center gap-2"><svg class="h-4 w-4 text-primary" viewBox="0 0 20 20" fill="currentColor"><path d="M16.7 5.3a1 1 0 0 1 0 1.4l-8 8a1 1 0 0 1-1.4 0l-4-4a1 1 0 1 1 1.4-1.4l3.3 3.3 7.3-7.3a1 1 0 0 1 1.4 0Z"/></svg>{{ $p }}</li>
-                        @endforeach
-                    </ul>
-                @endif
             </div>
 
-            <div class="grid gap-3 reveal">
-                @foreach(['studio', 'technology'] as $div)
-                    @php($svc = \App\Models\Service::active()->where('division', $div)->limit(4)->get())
-                    <a href="{{ url('/'.$div) }}" class="group card relative overflow-hidden p-6 transition hover:-translate-y-0.5 hover:">
-                        <div class="absolute inset-y-0 left-0 w-1 bg-{{ $div }}"></div>
-                        <div class="flex items-start justify-between gap-4">
-                            <div>
-                                <span class="tag tag-{{ $div }}">{{ division_name($div) }}</span>
-                                <p class="mt-3 font-display text-xl font-semibold leading-snug">{{ t($d[$div.'_line'] ?? null) }}</p>
-                            </div>
-                            <span class="grid h-10 w-10 shrink-0 place-items-center rounded-[calc(var(--gx-radius)*.75)] border border-line transition group-hover:bg-ink group-hover:text-paper group-hover:border-ink">→</span>
-                        </div>
-                        @if($svc->isNotEmpty())
-                            <div class="mt-5 flex flex-wrap gap-1.5">
-                                @foreach($svc as $s)<span class="rounded-[calc(var(--gx-radius)*.75)] bg-paper px-2.5 py-1 text-[12.5px] text-ink/75">{{ $s->tr('title') }}</span>@endforeach
-                            </div>
-                        @endif
+            <nav class="reveal overflow-hidden rounded-[var(--gx-radius)] border border-line bg-surface" aria-label="{{ __('site.home.doors') }}">
+                <p class="border-b border-line px-5 py-3.5 text-[12px] font-semibold uppercase tracking-[.12em] text-muted">{{ __('site.home.doors') }}</p>
+                @foreach($doors as $i => $door)
+                    <a href="{{ url($door['url']) }}" class="group flex items-center gap-4 px-5 py-5 transition hover:bg-paper {{ $loop->last ? '' : 'border-b border-line' }}">
+                        <span class="grid h-11 w-11 shrink-0 place-items-center rounded-lg {{ $i === 0 ? 'bg-ink text-paper' : 'border border-line text-ink' }}"><x-site.icon :name="$door['icon']" class="h-5 w-5" /></span>
+                        <span class="min-w-0 flex-1">
+                            <span class="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+                                <span class="font-display text-[17px] font-semibold text-ink">{{ $door['title'] }}</span>
+                                @if($door['count'])<span class="font-mono text-[11.5px] text-muted">{{ __($door['unit'], ['count' => bn_digits($door['count'])]) }}</span>@endif
+                            </span>
+                            @if($door['line'])<span class="mt-0.5 block text-[14px] leading-snug text-muted">{{ $door['line'] }}</span>@endif
+                        </span>
+                        <span class="text-muted transition group-hover:translate-x-0.5 group-hover:text-ink" aria-hidden="true">→</span>
                     </a>
                 @endforeach
-            </div>
+            </nav>
         </div>
     </div>
+
+    @if($points->isNotEmpty())
+        {{-- Proof strip: plain facts a buyer checks before trusting a company. --}}
+        <div class="border-t border-line bg-surface">
+            <ul class="container-x grid grid-cols-2 lg:grid-cols-{{ min(4, $points->count()) }}">
+                @foreach($points as $p)
+                    <li class="flex items-center gap-2.5 py-4 pr-4 text-[13.5px] leading-snug text-ink/80 {{ $loop->index % 2 ? 'pl-4 border-l border-line lg:border-l-0 lg:pl-0' : '' }} {{ $loop->index >= 2 ? 'border-t border-line lg:border-t-0' : '' }}">
+                        <svg class="h-4 w-4 shrink-0 text-primary" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M16.7 5.3a1 1 0 0 1 0 1.4l-8 8a1 1 0 0 1-1.4 0l-4-4a1 1 0 1 1 1.4-1.4l3.3 3.3 7.3-7.3a1 1 0 0 1 1.4 0Z"/></svg>{{ $p }}
+                    </li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
 </section>
 @elseif($style === 'centered')
 <x-site.section :d="$d" class="grain border-b border-line" pad="pt-20 pb-20 md:pt-28 md:pb-24">

@@ -53,51 +53,9 @@ class PageSeeder extends Seeder
         ]);
 
         // ---------------------------------------------------------------- Home
-        $this->page('home', $t('Home', 'হোম'), [
-            $this->b('hero', [
-                'style' => 'home',
-                'eyebrow' => $t('Marketing + software, Dhaka', 'মার্কেটিং + সফটওয়্যার, ঢাকা'),
-                'heading' => $t("We run the ads.\nWe write the code.", "অ্যাড চালাই আমরা।\nকোডও লিখি আমরা।"),
-                'subheading' => $t('GeckoX is two teams under one roof. Studio brings buyers through Meta, Google and TikTok. Technology builds the website, app or software they buy from.', 'GeckoX মানে এক ছাদের নিচে দুটি টিম। স্টুডিও মেটা, গুগল আর টিকটক থেকে ক্রেতা আনে। টেকনোলজি বানায় সেই ওয়েবসাইট, অ্যাপ বা সফটওয়্যার, যেখান থেকে তারা কেনে।'),
-                'primary_label' => $t('Get a quote', 'কোটেশন নিন'), 'primary_url' => '/get-a-quote',
-                'secondary_label' => $t('See prices', 'দাম দেখুন'), 'secondary_url' => '/pricing',
-                'points' => $this->points([['Reply within 1 business day', '১ কর্মদিবসে উত্তর'], ['Fixed quotes, in writing', 'লিখিত নির্দিষ্ট কোটেশন'], ['Bangla & English support', 'বাংলা ও ইংরেজিতে সাপোর্ট']]),
-                'studio_line' => $t('Ads, content and strategy that are judged by sales.', 'যে অ্যাড, কনটেন্ট আর স্ট্র্যাটেজির বিচার হয় বিক্রি দিয়ে।'),
-                'technology_line' => $t('Websites, apps and subscription software.', 'ওয়েবসাইট, অ্যাপ আর সাবস্ক্রিপশন সফটওয়্যার।'),
-            ]),
-            $this->b('divisions', [
-                'eyebrow' => $t('Two divisions', 'দুটি বিভাগ'),
-                'heading' => $t('Pick the team you need.', 'যে টিম দরকার, বেছে নিন।'),
-                'subheading' => $t('Or both. Most growing businesses need traffic and a place to convert it.', 'অথবা দুটোই। বেশিরভাগ ব্যবসার দরকার ভিজিটর, আর তাদের ক্রেতা বানানোর জায়গা।'),
-                'studio_title' => $t('GeckoX Studio', 'GeckoX স্টুডিও'),
-                'studio_text' => $t('Performance marketing for brands that sell online. We plan, run and report on paid campaigns and the content that feeds them.', 'যারা অনলাইনে বিক্রি করে তাদের জন্য পারফরম্যান্স মার্কেটিং। পেইড ক্যাম্পেইন আর তার কনটেন্ট আমরা প্ল্যান করি, চালাই, রিপোর্ট দিই।'),
-                'studio_points' => $this->points([['Meta Ads', 'মেটা অ্যাডস'], ['Google Ads', 'গুগল অ্যাডস'], ['TikTok Ads', 'টিকটক অ্যাডস'], ['Content & creative', 'কনটেন্ট ও ক্রিয়েটিভ'], ['Social media', 'সোশ্যাল মিডিয়া'], ['Strategy & audit', 'স্ট্র্যাটেজি ও অডিট']]),
-                'studio_button' => $t('Explore Studio', 'স্টুডিও দেখুন'), 'studio_url' => '/studio',
-                'technology_title' => $t('GeckoX Technology', 'GeckoX টেকনোলজি'),
-                'technology_text' => $t('Software built by engineers who also ship their own products. Custom projects, and ready subscription tools you can start today.', 'যে ইঞ্জিনিয়াররা নিজেদের প্রোডাক্টও বানায়, তাদের তৈরি সফটওয়্যার। কাস্টম প্রজেক্ট, আর আজই শুরু করার মতো রেডি সাবস্ক্রিপশন টুল।'),
-                'technology_points' => $this->points([['Websites', 'ওয়েবসাইট'], ['E-commerce', 'ই-কমার্স'], ['Custom software', 'কাস্টম সফটওয়্যার'], ['Mobile apps', 'মোবাইল অ্যাপ'], ['SaaS products', 'SaaS প্রোডাক্ট'], ['UI/UX design', 'UI/UX ডিজাইন']]),
-                'technology_button' => $t('Explore Technology', 'টেকনোলজি দেখুন'), 'technology_url' => '/technology',
-            ]),
-            $this->b('stats', [
-                'background' => 'dark',
-                'items' => [
-                    ['value' => ['en' => '24h'], 'label' => $t('First reply on business days', 'কর্মদিবসে প্রথম উত্তর')],
-                    ['value' => ['en' => '3'], 'label' => $t('Ad platforms under one team', 'একই টিমে তিনটি অ্যাড প্ল্যাটফর্ম')],
-                    ['value' => ['en' => '100%'], 'label' => $t('Source code handed over on custom work', 'কাস্টম কাজে সম্পূর্ণ সোর্স কোড হস্তান্তর')],
-                    ['value' => ['en' => 'BN / EN'], 'label' => $t('Support in Bangla and English', 'বাংলা ও ইংরেজিতে সাপোর্ট')],
-                ],
-            ]),
-            $this->b('services', ['eyebrow' => $t('Studio', 'স্টুডিও'), 'heading' => $t('Marketing services', 'মার্কেটিং সার্ভিস'), 'subheading' => $t('Paid media and the content that makes it work.', 'পেইড মিডিয়া আর তাকে কাজে লাগানোর কনটেন্ট।'), 'division' => 'studio', 'style' => 'list', 'limit' => 6, 'show_all_link' => true]),
-            $this->b('products', ['eyebrow' => $t('Technology · Products', 'টেকনোলজি · প্রোডাক্ট'), 'heading' => $t('Software you can subscribe to today', 'আজই সাবস্ক্রাইব করার মতো সফটওয়্যার'), 'subheading' => $t('Built for Bangladeshi businesses. Pay online and your license arrives by email.', 'বাংলাদেশি ব্যবসার জন্য তৈরি। অনলাইনে পেমেন্ট করুন, লাইসেন্স চলে আসবে ইমেইলে।'), 'type' => 'saas', 'limit' => 3, 'show_all_link' => true, 'background' => 'surface']),
-            $this->b('services', ['eyebrow' => $t('Technology · Services', 'টেকনোলজি · সার্ভিস'), 'heading' => $t('Development services', 'ডেভেলপমেন্ট সার্ভিস'), 'division' => 'technology', 'style' => 'grid', 'limit' => 6, 'show_all_link' => true]),
-            $process,
-            $this->b('projects', ['eyebrow' => $t('Work', 'কাজ'), 'heading' => $t('Recent work', 'সাম্প্রতিক কাজ'), 'division' => 'all', 'limit' => 4]),
-            $this->b('testimonials', ['eyebrow' => $t('Clients', 'ক্লায়েন্ট'), 'heading' => $t('In their words', 'তাদের ভাষায়')]),
-            $this->b('logos', ['heading' => $t('Trusted by teams across Bangladesh', 'বাংলাদেশজুড়ে যারা আমাদের ওপর ভরসা রাখে')]),
-            $this->b('faq', ['eyebrow' => $t('FAQ', 'প্রশ্নোত্তর'), 'heading' => $t('Questions people ask before hiring us', 'আমাদের নেওয়ার আগে যা জানতে চান'), 'group' => 'general']),
-            $this->b('posts', ['eyebrow' => $t('Journal', 'জার্নাল'), 'heading' => $t('From the blog', 'ব্লগ থেকে'), 'limit' => 3]),
-            $cta,
-        ], ['is_home' => true, 'sort' => 0]);
+        $this->page('home', $t('Home', 'হোম'), \App\Support\Content\HomeContent::blocks(), [
+            'is_home' => true, 'sort' => 0, 'seo' => ['description' => \App\Support\Content\HomeContent::seo()['description']],
+        ]);
 
         // ---------------------------------------------------------------- Studio
         $this->page('studio', $t('GeckoX Studio', 'GeckoX স্টুডিও'), [
