@@ -19,7 +19,7 @@ class PageBlocks
     {
         return [
             self::hero(), self::divisions(), self::services(), self::products(), self::pricing(), self::stats(),
-            self::features(), self::mediaText(), self::steps(), self::projects(), self::testimonials(), self::logos(),
+            self::features(), self::bento(), self::mediaText(), self::steps(), self::projects(), self::testimonials(), self::logos(),
             self::faq(), self::cta(), self::leadForm(), self::estimator(), self::contact(), self::richText(), self::posts(), self::team(),
             self::careers(), self::marquee(), self::html(),
         ];
@@ -73,6 +73,11 @@ class PageBlocks
             Fields::text('studio_line', 'Studio card line (homepage style)'),
             Fields::text('technology_line', 'Technology card line (homepage style)'),
             Fields::text('products_line', 'Products card line (homepage style)'),
+            Fields::text('badge_tag', 'Pill tag, e.g. "New" (homepage style)'),
+            Fields::text('badge_label', 'Pill text above the heading (homepage style)'),
+            TextInput::make('badge_url')->label('Pill link (homepage style)')->placeholder('/products'),
+            Fields::text('stack_label', 'Label for the tools strip (homepage style)'),
+            Fields::lines('stack', 'Tools and platforms strip (homepage style)'),
             Fields::image('image', 'Image (text + image style)', 'blocks'),
         ]);
     }
@@ -101,7 +106,7 @@ class PageBlocks
             ...self::heading(),
             Grid::make(4)->schema([
                 self::divisionFilter(),
-                Select::make('style')->options(['grid' => 'Cards', 'list' => 'Numbered list'])->default('grid')->native(false),
+                Select::make('style')->options(['grid' => 'Cards', 'list' => 'Numbered list', 'columns' => 'Price list, divisions side by side'])->default('grid')->native(false),
                 TextInput::make('limit')->numeric()->default(6),
                 Toggle::make('show_all_link')->label('"View all" link')->default(true)->inline(false),
             ]),
@@ -161,6 +166,27 @@ class PageBlocks
             ]),
             Repeater::make('items')->schema([
                 Select::make('icon')->options(Fields::heroicons())->searchable(),
+                Fields::text('title', 'Title', true),
+                Fields::textarea('text', 'Text', false, 2),
+            ])->collapsible()->itemLabel(fn (array $state) => $state['title']['en'] ?? null),
+            self::layout(),
+        ]);
+    }
+
+    public static function bento(): Block
+    {
+        return Block::make('bento')->label('Bento grid (tiles with live previews)')->icon('heroicon-o-squares-plus')->schema([
+            ...self::heading(),
+            Repeater::make('items')->schema([
+                Grid::make(3)->schema([
+                    Select::make('visual')->label('Preview')->options([
+                        'ads' => 'Ad campaign results', 'web' => 'Website + speed scores', 'code' => 'Code editor',
+                        'flow' => 'AI automation flow', 'products' => 'Our software (from the catalog)', 'seo' => 'Search result',
+                    ])->placeholder('None')->native(false),
+                    Select::make('span')->label('Width (of 12)')->options([4 => '4', 5 => '5', 6 => '6', 7 => '7', 8 => '8', 12 => '12'])->default(6)->native(false),
+                    TextInput::make('url')->label('Link')->placeholder('/studio'),
+                ]),
+                Fields::text('label', 'Small label'),
                 Fields::text('title', 'Title', true),
                 Fields::textarea('text', 'Text', false, 2),
             ])->collapsible()->itemLabel(fn (array $state) => $state['title']['en'] ?? null),

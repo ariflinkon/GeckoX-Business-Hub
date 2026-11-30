@@ -28,10 +28,13 @@ class HomeContent
             self::b('hero', [
                 'style' => 'home',
                 'eyebrow' => $t('Marketing & software company · Mymensingh, Bangladesh', 'মার্কেটিং ও সফটওয়্যার কোম্পানি · ময়মনসিংহ, বাংলাদেশ'),
-                'heading' => $t("Ads that sell.\nSoftware that runs the business.", "যে অ্যাডে বিক্রি বাড়ে।\nযে সফটওয়্যারে ব্যবসা চলে।"),
+                'badge_tag' => $t('New', 'নতুন'),
+                'badge_label' => $t('Ready-made business software, now on subscription', 'রেডিমেড বিজনেস সফটওয়্যার, এখন সাবস্ক্রিপশনে'),
+                'badge_url' => '/products',
+                'heading' => $t("Ads, software and AI\nthat grow your sales.", "অ্যাড, সফটওয়্যার আর AI,\nযা আপনার বিক্রি বাড়ায়।"),
                 'subheading' => $t(
-                    'GeckoX brings you buyers through Meta, Google and TikTok, then gives you the website, app or software to serve them. One team, one plan, judged by your sales.',
-                    'GeckoX মেটা, গুগল আর টিকটক থেকে আপনার কাছে ক্রেতা নিয়ে আসে, তারপর তাদের সামলানোর জন্য দেয় ওয়েবসাইট, অ্যাপ বা সফটওয়্যার। এক টিম, এক প্ল্যান, আর বিচার হয় আপনার বিক্রি দিয়ে।'
+                    'GeckoX runs your Meta, Google and TikTok ads, builds the website, app or software behind them, and automates the busywork with AI. One team, measured by your sales.',
+                    'GeckoX আপনার মেটা, গুগল আর টিকটক অ্যাড চালায়, তার পেছনের ওয়েবসাইট, অ্যাপ বা সফটওয়্যার বানায়, আর AI দিয়ে রোজকার একঘেয়ে কাজ অটোমেট করে। এক টিম, যার মাপকাঠি আপনার বিক্রি।'
                 ),
                 'primary_label' => $t('Get a free quote', 'ফ্রি কোটেশন নিন'), 'primary_url' => '/get-a-quote',
                 'secondary_label' => $t('Packages & prices', 'প্যাকেজ ও দাম'), 'secondary_url' => '/pricing',
@@ -41,29 +44,57 @@ class HomeContent
                     ['A reply within one business day', 'এক কর্মদিবসের মধ্যে উত্তর'],
                     ['Support in Bangla and English', 'বাংলা ও ইংরেজিতে সাপোর্ট'],
                 ]),
-                'studio_line' => $t('Meta, Google and TikTok ads, content and SEO.', 'মেটা, গুগল ও টিকটক অ্যাড, কনটেন্ট আর SEO।'),
-                'technology_line' => $t('Websites, e-commerce, apps and custom software.', 'ওয়েবসাইট, ই-কমার্স, অ্যাপ আর কাস্টম সফটওয়্যার।'),
-                'products_line' => $t('Ready-made business software on subscription.', 'সাবস্ক্রিপশনে রেডিমেড বিজনেস সফটওয়্যার।'),
+                'stack_label' => $t('Platforms we work in', 'যেসব প্ল্যাটফর্মে কাজ করি'),
+                'stack' => array_map(fn ($p) => ['text' => $t($p, $p)], [
+                    'Meta Ads', 'Google Ads', 'TikTok Ads', 'Google Analytics 4', 'Search Console', 'Laravel', 'React',
+                    'Flutter', 'WordPress', 'WooCommerce', 'WhatsApp Business', 'bKash', 'Nagad',
+                ]),
+            ]),
+
+            self::b('bento', [
+                'eyebrow' => $t('What we do', 'আমরা যা করি'),
+                'heading' => $t('Everything your business runs on, from one team.', 'ব্যবসা চালাতে যা যা লাগে, এক টিমের কাছেই।'),
+                'subheading' => $t(
+                    'Hire one service or all of them. When you hire more than one, they work from one plan and one set of numbers.',
+                    'একটা সার্ভিস নিন বা সবগুলো। একাধিক নিলে সবাই কাজ করে এক প্ল্যানে, এক হিসাবে।'
+                ),
+                'background' => 'dark',
+                'items' => [
+                    ['visual' => 'ads', 'span' => 7, 'url' => '/studio',
+                        'label' => $t('Studio · Ads', 'স্টুডিও · অ্যাড'),
+                        'title' => $t('Performance ads on Meta, Google and TikTok', 'মেটা, গুগল ও টিকটকে পারফরম্যান্স অ্যাড'),
+                        'text' => $t('Tracking set up first, new creative tested every week, and budget moved to whatever brings orders.', 'আগে ট্র্যাকিং ঠিক করা, প্রতি সপ্তাহে নতুন ক্রিয়েটিভ টেস্ট, আর বাজেট যায় সেখানে, যেখান থেকে অর্ডার আসে।')],
+                    ['visual' => 'web', 'span' => 5, 'url' => '/technology',
+                        'label' => $t('Technology · Web', 'টেকনোলজি · ওয়েব'),
+                        'title' => $t('Websites and online shops that load fast', 'দ্রুত লোড হওয়া ওয়েবসাইট ও অনলাইন শপ'),
+                        'text' => $t('bKash, Nagad and card checkout, an admin panel you can run yourself, and pages built for search.', 'বিকাশ, নগদ আর কার্ডে চেকআউট, নিজে চালাতে পারবেন এমন অ্যাডমিন প্যানেল, আর সার্চের জন্য তৈরি পেজ।')],
+                    ['visual' => 'code', 'span' => 5, 'url' => '/technology',
+                        'label' => $t('Technology · Software', 'টেকনোলজি · সফটওয়্যার'),
+                        'title' => $t('Custom software and apps', 'কাস্টম সফটওয়্যার ও অ্যাপ'),
+                        'text' => $t('Inventory, POS, CRM or a mobile app, built around how your team already works. The full source code is yours.', 'ইনভেন্টরি, POS, CRM বা মোবাইল অ্যাপ, আপনার টিম যেভাবে কাজ করে সেভাবেই তৈরি। সম্পূর্ণ সোর্স কোড আপনার।')],
+                    ['visual' => 'flow', 'span' => 7, 'url' => '/get-a-quote',
+                        'label' => $t('AI automation', 'AI অটোমেশন'),
+                        'title' => $t('AI that answers customers and takes orders', 'AI, যা ক্রেতার প্রশ্নের উত্তর দেয় আর অর্ডার নেয়'),
+                        'text' => $t('It replies on WhatsApp and Messenger, saves each order and keeps buyers updated by SMS, so nobody has to sit by the phone all day.', 'হোয়াটসঅ্যাপ আর মেসেঞ্জারে উত্তর দেয়, প্রতিটি অর্ডার সেভ করে, আর SMS-এ ক্রেতাকে আপডেট রাখে। সারাদিন ফোন হাতে কাউকে বসে থাকতে হয় না।')],
+                    ['visual' => 'seo', 'span' => 5, 'url' => '/studio',
+                        'label' => $t('Studio · SEO', 'স্টুডিও · SEO'),
+                        'title' => $t('Found on Google when buyers search', 'ক্রেতা খুঁজলেই গুগলে আপনি'),
+                        'text' => $t('Keyword research, pages and articles written for real searches, and local SEO for your area.', 'কিওয়ার্ড রিসার্চ, আসল সার্চ ধরে লেখা পেজ ও আর্টিকেল, আর আপনার এলাকার লোকাল SEO।')],
+                    ['visual' => 'products', 'span' => 7, 'url' => '/products',
+                        'label' => $t('Products', 'প্রোডাক্ট'),
+                        'title' => $t('Ready-made software, licensed in minutes', 'রেডিমেড সফটওয়্যার, মিনিটেই লাইসেন্স'),
+                        'text' => $t('Pay online and your licence key arrives by email. Manage devices and invoices from your own account.', 'অনলাইনে পেমেন্ট করলেই লাইসেন্স কী ইমেইলে চলে আসে। ডিভাইস আর ইনভয়েস সামলান নিজের অ্যাকাউন্ট থেকে।')],
+                ],
             ]),
 
             self::b('services', [
-                'eyebrow' => $t('GeckoX Studio', 'GeckoX স্টুডিও'),
-                'heading' => $t('Marketing measured in orders, not likes.', 'মার্কেটিং, যার মাপকাঠি লাইক নয়, অর্ডার।'),
+                'eyebrow' => $t('Services & prices', 'সার্ভিস ও দাম'),
+                'heading' => $t('Clear starting prices, before you call.', 'কল করার আগেই জানুন শুরুর দাম।'),
                 'subheading' => $t(
-                    'We set up tracking first, test new creative every week and report in plain language, so you always know what your money is doing.',
-                    'আমরা আগে ট্র্যাকিং ঠিক করি, প্রতি সপ্তাহে নতুন ক্রিয়েটিভ টেস্ট করি, আর সহজ ভাষায় রিপোর্ট দিই। আপনার টাকা কোথায় কী কাজ করছে, সবসময় জানবেন।'
+                    'Every service shows where its price starts. Your exact price is agreed in writing before work begins, and ad spend is always paid straight to the platform.',
+                    'প্রতিটি সার্ভিসের শুরুর দাম দেওয়া আছে। আপনার সঠিক দাম কাজ শুরুর আগেই লিখিতভাবে ঠিক হয়, আর অ্যাডের খরচ সবসময় সরাসরি প্ল্যাটফর্মকে দেন।'
                 ),
-                'division' => 'studio', 'style' => 'list', 'limit' => 6, 'show_all_link' => true,
-            ]),
-
-            self::b('services', [
-                'eyebrow' => $t('GeckoX Technology', 'GeckoX টেকনোলজি'),
-                'heading' => $t('Websites and software, built to be used every day.', 'প্রতিদিন ব্যবহারের জন্য তৈরি ওয়েবসাইট ও সফটওয়্যার।'),
-                'subheading' => $t(
-                    'Fixed written quotes, weekly demos and the full source code at handover. Prices shown are starting points; your exact price is agreed in writing before work begins.',
-                    'লিখিত নির্দিষ্ট কোটেশন, সাপ্তাহিক ডেমো, আর হস্তান্তরের সময় সম্পূর্ণ সোর্স কোড। দেখানো দামগুলো শুরুর দাম; আপনার সঠিক দাম কাজ শুরুর আগেই লিখিতভাবে ঠিক হয়।'
-                ),
-                'division' => 'technology', 'style' => 'grid', 'limit' => 6, 'show_all_link' => true, 'background' => 'surface',
+                'division' => 'all', 'style' => 'columns', 'limit' => 5, 'show_all_link' => true,
             ]),
 
             self::b('products', [
@@ -73,7 +104,7 @@ class HomeContent
                     'Made for how businesses in Bangladesh really work: taka accounts, Bangla labels, local rules. Pay online and your licence key arrives by email straight away.',
                     'বাংলাদেশের ব্যবসা যেভাবে চলে সেভাবেই তৈরি: টাকায় হিসাব, বাংলা লেবেল, স্থানীয় নিয়ম। অনলাইনে পেমেন্ট করলেই লাইসেন্স কী সাথে সাথে ইমেইলে চলে আসে।'
                 ),
-                'type' => 'saas', 'limit' => 6, 'show_all_link' => true,
+                'type' => 'saas', 'limit' => 6, 'show_all_link' => true, 'background' => 'surface',
             ]),
 
             self::b('features', [
@@ -146,7 +177,7 @@ class HomeContent
                 ],
             ]),
 
-            self::b('posts', ['eyebrow' => $t('Insights', 'লেখা ও গাইড'), 'heading' => $t('Notes on ads, websites and software', 'অ্যাড, ওয়েবসাইট আর সফটওয়্যার নিয়ে আমাদের লেখা'), 'limit' => 3, 'background' => 'surface']),
+            self::b('posts', ['eyebrow' => $t('Insights', 'লেখা ও গাইড'), 'heading' => $t('Notes on ads, websites and software', 'অ্যাড, ওয়েবসাইট আর সফটওয়্যার নিয়ে আমাদের লেখা'), 'limit' => 3]),
 
             // No closing banner here: the footer opens with the call to action.
         ];
@@ -157,8 +188,8 @@ class HomeContent
         return [
             'title' => self::t('GeckoX · Digital marketing & software company in Bangladesh', 'GeckoX · বাংলাদেশের ডিজিটাল মার্কেটিং ও সফটওয়্যার কোম্পানি'),
             'description' => self::t(
-                'GeckoX runs Meta, Google and TikTok ads and builds websites, apps and business software for companies across Bangladesh. Based in Mymensingh. Free quote in one business day.',
-                'GeckoX মেটা, গুগল ও টিকটক অ্যাড চালায় আর সারা বাংলাদেশের ব্যবসার জন্য ওয়েবসাইট, অ্যাপ ও বিজনেস সফটওয়্যার তৈরি করে। অফিস ময়মনসিংহে। এক কর্মদিবসে ফ্রি কোটেশন।'
+                'GeckoX runs Meta, Google and TikTok ads, builds websites, apps and business software, and sets up AI automation for companies across Bangladesh. Based in Mymensingh. Free quote in one business day.',
+                'GeckoX মেটা, গুগল ও টিকটক অ্যাড চালায়, ওয়েবসাইট, অ্যাপ ও বিজনেস সফটওয়্যার তৈরি করে, আর সারা বাংলাদেশের ব্যবসার জন্য AI অটোমেশন সেট আপ করে। অফিস ময়মনসিংহে। এক কর্মদিবসে ফ্রি কোটেশন।'
             ),
         ];
     }

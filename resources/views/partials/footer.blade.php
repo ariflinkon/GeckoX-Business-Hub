@@ -21,13 +21,15 @@
     ]));
 @endphp
 <footer class="relative isolate mt-24 overflow-hidden bg-dark text-paper">
+    <div aria-hidden="true" class="tech-grid fade-top pointer-events-none absolute inset-0 -z-10 opacity-80"></div>
+    <div aria-hidden="true" class="beam absolute inset-x-0 top-0 opacity-50"></div>
 
     <div class="container-x">
         {{-- Call to action --}}
-        <div class="flex flex-col gap-6 border-b border-white/10 py-10 lg:flex-row lg:items-end lg:justify-between lg:py-14">
+        <div class="flex flex-col gap-7 border-b border-white/10 py-12 lg:flex-row lg:items-end lg:justify-between lg:py-20">
             <div>
-                <p class="text-xs font-semibold uppercase tracking-[.14em] text-accent">{{ __('site.footer.talk') }}</p>
-                <a href="{{ url('/contact') }}" class="group mt-3 inline-flex items-baseline gap-3 font-display text-3xl font-semibold leading-[1.05] tracking-tight sm:text-4xl lg:text-5xl">
+                <p class="eyebrow">{{ __('site.footer.talk') }}</p>
+                <a href="{{ url('/contact') }}" class="group mt-4 inline-flex items-baseline gap-3 font-display text-[2.1rem] font-semibold leading-[1.05] tracking-tight sm:text-5xl lg:text-[3.6rem]" style="letter-spacing:-.035em">
                     {{ __('site.footer.talk_cta') }}
                     <span class="text-accent transition group-hover:translate-x-1.5" aria-hidden="true">→</span>
                 </a>
@@ -50,7 +52,7 @@
 
                 <form action="{{ route('subscribe') }}" method="post" class="mt-6">
                     @csrf
-                    <label for="nl-email" class="text-xs font-semibold uppercase tracking-[.12em] text-paper/45">{{ __('site.footer.newsletter') }}</label>
+                    <label for="nl-email" class="mono-label text-paper/45">{{ __('site.footer.newsletter') }}</label>
                     <div class="mt-2 flex rounded-full border border-white/15 bg-white/[0.04] p-1 transition focus-within:border-accent">
                         <input id="nl-email" type="email" name="email" required placeholder="you@company.com" autocomplete="email" class="min-w-0 flex-1 bg-transparent px-4 text-sm text-paper placeholder:text-paper/35 focus:outline-none">
                         <button class="btn btn-accent btn-sm !rounded-full">{{ __('site.form.subscribe') }}</button>
@@ -99,10 +101,10 @@
                 @foreach($facts as $f)
                     @php($tag = !empty($f['href']) ? 'a' : 'div')
                     <{{ $tag }} @if(!empty($f['href'])) href="{{ $f['href'] }}" @if(!empty($f['external'])) target="_blank" rel="noopener" @endif @endif
-                        class="group flex min-w-0 items-start gap-3 bg-dark/95 p-4 transition hover:bg-white/[0.04] lg:p-5">
-                        <span class="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-white/10 text-accent"><x-site.icon :name="$f['icon']" class="h-4 w-4" /></span>
+                        class="group flex min-w-0 items-start gap-3 bg-dark-2 p-4 transition hover:bg-dark-3 lg:p-5">
+                        <span class="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-accent/25 bg-accent/10 text-accent"><x-site.icon :name="$f['icon']" class="h-4 w-4" /></span>
                         <span class="min-w-0">
-                            <span class="block text-[11px] font-semibold uppercase tracking-[.1em] text-paper/40">{{ $f['label'] }}</span>
+                            <span class="mono-label block !text-[10.5px] text-paper/40">{{ $f['label'] }}</span>
                             <span class="mt-0.5 block break-words text-sm leading-snug text-paper {{ !empty($f['href']) ? 'group-hover:text-accent' : '' }}">{{ $f['value'] }}</span>
                             @if(!empty($f['sub']))<span class="mt-0.5 block text-xs text-paper/45">{{ $f['sub'] }}</span>@endif
                         </span>
@@ -139,6 +141,6 @@
     </div>
     {{-- Oversized wordmark, cut by the page edge (desktop only, purely decorative) --}}
     <div aria-hidden="true" class="pointer-events-none hidden h-[7.5vw] select-none overflow-hidden md:block">
-        <p class="text-center font-display text-[17vw] font-bold leading-[.8] tracking-tighter text-white/[0.035]">{{ t(setting('general.site_name'), 'en') }}</p>
+        <p class="text-center font-display text-[17vw] font-bold leading-[.8] tracking-tighter text-transparent [-webkit-text-stroke:1px_color-mix(in_oklab,var(--gx-accent)_22%,transparent)]">{{ t(setting('general.site_name'), 'en') }}</p>
     </div>
 </footer>
