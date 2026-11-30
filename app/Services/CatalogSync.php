@@ -4,6 +4,8 @@ namespace App\Services;
 
 use App\Models\Plan;
 use App\Models\Product;
+use App\Models\ProductCategory;
+use App\Support\Menu;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -53,6 +55,9 @@ class CatalogSync
                     $stats['updated']++;
                 }
                 $product->forceFill([
+                    // File new products under the matching category; an admin's choice is kept afterwards.
+                    'product_category_id' => $product->product_category_id ?? ProductCategory::forLicenseCategories((array) ($p['categories'] ?? []))?->id,
+                    'hosting' => in_array($p['hosting'] ?? null, ['cloud', 'self_hosted', 'both'], true) ? $p['hosting'] : $product->hosting,
                     'source' => 'license',
                     'license_kind' => $kind,
                     'license_snapshot' => $p,
@@ -70,6 +75,7 @@ class CatalogSync
         });
 
         cache()->forever('geckox.catalog_synced_at', now()->toIso8601String());
+        Menu::flush(); // the bulk "hide" above fires no model events
 
         return $stats;
     }

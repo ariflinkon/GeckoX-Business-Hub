@@ -29,7 +29,7 @@
                 @foreach($items as $s)
                     <a href="{{ $s->url() }}" class="reveal group flex flex-col rounded-[var(--gx-radius)] border p-7 transition {{ $dark ? 'border-white/10 bg-white/[.03] hover:bg-white/[.06]' : 'card hover:border-ink' }}">
                         <div class="flex items-center justify-between">
-                            <span class="grid h-11 w-11 place-items-center rounded-[var(--gx-radius)] bg-{{ $s->division }}/10 text-{{ $s->division }}"><x-site.icon :name="$s->icon" class="h-5 w-5" /></span>
+                            <span class="grid h-11 w-11 place-items-center rounded-[calc(var(--gx-radius)*.75)] border border-line bg-paper text-ink/75"><x-site.icon :name="$s->icon" class="h-5 w-5" /></span>
                             <span class="text-sm opacity-0 transition group-hover:opacity-100">→</span>
                         </div>
                         <h3 class="mt-8 font-display text-xl font-semibold">{{ $s->tr('title') }}</h3>

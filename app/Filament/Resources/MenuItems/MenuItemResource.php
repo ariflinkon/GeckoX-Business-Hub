@@ -49,11 +49,15 @@ class MenuItemResource extends Resource
         return $schema->components([
             Grid::make(3)->schema([
                 Select::make('location')->options(\App\Support\Menu::LOCATIONS)->required()->default('header')->live()->native(false),
-                Select::make('parent_id')->label('Inside dropdown of')->options(fn ($get) => \App\Models\MenuItem::where('location', $get('location'))->whereNull('parent_id')->get()->mapWithKeys(fn ($m) => [$m->id => $m->tr('label', 'en')]))->placeholder('— top level —')->native(false),
+                Select::make('parent_id')->label('Inside dropdown of')->options(fn ($get) => \App\Models\MenuItem::where('location', $get('location'))->whereNull('parent_id')->get()->mapWithKeys(fn ($m) => [$m->id => $m->tr('label', 'en')]))->placeholder('— top level —')->live()->native(false),
                 TextInput::make('url')->required()->placeholder('/services or https://…')->helperText('Use /page-slug for internal pages.'),
             ]),
             Fields::text('label', 'Label', true),
             Fields::text('description', 'Small description (dropdown menus)'),
+            Select::make('source')->label('Fill this dropdown automatically')->native(false)
+                ->options(['products' => 'Products: one column per product category, updated when products change'])
+                ->placeholder('No, I add the sub-items by hand')
+                ->visible(fn ($get) => $get('location') === 'header' && ! $get('parent_id')),
             \Filament\Schemas\Components\Section::make('Mega menu')
                 ->description('For items inside a header dropdown. Items with the same category share a column; items without a category go in the highlighted column on the right.')
                 ->visible(fn ($get) => $get('location') === 'header' && $get('parent_id'))

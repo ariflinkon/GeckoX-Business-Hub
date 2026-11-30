@@ -13,7 +13,7 @@
                     <div class="pt-3">
                         <h3 class="font-display text-xl md:text-2xl font-semibold">{{ t($it['title'] ?? null) }}</h3>
                         <p class="mt-2 leading-relaxed opacity-70">{{ t($it['text'] ?? null) }}</p>
-                        @if($meta = t($it['meta'] ?? null))<p class="mt-3 inline-block rounded-[3px] bg-accent/60 px-3 py-1 text-xs font-semibold text-ink">{{ $meta }}</p>@endif
+                        @if($meta = t($it['meta'] ?? null))<p class="mt-3 inline-block rounded-[3px] border border-line px-2.5 py-1 font-mono text-[11.5px] font-medium text-muted">{{ $meta }}</p>@endif
                     </div>
                 </li>
             @endforeach

@@ -119,8 +119,9 @@
     .reveal { opacity: 1; }
 
     .tag { display: inline-flex; align-items: center; gap: .4rem; font-size: .78rem; font-weight: 600; padding: .28rem .65rem; border-radius: 3px; border: 1px solid var(--gx-line); }
-    .tag-studio { color: var(--gx-studio); border-color: currentColor; }
-    .tag-technology { color: var(--gx-technology); border-color: currentColor; }
+    .tag-studio, .tag-technology { color: var(--gx-ink); }
+    .tag-studio::before, .tag-technology::before { content: ''; width: 6px; height: 6px; border-radius: 999px; background: var(--gx-studio); }
+    .tag-technology::before { background: var(--gx-technology); }
 }
 
 /* Customer portal: dark sidebar shell in the License Panel style, coloured from the theme settings. */

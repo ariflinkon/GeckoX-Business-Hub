@@ -15,7 +15,7 @@
         </div>
     </div>
 @endif
-<header data-header class="sticky top-0 z-40 border-b border-transparent bg-paper/90 backdrop-blur-xl transition-colors [&.is-scrolled]:border-line">
+<header data-header class="sticky top-0 z-40 border-b border-line bg-paper">
     <div class="container-x flex h-[68px] items-center gap-4">
         <x-site.logo />
 
@@ -31,7 +31,7 @@
 
                         {{-- Mega panel: opens on hover or keyboard focus, pure CSS --}}
                         <div class="invisible absolute inset-x-0 top-full -translate-y-1 opacity-0 transition duration-200 group-hover/mm:visible group-hover/mm:translate-y-0 group-hover/mm:opacity-100 group-focus-within/mm:visible group-focus-within/mm:translate-y-0 group-focus-within/mm:opacity-100">
-                            <div class="border-y border-line bg-surface shadow-[0_24px_48px_-24px_rgba(11,15,8,.35)]">
+                            <div class="border-b border-line bg-surface shadow-[0_18px_30px_-22px_rgba(11,15,8,.28)]">
                                 <div class="container-x grid gap-8 py-7" style="grid-template-columns: repeat({{ max(1, $groups->count()) }}, minmax(0, 1fr)) {{ $aside->isNotEmpty() ? '300px' : '' }}">
                                     @forelse($groups as $groupName => $links)
                                         <div>
@@ -50,26 +50,25 @@
 
                                     @if($groups->isNotEmpty() && $aside->isNotEmpty())
                                         @php($lead = $aside->first())
-                                        <aside class="relative isolate flex flex-col overflow-hidden rounded-2xl bg-dark p-5 text-paper">
-                                            <div aria-hidden="true" class="absolute -right-10 -top-10 -z-10 h-40 w-40 rounded-full bg-accent/25 blur-3xl"></div>
+                                        <aside class="flex flex-col rounded-xl border border-line bg-paper p-5">
                                             <a href="{{ $lead->href() }}" class="group/lead block">
-                                                <span class="grid h-10 w-10 place-items-center rounded-xl bg-accent text-dark"><x-site.icon :name="$lead->icon ?: 'sparkles'" class="h-5 w-5" /></span>
-                                                <span class="mt-4 block font-display text-lg font-semibold leading-snug">{{ $lead->tr('label') }} <span class="text-accent transition group-hover/lead:ml-1">→</span></span>
-                                                @if($d = $lead->tr('description'))<span class="mt-1 block text-[13px] leading-relaxed text-paper/60">{{ $d }}</span>@endif
+                                                <span class="grid h-9 w-9 place-items-center rounded-lg bg-ink text-paper"><x-site.icon :name="$lead->icon ?: 'sparkles'" class="h-[18px] w-[18px]" /></span>
+                                                <span class="mt-4 flex items-center gap-1.5 font-display text-[17px] font-semibold leading-snug text-ink">{{ $lead->tr('label') }} <span class="text-primary transition group-hover/lead:translate-x-0.5" aria-hidden="true">→</span></span>
+                                                @if($d = $lead->tr('description'))<span class="mt-1 block text-[13px] leading-relaxed text-muted">{{ $d }}</span>@endif
                                             </a>
                                             @if($aside->count() > 1)
-                                                <ul class="mb-5 mt-4 space-y-1 border-t border-white/10 pt-3">
+                                                <ul class="mb-5 mt-4 space-y-0.5 border-t border-line pt-3">
                                                     @foreach($aside->slice(1) as $child)
                                                         <li>
-                                                            <a href="{{ $child->href() }}" @if($child->new_tab) target="_blank" rel="noopener" @endif class="flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-[13.5px] text-paper/80 transition hover:bg-white/5 hover:text-paper">
-                                                                <x-site.icon :name="$child->icon ?: 'arrow-right'" class="h-4 w-4 text-accent" />
+                                                            <a href="{{ $child->href() }}" @if($child->new_tab) target="_blank" rel="noopener" @endif class="flex items-center gap-2.5 rounded-md px-2 py-1.5 text-[13.5px] text-ink/80 transition hover:bg-surface hover:text-ink">
+                                                                <x-site.icon :name="$child->icon ?: 'arrow-right'" class="h-4 w-4 text-muted" />
                                                                 {{ $child->tr('label') }}
                                                             </a>
                                                         </li>
                                                     @endforeach
                                                 </ul>
                                             @endif
-                                            <a href="{{ url('/get-a-quote') }}" class="btn btn-accent btn-sm mt-auto w-full justify-center">{{ __('site.nav.cta') }} →</a>
+                                            <a href="{{ url('/get-a-quote') }}" class="btn btn-dark btn-sm mt-auto w-full justify-center">{{ __('site.nav.cta') }}</a>
                                         </aside>
                                     @endif
                                 </div>
@@ -175,7 +174,10 @@
                                     <li class="border-b border-white/[0.07] last:border-0">
                                         <a href="{{ $child->href() }}" @if($child->new_tab) target="_blank" rel="noopener" @endif class="group flex items-center gap-3.5 py-3.5">
                                             <x-site.icon :name="$child->icon ?: 'arrow-right'" class="h-[18px] w-[18px] shrink-0 text-paper/40 transition group-hover:text-accent" />
-                                            <span class="flex-1 text-[16px] font-medium leading-snug text-paper/90 group-hover:text-paper">{{ $child->tr('label') }}</span>
+                                            <span class="min-w-0 flex-1">
+                                                <span class="block text-[16px] font-medium leading-snug text-paper/90 group-hover:text-paper">{{ $child->tr('label') }}</span>
+                                                @if($m = $child->tr('meta'))<span class="mt-0.5 block text-[12px] text-paper/40">{{ $m }}</span>@endif
+                                            </span>
                                             @if($b = $child->tr('badge'))<span class="rounded-full bg-accent px-1.5 py-px text-[10px] font-bold uppercase text-dark">{{ $b }}</span>@endif
                                         </a>
                                     </li>

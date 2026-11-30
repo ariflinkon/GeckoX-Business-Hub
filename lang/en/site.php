@@ -78,6 +78,11 @@ return [
         'login_intro' => 'Access your licenses, invoices and renewals.', 'browse' => 'Browse products',
         'forgot' => 'Forgot password?', 'reset' => 'Reset password', 'reset_sent' => 'If that email exists, a reset link is on its way.', 'send_link' => 'Email me a reset link',
     ],
+    'products_menu' => [
+        'all' => 'All products', 'all_desc' => 'Ready-made software on subscription. Licensed the moment you pay.',
+        'other' => 'More products', 'see_all' => 'See all :count', 'filter_all' => 'All',
+    ],
+    'hosting' => ['cloud' => 'GeckoX cloud', 'self_hosted' => 'Self-hosted', 'both' => 'Cloud or self-hosted'],
     'search' => [
         'title' => 'Search', 'placeholder' => 'Search services, products, articles…', 'button' => 'Search', 'open' => 'Search the site',
         'popular' => 'Popular', 'none' => 'Nothing found for “:q”. Try another word, or ask us directly.', 'results' => ':count results for “:q”',

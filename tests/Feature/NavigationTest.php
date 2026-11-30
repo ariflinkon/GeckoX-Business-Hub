@@ -3,6 +3,8 @@
 namespace Tests\Feature;
 
 use App\Models\MenuItem;
+use App\Models\Product;
+use App\Models\ProductCategory;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -56,5 +58,32 @@ class NavigationTest extends TestCase
         $this->actingAs(User::factory()->create(['role' => 'admin']));
         $item = MenuItem::where('url', '/services/seo')->first();
         $this->get('/panel/menu-items/'.$item->id.'/edit')->assertOk()->assertSee('Mega menu');
+    }
+
+    public function test_products_menu_fills_itself_from_the_catalog_by_category(): void
+    {
+        $this->get('/?lang=en')->assertOk()
+            ->assertSee('Cloud software')->assertSee('Excel-based tools')
+            ->assertSee('Grocery &amp; Super Shop Pro', false)->assertSee('Cloud or self-hosted');
+
+        // A new product shows up at once under its category; an empty category stays out of the menu.
+        $mobile = ProductCategory::where('slug', 'mobile')->firstOrFail();
+        $mobile->update(['name' => ['en' => 'Phone apps', 'bn' => 'ফোন অ্যাপ']]); // renames reach the menu too
+        $this->get('/?lang=en')->assertDontSee('Phone apps');
+        Product::create(['division' => 'technology', 'type' => 'saas', 'name' => ['en' => 'Shop Khata App', 'bn' => 'শপ খাতা অ্যাপ'], 'slug' => 'shop-khata',
+            'product_category_id' => $mobile->id, 'is_active' => true]);
+        $this->get('/?lang=bn')->assertOk()->assertSee('ফোন অ্যাপ')->assertSee('শপ খাতা অ্যাপ')->assertSee(url('/products/shop-khata'), false);
+        $this->get('/?lang=en')->assertSee('Phone apps');
+
+        $this->get('/products?category=mobile&lang=en')->assertOk()->assertSee('Shop Khata App')
+            ->assertViewHas('products', fn ($products) => $products->pluck('slug')->all() === ['shop-khata']);
+    }
+
+    public function test_admin_manages_product_categories(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => 'admin']));
+        $this->get('/panel/product-categories')->assertOk()->assertSee('Cloud software');
+        $this->get('/panel/product-categories/'.ProductCategory::first()->id.'/edit')->assertOk();
+        $this->get('/panel/products/'.Product::first()->id.'/edit')->assertOk()->assertSee('Where it runs');
     }
 }

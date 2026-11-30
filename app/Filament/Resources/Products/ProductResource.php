@@ -57,7 +57,14 @@ class ProductResource extends Resource
                         Fields::slug('name.en'),
                     ]),
                     Fields::text('name', 'Product name', true),
-                    Fields::textarea('tagline', 'One-line pitch', false, 2),
+                    Fields::textarea('tagline', 'One-line pitch (also shown in the Products menu)', false, 2),
+                    Grid::make(2)->schema([
+                        Select::make('product_category_id')->label('Category (Products menu column)')->relationship('category', 'slug')
+                            ->getOptionLabelFromRecordUsing(fn ($record) => $record->tr('name', 'en'))->preload()->native(false)
+                            ->placeholder('No category')->helperText('Manage the list in Catalog → Product categories.'),
+                        Select::make('hosting')->label('Where it runs')->options(Product::HOSTING)->placeholder('Not a cloud product')->native(false)
+                            ->helperText('For cloud software: on GeckoX cloud, on the customer\'s own server, or either.'),
+                    ]),
                     Fields::rich('description', 'Long description'),
                     Grid::make(2)->schema([Fields::image('logo', 'Logo / icon', 'products'), Fields::image('cover', 'Cover / screenshot', 'products')]),
                     Grid::make(2)->schema([TextInput::make('demo_url')->url()->label('Live demo URL'), TextInput::make('docs_url')->url()->label('Documentation URL')]),
@@ -143,6 +150,7 @@ class ProductResource extends Resource
                 ImageColumn::make('logo')->disk('public_uploads')->square()->label(''),
                 TextColumn::make('name')->formatStateUsing(fn ($record) => $record->tr('name', 'en'))->description(fn ($record) => $record->tr('tagline', 'en'))->wrap(),
                 TextColumn::make('type')->badge(),
+                TextColumn::make('category.name')->label('Category')->formatStateUsing(fn ($record) => $record->category?->tr('name', 'en'))->placeholder('—'),
                 TextColumn::make('license_product_code')->label('License code')->placeholder('—')
                     ->description(fn ($record) => $record->source === 'license' ? 'synced' : null),
                 TextColumn::make('plans_count')->counts('plans')->label('Plans'),
@@ -150,6 +158,7 @@ class ProductResource extends Resource
             ])
             ->filters([
                 SelectFilter::make('type')->options(['saas' => 'Software', 'package' => 'Package']),
+                SelectFilter::make('product_category_id')->label('Category')->relationship('category', 'slug'),
                 SelectFilter::make('source')->options(['local' => 'Made on the website', 'license' => 'From the license server']),
             ])
             ->recordActions([

@@ -77,5 +77,6 @@ class MegaMenuDefaults
         'wrench-screwdriver', 'tag', 'calculator', 'code-bracket', 'command-line', 'server-stack', 'shield-check', 'key', 'chart-bar',
         'chart-pie', 'globe-alt', 'light-bulb', 'cube', 'briefcase', 'credit-card', 'banknotes', 'bolt', 'film', 'pencil-square',
         'document-text', 'book-open', 'lifebuoy', 'phone', 'map-pin', 'heart', 'star', 'gift', 'users', 'cog-6-tooth', 'squares-2x2',
+        'computer-desktop', 'table-cells', 'server', 'arrow-right',
     ];
 }

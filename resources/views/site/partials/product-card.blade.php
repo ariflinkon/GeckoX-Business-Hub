@@ -6,7 +6,7 @@
         @else
             <div class="grain h-full p-5 pt-14 transition duration-500 group-hover:scale-[1.02]">@include('site.partials.product-placeholder', ['p' => $p, 'compact' => true])</div>
         @endif
-        <span class="absolute left-4 top-4 tag tag-{{ $p->division }} bg-surface">{{ $p->type === 'package' ? __('site.pages.services') : 'SaaS' }}</span>
+        <span class="absolute left-4 top-4 tag tag-{{ $p->division }} bg-surface">{{ $p->type === 'package' ? __('site.pages.services') : ($p->category?->tr('name') ?: 'SaaS') }}</span>
     </div>
     <div class="flex flex-1 flex-col p-6">
         <div class="flex items-center gap-3">

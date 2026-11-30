@@ -27,7 +27,12 @@ class ContentController extends Controller
 
     public function products()
     {
-        return view('site.products-index', ['products' => Product::active()->where('type', 'saas')->with('activePlans')->get()]);
+        $categories = \App\Models\ProductCategory::active()->whereHas('products', fn ($q) => $q->where('is_active', true)->where('type', 'saas'))->get();
+        $category = $categories->firstWhere('slug', request('category'));
+        $products = Product::active()->where('type', 'saas')->with(['activePlans', 'category'])
+            ->when($category, fn ($q) => $q->where('product_category_id', $category->id))->get();
+
+        return view('site.products-index', compact('products', 'categories', 'category'));
     }
 
     public function product(string $slug)

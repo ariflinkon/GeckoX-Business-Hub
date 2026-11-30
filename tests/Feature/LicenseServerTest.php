@@ -30,8 +30,8 @@ class LicenseServerTest extends TestCase
     public function test_catalog_sync_creates_hidden_products_and_plans(): void
     {
         Http::fake(['license.test/api/store/v1/catalog' => Http::response(['ok' => true, 'products' => [
-            ['code' => 'TESTX', 'name' => 'Payroll Excel', 'kind' => 'device', 'license_options' => ['lifetime', 'term:12', 'trial:4320']],
-            ['code' => 'test-sub', 'name' => 'GeckoX Jobwork', 'kind' => 'subscription', 'plans' => [
+            ['code' => 'TESTX', 'name' => 'Payroll Excel', 'kind' => 'device', 'categories' => ['excel'], 'license_options' => ['lifetime', 'term:12', 'trial:4320']],
+            ['code' => 'test-sub', 'name' => 'GeckoX Jobwork', 'kind' => 'subscription', 'categories' => ['cloud', 'self_hosted'], 'hosting' => 'both', 'plans' => [
                 ['code' => 'starter', 'name' => 'Starter', 'billing_months' => 1, 'trial_days' => 14],
                 ['code' => 'business', 'name' => 'Business', 'billing_months' => 12, 'trial_days' => 0],
             ]],
@@ -49,6 +49,11 @@ class LicenseServerTest extends TestCase
         $jobwork = Product::where('license_product_code', 'test-sub')->firstOrFail();
         $this->assertSame(3, $jobwork->plans()->count());   // starter, starter trial, business
         $this->assertTrue($jobwork->plans()->where('license_plan', 'starter')->where('is_trial', true)->exists());
+
+        // Filed under the matching product category for the Products menu.
+        $this->assertSame('excel', $excel->category->slug);
+        $this->assertSame('cloud', $jobwork->category->slug);
+        $this->assertSame('both', $jobwork->hosting);
 
         // Running again changes nothing and keeps prices set on the website.
         Plan::where('license_plan', 'business')->update(['price_bdt' => 12000, 'is_active' => true]);

@@ -21,10 +21,6 @@
     ]));
 @endphp
 <footer class="relative isolate mt-24 overflow-hidden bg-dark text-paper">
-    {{-- soft brand glow + hairline: depth without images --}}
-    <div aria-hidden="true" class="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[420px] bg-[radial-gradient(60%_100%_at_15%_0%,color-mix(in_oklab,var(--gx-accent)_16%,transparent),transparent_70%)]"></div>
-    <div aria-hidden="true" class="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-accent/50 to-transparent"></div>
-    <div aria-hidden="true" class="pointer-events-none absolute inset-0 -z-10 opacity-[.35] [background-image:radial-gradient(color-mix(in_oklab,var(--gx-paper)_14%,transparent)_1px,transparent_1px)] [background-size:22px_22px] [mask-image:linear-gradient(to_bottom,black,transparent_55%)]"></div>
 
     <div class="container-x">
         {{-- Call to action --}}
@@ -104,7 +100,7 @@
                     @php($tag = !empty($f['href']) ? 'a' : 'div')
                     <{{ $tag }} @if(!empty($f['href'])) href="{{ $f['href'] }}" @if(!empty($f['external'])) target="_blank" rel="noopener" @endif @endif
                         class="group flex min-w-0 items-start gap-3 bg-dark/95 p-4 transition hover:bg-white/[0.04] lg:p-5">
-                        <span class="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-accent/12 text-accent ring-1 ring-accent/20"><x-site.icon :name="$f['icon']" class="h-4 w-4" /></span>
+                        <span class="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-white/10 text-accent"><x-site.icon :name="$f['icon']" class="h-4 w-4" /></span>
                         <span class="min-w-0">
                             <span class="block text-[11px] font-semibold uppercase tracking-[.1em] text-paper/40">{{ $f['label'] }}</span>
                             <span class="mt-0.5 block break-words text-sm leading-snug text-paper {{ !empty($f['href']) ? 'group-hover:text-accent' : '' }}">{{ $f['value'] }}</span>
@@ -143,6 +139,6 @@
     </div>
     {{-- Oversized wordmark, cut by the page edge (desktop only, purely decorative) --}}
     <div aria-hidden="true" class="pointer-events-none hidden h-[7.5vw] select-none overflow-hidden md:block">
-        <p class="text-center font-display text-[17vw] font-bold leading-[.8] tracking-tighter text-transparent [background-image:linear-gradient(to_bottom,color-mix(in_oklab,var(--gx-paper)_10%,transparent),transparent_80%)] [background-clip:text]">{{ t(setting('general.site_name'), 'en') }}</p>
+        <p class="text-center font-display text-[17vw] font-bold leading-[.8] tracking-tighter text-white/[0.035]">{{ t(setting('general.site_name'), 'en') }}</p>
     </div>
 </footer>
