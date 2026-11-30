@@ -172,3 +172,21 @@ if (search && typeof search.showModal === 'function') {
         }, 160);
     });
 }
+
+// Mobile menu: open a section (slides in) and go back.
+const mnav = document.querySelector('[data-mnav]');
+if (mnav) {
+    const reset = () => { mnav.classList.remove('is-drilled'); mnav.querySelectorAll('.mnav-panel.is-active').forEach((p) => { p.classList.remove('is-active'); p.setAttribute('aria-hidden', 'true'); }); };
+    mnav.addEventListener('click', (e) => {
+        const d = e.target.closest('[data-drill]');
+        if (d) {
+            const panel = mnav.querySelector(d.dataset.drill);
+            panel.classList.add('is-active'); panel.setAttribute('aria-hidden', 'false'); panel.scrollTop = 0;
+            mnav.classList.add('is-drilled');
+            setTimeout(() => panel.querySelector('[data-drill-back]')?.focus({ preventScroll: true }), 300);
+        }
+        if (e.target.closest('[data-drill-back]')) reset();
+    });
+    document.addEventListener('click', (e) => { if (e.target.closest('[data-toggle="#mobile-nav"]')) setTimeout(reset, 0); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !mnav.hidden) (mnav.classList.contains('is-drilled') ? reset() : mnav.querySelector('[data-toggle]').click()); });
+}

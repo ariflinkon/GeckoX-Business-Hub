@@ -3,7 +3,7 @@
 return [
     'nav' => [
         'menu' => 'Menu', 'close' => 'Close', 'cta' => 'Get a quote', 'account' => 'My account', 'login' => 'Log in',
-        'language' => 'Language', 'skip' => 'Skip to content', 'home' => 'Home',
+        'language' => 'Language', 'skip' => 'Skip to content', 'home' => 'Home', 'back' => 'Back',
     ],
     'common' => [
         'learn_more' => 'Learn more', 'view_all' => 'View all', 'read_more' => 'Read more', 'from' => 'From',

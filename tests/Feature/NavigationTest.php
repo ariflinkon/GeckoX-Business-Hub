@@ -28,6 +28,17 @@ class NavigationTest extends TestCase
             ->assertSee('id="site-search"', false);
     }
 
+    public function test_mobile_menu_has_drill_down_panels_and_pinned_actions(): void
+    {
+        $tech = MenuItem::whereNull('parent_id')->where('location', 'header')->whereHas('children')->first();
+        $this->get('/?lang=bn')->assertOk()
+            ->assertSee('data-mnav', false)
+            ->assertSee('data-drill="#mnav-'.$tech->id.'"', false)
+            ->assertSee('id="mnav-'.$tech->id.'"', false)
+            ->assertSee('ফিরে যান')
+            ->assertSee(url('/get-a-quote'), false);
+    }
+
     public function test_search_finds_services_in_both_languages(): void
     {
         $this->get('/search?q=website&lang=en')->assertOk()->assertSee('Business Website')->assertSee('noindex', false);

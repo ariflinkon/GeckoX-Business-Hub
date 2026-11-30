@@ -105,62 +105,110 @@
 
 </header>
 
-{{-- Mobile menu: each dropdown folds; inside, categories with compact icon links --}}
-<div id="mobile-nav" hidden class="fixed inset-0 top-0 z-50 overflow-y-auto bg-paper lg:hidden">
-    <div class="container-x flex h-[68px] items-center justify-between border-b border-line">
-        <x-site.logo />
-        <button class="inline-flex h-10 w-10 items-center justify-center rounded-full border border-line" data-toggle="#mobile-nav" data-lock aria-label="{{ __('site.nav.close') }}">
-            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+{{-- Mobile menu: a dark full-screen sheet. Top level in large type; a section slides in with its categories. --}}
+@php($wa = setting('general.whatsapp'))
+<div id="mobile-nav" hidden data-mnav class="fixed inset-0 z-50 flex flex-col bg-dark text-paper lg:hidden">
+    <div aria-hidden="true" class="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-accent/15 blur-3xl"></div>
+    <div class="container-x relative flex h-[68px] shrink-0 items-center justify-between">
+        <x-site.logo :dark="true" />
+        <button class="inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/15 text-paper transition hover:border-paper" data-toggle="#mobile-nav" data-lock aria-label="{{ __('site.nav.close') }}">
+            <svg class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
         </button>
     </div>
-    <nav class="container-x pb-8 pt-3" aria-label="Mobile">
-        <form action="{{ route('search') }}" method="get" role="search" class="mb-2 flex items-center gap-2 rounded-xl border border-line bg-surface px-3 focus-within:border-ink">
-            <x-site.icon name="magnifying-glass" class="h-4 w-4 text-muted" />
-            <input type="search" name="q" placeholder="{{ __('site.search.placeholder') }}" aria-label="{{ __('site.search.title') }}" class="min-w-0 flex-1 bg-transparent py-3 text-[15px] focus:outline-none">
-        </form>
-        @foreach($menu as $item)
-            @if($item->children->isNotEmpty())
-                @php(['groups' => $groups, 'aside' => $aside] = $mega($item))
-                <details class="group/m border-b border-line">
-                    <summary class="flex cursor-pointer list-none items-center justify-between py-4 text-lg font-semibold [&::-webkit-details-marker]:hidden">
-                        {{ $item->tr('label') }}
-                        <svg class="h-4 w-4 text-muted transition group-open/m:rotate-180" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M5.3 7.3a1 1 0 0 1 1.4 0L10 10.6l3.3-3.3a1 1 0 1 1 1.4 1.4l-4 4a1 1 0 0 1-1.4 0l-4-4a1 1 0 0 1 0-1.4Z"/></svg>
-                    </summary>
-                    <div class="space-y-4 pb-5">
-                        @foreach($groups as $groupName => $links)
-                            <div>
-                                <p class="mb-1.5 text-[11px] font-semibold uppercase tracking-[.12em] text-muted">{{ $groupName }}</p>
-                                <div class="grid grid-cols-2 gap-1.5">
-                                    @foreach($links as $child)
-                                        <a href="{{ $child->href() }}" class="flex items-center gap-2 rounded-xl border border-line bg-surface p-2 text-[13px] font-medium leading-tight">
-                                            <span class="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary"><x-site.icon :name="$child->icon ?: 'arrow-right'" class="h-4 w-4" /></span>
-                                            <span class="min-w-0">{{ $child->tr('label') }}</span>
-                                        </a>
-                                    @endforeach
-                                </div>
-                            </div>
-                        @endforeach
-                        @if($aside->isNotEmpty())
-                            <div class="flex flex-wrap gap-2">
-                                @foreach($aside as $child)
-                                    <a href="{{ $child->href() }}" class="inline-flex items-center gap-1.5 rounded-full bg-dark px-3 py-1.5 text-[13px] font-medium text-paper">
-                                        <x-site.icon :name="$child->icon ?: 'arrow-right'" class="h-3.5 w-3.5 text-accent" /> {{ $child->tr('label') }}
-                                    </a>
-                                @endforeach
-                            </div>
-                        @endif
-                    </div>
-                </details>
-            @else
-                <a href="{{ $item->href() }}" class="flex items-center justify-between border-b border-line py-4 text-lg font-semibold">{{ $item->tr('label') }} <span class="text-muted" aria-hidden="true">→</span></a>
-            @endif
-        @endforeach
-        <div class="grid grid-cols-2 gap-2 pt-6">
-            <a href="{{ auth()->check() ? route('account.dashboard') : route('login') }}" class="btn btn-ghost">{{ __('site.nav.account') }}</a>
-            <a href="{{ url('/get-a-quote') }}" class="btn btn-primary">{{ __('site.nav.cta') }}</a>
+
+    <div class="relative flex-1 overflow-hidden">
+        {{-- Level 1 --}}
+        <div class="mnav-root absolute inset-0 overflow-y-auto overscroll-contain">
+            <div class="container-x pb-6">
+                <form action="{{ route('search') }}" method="get" role="search" class="mnav-item mt-2 flex items-center gap-2.5 rounded-full border border-white/12 bg-white/[0.04] px-4 focus-within:border-accent" style="--i:0">
+                    <x-site.icon name="magnifying-glass" class="h-4 w-4 text-paper/45" />
+                    <input type="search" name="q" placeholder="{{ __('site.search.placeholder') }}" aria-label="{{ __('site.search.title') }}" class="min-w-0 flex-1 bg-transparent py-3 text-[15px] text-paper placeholder:text-paper/35 focus:outline-none">
+                </form>
+
+                <ul class="mt-6">
+                    @foreach($menu as $i => $item)
+                        <li class="mnav-item border-b border-white/[0.08]" style="--i:{{ $i + 1 }}">
+                            @if($item->children->isNotEmpty())
+                                <button type="button" data-drill="#mnav-{{ $item->id }}" class="group flex w-full items-center gap-4 py-[18px] text-left">
+                            @else
+                                <a href="{{ $item->href() }}" @if($item->new_tab) target="_blank" rel="noopener" @endif class="group flex w-full items-center gap-4 py-[18px]">
+                            @endif
+                                <span class="w-6 font-mono text-[11px] tabular-nums text-paper/30">{{ str_pad((string) ($i + 1), 2, '0', STR_PAD_LEFT) }}</span>
+                                <span class="flex-1 font-display text-[26px] font-semibold leading-none tracking-tight {{ $active($item) ? 'text-accent' : '' }}">{{ $item->tr('label') }}</span>
+                                @if($item->children->isNotEmpty())
+                                    <span class="font-mono text-[11px] text-paper/35">{{ bn_digits($item->children->count()) }}</span>
+                                    <svg class="h-4 w-4 text-paper/40 transition group-hover:translate-x-0.5 group-hover:text-accent" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M7.3 5.3a1 1 0 0 1 1.4 0l4 4a1 1 0 0 1 0 1.4l-4 4a1 1 0 1 1-1.4-1.4L10.6 10 7.3 6.7a1 1 0 0 1 0-1.4Z"/></svg>
+                                @else
+                                    <svg class="h-4 w-4 -rotate-45 text-paper/25 transition group-hover:text-accent" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M3 10a1 1 0 0 1 1-1h9.6l-3.3-3.3a1 1 0 1 1 1.4-1.4l5 5a1 1 0 0 1 0 1.4l-5 5a1 1 0 0 1-1.4-1.4l3.3-3.3H4a1 1 0 0 1-1-1Z"/></svg>
+                                @endif
+                            @if($item->children->isNotEmpty())</button>@else</a>@endif
+                        </li>
+                    @endforeach
+                </ul>
+
+                <div class="mnav-item mt-6 flex items-center justify-between text-[13px] text-paper/55" style="--i:{{ $menu->count() + 1 }}">
+                    <a href="{{ auth()->check() ? route('account.dashboard') : route('login') }}" class="inline-flex items-center gap-2 transition hover:text-paper"><x-site.icon name="user-circle" class="h-4 w-4" /> {{ __('site.nav.account') }}</a>
+                    @include('partials.lang-switch', ['class' => '!border-white/15 [&_a]:!text-paper/60 [&_a[aria-current]]:!bg-paper [&_a[aria-current]]:!text-ink'])
+                </div>
+            </div>
         </div>
-        <div class="pt-4">@include('partials.lang-switch')</div>
-    </nav>
+
+        {{-- Level 2: one sliding panel per section --}}
+        @foreach($menu->filter(fn ($m) => $m->children->isNotEmpty()) as $item)
+            @php(['groups' => $groups, 'aside' => $aside] = $mega($item))
+            <div id="mnav-{{ $item->id }}" class="mnav-panel absolute inset-0 overflow-y-auto overscroll-contain" aria-hidden="true">
+                <div class="container-x pb-8">
+                    <button type="button" data-drill-back class="mt-1 inline-flex items-center gap-1.5 rounded-full py-2 pr-3 text-[13px] text-paper/60 transition hover:text-paper">
+                        <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M12.7 5.3a1 1 0 0 1 0 1.4L9.4 10l3.3 3.3a1 1 0 1 1-1.4 1.4l-4-4a1 1 0 0 1 0-1.4l4-4a1 1 0 0 1 1.4 0Z"/></svg>
+                        {{ __('site.nav.back') }}
+                    </button>
+                    <p class="mt-3 font-display text-[34px] font-semibold leading-none tracking-tight">{{ $item->tr('label') }}</p>
+                    @if($lead = $aside->first())
+                        <a href="{{ $lead->href() }}" class="mt-3 inline-flex items-center gap-1.5 text-[14px] text-accent">{{ $lead->tr('label') }} <span aria-hidden="true">→</span></a>
+                    @endif
+
+                    @foreach($groups as $groupName => $links)
+                        <section class="mt-8">
+                            <p class="flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[.16em] text-paper/40">{{ $groupName }}<span class="h-px flex-1 bg-white/[0.08]"></span></p>
+                            <ul class="mt-1">
+                                @foreach($links as $child)
+                                    <li class="border-b border-white/[0.07] last:border-0">
+                                        <a href="{{ $child->href() }}" @if($child->new_tab) target="_blank" rel="noopener" @endif class="group flex items-center gap-3.5 py-3.5">
+                                            <x-site.icon :name="$child->icon ?: 'arrow-right'" class="h-[18px] w-[18px] shrink-0 text-paper/40 transition group-hover:text-accent" />
+                                            <span class="flex-1 text-[16px] font-medium leading-snug text-paper/90 group-hover:text-paper">{{ $child->tr('label') }}</span>
+                                            @if($b = $child->tr('badge'))<span class="rounded-full bg-accent px-1.5 py-px text-[10px] font-bold uppercase text-dark">{{ $b }}</span>@endif
+                                        </a>
+                                    </li>
+                                @endforeach
+                            </ul>
+                        </section>
+                    @endforeach
+
+                    @if($aside->count() > 1)
+                        <div class="mt-8 grid gap-2">
+                            @foreach($aside->slice(1) as $child)
+                                <a href="{{ $child->href() }}" class="flex items-center justify-between rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3.5 text-[15px] font-medium transition hover:border-accent/50">
+                                    <span class="flex items-center gap-3"><x-site.icon :name="$child->icon ?: 'arrow-right'" class="h-[18px] w-[18px] text-accent" /> {{ $child->tr('label') }}</span>
+                                    <span class="text-paper/40" aria-hidden="true">→</span>
+                                </a>
+                            @endforeach
+                        </div>
+                    @endif
+                </div>
+            </div>
+        @endforeach
+        <div aria-hidden="true" class="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-10 bg-gradient-to-t from-dark to-transparent"></div>
+    </div>
+
+    {{-- Pinned actions --}}
+    <div class="container-x relative grid shrink-0 grid-cols-2 gap-2 border-t border-white/10 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4">
+        <a href="{{ url('/get-a-quote') }}" class="btn btn-accent justify-center">{{ __('site.nav.cta') }}</a>
+        @if($wa)
+            <a href="https://wa.me/{{ preg_replace('/\D+/', '', (string) $wa) }}" target="_blank" rel="noopener" class="btn btn-ghost-light justify-center"><x-site.icon name="chat-bubble-left-right" class="h-4 w-4" /> WhatsApp</a>
+        @elseif($p = setting('general.phone'))
+            <a href="tel:{{ preg_replace('/[^\d+]/', '', (string) $p) }}" class="btn btn-ghost-light justify-center"><x-site.icon name="phone" class="h-4 w-4" /> {{ __('site.footer.call') }}</a>
+        @endif
+    </div>
 </div>
 
 {{-- Site search: a native dialog, results load as you type (falls back to the /search page without JS) --}}

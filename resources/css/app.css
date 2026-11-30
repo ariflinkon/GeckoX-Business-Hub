@@ -162,3 +162,14 @@
     .pt-meter { height: .45rem; border-radius: 999px; background: var(--gx-line); overflow: hidden; }
     .pt-meter > span { display: block; height: 100%; border-radius: inherit; background: var(--gx-primary); }
 }
+
+/* Mobile menu sheet: level 1 slides aside when a section opens; items rise in when the sheet opens */
+@layer components {
+    .mnav-root, .mnav-panel { transition: transform .42s cubic-bezier(.22,.9,.24,1), opacity .3s ease, visibility .42s; }
+    .mnav-panel { transform: translateX(100%); visibility: hidden; }
+    [data-mnav].is-drilled .mnav-root { transform: translateX(-28%); opacity: 0; visibility: hidden; }
+    [data-mnav] .mnav-panel.is-active { transform: none; visibility: visible; }
+    .mnav-item { animation: mnav-in .5s cubic-bezier(.22,.9,.24,1) both; animation-delay: calc(var(--i, 0) * 45ms + 60ms); }
+    @keyframes mnav-in { from { opacity: 0; transform: translateY(10px); } }
+    @media (prefers-reduced-motion: reduce) { .mnav-root, .mnav-panel, .mnav-item { transition: none; animation: none; } }
+}
