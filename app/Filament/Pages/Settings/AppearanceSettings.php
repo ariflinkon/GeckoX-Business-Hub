@@ -7,6 +7,7 @@ use Filament\Actions\Action;
 use Filament\Forms\Components\ColorPicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
+use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 
@@ -63,7 +64,7 @@ class AppearanceSettings extends SettingsPage
                     ColorPicker::make('technology')->label('GeckoX Technology colour')->required()->rules($hex),
                 ]),
             ]),
-            Section::make('Typography & shape')->schema([
+            Section::make('Typography & shape')->description('Pick English and Bangla fonts separately. When you save, the fonts are copied to this website, so pages never wait on Google.')->schema([
                 Grid::make(2)->schema([
                     Select::make('font_display_en')->label('Headings · English')->options($opts('display_en'))->required()->native(false),
                     Select::make('font_body_en')->label('Body text · English')->options($opts('body_en'))->required()->native(false),
@@ -90,5 +91,18 @@ class AppearanceSettings extends SettingsPage
                 }),
             Action::make('preview')->label('View website')->icon('heroicon-o-arrow-top-right-on-square')->color('gray')->url(url('/'), true),
         ];
+    }
+
+    /** After saving, self-host the picked fonts (only when the choice changed or was never built). */
+    public function save(): void
+    {
+        parent::save();
+        $theme = app(\App\Support\Settings::class)->group('theme');
+        if (empty($theme['font_faces']) || ($theme['font_families'] ?? []) !== \App\Services\FontKit::families($theme)) {
+            if ($error = app(\App\Services\FontKit::class)->rebuild($theme)) {
+                Notification::make()->title('Fonts are loading from Google for now')
+                    ->body('They could not be copied to this site: '.$error.' Save again to retry.')->warning()->send();
+            }
+        }
     }
 }

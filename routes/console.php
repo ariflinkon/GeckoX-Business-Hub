@@ -64,3 +64,10 @@ Schedule::command('geckox:sync-catalog')->hourly()->withoutOverlapping()
 Schedule::command('geckox:license-reminders')->dailyAt('10:00')->timezone((string) setting('general.timezone', 'Asia/Dhaka'))->withoutOverlapping();
 Schedule::command('queue:work --stop-when-empty --max-time=50 --tries=3')->everyMinute()->withoutOverlapping()
     ->when(fn () => config('queue.default') !== 'sync');
+
+Artisan::command('geckox:fonts', function () {
+    $error = app(\App\Services\FontKit::class)->rebuild();
+    $error ? $this->error('Fonts not copied: '.$error) : $this->info('Fonts copied to public/'.\App\Services\FontKit::dir().'.');
+
+    return $error ? 1 : 0;
+})->purpose('Copy the fonts picked in Admin → Appearance to this site');

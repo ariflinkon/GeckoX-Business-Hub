@@ -16,10 +16,11 @@ return [
 
     // Curated Google Fonts that render well; selectable in Admin → Appearance.
     'fonts' => [
-        'display_en' => ['Bricolage Grotesque', 'Space Grotesk', 'Sora', 'Manrope', 'Outfit', 'Plus Jakarta Sans', 'DM Sans', 'Instrument Sans'],
-        'body_en' => ['Instrument Sans', 'Inter', 'DM Sans', 'Manrope', 'Plus Jakarta Sans', 'Public Sans', 'Figtree'],
-        'display_bn' => ['Anek Bangla', 'Hind Siliguri', 'Noto Sans Bengali', 'Baloo Da 2', 'Tiro Bangla', 'Galada'],
-        'body_bn' => ['Hind Siliguri', 'Noto Sans Bengali', 'Anek Bangla', 'Baloo Da 2'],
+        // Self-hosted on save (App\Services\FontKit), so the choice costs no third-party request.
+        'display_en' => ['Geist', 'Plus Jakarta Sans', 'Manrope', 'Inter', 'Bricolage Grotesque', 'Space Grotesk', 'Sora', 'Outfit', 'DM Sans', 'Instrument Sans'],
+        'body_en' => ['Geist', 'Inter', 'Plus Jakarta Sans', 'Manrope', 'DM Sans', 'Instrument Sans', 'Public Sans', 'Figtree'],
+        'display_bn' => ['Anek Bangla', 'Noto Sans Bengali', 'Noto Serif Bengali', 'Baloo Da 2', 'Tiro Bangla', 'Galada', 'Mina', 'Hind Siliguri'],
+        'body_bn' => ['Noto Sans Bengali', 'Anek Bangla', 'Noto Serif Bengali', 'Baloo Da 2', 'Tiro Bangla', 'Hind Siliguri'],
     ],
 
     'defaults' => [
@@ -74,10 +75,13 @@ return [
             'studio' => '#FF5B24',
             'technology' => '#2E5BFF',
             'radius' => 'soft',
-            'font_display_en' => 'Bricolage Grotesque',
-            'font_body_en' => 'Instrument Sans',
+            'font_display_en' => 'Geist',
+            'font_body_en' => 'Geist',
             'font_display_bn' => 'Anek Bangla',
-            'font_body_bn' => 'Hind Siliguri',
+            'font_body_bn' => 'Noto Sans Bengali',
+            'font_faces' => null,            // @font-face rules for the self-hosted files (built on save)
+            'font_preload' => [],
+            'font_families' => [],
             'custom_css' => null,
         ],
         'locale' => [
