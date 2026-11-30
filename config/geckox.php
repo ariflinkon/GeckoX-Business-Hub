@@ -17,8 +17,8 @@ return [
     // Curated Google Fonts that render well; selectable in Admin → Appearance.
     'fonts' => [
         // Self-hosted on save (App\Services\FontKit), so the choice costs no third-party request.
-        'display_en' => ['Geist', 'Plus Jakarta Sans', 'Manrope', 'Inter', 'Bricolage Grotesque', 'Space Grotesk', 'Sora', 'Outfit', 'DM Sans', 'Instrument Sans'],
-        'body_en' => ['Geist', 'Inter', 'Plus Jakarta Sans', 'Manrope', 'DM Sans', 'Instrument Sans', 'Public Sans', 'Figtree'],
+        'display_en' => ['Outfit', 'Geist', 'Plus Jakarta Sans', 'Manrope', 'Inter', 'Bricolage Grotesque', 'Space Grotesk', 'Sora', 'DM Sans', 'Instrument Sans'],
+        'body_en' => ['Outfit', 'Geist', 'Inter', 'Plus Jakarta Sans', 'Manrope', 'DM Sans', 'Instrument Sans', 'Public Sans', 'Figtree'],
         'display_bn' => ['Anek Bangla', 'Noto Sans Bengali', 'Noto Serif Bengali', 'Baloo Da 2', 'Tiro Bangla', 'Galada', 'Mina', 'Hind Siliguri'],
         'body_bn' => ['Noto Sans Bengali', 'Anek Bangla', 'Noto Serif Bengali', 'Baloo Da 2', 'Tiro Bangla', 'Hind Siliguri'],
     ],
@@ -63,22 +63,24 @@ return [
             'show_chat_button' => true,
         ],
         'theme' => [
-            // Pine, Leaf, Spark and Cloud (ajl, 2026-12-01): deep greens carry the dark bands, Spark the highlights.
+            // Black and white with the brand greens (ajl, 2026-12-01): Pine and Leaf carry the deep-green bands,
+            // Spark the highlights, Cloud the alternate sections. The top of the page stays plain white (or black).
             'primary' => '#2A4E45',
             'primary_ink' => '#FFFFFF',
             'accent' => '#D8FF85',
-            'ink' => '#0A211F',
-            'paper' => '#F7F9F2',
-            'surface' => '#FFFFFF',
-            'muted' => '#4F615C',
-            'line' => '#DCE3D9',
+            'ink' => '#0B0D0C',
+            'paper' => '#FFFFFF',
+            'surface' => '#F7F9F2',
+            'muted' => '#5A625F',
+            'line' => '#E5E8E3',
             'dark' => '#0A211F',
             'deep' => '#2A4E45',
+            'night' => '#0A0B0B',
             'studio' => '#D8FF85',
             'technology' => '#2A4E45',
             'radius' => 'soft',
-            'font_display_en' => 'Geist',
-            'font_body_en' => 'Geist',
+            'font_display_en' => 'Outfit',
+            'font_body_en' => 'Outfit',
             'font_display_bn' => 'Anek Bangla',
             'font_body_bn' => 'Noto Sans Bengali',
             'font_faces' => null,            // @font-face rules for the self-hosted files (built on save)

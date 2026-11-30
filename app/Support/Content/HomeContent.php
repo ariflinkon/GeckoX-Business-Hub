@@ -37,7 +37,7 @@ class HomeContent
                 'primary_label' => $t('Get a free quote', 'ফ্রি কোটেশন নিন'), 'primary_url' => '/get-a-quote',
                 'secondary_label' => $t('Packages & prices', 'প্যাকেজ ও দাম'), 'secondary_url' => '/pricing',
                 'points' => array_map(fn ($p) => ['text' => $t(...$p)], [
-                    ['Government trade licence 2026-03445', 'সরকারি ট্রেড লাইসেন্স ২০২৬-০৩৪৪৫'],
+                    ['Trade licence no. 2026-03445', 'ট্রেড লাইসেন্স নং ২০২৬-০৩৪৪৫'],
                     ['Pay by bKash, Nagad, Rocket or card', 'বিকাশ, নগদ, রকেট বা কার্ডে পেমেন্ট'],
                     ['A reply within one business day', 'এক কর্মদিবসের মধ্যে উত্তর'],
                     ['Support in Bangla and English', 'বাংলা ও ইংরেজিতে সাপোর্ট'],

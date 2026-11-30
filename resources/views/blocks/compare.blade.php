@@ -43,7 +43,7 @@
         </div>
         @if($n = t($d['note'] ?? null))<p class="reveal mt-6 max-w-2xl text-[14px] leading-relaxed text-muted">{{ $n }}</p>@endif
         @if(!empty($d['button_label']) && t($d['button_label']))
-            <div class="reveal mt-9"><x-site.button :label="$d['button_label']" :url="$d['button_url'] ?? '/contact'" variant="primary" /></div>
+            <div class="reveal mt-9"><x-site.button :label="$d['button_label']" :url="$d['button_url'] ?? '/contact'" variant="dark" /></div>
         @endif
     </div>
 </x-site.section>

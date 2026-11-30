@@ -4,7 +4,7 @@ return [
     'nav' => [
         'theme' => 'Light or dark mode', 'menu' => 'Menu', 'close' => 'Close', 'cta' => 'Get a quote', 'account' => 'My account', 'login' => 'Log in',
         'language' => 'Language', 'skip' => 'Skip to content', 'home' => 'Home', 'back' => 'Back',
-        'from_work' => 'From our work', 'mega_help' => 'Not sure what you need? Tell us about the business and we will suggest a plan.',
+        'from_work' => 'From our work', 'settings' => 'Language, theme and account', 'appearance' => 'Appearance', 'dark_mode' => 'Dark mode', 'light_mode' => 'Light mode', 'mega_help' => 'Not sure what you need? Tell us about the business and we will suggest a plan.',
     ],
     'common' => [
         'learn_more' => 'Learn more', 'view_all' => 'View all', 'read_more' => 'Read more', 'from' => 'From',
@@ -80,7 +80,7 @@ return [
         'forgot' => 'Forgot password?', 'reset' => 'Reset password', 'reset_sent' => 'If that email exists, a reset link is on its way.', 'send_link' => 'Email me a reset link',
     ],
     'ui' => [
-        'panel' => 'What a client sees each week', 'example' => 'Example', 'report' => 'Campaign report', 'last7' => 'Last 7 days',
+        'panel' => 'What a client sees each week', 'live' => ':n people on the shop now', 'example' => 'Example', 'report' => 'Campaign report', 'last7' => 'Last 7 days',
         'orders' => 'Orders', 'cpo' => 'Cost per order', 'roas' => 'Return on ad spend',
         'days' => ['Sat', 'Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri'],
         'new_order' => 'New order', 'paid_bkash' => 'Paid with bKash', 'sms_sent' => 'Confirmation SMS sent',

@@ -28,16 +28,16 @@
         </div>
     </div>
 @endif
-<header data-header class="sticky top-0 z-40 border-b border-line bg-paper">
-    <div class="container-x flex h-[68px] items-center gap-4">
-        <x-site.logo />
+<header data-header class="gx-header sticky top-0 z-40">
+    <div class="container-x grid h-[72px] grid-cols-[1fr_auto] items-center gap-4 lg:grid-cols-[1fr_auto_1fr]">
+        <x-site.logo class="justify-self-start" />
 
-        <nav class="ml-4 hidden h-full items-stretch lg:flex" aria-label="Main">
+        <nav class="hidden h-full items-stretch justify-center lg:flex" aria-label="Main">
             @foreach($menu as $item)
                 @if($item->children->isNotEmpty())
                     @php(['groups' => $groups, 'aside' => $aside] = $mega($item))
                     <div class="group/mm flex items-center" data-mega>
-                        <button type="button" class="flex items-center gap-1 rounded-full px-3 py-2 text-[14.5px] font-medium transition group-hover/mm:bg-ink/5 group-hover/mm:text-ink group-focus-within/mm:bg-ink/5 {{ $active($item) ? 'text-ink' : 'text-ink/75' }}" aria-haspopup="true" aria-expanded="false">
+                        <button type="button" class="gx-nav flex items-center gap-1 px-3.5 py-2 text-[15px] font-medium transition group-hover/mm:text-ink group-focus-within/mm:text-ink {{ $active($item) ? 'text-ink is-active' : 'text-ink/70' }}" aria-haspopup="true" aria-expanded="false">
                             {{ $item->tr('label') }}
                             <svg class="h-3.5 w-3.5 opacity-60 transition group-hover/mm:rotate-180" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M5.3 7.3a1 1 0 0 1 1.4 0L10 10.6l3.3-3.3a1 1 0 1 1 1.4 1.4l-4 4a1 1 0 0 1-1.4 0l-4-4a1 1 0 0 1 0-1.4Z"/></svg>
                         </button>
@@ -46,7 +46,7 @@
                         @php($lead = $aside->first())
                         @php($case = ($k = $division($item)) ? ($work[$k] ?? null) : null)
                         <div class="invisible absolute inset-x-0 top-full -translate-y-1 opacity-0 transition duration-200 group-hover/mm:visible group-hover/mm:translate-y-0 group-hover/mm:opacity-100 group-focus-within/mm:visible group-focus-within/mm:translate-y-0 group-focus-within/mm:opacity-100">
-                            <div class="border-b border-line bg-surface shadow-[0_24px_40px_-28px_rgba(10,33,31,.35)]">
+                            <div class="border-y border-line bg-paper shadow-[0_24px_40px_-28px_rgba(0,0,0,.3)]">
                                 <div class="container-x grid gap-8 py-9" style="grid-template-columns: 210px repeat({{ max(1, $groups->count()) }}, minmax(0, 1fr)) {{ $case ? '220px' : '' }}">
                                     <div class="border-r border-line pr-7">
                                         <p class="font-display text-[26px] font-semibold leading-tight text-ink" style="letter-spacing:-.02em">{{ $item->tr('label') }}</p>
@@ -88,7 +88,7 @@
                                         </a>
                                     @endif
                                 </div>
-                                <div class="border-t border-line bg-paper">
+                                <div class="border-t border-line bg-surface">
                                     <div class="container-x flex items-center justify-between gap-6 py-3.5 text-[13.5px]">
                                         <span class="text-muted">{{ __('site.nav.mega_help') }}</span>
                                         <span class="flex items-center gap-6">
@@ -102,29 +102,43 @@
                     </div>
                 @else
                     <a href="{{ $item->href() }}" @if($item->new_tab) target="_blank" rel="noopener" @endif
-                       class="my-auto rounded-full px-3 py-2 text-[14.5px] font-medium transition hover:bg-ink/5 hover:text-ink {{ $active($item) ? 'text-ink' : 'text-ink/75' }}">{{ $item->tr('label') }}</a>
+                       class="gx-nav my-auto px-3.5 py-2 text-[15px] font-medium transition hover:text-ink {{ $active($item) ? 'text-ink is-active' : 'text-ink/70' }}">{{ $item->tr('label') }}</a>
                 @endif
             @endforeach
         </nav>
 
-        <div class="ml-auto flex items-center gap-2">
-            <button type="button" data-search-open class="group hidden h-9 items-center gap-2 rounded-full border border-line bg-surface pl-3 pr-1.5 text-[13px] text-muted transition hover:border-ink hover:text-ink md:inline-flex" aria-label="{{ __('site.search.open') }}">
-                <x-site.icon name="magnifying-glass" class="h-4 w-4" />
-                <span class="hidden xl:inline">{{ __('site.search.title') }}</span>
-                <kbd class="hidden rounded-md border border-line bg-paper px-1.5 py-0.5 font-mono text-[10.5px] xl:inline">/</kbd>
+        {{-- Right side kept quiet: search, one small menu for language / theme / account, and the call to action --}}
+        <div class="flex items-center justify-end gap-1.5">
+            <button type="button" data-search-open class="gx-icon-btn" aria-label="{{ __('site.search.open') }}" title="{{ __('site.search.title') }}">
+                <x-site.icon name="magnifying-glass" class="h-[19px] w-[19px]" />
             </button>
-            <button type="button" data-search-open class="inline-flex h-10 w-10 items-center justify-center rounded-full border border-line md:hidden" aria-label="{{ __('site.search.open') }}">
-                <x-site.icon name="magnifying-glass" class="h-[18px] w-[18px]" />
-            </button>
-<button type="button" data-theme-toggle aria-pressed="false" class="hidden h-9 w-9 items-center sm:inline-flex justify-center rounded-full border border-line text-ink/75 transition hover:border-ink hover:text-ink" aria-label="{{ __('site.nav.theme') }}" title="{{ __('site.nav.theme') }}">
-                <x-site.icon name="moon" class="theme-icon-light h-[17px] w-[17px]" /><x-site.icon name="sun" class="theme-icon-dark h-[17px] w-[17px]" />
-            </button>
-            @include('partials.lang-switch', ['class' => 'hidden sm:inline-flex'])
-            <a href="{{ auth()->check() ? route('account.dashboard') : route('login') }}" class="hidden h-9 w-9 items-center justify-center rounded-full border border-line transition hover:border-ink md:inline-flex" aria-label="{{ __('site.nav.account') }}">
-                <x-site.icon name="user" class="h-4 w-4" />
-            </a>
-            <a href="{{ url('/get-a-quote') }}" class="btn btn-primary btn-sm hidden sm:inline-flex">{{ __('site.nav.cta') }}</a>
-            <button class="inline-flex h-10 w-10 items-center justify-center rounded-full border border-line lg:hidden" data-toggle="#mobile-nav" data-lock aria-expanded="false" aria-controls="mobile-nav" aria-label="{{ __('site.nav.menu') }}">
+            <details class="relative hidden lg:block" data-pop>
+                <summary class="gx-icon-btn w-auto gap-1.5 px-3 text-[13.5px] font-semibold" aria-label="{{ __('site.nav.settings') }}">
+                    <x-site.icon name="globe-alt" class="h-[18px] w-[18px]" />{{ app()->getLocale() === 'bn' ? 'বাং' : 'EN' }}
+                    <x-site.icon name="chevron-down" class="h-3.5 w-3.5 opacity-60" />
+                </summary>
+                <div class="gx-pop absolute right-0 top-full mt-3 w-72 rounded-2xl border border-line bg-paper p-2 shadow-[0_24px_48px_-20px_rgba(0,0,0,.28)]">
+                    <p class="px-3 pb-1.5 pt-2 text-[12.5px] font-medium text-muted">{{ __('site.nav.language') }}</p>
+                    <div class="grid grid-cols-2 gap-1 px-1">
+                        @foreach(config('geckox.locales') as $code => $l)
+                            <a href="{{ localized_url($code) }}" hreflang="{{ $code }}" lang="{{ $code }}" @if(app()->getLocale() === $code) aria-current="true" @endif
+                               class="rounded-xl px-3 py-2 text-center text-[14px] font-medium transition {{ app()->getLocale() === $code ? 'bg-ink text-paper' : 'text-ink/80 hover:bg-surface' }}">{{ $l['native'] === 'বাংলা' ? 'বাংলা' : 'English' }}</a>
+                        @endforeach
+                    </div>
+                    <p class="px-3 pb-1.5 pt-4 text-[12.5px] font-medium text-muted">{{ __('site.nav.appearance') }}</p>
+                    <button type="button" data-theme-toggle aria-pressed="false" class="mx-1 flex w-[calc(100%-.5rem)] items-center justify-between rounded-xl px-3 py-2 text-[14px] font-medium text-ink/80 transition hover:bg-surface">
+                        <span class="flex items-center gap-2.5"><x-site.icon name="moon" class="theme-icon-light h-[18px] w-[18px]" /><x-site.icon name="sun" class="theme-icon-dark h-[18px] w-[18px]" /><span class="theme-icon-light">{{ __('site.nav.dark_mode') }}</span><span class="theme-icon-dark">{{ __('site.nav.light_mode') }}</span></span>
+                        <span class="gx-switch" aria-hidden="true"></span>
+                    </button>
+                    <div class="mx-1 mt-2 border-t border-line pt-2">
+                        <a href="{{ auth()->check() ? route('account.dashboard') : route('login') }}" class="flex items-center gap-2.5 rounded-xl px-3 py-2 text-[14px] font-medium text-ink/80 transition hover:bg-surface">
+                            <x-site.icon name="user-circle" class="h-[18px] w-[18px]" />{{ auth()->check() ? __('site.nav.account') : __('site.nav.login') }}
+                        </a>
+                    </div>
+                </div>
+            </details>
+            <a href="{{ url('/get-a-quote') }}" class="btn btn-dark btn-sm ml-1.5 hidden !rounded-full !px-4 sm:inline-flex">{{ __('site.nav.cta') }} <span class="gx-arrow" aria-hidden="true">→</span></a>
+            <button class="gx-icon-btn lg:hidden" data-toggle="#mobile-nav" data-lock aria-expanded="false" aria-controls="mobile-nav" aria-label="{{ __('site.nav.menu') }}">
                 <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 8h16M4 16h16"/></svg>
             </button>
         </div>

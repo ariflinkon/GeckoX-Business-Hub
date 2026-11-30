@@ -7,7 +7,8 @@
     $deep = $th['deep'] ?? $th['technology'];
     // Token sets: the light page, the dark page (visitor's switch), and text on the deep-green bands.
     $light = "--gx-paper:{$th['paper']};--gx-surface:{$th['surface']};--gx-ink:{$th['ink']};--gx-muted:{$th['muted']};--gx-line:{$th['line']};--gx-primary:{$th['primary']};--gx-primary-ink:{$th['primary_ink']};";
-    $darkT = "--gx-paper:{$th['dark']};--gx-surface:color-mix(in oklab,{$th['dark']} 80%,{$deep});--gx-ink:{$th['paper']};--gx-muted:color-mix(in oklab,{$th['paper']} 66%,{$th['dark']});--gx-line:color-mix(in oklab,{$th['paper']} 13%,transparent);--gx-primary:{$th['accent']};--gx-primary-ink:{$th['dark']};";
+    $night = $th['night'] ?? '#0A0B0B';
+    $darkT = "--gx-paper:{$night};--gx-surface:color-mix(in oklab,{$night} 92%,#fff);--gx-ink:#F4F6F2;--gx-muted:color-mix(in oklab,#F4F6F2 62%,{$night});--gx-line:color-mix(in oklab,#fff 11%,transparent);--gx-primary:{$th['accent']};--gx-primary-ink:{$th['dark']};";
     $band = "--gx-paper:{$th['paper']};--gx-surface:color-mix(in oklab,{$th['paper']} 7%,transparent);--gx-ink:{$th['paper']};--gx-muted:color-mix(in oklab,{$th['paper']} 72%,transparent);--gx-line:color-mix(in oklab,{$th['paper']} 16%,transparent);--gx-primary:{$th['accent']};--gx-primary-ink:{$th['dark']};";
 @endphp
 @if($selfHosted)
@@ -38,10 +39,9 @@ html[lang=bn]{
   --gx-font-display:{!! $q($th['font_display_bn']) !!},{!! $q($th['font_display_en']) !!},ui-sans-serif,system-ui,sans-serif;
   --gx-font-body:{!! $q($th['font_body_bn']) !!},{!! $q($th['font_body_en']) !!},ui-sans-serif,system-ui,sans-serif;
 }
-/* Dark theme: the visitor's choice (header switch). The page becomes Pine; bands lift to a lighter deep green. */
+/* Dark theme: the visitor's choice (header switch). The page turns black; the deep-green bands stay Pine and Leaf. */
 html[data-theme=dark]{
   color-scheme:dark;{!! $darkT !!}
-  --gx-band:color-mix(in oklab,{{ $th['dark'] }} 55%,{{ $deep }});
 }
 /* Text on the deep-green bands, in both themes */
 .band-pine,.band-leaf{ {!! $band !!} color:var(--gx-ink); }

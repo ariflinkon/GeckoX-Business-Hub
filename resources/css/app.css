@@ -187,13 +187,15 @@
 
 /* Brand pieces shared by both themes */
 @layer components {
-    .frame { background: var(--gx-surface); border-radius: 14px; overflow: hidden; box-shadow: 0 1px 2px rgb(11 15 8 / .06), 0 24px 48px -24px rgb(11 15 8 / .28); }
-    html[data-theme='dark'] .frame { box-shadow: 0 0 0 1px var(--gx-line), 0 24px 48px -24px rgb(0 0 0 / .6); }
+    .frame { background: var(--gx-paper); border-radius: 14px; overflow: hidden; box-shadow: 0 1px 2px rgb(11 15 8 / .06), 0 24px 48px -24px rgb(11 15 8 / .28); }
+    html[data-theme='dark'] .frame { background: var(--gx-surface); box-shadow: 0 0 0 1px var(--gx-line), 0 24px 48px -24px rgb(0 0 0 / .6); }
     .frame-bar { display: flex; align-items: center; gap: .4rem; height: 34px; padding: 0 .9rem; border-bottom: 1px solid var(--gx-line); }
     .frame-bar > i { width: 9px; height: 9px; border-radius: 99px; background: var(--gx-line); }
     /* Highlighter mark behind a word: flat brand colour, no gradient */
-    .mark { background: linear-gradient(transparent 58%, var(--gx-accent-fixed) 58%, var(--gx-accent-fixed) 92%, transparent 92%); padding: 0 .06em; }
-    html[data-theme='dark'] .mark { background: none; color: var(--gx-accent-fixed); }
+    .mark { background-image: linear-gradient(var(--gx-accent-fixed), var(--gx-accent-fixed)); background-repeat: no-repeat; background-position: 0 88%; background-size: 100% .36em; padding: 0 .04em; }
+    .js .mark-sweep { background-size: 0% .36em; transition: background-size 1.1s cubic-bezier(.22,.9,.24,1) .75s; }
+    .js .is-in .mark-sweep { background-size: 100% .36em; }
+    html[data-theme='dark'] .mark { color: var(--gx-accent-fixed); background-image: none; }
     .js .draw { stroke-dasharray: 1200; stroke-dashoffset: 1200; transition: stroke-dashoffset 2s cubic-bezier(.22,.9,.24,1) .2s; }
     .js .is-in .draw { stroke-dashoffset: 0; }
     .live-dot { position: relative; display: inline-block; width: 7px; height: 7px; border-radius: 99px; background: var(--gx-primary); }
@@ -206,4 +208,55 @@
     .theme-icon-dark { display: none; }
     html[data-theme='dark'] .theme-icon-dark { display: block; }
     html[data-theme='dark'] .theme-icon-light { display: none; }
+}
+
+/* Header: white (or black) glass bar, centred menu with a growing underline, quiet icon buttons */
+@layer components {
+    .gx-header { background: color-mix(in oklab, var(--gx-paper) 86%, transparent); backdrop-filter: saturate(1.4) blur(14px); -webkit-backdrop-filter: saturate(1.4) blur(14px); border-bottom: 1px solid transparent; transition: border-color .25s, background-color .25s; }
+    .gx-header.is-scrolled { border-bottom-color: var(--gx-line); background: color-mix(in oklab, var(--gx-paper) 94%, transparent); }
+    .gx-nav { position: relative; }
+    .gx-nav::after { content: ''; position: absolute; left: .875rem; right: .875rem; bottom: .2rem; height: 2px; border-radius: 2px; background: var(--gx-accent-fixed); transform: scaleX(0); transform-origin: left; transition: transform .3s cubic-bezier(.22,.9,.24,1); }
+    html[data-theme='light'] .gx-nav::after, html:not([data-theme='dark']) .gx-nav::after { background: var(--gx-primary-fixed); }
+    .gx-nav:hover::after, .gx-nav.is-active::after, .group\/mm:hover .gx-nav::after, .group\/mm:focus-within .gx-nav::after { transform: scaleX(1); }
+    .gx-icon-btn { display: inline-flex; height: 2.5rem; min-width: 2.5rem; align-items: center; justify-content: center; border-radius: 999px; color: color-mix(in oklab, var(--gx-ink) 78%, transparent); cursor: pointer; list-style: none; transition: background-color .2s, color .2s; }
+    .gx-icon-btn:hover, details[open] > .gx-icon-btn { background: color-mix(in oklab, var(--gx-ink) 6%, transparent); color: var(--gx-ink); }
+    .gx-icon-btn::-webkit-details-marker { display: none; }
+    details[data-pop] > .gx-pop { animation: gx-pop .22s cubic-bezier(.22,.9,.24,1); transform-origin: top right; }
+    @keyframes gx-pop { from { opacity: 0; transform: translateY(-6px) scale(.98); } }
+    .gx-switch { position: relative; width: 2.1rem; height: 1.2rem; border-radius: 999px; background: var(--gx-line); transition: background-color .2s; }
+    .gx-switch::after { content: ''; position: absolute; top: .15rem; left: .15rem; width: .9rem; height: .9rem; border-radius: 999px; background: #fff; box-shadow: 0 1px 2px rgb(0 0 0 / .25); transition: transform .25s cubic-bezier(.22,.9,.24,1); }
+    html[data-theme='dark'] .gx-switch { background: var(--gx-accent-fixed); }
+    html[data-theme='dark'] .gx-switch::after { transform: translateX(.9rem); background: var(--gx-dark); }
+    .gx-arrow { display: inline-block; transition: transform .25s cubic-bezier(.22,.9,.24,1); }
+    a:hover > .gx-arrow, button:hover > .gx-arrow, .btn:hover > span[aria-hidden] { transform: translateX(3px); }
+    @media (prefers-reduced-motion: reduce) { .gx-nav::after, .gx-arrow, details[data-pop] > .gx-pop { transition: none; animation: none; } }
+}
+
+/* Motion: headline lines rise out of a mask, a live dot pulses, chart fills fade in. All of it stops for reduced motion. */
+@layer components {
+    .gx-line { display: block; overflow: hidden; padding: .1em 0 .12em; margin: -.1em 0 -.12em; }
+    .gx-line > .gx-rise { display: inline-block; }
+    .js .reveal .gx-rise { opacity: 0; transform: translateY(40%); transition: opacity .8s cubic-bezier(.22,.9,.24,1), transform .9s cubic-bezier(.22,.9,.24,1); transition-delay: var(--d, 0ms); }
+    .js .reveal .gx-line > .gx-rise { transform: translateY(105%); opacity: 1; }
+    .js .reveal.is-in .gx-rise { opacity: 1; transform: none; }
+    .js .reveal:has(.gx-rise) { opacity: 1; transform: none; }
+    .gx-pulse { position: relative; display: inline-block; width: 8px; height: 8px; border-radius: 99px; background: #22C55E; flex-shrink: 0; }
+    .gx-pulse::after { content: ''; position: absolute; inset: -4px; border-radius: inherit; border: 2px solid #22C55E; opacity: 0; animation: gx-ping 2.2s cubic-bezier(0,0,.2,1) infinite; }
+    @keyframes gx-ping { 0% { transform: scale(.5); opacity: .7; } 100% { transform: scale(1.6); opacity: 0; } }
+    .js .gx-fade { opacity: 0; transition: opacity 1s ease 1.4s; }
+    .js .is-in .gx-fade { opacity: 1; }
+    @media (prefers-reduced-motion: reduce) {
+        .js .reveal .gx-rise, .js .reveal .gx-line > .gx-rise { opacity: 1; transform: none; transition: none; }
+        .gx-pulse::after { animation: none; }
+        .js .mark-sweep { background-size: 100% .36em; transition: none; }
+        .js .gx-fade { opacity: 1; transition: none; }
+    }
+}
+
+/* Client logo strip: an endless, slow row that pauses on hover; soft fade at both ends */
+@layer components {
+    .gx-marquee { animation: gx-marquee var(--gx-speed, 40s) linear infinite; }
+    .gx-marquee:hover { animation-play-state: paused; }
+    .gx-marquee-mask { -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); }
+    @media (prefers-reduced-motion: reduce) { .gx-marquee { animation: none; flex-wrap: wrap; width: auto; justify-content: center; } .gx-marquee > [aria-hidden='true'] { display: none; } }
 }

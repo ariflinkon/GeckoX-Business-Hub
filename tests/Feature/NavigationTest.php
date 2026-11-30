@@ -93,7 +93,7 @@ class NavigationTest extends TestCase
             ->assertSee('Software that runs the business.')
             ->assertSee('Clear starting prices, before you call.')
             ->assertSee('data-theme-toggle', false)
-            ->assertSee('Government trade licence 2026-03445')
+            ->assertSee('Trade licence no. 2026-03445')
             ->assertSee('An honest comparison.')->assertSee('Large agency')
             ->assertDontSee('Dhaka');
         $this->get('/?lang=bn')->assertOk()->assertSee('সফটওয়্যারে চলে ব্যবসা।')->assertSee('ময়মনসিংহ');

@@ -8,25 +8,31 @@
     // The last line of the heading carries the promise, so it gets the brand highlighter.
     $lines = preg_split('/\R/u', trim((string) t($d['heading'] ?? null)));
 @endphp
-<section class="overflow-hidden">
-    <div class="container-x grid gap-14 pb-14 pt-12 md:pb-20 md:pt-20 lg:grid-cols-[1.12fr_1fr] lg:items-center lg:gap-14">
-        <div>
-            @if($e = t($d['eyebrow'] ?? null))<p class="eyebrow reveal">{{ $e }}</p>@endif
-            <h1 class="reveal mt-5 font-display font-semibold text-ink {{ is_bn() ? 'text-[2.3rem] leading-[1.22] sm:text-[3.1rem] xl:text-[3.4rem]' : 'text-[2.6rem] leading-[1.04] sm:text-[3.4rem] xl:text-[3.75rem]' }}" style="letter-spacing:-.04em; --d:60ms">
+<section class="relative overflow-hidden">
+    <div class="container-x grid gap-14 pb-14 pt-12 md:pb-20 md:pt-16 lg:grid-cols-[1.2fr_1fr] lg:items-center lg:gap-12 lg:pt-20">
+        <div class="reveal">
+            @if($e = t($d['eyebrow'] ?? null))
+                <p class="gx-rise inline-flex items-center gap-2.5 text-[14px] font-medium text-muted" style="--d:0ms"><span class="gx-pulse" aria-hidden="true"></span>{{ $e }}</p>
+            @endif
+            <h1 class="mt-6 font-display font-semibold text-ink {{ is_bn() ? 'text-[2.35rem] leading-[1.22] sm:text-[3.2rem] xl:text-[3.6rem]' : 'text-[2.6rem] leading-[1.04] sm:text-[3.4rem] xl:text-[3.6rem]' }}" style="letter-spacing:-.045em">
                 @foreach($lines as $line)
-                    <span class="block">@if($loop->last && count($lines) > 1)<span class="mark">{{ $line }}</span>@else{{ $line }}@endif</span>
+                    <span class="gx-line"><span class="gx-rise" style="--d:{{ 80 + $loop->index * 110 }}ms">@if($loop->last && count($lines) > 1)<span class="mark mark-sweep">{{ $line }}</span>@else{{ $line }}@endif</span></span>
                 @endforeach
             </h1>
             @if($s = t($d['subheading'] ?? null))
-                <p class="reveal mt-7 max-w-xl text-[17px] leading-relaxed text-muted md:text-[1.15rem]" style="--d:120ms">{{ $s }}</p>
+                <p class="gx-rise mt-7 max-w-xl text-[17px] leading-relaxed text-muted md:text-[1.15rem]" style="--d:320ms">{{ $s }}</p>
             @endif
-            <div class="reveal mt-9 flex flex-wrap gap-3" style="--d:180ms">
-                <x-site.button :label="$d['primary_label'] ?? null" :url="$d['primary_url'] ?? null" variant="primary" />
-                <x-site.button :label="$d['secondary_label'] ?? null" :url="$d['secondary_url'] ?? null" variant="ghost" />
+            <div class="gx-rise mt-9 flex flex-wrap items-center gap-x-7 gap-y-4" style="--d:420ms">
+                @if($l = t($d['primary_label'] ?? null))
+                    <a href="{{ url($d['primary_url'] ?? '/get-a-quote') }}" class="btn btn-dark !rounded-full !px-6 !py-3.5 text-[15.5px]">{{ $l }} <span class="gx-arrow" aria-hidden="true">→</span></a>
+                @endif
+                @if($l = t($d['secondary_label'] ?? null))
+                    <a href="{{ url($d['secondary_url'] ?? '/pricing') }}" class="group inline-flex items-center gap-1.5 text-[15.5px] font-semibold text-ink"><span class="link-u">{{ $l }}</span> <span class="gx-arrow" aria-hidden="true">→</span></a>
+                @endif
             </div>
         </div>
 
-        <div class="reveal" style="--d:160ms">
+        <div class="reveal" style="--d:200ms">
             @if(!empty($d['image']))
                 <img src="{{ media($d['image']) }}" alt="" class="w-full rounded-[28px] object-cover" fetchpriority="high">
             @else
@@ -39,7 +45,7 @@
         <div class="container-x">
             <ul class="reveal grid border-t border-line text-[14.5px] leading-snug text-ink/80 sm:grid-cols-2 lg:grid-cols-{{ min(4, $points->count()) }}">
                 @foreach($points as $p)
-                    <li class="flex items-center gap-3 border-b border-line py-5 sm:pr-6 lg:border-b-0 {{ $loop->first ? '' : 'lg:border-l lg:pl-6' }}"><x-site.icon name="check-circle" class="h-5 w-5 shrink-0 text-primary" />{{ $p }}</li>
+                    <li class="flex items-center gap-3 text-pretty border-b border-line py-5 sm:pr-6 lg:border-b-0 {{ $loop->first ? '' : 'lg:border-l lg:pl-6' }}"><x-site.icon name="check-circle" class="h-5 w-5 shrink-0 text-primary" />{{ $p }}</li>
                 @endforeach
             </ul>
         </div>

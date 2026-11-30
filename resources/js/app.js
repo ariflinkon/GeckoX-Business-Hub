@@ -199,3 +199,11 @@ if (mnav) {
     document.addEventListener('click', (e) => { if (e.target.closest('[data-toggle="#mobile-nav"]')) setTimeout(reset, 0); });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !mnav.hidden) (mnav.classList.contains('is-drilled') ? reset() : mnav.querySelector('[data-toggle]').click()); });
 }
+
+// Small header menus (<details data-pop>): close on outside click or Escape.
+document.addEventListener('click', (e) => {
+    document.querySelectorAll('details[data-pop][open]').forEach((d) => { if (!d.contains(e.target)) d.open = false; });
+});
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') document.querySelectorAll('details[data-pop][open]').forEach((d) => { d.open = false; d.querySelector('summary')?.focus(); });
+});
