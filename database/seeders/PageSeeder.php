@@ -23,8 +23,21 @@ class PageSeeder extends Seeder
         return array_map(fn ($p) => ['text' => $this->t($p[0], $p[1])], $pairs);
     }
 
+    /** @var list<string>|null when set, only these pages are written (used by content migrations) */
+    protected ?array $only = null;
+
+    public function only(array $slugs): static
+    {
+        $this->only = $slugs;
+
+        return $this;
+    }
+
     protected function page(string $slug, array $title, array $blocks, array $extra = []): void
     {
+        if ($this->only !== null && ! in_array($slug, $this->only, true)) {
+            return;
+        }
         Page::updateOrCreate(['slug' => $slug], array_merge(['title' => $title, 'blocks' => $blocks, 'status' => 'published'], $extra));
     }
 
@@ -33,24 +46,9 @@ class PageSeeder extends Seeder
         $t = fn ($en, $bn) => $this->t($en, $bn);
         $packages = Product::where('slug', 'meta-ads-management')->value('id');
 
-        $process = $this->b('steps', [
-            'eyebrow' => $t('How we work', 'যেভাবে কাজ করি'),
-            'heading' => $t("One plan.\nNo surprises.", "একটাই প্ল্যান।\nকোনো চমক নেই।"),
-            'subheading' => $t('The same four steps whether you hire Studio, Technology or both.', 'স্টুডিও, টেকনোলজি বা দুটোই নিন, ধাপ একই চারটা।'),
-            'items' => [
-                ['title' => $t('Free call', 'ফ্রি কল'), 'text' => $t('30 minutes on your goal, numbers and deadline. We say no if we are not the right fit.', '৩০ মিনিটে আপনার লক্ষ্য, সংখ্যা আর ডেডলাইন নিয়ে কথা। আমরা উপযুক্ত না হলে সোজাসুজি বলি।'), 'meta' => $t('Day 1', 'দিন ১')],
-                ['title' => $t('Written plan & fixed quote', 'লিখিত প্ল্যান ও নির্দিষ্ট কোটেশন'), 'text' => $t('Scope, timeline, price and what success looks like, on paper.', 'স্কোপ, টাইমলাইন, দাম আর সফলতার মাপকাঠি, লিখিতভাবে।'), 'meta' => $t('Day 2–3', 'দিন ২–৩')],
-                ['title' => $t('Build & launch', 'তৈরি ও লঞ্চ'), 'text' => $t('Weekly demos or reports. You always know what was done and what is next.', 'সাপ্তাহিক ডেমো বা রিপোর্ট। কী হলো আর এরপর কী, সবসময় জানবেন।'), 'meta' => $t('Week 1+', 'সপ্তাহ ১+')],
-                ['title' => $t('Measure & improve', 'মাপা ও উন্নতি'), 'text' => $t('We track sales and leads, not vanity numbers, and adjust every month.', 'লাইক-ভিউ নয়, বিক্রি আর লিড মাপি, আর প্রতি মাসে ঠিকঠাক করি।'), 'meta' => $t('Every month', 'প্রতি মাসে')],
-            ],
-            'button_label' => $t('Book the free call', 'ফ্রি কল বুক করুন'), 'button_url' => '/contact', 'background' => 'surface',
-        ]);
-        $cta = $this->b('cta', [
-            'heading' => $t("Tell us what you want to sell.\nWe will show you how.", "কী বিক্রি করতে চান বলুন।\nকীভাবে, আমরা দেখাব।"),
-            'text' => $t('Free 30-minute call. Bangla or English. No obligation.', 'ফ্রি ৩০ মিনিটের কল। বাংলা বা ইংরেজিতে। কোনো বাধ্যবাধকতা নেই।'),
-            'primary_label' => $t('Get a quote', 'কোটেশন নিন'), 'primary_url' => '/get-a-quote',
-            'secondary_label' => $t('See products', 'প্রোডাক্ট দেখুন'), 'secondary_url' => '/products', 'style' => 'dark',
-        ]);
+        // The same four steps as the homepage, so every page tells one story.
+        $process = collect(\App\Support\Content\HomeContent::blocks())->firstWhere('type', 'steps');
+        $process['data']['background'] = 'surface';
 
         // ---------------------------------------------------------------- Home
         $this->page('home', $t('Home', 'হোম'), \App\Support\Content\HomeContent::blocks(), [
@@ -62,33 +60,33 @@ class PageSeeder extends Seeder
             $this->b('hero', [
                 'style' => 'division', 'division' => 'studio',
                 'heading' => $t("Ads that are judged\nby sales.", "যে অ্যাডের বিচার হয়\nবিক্রি দিয়ে।"),
-                'subheading' => $t('GeckoX Studio plans, runs and reports on Meta, Google and TikTok campaigns for brands that sell online, in Bangladesh and abroad.', 'GeckoX স্টুডিও অনলাইনে বিক্রি করা ব্র্যান্ডের জন্য মেটা, গুগল আর টিকটক ক্যাম্পেইন প্ল্যান করে, চালায় আর রিপোর্ট দেয়, দেশে ও বিদেশে।'),
+                'subheading' => $t('GeckoX Studio plans, runs and reports on Meta, Google and TikTok campaigns for businesses that sell online, with the content and tracking that make them pay off.', 'GeckoX স্টুডিও অনলাইনে বিক্রি করা ব্যবসার জন্য মেটা, গুগল আর টিকটক ক্যাম্পেইন প্ল্যান করে, চালায় আর রিপোর্ট দেয়, সাথে দেয় সেই কনটেন্ট আর ট্র্যাকিং, যাতে খরচের টাকা ফেরত আসে।'),
                 'primary_label' => $t('Get a free ad account audit', 'ফ্রি অ্যাড অ্যাকাউন্ট অডিট নিন'), 'primary_url' => '/free-marketing-audit',
-                'secondary_label' => $t('See packages', 'প্যাকেজ দেখুন'), 'secondary_url' => '/studio/pricing',
-                'points' => $this->points([['Pixel + Conversions API on every account', 'প্রতিটি অ্যাকাউন্টে পিক্সেল + কনভার্সন API'], ['Weekly reports in plain language', 'সহজ ভাষায় সাপ্তাহিক রিপোর্ট'], ['No lock-in contracts', 'কোনো বাধ্যতামূলক চুক্তি নেই'], ['Ad accounts stay in your name', 'অ্যাড অ্যাকাউন্ট আপনার নামেই থাকে']]),
+                'secondary_label' => $t('Packages & prices', 'প্যাকেজ ও দাম'), 'secondary_url' => '/studio/pricing',
+                'points' => $this->points([['Pixel and Conversions API on every account', 'প্রতিটি অ্যাকাউন্টে পিক্সেল ও কনভার্সন API'], ['Weekly reports in plain language', 'সহজ ভাষায় সাপ্তাহিক রিপোর্ট'], ['Month to month, no lock-in', 'মাসভিত্তিক, কোনো বাধ্যতামূলক চুক্তি নেই'], ['Ad accounts stay in your name', 'অ্যাড অ্যাকাউন্ট আপনার নামেই থাকে']]),
             ]),
-            $this->b('services', ['eyebrow' => $t('Services', 'সার্ভিস'), 'heading' => $t('What Studio does', 'স্টুডিও যা করে'), 'division' => 'studio', 'style' => 'grid', 'limit' => 9]),
+            $this->b('services', ['eyebrow' => $t('Services', 'সার্ভিস'), 'heading' => $t('Everything Studio does', 'স্টুডিও যা যা করে'), 'subheading' => $t('Hire one service or combine them. Each page shows what is included and what it costs.', 'একটা সার্ভিস নিন বা কয়েকটা মিলিয়ে নিন। প্রতিটি পেজে কী কী থাকছে আর খরচ কত, দুটোই লেখা আছে।'), 'division' => 'studio', 'style' => 'grid', 'limit' => 12]),
             $this->b('features', [
-                'eyebrow' => $t('Why Studio', 'কেন স্টুডিও'), 'heading' => $t('The boring parts done properly', 'যে কাজগুলো অনেকে এড়িয়ে যায়, আমরা ঠিকঠাক করি'), 'background' => 'dark', 'columns' => 3,
+                'eyebrow' => $t('Why Studio', 'কেন স্টুডিও'), 'heading' => $t('The groundwork most agencies skip.', 'যে ভিত্তির কাজ অনেক এজেন্সি এড়িয়ে যায়।'), 'background' => 'dark', 'columns' => 3,
                 'items' => [
-                    ['icon' => 'cursor-arrow-rays', 'title' => $t('Tracking first', 'আগে ট্র্যাকিং'), 'text' => $t('We fix the pixel, events and attribution before spending your budget.', 'আপনার বাজেট খরচের আগে পিক্সেল, ইভেন্ট আর অ্যাট্রিবিউশন ঠিক করি।')],
-                    ['icon' => 'beaker', 'title' => $t('Weekly creative tests', 'সাপ্তাহিক ক্রিয়েটিভ টেস্ট'), 'text' => $t('New angles every week. What works gets budget; what does not gets paused.', 'প্রতি সপ্তাহে নতুন অ্যাঙ্গেল। যা কাজ করে বাজেট পায়, যা করে না বন্ধ হয়।')],
-                    ['icon' => 'chart-bar', 'title' => $t('Numbers you can check', 'যাচাই করার মতো সংখ্যা'), 'text' => $t('You keep admin access to every account and see the same data we see.', 'প্রতিটি অ্যাকাউন্টে আপনার অ্যাডমিন অ্যাক্সেস থাকে, আমরা যা দেখি আপনিও তা-ই দেখেন।')],
-                    ['icon' => 'chat-bubble-left-right', 'title' => $t('Bangla copy that sounds human', 'মানুষের মতো শোনায় এমন বাংলা কপি'), 'text' => $t('Written by people, for buyers in Dhaka, Chattogram and the districts.', 'মানুষের লেখা, ঢাকা, চট্টগ্রাম আর জেলা শহরের ক্রেতাদের জন্য।')],
-                    ['icon' => 'globe-asia-australia', 'title' => $t('Local and international', 'দেশে ও বিদেশে'), 'text' => $t('Campaigns for Bangladesh today, and for export markets when you are ready.', 'আজ বাংলাদেশের জন্য ক্যাম্পেইন, প্রস্তুত হলে রপ্তানি বাজারের জন্যও।')],
-                    ['icon' => 'code-bracket', 'title' => $t('Developers next door', 'পাশেই ডেভেলপার'), 'text' => $t('Landing pages and checkout fixes happen in days, not weeks.', 'ল্যান্ডিং পেজ আর চেকআউটের সমস্যা সমাধান হয় দিনে, সপ্তাহে নয়।')],
+                    ['icon' => 'cursor-arrow-rays', 'title' => $t('Tracking before spending', 'খরচের আগে ট্র্যাকিং'), 'text' => $t('We fix the pixel, events and attribution before a single taka of your budget goes out.', 'আপনার বাজেটের একটি টাকাও খরচের আগে পিক্সেল, ইভেন্ট আর অ্যাট্রিবিউশন ঠিক করি।')],
+                    ['icon' => 'beaker', 'title' => $t('New creative every week', 'প্রতি সপ্তাহে নতুন ক্রিয়েটিভ'), 'text' => $t('Fresh angles are tested weekly. Winners get more budget; the rest are switched off.', 'প্রতি সপ্তাহে নতুন অ্যাঙ্গেল টেস্ট হয়। যেটা কাজ করে সেটা বেশি বাজেট পায়, বাকিগুলো বন্ধ হয়।')],
+                    ['icon' => 'chart-bar', 'title' => $t('Numbers you can check', 'যাচাই করার মতো সংখ্যা'), 'text' => $t('You keep admin access to every account and see exactly the data we see.', 'প্রতিটি অ্যাকাউন্টে আপনার অ্যাডমিন অ্যাক্সেস থাকে, আমরা যা দেখি আপনিও হুবহু তা-ই দেখেন।')],
+                    ['icon' => 'chat-bubble-left-right', 'title' => $t('Bangla copy that sounds human', 'মানুষের মতো শোনায় এমন বাংলা কপি'), 'text' => $t('Written by people who know how buyers in Bangladesh talk, from Dhaka to the districts.', 'যারা জানে বাংলাদেশের ক্রেতারা কীভাবে কথা বলে, ঢাকা থেকে জেলা শহর পর্যন্ত, তাদের লেখা।')],
+                    ['icon' => 'globe-asia-australia', 'title' => $t('Local today, export when ready', 'আজ দেশে, প্রস্তুত হলে বিদেশে'), 'text' => $t('Campaigns for Bangladesh now, and for markets abroad when your business is ready.', 'এখন বাংলাদেশের জন্য ক্যাম্পেইন, আর ব্যবসা প্রস্তুত হলে বিদেশের বাজারের জন্যও।')],
+                    ['icon' => 'code-bracket', 'title' => $t('Developers in the same team', 'একই টিমে ডেভেলপার'), 'text' => $t('Landing pages and checkout fixes take days, not weeks, because GeckoX Technology sits next door.', 'GeckoX টেকনোলজি একই টিমে, তাই ল্যান্ডিং পেজ বা চেকআউটের সমস্যা মেটে দিনে, সপ্তাহে নয়।')],
                 ],
             ]),
-            $this->b('pricing', ['eyebrow' => $t('Packages', 'প্যাকেজ'), 'heading' => $t('Studio packages', 'স্টুডিও প্যাকেজ'), 'subheading' => $t('Fixed monthly prices. Ad spend is paid directly to the platform. Pick a package and pay online, or ask for a custom plan.', 'নির্দিষ্ট মাসিক দাম। অ্যাডের খরচ সরাসরি প্ল্যাটফর্মকে দেবেন। প্যাকেজ বেছে অনলাইনে পেমেন্ট করুন, অথবা কাস্টম প্ল্যান চান।'), 'division' => 'studio']),
+            $this->b('pricing', ['eyebrow' => $t('Packages', 'প্যাকেজ'), 'heading' => $t('Studio packages', 'স্টুডিও প্যাকেজ'), 'subheading' => $t('Fixed monthly fees, paid online. Ad spend goes directly to the platform from your own account.', 'নির্দিষ্ট মাসিক ফি, অনলাইনে পেমেন্ট। অ্যাডের খরচ আপনার নিজের অ্যাকাউন্ট থেকে সরাসরি প্ল্যাটফর্মে যায়।'), 'division' => 'studio']),
             $process,
-            $this->b('projects', ['heading' => $t('Studio work', 'স্টুডিওর কাজ'), 'division' => 'studio', 'limit' => 4]),
+            $this->b('projects', ['eyebrow' => $t('Work', 'কাজ'), 'heading' => $t('Studio work', 'স্টুডিওর কাজ'), 'division' => 'studio', 'limit' => 4]),
             $this->b('testimonials', ['heading' => $t('What clients say', 'ক্লায়েন্টরা যা বলেন'), 'division' => 'studio']),
-            $this->b('faq', ['heading' => $t('Studio FAQ', 'স্টুডিও প্রশ্নোত্তর'), 'group' => 'studio', 'items' => [
-                ['question' => $t('Is ad spend included?', 'অ্যাড খরচ কি অন্তর্ভুক্ত?'), 'answer' => $t('No. You pay Meta, Google or TikTok directly from your own ad account. Our fee covers the work.', 'না। নিজের অ্যাড অ্যাকাউন্ট থেকে সরাসরি মেটা, গুগল বা টিকটককে পরিশোধ করবেন। আমাদের ফি শুধু কাজের জন্য।')],
-                ['question' => $t('Do you need access to my page?', 'আমার পেজের অ্যাক্সেস লাগবে?'), 'answer' => $t('Partner access through Business Manager. You stay the owner and can remove us at any time.', 'বিজনেস ম্যানেজারের মাধ্যমে পার্টনার অ্যাক্সেস। মালিকানা আপনারই থাকবে, যেকোনো সময় আমাদের সরাতে পারবেন।')],
-                ['question' => $t('What is the minimum contract?', 'ন্যূনতম চুক্তি কত দিনের?'), 'answer' => $t('Month to month. We suggest three months to judge results fairly.', 'মাসভিত্তিক। ন্যায্যভাবে ফলাফল বিচারের জন্য তিন মাস রাখার পরামর্শ দিই।')],
+            $this->b('faq', ['eyebrow' => $t('Questions', 'প্রশ্নোত্তর'), 'heading' => $t('Studio questions', 'স্টুডিও নিয়ে প্রশ্ন'), 'group' => 'studio', 'items' => [
+                ['question' => $t('Is ad spend included?', 'অ্যাডের খরচ কি ধরা আছে?'), 'answer' => $t('No. You pay Meta, Google or TikTok directly from your own ad account, so every taka is visible to you. Our fee covers the work.', 'না। নিজের অ্যাড অ্যাকাউন্ট থেকে সরাসরি মেটা, গুগল বা টিকটককে পরিশোধ করেন, তাই প্রতিটি টাকার হিসাব আপনার সামনে থাকে। আমাদের ফি শুধু কাজের জন্য।')],
+                ['question' => $t('Do you need access to my page?', 'আমার পেজের অ্যাক্সেস লাগবে?'), 'answer' => $t('Partner access through Meta Business Manager or Google Ads. You stay the owner and can remove us at any time.', 'মেটা বিজনেস ম্যানেজার বা গুগল অ্যাডসে পার্টনার অ্যাক্সেস। মালিকানা আপনারই থাকে, যেকোনো সময় আমাদের সরিয়ে দিতে পারেন।')],
+                ['question' => $t('Is there a minimum contract?', 'ন্যূনতম চুক্তির মেয়াদ আছে?'), 'answer' => $t('No, packages run month to month. We suggest three months to judge results fairly, because the first weeks go into testing.', 'না, প্যাকেজ মাসভিত্তিক। ন্যায্যভাবে ফলাফল বিচারের জন্য তিন মাস রাখার পরামর্শ দিই, কারণ প্রথম কয়েক সপ্তাহ টেস্টিংয়ে যায়।')],
+                ['question' => $t('How soon will I see results?', 'কত দিনে ফল দেখব?'), 'answer' => $t('Most accounts show a clear trend within two to four weeks, once tracking is fixed and the first creative tests are in.', 'ট্র্যাকিং ঠিক হয়ে প্রথম ক্রিয়েটিভ টেস্টগুলো চালু হলে বেশিরভাগ অ্যাকাউন্টে দুই থেকে চার সপ্তাহের মধ্যে পরিষ্কার একটা প্রবণতা দেখা যায়।')],
             ]]),
-            $cta,
         ], ['sort' => 1]);
 
         // ---------------------------------------------------------------- Technology
@@ -96,74 +94,73 @@ class PageSeeder extends Seeder
             $this->b('hero', [
                 'style' => 'division', 'division' => 'technology',
                 'heading' => $t("Software that runs\nyour business.", "যে সফটওয়্যারে চলে\nআপনার ব্যবসা।"),
-                'subheading' => $t('GeckoX Technology builds websites, apps and custom systems, and ships its own subscription products used by pharmacies, shops and factories across Bangladesh.', 'GeckoX টেকনোলজি ওয়েবসাইট, অ্যাপ আর কাস্টম সিস্টেম বানায়, পাশাপাশি নিজস্ব সাবস্ক্রিপশন প্রোডাক্ট তৈরি করে, যা বাংলাদেশের ফার্মেসি, দোকান আর কারখানায় ব্যবহার হচ্ছে।'),
+                'subheading' => $t('GeckoX Technology builds websites, online shops, apps and custom software, and makes ready-made business software for pharmacies, shops, cooperatives and factories.', 'GeckoX টেকনোলজি ওয়েবসাইট, অনলাইন শপ, অ্যাপ আর কাস্টম সফটওয়্যার তৈরি করে, আর ফার্মেসি, দোকান, সমবায় সমিতি ও কারখানার জন্য বানায় রেডিমেড বিজনেস সফটওয়্যার।'),
                 'primary_label' => $t('Start a project', 'প্রজেক্ট শুরু করুন'), 'primary_url' => '/get-a-quote',
-                'secondary_label' => $t('See packages', 'প্যাকেজ দেখুন'), 'secondary_url' => '/technology/pricing',
-                'points' => $this->points([['Fixed-price quotes', 'নির্দিষ্ট দামের কোটেশন'], ['Weekly demos', 'সাপ্তাহিক ডেমো'], ['You own the code', 'কোডের মালিক আপনি'], ['30 days of free fixes', '৩০ দিনের ফ্রি ফিক্স']]),
+                'secondary_label' => $t('Packages & prices', 'প্যাকেজ ও দাম'), 'secondary_url' => '/technology/pricing',
+                'points' => $this->points([['A fixed price, in writing', 'লিখিত নির্দিষ্ট দাম'], ['Weekly demos while we build', 'কাজ চলাকালীন সাপ্তাহিক ডেমো'], ['Full source code at handover', 'হস্তান্তরে সম্পূর্ণ সোর্স কোড'], ['Admin panel and training included', 'অ্যাডমিন প্যানেল ও ট্রেনিং সহ']]),
             ]),
-            $this->b('services', ['eyebrow' => $t('Services', 'সার্ভিস'), 'heading' => $t('What we build', 'আমরা যা বানাই'), 'division' => 'technology', 'style' => 'list', 'limit' => 9]),
-            $this->b('products', ['eyebrow' => $t('Products', 'প্রোডাক্ট'), 'heading' => $t('Ready-made software', 'রেডিমেড সফটওয়্যার'), 'subheading' => $t('Pay monthly or yearly. Licenses are issued automatically by our license server.', 'মাসিক বা বাৎসরিক পেমেন্ট। আমাদের লাইসেন্স সার্ভার স্বয়ংক্রিয়ভাবে লাইসেন্স দেয়।'), 'type' => 'saas', 'limit' => 6, 'background' => 'surface']),
+            $this->b('services', ['eyebrow' => $t('Services', 'সার্ভিস'), 'heading' => $t('What we build', 'আমরা যা তৈরি করি'), 'subheading' => $t('Every project starts with a written scope and a fixed price. Prices shown are where each one starts.', 'প্রতিটি প্রজেক্ট শুরু হয় লিখিত স্কোপ আর নির্দিষ্ট দাম দিয়ে। দেখানো দামগুলো শুরুর দাম।'), 'division' => 'technology', 'style' => 'list', 'limit' => 20]),
+            $this->b('products', ['eyebrow' => $t('Products', 'প্রোডাক্ট'), 'heading' => $t('Ready-made software', 'রেডিমেড সফটওয়্যার'), 'subheading' => $t('Subscribe online and start the same day. Your licence key arrives by email the moment you pay.', 'অনলাইনে সাবস্ক্রাইব করে সেদিনই শুরু করুন। পেমেন্টের সাথে সাথে লাইসেন্স কী ইমেইলে চলে আসে।'), 'type' => 'saas', 'limit' => 6, 'show_all_link' => true, 'background' => 'surface']),
             $this->b('features', [
-                'eyebrow' => $t('Stack', 'প্রযুক্তি'), 'heading' => $t('Proven tools, nothing exotic', 'পরীক্ষিত প্রযুক্তি, অপ্রচলিত কিছু নয়'),
-                'subheading' => $t('So any good developer can maintain it after us.', 'যাতে আমাদের পরে যেকোনো দক্ষ ডেভেলপার এটা চালাতে পারে।'), 'columns' => 4,
+                'eyebrow' => $t('How we build', 'যেভাবে তৈরি করি'), 'heading' => $t('Built for real users in Bangladesh.', 'বাংলাদেশের আসল ব্যবহারকারীদের কথা ভেবে তৈরি।'), 'columns' => 4,
                 'items' => [
-                    ['icon' => 'code-bracket', 'title' => $t('Laravel & PHP', 'লারাভেল ও PHP'), 'text' => $t('Back ends, admin panels and APIs that run on any host.', 'যেকোনো হোস্টে চলা ব্যাকএন্ড, অ্যাডমিন প্যানেল আর API।')],
-                    ['icon' => 'window', 'title' => $t('React & Next.js', 'রিঅ্যাক্ট ও নেক্সট.জেএস'), 'text' => $t('Fast interfaces for dashboards and web apps.', 'ড্যাশবোর্ড আর ওয়েব অ্যাপের দ্রুত ইন্টারফেস।')],
-                    ['icon' => 'device-phone-mobile', 'title' => $t('Flutter', 'ফ্লাটার'), 'text' => $t('One codebase for Android and iOS.', 'অ্যান্ড্রয়েড ও iOS-এর জন্য একটাই কোডবেস।')],
-                    ['icon' => 'shield-check', 'title' => $t('Licensing built in', 'লাইসেন্সিং বিল্ট-ইন'), 'text' => $t('Device activation, renewals and offline checks for paid software.', 'পেইড সফটওয়্যারের জন্য ডিভাইস অ্যাক্টিভেশন, রিনিউ আর অফলাইন যাচাই।')],
+                    ['icon' => 'bolt', 'title' => $t('Fast on mobile data', 'মোবাইল ডেটাতেও দ্রুত'), 'text' => $t('Pages are built to load quickly on 4G and budget phones, where most of your buyers are.', 'পেজগুলো 4G আর সাধারণ ফোনেও দ্রুত খোলে, যেখানে আপনার বেশিরভাগ ক্রেতা থাকে।')],
+                    ['icon' => 'language', 'title' => $t('Bangla done properly', 'সঠিক বাংলা'), 'text' => $t('Clean Bangla fonts, typing and search, side by side with English.', 'পরিষ্কার বাংলা ফন্ট, টাইপিং আর সার্চ, ইংরেজির পাশাপাশি।')],
+                    ['icon' => 'cog-6-tooth', 'title' => $t('An admin panel you can use', 'সহজ অ্যাডমিন প্যানেল'), 'text' => $t('Change text, prices and products yourself after a short training session.', 'ছোট একটা ট্রেনিংয়ের পর লেখা, দাম আর প্রোডাক্ট নিজেই বদলাতে পারবেন।')],
+                    ['icon' => 'wrench-screwdriver', 'title' => $t('Easy to maintain', 'রক্ষণাবেক্ষণে সহজ'), 'text' => $t('Well-known, documented tools, so any good developer can take over after us.', 'পরিচিত ও ডকুমেন্টেড টুল, যাতে আমাদের পরে যেকোনো দক্ষ ডেভেলপার কাজ ধরতে পারেন।')],
                 ],
             ]),
             $process,
-            $this->b('projects', ['heading' => $t('Technology work', 'টেকনোলজির কাজ'), 'division' => 'technology', 'limit' => 4]),
-            $this->b('faq', ['heading' => $t('Technology FAQ', 'টেকনোলজি প্রশ্নোত্তর'), 'group' => 'technology', 'items' => [
-                ['question' => $t('How much does a website cost?', 'একটা ওয়েবসাইটের খরচ কত?'), 'answer' => $t('Company websites start from ৳25,000. Shops and custom systems are quoted after a short scoping call.', 'কোম্পানি ওয়েবসাইট শুরু ৳২৫,০০০ থেকে। শপ আর কাস্টম সিস্টেমের দাম ছোট একটা স্কোপিং কলের পর জানাই।')],
-                ['question' => $t('Can I edit the site myself?', 'নিজে কি সাইট এডিট করতে পারব?'), 'answer' => $t('Yes. Every site comes with an admin panel and a short training session.', 'হ্যাঁ। প্রতিটি সাইটের সাথে অ্যাডমিন প্যানেল আর ছোট একটা ট্রেনিং থাকে।')],
-                ['question' => $t('Do you offer hosting?', 'হোস্টিং দেন?'), 'answer' => $t('We set it up on your own hosting account, or manage it for you with a maintenance plan.', 'আপনার নিজের হোস্টিং অ্যাকাউন্টে সেটআপ করে দিই, অথবা মেইনটেন্যান্স প্ল্যানে আমরাই দেখাশোনা করি।')],
+            $this->b('projects', ['eyebrow' => $t('Work', 'কাজ'), 'heading' => $t('Technology work', 'টেকনোলজির কাজ'), 'division' => 'technology', 'limit' => 4]),
+            $this->b('faq', ['eyebrow' => $t('Questions', 'প্রশ্নোত্তর'), 'heading' => $t('Technology questions', 'টেকনোলজি নিয়ে প্রশ্ন'), 'group' => 'technology', 'items' => [
+                ['question' => $t('How much does a website cost?', 'একটা ওয়েবসাইটের খরচ কত?'), 'answer' => $t('A landing page starts at ৳6,000, a business website at ৳15,000 and an online shop at ৳35,000. Custom software is quoted after a short scoping call, always as a fixed price in writing.', 'ল্যান্ডিং পেজ শুরু ৳৬,০০০ থেকে, বিজনেস ওয়েবসাইট ৳১৫,০০০ আর অনলাইন শপ ৳৩৫,০০০ থেকে। কাস্টম সফটওয়্যারের দাম ছোট একটা কলের পর জানাই, সবসময় লিখিত নির্দিষ্ট দামে।')],
+                ['question' => $t('How long does it take?', 'কত দিন লাগে?'), 'answer' => $t('A landing page takes about a week and a business website two to four weeks. Larger systems are planned in milestones, with a demo at the end of each one.', 'ল্যান্ডিং পেজে মোটামুটি এক সপ্তাহ, বিজনেস ওয়েবসাইটে দুই থেকে চার সপ্তাহ। বড় সিস্টেম কয়েকটি ধাপে ভাগ করা হয়, প্রতিটি ধাপ শেষে ডেমো দেখানো হয়।')],
+                ['question' => $t('Can I edit the site myself?', 'নিজে কি সাইট এডিট করতে পারব?'), 'answer' => $t('Yes. Every site comes with an admin panel and a short training session, so you can change text, images and prices yourself.', 'হ্যাঁ। প্রতিটি সাইটের সাথে অ্যাডমিন প্যানেল আর ছোট একটা ট্রেনিং থাকে, যাতে লেখা, ছবি আর দাম নিজেই বদলাতে পারেন।')],
+                ['question' => $t('Do you provide hosting and a domain?', 'হোস্টিং আর ডোমেইন দেন?'), 'answer' => $t('We register them in your name and set everything up, or manage them for you on a maintenance plan.', 'আপনার নামেই রেজিস্টার করে সব সেটআপ করে দিই, অথবা মেইনটেন্যান্স প্ল্যানে আমরাই দেখাশোনা করি।')],
             ]]),
-            $cta,
         ], ['sort' => 2]);
 
         // ---------------------------------------------------------------- Pricing
         $this->page('pricing', $t('Pricing', 'মূল্য তালিকা'), [
-            $this->b('hero', ['style' => 'centered', 'eyebrow' => $t('Pricing', 'মূল্য তালিকা'), 'heading' => $t('Clear prices, in taka.', 'স্পষ্ট দাম, টাকায়।'), 'subheading' => $t('Every package can be bought and paid for online. Bigger projects get a fixed quote in writing.', 'প্রতিটি প্যাকেজ অনলাইনে কিনে পেমেন্ট করা যায়। বড় প্রজেক্টে লিখিত নির্দিষ্ট কোটেশন।'), 'primary_label' => $t('Studio packages', 'স্টুডিও প্যাকেজ'), 'primary_url' => '#studio', 'secondary_label' => $t('Technology packages', 'টেকনোলজি প্যাকেজ'), 'secondary_url' => '#technology']),
-            $this->b('pricing', ['eyebrow' => $t('GeckoX Studio', 'GeckoX স্টুডিও'), 'heading' => $t('Marketing packages', 'মার্কেটিং প্যাকেজ'), 'subheading' => $t('Monthly, cancel any time. Ad spend is separate and paid directly to the platform.', 'মাসভিত্তিক, যেকোনো সময় বাতিল করা যায়। অ্যাড খরচ আলাদা, সরাসরি প্ল্যাটফর্মকে দেবেন।'), 'division' => 'studio', 'anchor' => 'studio', 'spacing' => 'tight']),
-            $this->b('pricing', ['eyebrow' => $t('GeckoX Technology', 'GeckoX টেকনোলজি'), 'heading' => $t('Website & design packages', 'ওয়েবসাইট ও ডিজাইন প্যাকেজ'), 'subheading' => $t('One-time prices. Apps, web applications and custom software are quoted after a short call.', 'এককালীন দাম। অ্যাপ, ওয়েব অ্যাপ্লিকেশন আর কাস্টম সফটওয়্যারের দাম একটা ছোট কলের পর জানাই।'), 'division' => 'technology', 'anchor' => 'technology', 'background' => 'surface']),
-            $this->b('services', ['heading' => $t('Quoted projects', 'কোটেশনভিত্তিক প্রজেক্ট'), 'subheading' => $t('Starting prices. You get a written, fixed quote before any work starts.', 'শুরুর দাম। কাজ শুরুর আগে লিখিত, নির্দিষ্ট কোটেশন পাবেন।'), 'division' => 'technology', 'style' => 'grid', 'limit' => 20, 'quote_only' => true]),
-            $this->b('products', ['heading' => $t('Software products', 'সফটওয়্যার প্রোডাক্ট'), 'type' => 'saas', 'limit' => 6]),
-            $this->b('faq', ['heading' => $t('Billing questions', 'বিলিং প্রশ্ন'), 'group' => 'billing']),
-            $cta,
+            $this->b('hero', ['style' => 'centered', 'eyebrow' => $t('Pricing', 'মূল্য তালিকা'), 'heading' => $t('Clear prices, in taka.', 'স্পষ্ট দাম, টাকায়।'), 'subheading' => $t('Packages can be bought and paid for online with bKash, Nagad, Rocket or card. Larger projects get a fixed quote in writing before any work starts.', 'প্যাকেজগুলো বিকাশ, নগদ, রকেট বা কার্ডে অনলাইনেই কেনা যায়। বড় প্রজেক্টে কাজ শুরুর আগেই লিখিত নির্দিষ্ট কোটেশন পাবেন।'), 'primary_label' => $t('Marketing packages', 'মার্কেটিং প্যাকেজ'), 'primary_url' => '#studio', 'secondary_label' => $t('Website packages', 'ওয়েবসাইট প্যাকেজ'), 'secondary_url' => '#technology']),
+            $this->b('pricing', ['eyebrow' => $t('GeckoX Studio', 'GeckoX স্টুডিও'), 'heading' => $t('Marketing packages', 'মার্কেটিং প্যাকেজ'), 'subheading' => $t('Monthly, cancel any time. Ad spend is separate and paid directly to the platform.', 'মাসভিত্তিক, যেকোনো সময় বাতিল করা যায়। অ্যাডের খরচ আলাদা, সরাসরি প্ল্যাটফর্মকে দেবেন।'), 'division' => 'studio', 'anchor' => 'studio', 'spacing' => 'tight']),
+            $this->b('pricing', ['eyebrow' => $t('GeckoX Technology', 'GeckoX টেকনোলজি'), 'heading' => $t('Website and design packages', 'ওয়েবসাইট ও ডিজাইন প্যাকেজ'), 'subheading' => $t('One-time prices. Apps, web applications and custom software are quoted after a short call.', 'এককালীন দাম। অ্যাপ, ওয়েব অ্যাপ্লিকেশন আর কাস্টম সফটওয়্যারের দাম ছোট একটা কলের পর জানাই।'), 'division' => 'technology', 'anchor' => 'technology', 'background' => 'surface']),
+            $this->b('services', ['eyebrow' => $t('Custom work', 'কাস্টম কাজ'), 'heading' => $t('Quoted projects', 'কোটেশনভিত্তিক প্রজেক্ট'), 'subheading' => $t('These start at the prices shown. You get a fixed quote in writing before any work starts.', 'এগুলো দেখানো দাম থেকে শুরু। কাজ শুরুর আগেই লিখিত নির্দিষ্ট কোটেশন পাবেন।'), 'division' => 'technology', 'style' => 'grid', 'limit' => 20, 'quote_only' => true]),
+            $this->b('products', ['eyebrow' => $t('Products', 'প্রোডাক্ট'), 'heading' => $t('Software products', 'সফটওয়্যার প্রোডাক্ট'), 'subheading' => $t('Monthly, yearly or lifetime licences, delivered by email the moment you pay.', 'মাসিক, বাৎসরিক বা আজীবন লাইসেন্স, পেমেন্টের সাথে সাথে ইমেইলে।'), 'type' => 'saas', 'limit' => 6, 'show_all_link' => true, 'background' => 'surface']),
+            $this->b('faq', ['eyebrow' => $t('Billing', 'বিলিং'), 'heading' => $t('Billing questions', 'বিলিং নিয়ে প্রশ্ন'), 'group' => 'billing']),
         ], ['sort' => 3]);
 
         // ---------------------------------------------------------------- About
         $this->page('about', $t('About us', 'আমাদের সম্পর্কে'), [
-            $this->b('hero', ['style' => 'split', 'eyebrow' => $t('About GeckoX', 'GeckoX সম্পর্কে'), 'heading' => $t("Small team.\nTwo crafts.", "ছোট টিম।\nদুটি দক্ষতা।"), 'subheading' => $t('We started GeckoX because businesses kept hiring one agency for ads and another for the website, and the two never talked. So we put both under one roof.', 'আমরা GeckoX শুরু করেছিলাম কারণ ব্যবসাগুলো অ্যাডের জন্য এক এজেন্সি আর ওয়েবসাইটের জন্য আরেক এজেন্সি নিত, আর দুই পক্ষ কখনো একে অপরের সাথে কথা বলত না। তাই দুটোকেই এক ছাদের নিচে এনেছি।'), 'primary_label' => $t('Work with us', 'আমাদের সাথে কাজ করুন'), 'primary_url' => '/contact', 'secondary_label' => $t('Careers', 'ক্যারিয়ার'), 'secondary_url' => '/careers']),
+            $this->b('hero', ['style' => 'split', 'eyebrow' => $t('About GeckoX', 'GeckoX সম্পর্কে'), 'heading' => $t("One team for marketing\nand software.", "মার্কেটিং আর সফটওয়্যারের\nএকটাই টিম।"), 'subheading' => $t('Businesses kept hiring one agency for ads and another for the website, and the two never talked. So we put both under one roof in Mymensingh, and built GeckoX around one question: did it bring in sales?', 'ব্যবসাগুলো অ্যাডের জন্য এক এজেন্সি আর ওয়েবসাইটের জন্য আরেক এজেন্সি নিত, আর দুই পক্ষ কখনো একে অপরের সাথে কথা বলত না। তাই ময়মনসিংহে দুটোকে এক ছাদের নিচে এনেছি, আর GeckoX গড়েছি একটা প্রশ্নকে ঘিরে: এতে বিক্রি বাড়ল কি?'), 'primary_label' => $t('Work with us', 'আমাদের সাথে কাজ করুন'), 'primary_url' => '/contact', 'secondary_label' => $t('Careers', 'ক্যারিয়ার'), 'secondary_url' => '/careers']),
             $this->b('media_text', [
                 'eyebrow' => $t('What we believe', 'আমরা যা বিশ্বাস করি'), 'heading' => $t('Marketing and software are one job.', 'মার্কেটিং আর সফটওয়্যার একই কাজের দুটি অংশ।'),
-                'body' => $t('<p>An ad is only as good as the page it lands on, and a website is only as useful as the people who visit it. When the same team owns both, fixes happen in hours and nobody blames the other side.</p><p>We also build and sell our own software. Running real products, with real customers and renewals, keeps our client work honest: we ship what we would use ourselves.</p>', '<p>একটা অ্যাড ততটাই ভালো, যতটা ভালো তার ল্যান্ডিং পেজ; আর একটা ওয়েবসাইট ততটাই কাজের, যত মানুষ সেখানে আসে। একই টিম দুটোর দায়িত্বে থাকলে সমস্যার সমাধান হয় ঘণ্টায়, কেউ অন্যকে দোষ দেয় না।</p><p>আমরা নিজেদের সফটওয়্যারও বানাই আর বিক্রি করি। সত্যিকারের গ্রাহক আর রিনিউয়ালসহ প্রোডাক্ট চালানো আমাদের ক্লায়েন্টের কাজকে সৎ রাখে: নিজেরা যা ব্যবহার করতাম, সেটাই ডেলিভার করি।</p>'),
-                'points' => $this->points([['Plain language, no jargon', 'সহজ ভাষা, কোনো জটিল শব্দ নয়'], ['Fixed quotes before work starts', 'কাজ শুরুর আগেই নির্দিষ্ট কোটেশন'], ['Your accounts and code stay yours', 'আপনার অ্যাকাউন্ট আর কোড আপনারই থাকে']]),
+                'body' => $t('<p>An ad is only as good as the page it lands on, and a website is only as useful as the people who visit it. When the same team owns both, problems are fixed in hours and nobody blames the other side.</p><p>We also build and sell our own software. Running real products, with real customers and renewals, keeps our client work honest: we deliver what we would use ourselves.</p>', '<p>একটা অ্যাড ততটাই ভালো, যতটা ভালো তার ল্যান্ডিং পেজ; আর একটা ওয়েবসাইট ততটাই কাজের, যত মানুষ সেখানে আসে। একই টিম দুটোর দায়িত্বে থাকলে সমস্যার সমাধান হয় ঘণ্টায়, কেউ অন্যকে দোষ দেয় না।</p><p>আমরা নিজেদের সফটওয়্যারও বানাই আর বিক্রি করি। সত্যিকারের গ্রাহক আর রিনিউয়ালসহ প্রোডাক্ট চালানো আমাদের ক্লায়েন্টের কাজকে সৎ রাখে: নিজেরা যা ব্যবহার করতাম, সেটাই দিই।</p>'),
+                'points' => $this->points([['Plain language, no jargon', 'সহজ ভাষা, কোনো জটিল শব্দ নয়'], ['A fixed price before work starts', 'কাজ শুরুর আগেই নির্দিষ্ট দাম'], ['Your accounts and code stay yours', 'আপনার অ্যাকাউন্ট আর কোড আপনারই থাকে'], ['We use what we sell', 'যা বিক্রি করি, নিজেরাও তা ব্যবহার করি']]),
             ]),
-            $this->b('stats', ['background' => 'dark', 'items' => [
-                ['value' => ['en' => '2'], 'label' => $t('Divisions: Studio and Technology', 'বিভাগ: স্টুডিও ও টেকনোলজি')],
-                ['value' => ['en' => '6+'], 'label' => $t('Software products with licensing', 'লাইসেন্সিংসহ সফটওয়্যার প্রোডাক্ট')],
-                ['value' => ['en' => '24h'], 'label' => $t('First reply on business days', 'কর্মদিবসে প্রথম উত্তর')],
-                ['value' => ['en' => 'BN / EN'], 'label' => $t('Bilingual team', 'দ্বিভাষিক টিম')],
-            ]]),
+            $this->b('features', [
+                'eyebrow' => $t('Company facts', 'প্রতিষ্ঠানের তথ্য'), 'heading' => $t('A registered business you can visit.', 'নিবন্ধিত প্রতিষ্ঠান, চাইলে সরাসরি আসতে পারেন।'), 'columns' => 4, 'background' => 'surface',
+                'items' => [
+                    ['icon' => 'shield-check', 'title' => $t('Trade licence 2026-03445', 'ট্রেড লাইসেন্স ২০২৬-০৩৪৪৫'), 'text' => $t('Issued by Mymensingh City Corporation.', 'ময়মনসিংহ সিটি কর্পোরেশন থেকে ইস্যু করা।')],
+                    ['icon' => 'map-pin', 'title' => $t('Office in Mymensingh', 'অফিস ময়মনসিংহে'), 'text' => $t('40/5 Gohalikandi, Mymensingh Sadar, Mymensingh.', '৪০/৫ গোহালিকান্দি, ময়মনসিংহ সদর, ময়মনসিংহ।')],
+                    ['icon' => 'squares-2x2', 'title' => $t('Two divisions', 'দুটি বিভাগ'), 'text' => $t('GeckoX Studio for marketing, GeckoX Technology for websites and software.', 'মার্কেটিংয়ের জন্য GeckoX স্টুডিও, ওয়েবসাইট ও সফটওয়্যারের জন্য GeckoX টেকনোলজি।')],
+                    ['icon' => 'language', 'title' => $t('Bangla and English', 'বাংলা ও ইংরেজি'), 'text' => $t('We write, report and support in both languages.', 'দুই ভাষাতেই লিখি, রিপোর্ট দিই আর সাপোর্ট করি।')],
+                ],
+            ]),
             $this->b('team', ['eyebrow' => $t('Team', 'টিম'), 'heading' => $t('The people you will work with', 'যাদের সাথে কাজ করবেন')]),
-            $cta,
         ], ['sort' => 4]);
 
         // ---------------------------------------------------------------- Contact
         $this->page('contact', $t('Contact', 'যোগাযোগ'), [
-            $this->b('contact', ['eyebrow' => $t('Contact', 'যোগাযোগ'), 'heading' => $t("Let's talk.", 'চলুন কথা বলি।'), 'subheading' => $t('Tell us a little about your business and what you need. We reply within one business day, usually sooner.', 'আপনার ব্যবসা আর প্রয়োজন সম্পর্কে একটু জানান। এক কর্মদিবসের মধ্যে, সাধারণত তারও আগে, উত্তর দেব।'), 'spacing' => 'loose']),
-            $this->b('faq', ['heading' => $t('Before you write', 'লেখার আগে'), 'group' => 'general', 'background' => 'surface']),
+            $this->b('contact', ['eyebrow' => $t('Contact', 'যোগাযোগ'), 'heading' => $t("Let's talk.", 'চলুন কথা বলি।'), 'subheading' => $t('Tell us a little about your business and what you need. A real person replies within one business day, usually much sooner.', 'আপনার ব্যবসা আর প্রয়োজন সম্পর্কে একটু জানান। এক কর্মদিবসের মধ্যে, সাধারণত অনেক আগেই, একজন মানুষ উত্তর দেবেন।'), 'spacing' => 'loose']),
+            $this->b('faq', ['eyebrow' => $t('Questions', 'প্রশ্নোত্তর'), 'heading' => $t('Before you write', 'লেখার আগে'), 'group' => 'general', 'background' => 'surface']),
         ], ['sort' => 5]);
 
         // ---------------------------------------------------------------- FAQ
         $this->page('faq', $t('FAQ', 'প্রশ্নোত্তর'), [
-            $this->b('hero', ['style' => 'centered', 'eyebrow' => $t('Help', 'সাহায্য'), 'heading' => $t('Frequently asked questions', 'সচরাচর জিজ্ঞাসা'), 'spacing' => 'tight']),
-            $this->b('faq', ['heading' => $t('General', 'সাধারণ'), 'group' => 'general']),
-            $this->b('faq', ['heading' => $t('Billing & licenses', 'বিলিং ও লাইসেন্স'), 'group' => 'billing', 'background' => 'surface']),
-            $cta,
+            $this->b('hero', ['style' => 'centered', 'eyebrow' => $t('Help', 'সাহায্য'), 'heading' => $t('Answers to common questions', 'সাধারণ প্রশ্নের উত্তর'), 'subheading' => $t('Cannot find yours? Call or WhatsApp us and a real person will answer.', 'আপনার প্রশ্নটা খুঁজে পাচ্ছেন না? ফোন বা হোয়াটসঅ্যাপ করুন, একজন মানুষই উত্তর দেবেন।'), 'spacing' => 'tight']),
+            $this->b('faq', ['eyebrow' => $t('General', 'সাধারণ'), 'heading' => $t('Working with GeckoX', 'GeckoX-এর সাথে কাজ'), 'group' => 'general']),
+            $this->b('faq', ['eyebrow' => $t('Billing', 'বিলিং'), 'heading' => $t('Payments and licences', 'পেমেন্ট ও লাইসেন্স'), 'group' => 'billing', 'background' => 'surface']),
         ], ['sort' => 6]);
 
         // ---------------------------------------------------------------- Ad landing page example
@@ -188,8 +185,7 @@ class PageSeeder extends Seeder
             $this->page($div.'/pricing', $title, [
                 $this->b('hero', ['style' => 'centered', 'eyebrow' => config("geckox.divisions.$div"), 'heading' => $head, 'subheading' => $sub, 'spacing' => 'tight']),
                 $this->b('pricing', ['division' => $div, 'spacing' => 'tight']),
-                $div === 'technology' ? $this->b('services', ['heading' => $t('Quoted projects', 'কোটেশনভিত্তিক প্রজেক্ট'), 'subheading' => $t('Starting prices. You get a written, fixed quote before any work starts.', 'শুরুর দাম। কাজ শুরুর আগে লিখিত, নির্দিষ্ট কোটেশন পাবেন।'), 'division' => 'technology', 'style' => 'grid', 'limit' => 20, 'quote_only' => true, 'background' => 'surface']) : $this->b('faq', ['heading' => $t('Billing questions', 'বিলিং প্রশ্ন'), 'group' => 'billing', 'background' => 'surface']),
-                $cta,
+                $div === 'technology' ? $this->b('services', ['heading' => $t('Quoted projects', 'কোটেশনভিত্তিক প্রজেক্ট'), 'subheading' => $t('These start at the prices shown. You get a fixed quote in writing before any work starts.', 'এগুলো দেখানো দাম থেকে শুরু। কাজ শুরুর আগেই লিখিত নির্দিষ্ট কোটেশন পাবেন।'), 'division' => 'technology', 'style' => 'grid', 'limit' => 20, 'quote_only' => true, 'background' => 'surface']) : $this->b('faq', ['heading' => $t('Billing questions', 'বিলিং নিয়ে প্রশ্ন'), 'group' => 'billing', 'background' => 'surface']),
             ], ['sort' => 4]);
         }
 
