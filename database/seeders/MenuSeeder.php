@@ -92,5 +92,6 @@ class MenuSeeder extends Seeder
         }
 
         Menu::flush();
+        \App\Support\MegaMenuDefaults::apply();
     }
 }

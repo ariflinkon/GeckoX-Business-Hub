@@ -78,6 +78,12 @@ return [
         'login_intro' => 'Access your licenses, invoices and renewals.', 'browse' => 'Browse products',
         'forgot' => 'Forgot password?', 'reset' => 'Reset password', 'reset_sent' => 'If that email exists, a reset link is on its way.', 'send_link' => 'Email me a reset link',
     ],
+    'search' => [
+        'title' => 'Search', 'placeholder' => 'Search services, products, articles…', 'button' => 'Search', 'open' => 'Search the site',
+        'popular' => 'Popular', 'none' => 'Nothing found for “:q”. Try another word, or ask us directly.', 'results' => ':count results for “:q”',
+        'hint' => 'Type at least 2 letters', 'close' => 'Close',
+        'types' => ['service' => 'Service', 'product' => 'Product', 'work' => 'Case study', 'post' => 'Article', 'career' => 'Job', 'page' => 'Page'],
+    ],
     'footer' => [
         'visit' => 'Visit us', 'call' => 'Call', 'write' => 'E-mail', 'trade_license' => 'Trade license no.',
         'pay_with' => 'We accept',

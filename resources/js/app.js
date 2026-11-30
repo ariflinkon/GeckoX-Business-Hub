@@ -125,3 +125,50 @@ document.querySelectorAll('[data-account]').forEach((root) => {
 document.addEventListener('click', (e) => {
     if (e.target.closest('[data-portal-nav]')) document.getElementById('pt-root')?.classList.toggle('pt-open');
 });
+
+// Mega menu: Escape closes the open panel; aria-expanded follows hover/focus.
+document.querySelectorAll('[data-mega]').forEach((m) => {
+    const b = m.querySelector('button');
+    const set = (v) => b.setAttribute('aria-expanded', String(v));
+    m.addEventListener('mouseenter', () => set(true));
+    m.addEventListener('mouseleave', () => set(false));
+    m.addEventListener('focusin', () => set(true));
+    m.addEventListener('focusout', (e) => { if (!m.contains(e.relatedTarget)) set(false); });
+    m.addEventListener('keydown', (e) => { if (e.key === 'Escape') { document.activeElement?.blur(); set(false); } });
+});
+
+// Site search dialog with results as you type (the form still works without JS).
+const search = document.getElementById('site-search');
+if (search && typeof search.showModal === 'function') {
+    const input = search.querySelector('[data-search-input]');
+    const box = search.querySelector('[data-search-results]');
+    const initial = box.innerHTML;
+    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const open = () => { if (!search.open) { search.showModal(); document.documentElement.classList.add('overflow-hidden'); setTimeout(() => input.focus(), 30); } };
+    search.addEventListener('close', () => document.documentElement.classList.remove('overflow-hidden'));
+    search.addEventListener('click', (e) => { if (e.target === search || e.target.closest('[data-search-close]')) search.close(); });
+    document.addEventListener('click', (e) => { if (e.target.closest('[data-search-open]')) { e.preventDefault(); document.querySelector('#mobile-nav:not([hidden])') || open(); } });
+    document.addEventListener('keydown', (e) => {
+        const typing = /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName) || document.activeElement?.isContentEditable;
+        if ((e.key === '/' && !typing) || ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k')) { e.preventDefault(); open(); }
+    });
+    let timer; let ctrl;
+    input.addEventListener('input', () => {
+        clearTimeout(timer);
+        const q = input.value.trim();
+        if (q.length < 2) { box.innerHTML = initial; return; }
+        timer = setTimeout(async () => {
+            ctrl?.abort(); ctrl = new AbortController();
+            try {
+                const r = await fetch(`/search?json=1&q=${encodeURIComponent(q)}`, { headers: { Accept: 'application/json' }, signal: ctrl.signal });
+                const { results } = await r.json();
+                box.innerHTML = results.length
+                    ? results.map((x) => `<a href="${esc(x.url)}" class="flex items-start gap-3 rounded-xl px-3 py-2.5 hover:bg-paper focus:bg-paper focus:outline-none">
+                        <span class="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">${x.icon_svg || ''}</span>
+                        <span class="min-w-0"><span class="block text-[14.5px] font-semibold">${esc(x.title)}</span>
+                        <span class="block truncate text-[12.5px] text-muted">${esc(x.type_label)}${x.text ? ' · ' + esc(x.text) : ''}</span></span></a>`).join('')
+                    : `<p class="px-3 py-6 text-center text-sm text-muted">${esc(box.dataset.none.replace('__Q__', q))}</p>`;
+            } catch (_) { /* aborted or offline: keep what is shown */ }
+        }, 160);
+    });
+}

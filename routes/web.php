@@ -18,6 +18,7 @@ Route::middleware('site')->group(function () {
     Route::post('setup', [SetupController::class, 'store'])->middleware(['signed', 'throttle:5,1']);
 
     Route::get('/', [PageController::class, 'home'])->name('home');
+    Route::get('search', \App\Http\Controllers\Site\SearchController::class)->name('search')->middleware('throttle:60,1');
 
     Route::get('services', [ContentController::class, 'services'])->name('services.index');
     Route::get('services/{slug}', [ContentController::class, 'service'])->name('services.show');

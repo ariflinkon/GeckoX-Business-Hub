@@ -24,6 +24,7 @@
     {{-- soft brand glow + hairline: depth without images --}}
     <div aria-hidden="true" class="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[420px] bg-[radial-gradient(60%_100%_at_15%_0%,color-mix(in_oklab,var(--gx-accent)_16%,transparent),transparent_70%)]"></div>
     <div aria-hidden="true" class="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-accent/50 to-transparent"></div>
+    <div aria-hidden="true" class="pointer-events-none absolute inset-0 -z-10 opacity-[.35] [background-image:radial-gradient(color-mix(in_oklab,var(--gx-paper)_14%,transparent)_1px,transparent_1px)] [background-size:22px_22px] [mask-image:linear-gradient(to_bottom,black,transparent_55%)]"></div>
 
     <div class="container-x">
         {{-- Call to action --}}
@@ -139,5 +140,9 @@
             </div>
             @include('partials.lang-switch', ['class' => 'self-start md:self-auto !border-white/15 [&_a]:!text-paper/60 [&_a[aria-current]]:!bg-paper [&_a[aria-current]]:!text-ink'])
         </div>
+    </div>
+    {{-- Oversized wordmark, cut by the page edge (desktop only, purely decorative) --}}
+    <div aria-hidden="true" class="pointer-events-none hidden h-[7.5vw] select-none overflow-hidden md:block">
+        <p class="text-center font-display text-[17vw] font-bold leading-[.8] tracking-tighter text-transparent [background-image:linear-gradient(to_bottom,color-mix(in_oklab,var(--gx-paper)_10%,transparent),transparent_80%)] [background-clip:text]">{{ t(setting('general.site_name'), 'en') }}</p>
     </div>
 </footer>

@@ -9,7 +9,7 @@ class MenuItem extends Model
 {
     use HasTranslations;
 
-    protected array $translatable = ['label', 'description'];
+    protected array $translatable = ['label', 'description', 'group', 'badge'];
 
     protected $guarded = ['id'];
 
