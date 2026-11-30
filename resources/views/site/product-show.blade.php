@@ -64,3 +64,7 @@
     @endif
     @include('blocks.cta', ['d' => ['heading' => ['en' => 'Need it customised for your business?', 'bn' => 'আপনার ব্যবসার মতো করে কাস্টমাইজ দরকার?'], 'text' => ['en' => 'We extend our products for larger teams: extra modules, data migration, on-site training.', 'bn' => 'বড় টিমের জন্য বাড়তি মডিউল, ডাটা মাইগ্রেশন আর অন-সাইট ট্রেনিং দিই।'], 'primary_label' => ['en' => 'Talk to us', 'bn' => 'কথা বলুন'], 'primary_url' => '/contact']])
 @endsection
+
+@push('head')
+{!! \App\Support\Seo::script(\App\Support\Seo::product($product), \App\Support\Seo::breadcrumbs([[__('site.pages.products'), route('products.index')], [$product->tr('name'), $product->url()]])) !!}
+@endpush

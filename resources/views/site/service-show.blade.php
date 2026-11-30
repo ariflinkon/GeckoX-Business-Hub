@@ -90,3 +90,7 @@
     @include('blocks.projects', ['d' => ['heading' => ['en' => 'Related work', 'bn' => 'সম্পর্কিত কাজ'], 'division' => $div, 'limit' => 2]])
     @include('blocks.cta', ['d' => ['heading' => ['en' => 'Let’s talk about '.$service->tr('title', 'en').'.', 'bn' => $service->tr('title', 'bn').' নিয়ে কথা বলি।'], 'text' => ['en' => 'Share your goal and budget. We reply within one business day with a plan and a fixed quote.', 'bn' => 'আপনার লক্ষ্য আর বাজেট জানান। এক কর্মদিবসের মধ্যে প্ল্যান আর নির্দিষ্ট কোটেশন পাঠাব।'], 'primary_label' => ['en' => 'Get a quote', 'bn' => 'কোটেশন নিন'], 'primary_url' => '/get-a-quote?service='.$service->slug]])
 @endsection
+
+@push('head')
+{!! \App\Support\Seo::script(\App\Support\Seo::service($service), \App\Support\Seo::breadcrumbs([[__('site.pages.services'), route('services.index')], [$service->tr('title'), $service->url()]])) !!}
+@endpush

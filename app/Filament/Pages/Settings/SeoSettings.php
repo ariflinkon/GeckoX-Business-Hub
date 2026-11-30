@@ -30,7 +30,9 @@ class SeoSettings extends SettingsPage
                 TextInput::make('title_suffix')->label('Title suffix')->helperText('Added after every page title, e.g. " — GeckoX".'),
                 Fields::textarea('description', 'Default meta description', false, 2),
                 Fields::image('og_image', 'Default share image (1200×630)', 'og'),
+                TextInput::make('twitter_handle')->label('X / Twitter handle')->placeholder('@geckox'),
                 TextInput::make('google_verification')->label('Google Search Console verification code'),
+                TextInput::make('bing_verification')->label('Bing Webmaster verification code'),
                 Toggle::make('noindex')->label('Hide the whole site from search engines (use while building)'),
             ]),
         ];

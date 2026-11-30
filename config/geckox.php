@@ -32,11 +32,27 @@ return [
             'favicon' => null,
             'email' => 'hello@geckox.net',
             'support_email' => 'support@geckox.net',
-            'phone' => '+880 1XXX-XXXXXX',
+            'phone' => '+880 1590-152757',
             'whatsapp' => null,
             'messenger' => null,
-            'address' => ['en' => 'Dhaka, Bangladesh', 'bn' => 'ঢাকা, বাংলাদেশ'],
+            'address' => ['en' => '40/5 Gohalikandi, Mymensingh Sadar, Mymensingh, Bangladesh', 'bn' => '৪০/৫ গোহালিকান্দি, ময়মনসিংহ সদর, ময়মনসিংহ, বাংলাদেশ'],
+            // Structured address for search engines (LocalBusiness schema) and the footer map link.
+            'street' => '40/5 Gohalikandi',
+            'city' => 'Mymensingh',
+            'region' => 'Mymensingh Division',
+            'postal_code' => null,
+            'map_url' => null,
+            'legal_name' => 'GeckoX Technology',
+            'trade_license_no' => '2026-03445',
+            'trade_license_authority' => ['en' => 'Mymensingh City Corporation', 'bn' => 'ময়মনসিংহ সিটি কর্পোরেশন'],
+            'trade_license_valid_until' => '2027-06-30',
             'office_hours' => ['en' => 'Sat–Thu, 10:00–19:00 (GMT+6)', 'bn' => 'শনি–বৃহস্পতি, সকাল ১০টা–সন্ধ্যা ৭টা'],
+            // Machine-readable hours for search engines (Google Business-style opening hours).
+            'open_days' => ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday'],
+            'opens' => '10:00',
+            'closes' => '19:00',
+            'latitude' => null,
+            'longitude' => null,
             'socials' => [],
             'company_reg' => null,
             'basis_member' => null,
@@ -102,7 +118,7 @@ return [
             ],
             'usd_enabled' => true,
             'footer_badge' => true,         // EPS payment-methods banner in the footer
-            'footer_badge_style' => 'dark', // dark | light
+            'footer_badge_style' => 'light', // light (white card) | dark
         ],
         'license' => [
             'enabled' => false,
@@ -138,7 +154,9 @@ return [
             'title_suffix' => ' — GeckoX',
             'description' => ['en' => 'GeckoX Studio runs performance marketing on Meta, Google and TikTok. GeckoX Technology builds websites, apps and subscription software.', 'bn' => 'GeckoX স্টুডিও Meta, Google ও TikTok-এ পারফরম্যান্স মার্কেটিং চালায়। GeckoX টেকনোলজি ওয়েবসাইট, অ্যাপ ও সাবস্ক্রিপশন সফটওয়্যার তৈরি করে।'],
             'og_image' => null,
+            'twitter_handle' => null,       // e.g. @geckox, for X/Twitter cards
             'google_verification' => null,
+            'bing_verification' => null,
             'noindex' => false,
         ],
         'mail' => [

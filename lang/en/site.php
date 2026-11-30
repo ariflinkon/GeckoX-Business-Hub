@@ -3,7 +3,7 @@
 return [
     'nav' => [
         'menu' => 'Menu', 'close' => 'Close', 'cta' => 'Get a quote', 'account' => 'My account', 'login' => 'Log in',
-        'language' => 'Language', 'skip' => 'Skip to content',
+        'language' => 'Language', 'skip' => 'Skip to content', 'home' => 'Home',
     ],
     'common' => [
         'learn_more' => 'Learn more', 'view_all' => 'View all', 'read_more' => 'Read more', 'from' => 'From',
@@ -79,6 +79,7 @@ return [
         'forgot' => 'Forgot password?', 'reset' => 'Reset password', 'reset_sent' => 'If that email exists, a reset link is on its way.', 'send_link' => 'Email me a reset link',
     ],
     'footer' => [
+        'visit' => 'Visit us', 'call' => 'Call', 'write' => 'E-mail', 'trade_license' => 'Trade license no.',
         'pay_with' => 'We accept',
         'company' => 'Company', 'legal' => 'Legal', 'rights' => 'All rights reserved.', 'newsletter' => 'Newsletter',
         'talk' => 'Have a project in mind?', 'talk_cta' => 'Tell us about it',

@@ -37,7 +37,7 @@ class SiteTest extends TestCase
         $this->get('/panel')->assertRedirect();
 
         $admin = User::factory()->create(['role' => 'admin']);
-        foreach (['/panel', '/panel/pages', '/panel/products', '/panel/orders', '/panel/coupons', '/panel/coupons/create', '/panel/products/1/edit', '/panel/general-settings', '/panel/license-settings', '/panel/payment-settings', '/panel/licenses'] as $path) {
+        foreach (['/panel', '/panel/pages', '/panel/products', '/panel/orders', '/panel/coupons', '/panel/coupons/create', '/panel/products/1/edit', '/panel/general-settings', '/panel/license-settings', '/panel/payment-settings', '/panel/seo-settings', '/panel/licenses'] as $path) {
             $this->actingAs($admin)->get($path)->assertOk();
         }
 
