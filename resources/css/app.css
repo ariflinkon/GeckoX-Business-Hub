@@ -48,6 +48,8 @@
     /* Bangla needs more line-height and no negative tracking, or conjuncts collide. */
     html[lang='bn'] body { line-height: 1.75; }
     html[lang='bn'] h1, html[lang='bn'] h2, html[lang='bn'] h3, html[lang='bn'] .font-display { letter-spacing: 0 !important; line-height: 1.28; }
+    /* Letter-spacing breaks Bangla conjuncts, so tracked labels stay tight in Bangla */
+    html[lang='bn'] [class*='tracking-'] { letter-spacing: 0 !important; }
     html[lang='bn'] .tracking-tight, html[lang='bn'] .tracking-tighter { letter-spacing: 0 !important; }
 }
 
