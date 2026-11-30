@@ -72,6 +72,7 @@ return [
         'statuses' => ['pending' => 'Pending', 'paid' => 'Paid', 'failed' => 'Failed', 'cancelled' => 'Cancelled', 'refunded' => 'Refunded', 'processing' => 'Processing', 'completed' => 'Completed'],
     ],
     'account' => [
+        'or_email' => 'or use your e-mail', 'continue_with' => 'Continue with :provider', 'social_cancelled' => 'Sign-in was cancelled.', 'social_failed' => 'We could not sign you in with :provider. Please try again or use your e-mail.', 'social_no_email' => ':provider did not share your e-mail address. Please sign up with your e-mail instead.', 'social_staff' => 'Staff accounts sign in with their password.',
         'title' => 'My account', 'welcome' => 'Hi, :name', 'orders' => 'Orders & licenses', 'empty' => 'You have no orders yet.',
         'login' => 'Log in', 'register' => 'Create account', 'logout' => 'Log out', 'no_account' => 'New here?', 'have_account' => 'Already have an account?',
         'login_intro' => 'Access your licenses, invoices and renewals.', 'browse' => 'Browse products',

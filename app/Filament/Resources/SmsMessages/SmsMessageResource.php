@@ -50,7 +50,7 @@ class SmsMessageResource extends Resource
             ->columns([
                 TextColumn::make('to')->searchable()->fontFamily('mono')->description(fn (SmsMessage $m) => $m->user?->name),
                 TextColumn::make('body')->limit(70)->wrap()->searchable()->tooltip(fn (SmsMessage $m) => $m->body),
-                TextColumn::make('purpose')->badge()->color(fn (string $state) => match ($state) { 'otp' => 'info', 'marketing' => 'warning', default => 'gray' }),
+                TextColumn::make('purpose')->badge()->color(fn (string $state) => $state === 'marketing' ? 'warning' : 'gray'),
                 TextColumn::make('status')->badge()
                     ->color(fn (string $state) => match ($state) { 'delivered', 'sent' => 'success', 'failed' => 'danger', 'sending' => 'info', 'cancelled' => 'gray', default => 'warning' })
                     ->description(fn (SmsMessage $m) => $m->error),
@@ -62,7 +62,7 @@ class SmsMessageResource extends Resource
             ])
             ->filters([
                 SelectFilter::make('status')->options(['queued' => 'Queued', 'sending' => 'Sending', 'sent' => 'Sent', 'delivered' => 'Delivered', 'failed' => 'Failed', 'cancelled' => 'Cancelled']),
-                SelectFilter::make('purpose')->options(['otp' => 'OTP', 'transactional' => 'Transactional', 'marketing' => 'Marketing']),
+                SelectFilter::make('purpose')->options(['marketing' => 'Marketing', 'transactional' => 'Service notice']),
                 SelectFilter::make('sms_device_id')->label('Phone')->relationship('device', 'name'),
             ])
             ->recordActions([
@@ -85,7 +85,7 @@ class SmsMessageResource extends Resource
             ->schema([
                 TextInput::make('to')->label('Phone number')->required()->placeholder('01XXXXXXXXX'),
                 Textarea::make('body')->label('Message')->required()->rows(4)->maxLength(1000),
-                Select::make('purpose')->options(['transactional' => 'Transactional', 'marketing' => 'Marketing (only if not opted out)', 'otp' => 'OTP / urgent'])->default('transactional')->native(false),
+                Select::make('purpose')->options(['marketing' => 'Marketing (skips people who replied STOP)', 'transactional' => 'Service notice'])->default('marketing')->native(false),
             ])
             ->action(function (array $data) {
                 $m = app(SmsGateway::class)->queue($data['to'], $data['body'], $data['purpose'], ['force' => true, 'user' => auth()->id()]);

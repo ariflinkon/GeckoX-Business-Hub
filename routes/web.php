@@ -55,9 +55,13 @@ Route::middleware('site')->group(function () {
         Route::post('register', [AccountController::class, 'storeRegistration'])->middleware('throttle:5,1');
         Route::get('forgot-password', [AccountController::class, 'forgot'])->name('password.request');
         Route::post('forgot-password', [AccountController::class, 'sendReset'])->middleware('throttle:5,1')->name('password.email');
+        Route::get('auth/{provider}', [\App\Http\Controllers\Site\SocialAuthController::class, 'redirect'])->whereIn('provider', ['google', 'facebook'])->middleware('throttle:20,1')->name('social.redirect');
         Route::get('reset-password/{token}', [AccountController::class, 'resetForm'])->name('password.reset');
         Route::post('reset-password', [AccountController::class, 'reset'])->name('password.update');
     });
+    // Google / Facebook send the person back here (also when already signed in on another tab).
+    Route::get('auth/{provider}/callback', [\App\Http\Controllers\Site\SocialAuthController::class, 'callback'])->whereIn('provider', ['google', 'facebook'])->middleware('throttle:20,1')->name('social.callback');
+
     Route::middleware('auth')->group(function () {
         // Customer portal
         Route::get('account', [PortalController::class, 'dashboard'])->name('account.dashboard');
@@ -75,5 +79,5 @@ Route::middleware('site')->group(function () {
     });
 
     // Admin-built pages: /about, /contact, /studio, /technology, /privacy-policy, campaign landing pages…
-    Route::get('{slug}', [PageController::class, 'show'])->where('slug', '(?!admin|license-server|livewire|filament|api/|uploads/|build/|storage/)[A-Za-z0-9\-_/]+')->name('page');
+    Route::get('{slug}', [PageController::class, 'show'])->where('slug', '(?!admin|auth/|license-server|livewire|filament|api/|uploads/|build/|storage/)[A-Za-z0-9\-_/]+')->name('page');
 });

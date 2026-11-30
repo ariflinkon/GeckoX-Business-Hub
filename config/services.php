@@ -44,4 +44,9 @@ return [
         'webhook_secret' => env('GX_WEBHOOK_SECRET'),
     ],
 
+
+    // One-click sign-in. Optional here: normally entered in Admin → Settings → Sign-in.
+    'google' => ['client_id' => env('GOOGLE_CLIENT_ID'), 'client_secret' => env('GOOGLE_CLIENT_SECRET')],
+    'facebook' => ['client_id' => env('FACEBOOK_CLIENT_ID'), 'client_secret' => env('FACEBOOK_CLIENT_SECRET')],
+
 ];

@@ -130,7 +130,15 @@ hPanel → Advanced → Cron Jobs-এ প্রতি মিনিটে এক�
 
 এটা যা চালায়: SMS কিউ রক্ষণাবেক্ষণ (প্রতি মিনিটে), ব্যর্থ লাইসেন্স ডেলিভারি আবার চেষ্টা (১০ মিনিট পরপর), লাইসেন্স সার্ভার থেকে প্রোডাক্ট সিঙ্ক (প্রতি ঘণ্টায়), মেয়াদ শেষের আগে রিমাইন্ডার SMS (প্রতিদিন সকাল ১০টা)। `QUEUE_CONNECTION=database` হলে কিউ-ও এখান থেকে চলে।
 
-## ১০. নিজস্ব SMS গেটওয়ে
+## ১০. Google ও Facebook দিয়ে এক ক্লিকে সাইন আপ
+
+অ্যাডমিনে Settings → Sign-in খুলুন। সেখানে যে Callback URL দেখাবে সেটা নিচের জায়গায় বসাতে হবে।
+- Google: Google Cloud Console → APIs & Services → Credentials → Create OAuth client ID (Web application) → Authorised redirect URIs-এ Callback URL দিন → Client ID ও secret অ্যাডমিনে দিন → চালু করুন।
+- Facebook: developers.facebook.com → Create app → Facebook Login → Valid OAuth Redirect URIs-এ Callback URL দিন → App ID ও secret অ্যাডমিনে দিন → চালু করুন। অ্যাপটি Live মোডে নিতে হবে।
+
+সাইন আপ বা লগইনে কখনো ফোন ভেরিফিকেশন বা SMS কোড লাগে না।
+
+## ১১. নিজস্ব SMS গেটওয়ে (শুধু প্রোমোশনাল SMS)
 
 1. Settings → SMS gateway → "Send SMS" চালু করুন, সীমা আর টেমপ্লেট দেখে নিন।
 2. Sales & Marketing → SMS phones → Add phone → Pair phone → অ্যাপ দিয়ে QR স্ক্যান করুন।
@@ -148,4 +156,5 @@ hPanel → Advanced → Cron Jobs-এ প্রতি মিনিটে এক�
 6. Test EPS in sandbox first, then switch to live.
 7. License server (Panel 2.0): create a Store API key and webhook (`/api/license/webhook`) in the panel, paste them in Settings → License server, Test, Sync products, then price and publish the synced plans.
 8. Cron is required: `* * * * * cd ~/domains/geckox.net/geckox && php artisan schedule:run` (SMS queue, license retries, hourly catalog sync, renewal reminders).
-9. Own SMS gateway: Settings → SMS gateway, then pair phones in SMS phones. App API: docs/sms-gateway-api.md.
+9. One-click sign-in: Settings → Sign-in, paste the shown callback URL into the Google OAuth client and the Facebook app, then their ids and secrets. No phone verification or SMS codes anywhere.
+10. Own SMS gateway (promotional SMS only): Settings → SMS gateway, then pair phones in SMS phones. App API: docs/sms-gateway-api.md.

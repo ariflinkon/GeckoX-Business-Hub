@@ -86,12 +86,13 @@ loop:
 ```json
 { "ok": true,
   "messages": [
-    { "id": "9b1c…-uuid", "to": "+8801711000001", "body": "Code 4821", "parts": 1, "purpose": "otp", "expires_at": 1796000000 }
+    { "id": "9b1c…-uuid", "to": "+8801711000001", "body": "Eid offer: 20% off…", "parts": 2, "purpose": "marketing", "expires_at": 1796000000 }
   ],
   "next_poll_seconds": 2 }
 ```
 
-- Order: `otp` first, then `transactional`, then `marketing`. Marketing is not handed out during the admin's quiet hours, or to a phone with marketing switched off.
+- `purpose`: `marketing` (promotions) or `transactional` (service notices such as a renewal reminder, only if the admin switches them on). Service notices go first. Marketing is not handed out during the admin's quiet hours, or to a phone with marketing switched off.
+- The gateway is never used for sign-up or sign-in codes (no OTP).
 - The server applies the phone's per-minute and per-day limits, so `messages` can be empty even when the queue is not. Poll again after `next_poll_seconds` (2 when there was work, otherwise `poll_seconds`).
 - A claimed message belongs to this phone. If it is not reported within the admin's timeout (default 10 minutes) it goes back to the queue for any phone, so report even failures.
 

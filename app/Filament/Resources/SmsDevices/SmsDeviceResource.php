@@ -91,7 +91,8 @@ class SmsDeviceResource extends Resource
                     \Illuminate\Support\Facades\Cache::put($key, $code, $d->pairing_expires_at);
                 }
                 $payload = json_encode(['type' => 'geckox-sms', 'v' => 1, 'server' => url('/'), 'code' => $code], JSON_UNESCAPED_SLASHES);
-                $svg = (new QRCode(new QROptions(['outputType' => 'svg', 'outputBase64' => false, 'eccLevel' => 'M', 'addQuietzone' => true])))->render($payload);
+                $svg = (new QRCode(new QROptions(['outputType' => \chillerlan\QRCode\Output\QROutputInterface::MARKUP_SVG, 'outputBase64' => false, 'eccLevel' => \chillerlan\QRCode\Common\EccLevel::M, 'addQuietzone' => true])))->render($payload);
+                $svg = preg_replace('/^<\?xml[^>]*>\s*/', '', $svg);
 
                 return view('filament.sms.pair', ['device' => $d, 'code' => $code, 'svg' => $svg, 'server' => url('/'), 'minutes' => (int) setting('sms.pairing_minutes', 15)]);
             });

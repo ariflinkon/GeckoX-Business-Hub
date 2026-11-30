@@ -53,13 +53,14 @@ class SmsGatewayTest extends TestCase
         $sms = app(SmsGateway::class);
         $m1 = $sms->queue('01711000001', 'Promo', 'marketing');
         $m2 = $sms->queue('01711000002', 'Your order is paid', 'transactional');
-        $m3 = $sms->queue('+8801711000003', 'Code 1234', 'otp');
+        $m3 = $sms->queue('+8801711000003', 'Renewal reminder', 'transactional');
         $m4 = $sms->queue('01711000004', 'Second transactional', 'transactional');
         $this->assertSame('8801711000001', $m1->to);
 
         $res = $this->withToken($token)->postJson('/api/sms/v1/messages/claim', ['max' => 10])->assertOk();
-        $this->assertSame([$m3->uuid, $m2->uuid, $m4->uuid], array_column($res->json('messages'), 'id'));   // OTP first, per-minute limit 3
-        $this->assertSame('+8801711000003', $res->json('messages.0.to'));
+        $this->assertSame([$m2->uuid, $m3->uuid, $m4->uuid], array_column($res->json('messages'), 'id'));   // service notices first, per-minute limit 3
+        $this->assertSame('+8801711000002', $res->json('messages.0.to'));
+        $this->assertSame('marketing', $sms->queue('01711000005', 'Hello', 'otp')->purpose);   // there is no OTP lane
         $this->assertSame([], $this->withToken($token)->postJson('/api/sms/v1/messages/claim')->json('messages'));
 
         $this->withToken($token)->postJson('/api/sms/v1/messages/report', ['reports' => [
@@ -108,6 +109,10 @@ class SmsGatewayTest extends TestCase
         foreach (['/panel/sms-devices', '/panel/sms-devices/create', '/panel/sms-messages', '/panel/sms-settings'] as $path) {
             $this->actingAs($admin)->get($path)->assertOk();
         }
+        $phone = SmsDevice::create(['name' => 'Second']);
+        \Livewire\Livewire::actingAs($admin)->test(\App\Filament\Resources\SmsDevices\Pages\ListSmsDevices::class)
+            ->mountTableAction('pair', $phone)->assertHasNoErrors();
+        $this->assertNotNull($phone->refresh()->pairing_code_hash);
         $this->assertSame(1, SmsMessage::partsFor(str_repeat('a', 160)));
         $this->assertSame(2, SmsMessage::partsFor(str_repeat('ক', 71)));
     }

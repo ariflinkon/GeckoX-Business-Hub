@@ -30,7 +30,7 @@ class SmsSettings extends SettingsPage
         $vars = 'Placeholders: {name} {order} {amount} {product} {portal} · expiry: {product} {date} {link}';
 
         return [
-            Section::make('Gateway')->description('SMS are sent by your own Android phones (GeckoX SMS app). Add and pair phones in Marketing → SMS phones.')->schema([
+            Section::make('Gateway')->description('Promotional SMS sent by your own Android phones (GeckoX SMS app). Add and pair phones in Sales & Marketing → SMS phones. SMS are never used for sign-up or sign-in.')->schema([
                 Toggle::make('enabled')->label('Send SMS'),
                 Grid::make(4)->schema([
                     TextInput::make('poll_seconds')->label('Phone checks for new SMS every (seconds)')->numeric()->minValue(5)->maxValue(300),
@@ -38,11 +38,10 @@ class SmsSettings extends SettingsPage
                     TextInput::make('send_gap_ms')->label('Gap between two SMS (ms)')->numeric()->minValue(500),
                     TextInput::make('heartbeat_seconds')->label('Status update every (seconds)')->numeric()->minValue(30),
                 ]),
-                Grid::make(4)->schema([
+                Grid::make(3)->schema([
                     TextInput::make('claim_timeout_minutes')->label('Re-queue if no report after (min)')->numeric()->minValue(1),
                     TextInput::make('max_attempts')->label('Tries per SMS')->numeric()->minValue(1)->maxValue(10),
                     TextInput::make('ttl_hours')->label('Give up after (hours)')->numeric()->minValue(1),
-                    TextInput::make('otp_ttl_minutes')->label('OTP valid for (min)')->numeric()->minValue(1),
                 ]),
                 Grid::make(3)->schema([
                     TextInput::make('default_per_minute')->label('New phone: SMS per minute')->numeric()->minValue(1)
@@ -62,7 +61,7 @@ class SmsSettings extends SettingsPage
                 ]),
                 Fields::text('marketing_footer', 'Added under every marketing SMS'),
             ]),
-            Section::make('Automatic SMS')->description($vars)->schema([
+            Section::make('Automatic SMS (off unless you switch them on)')->description($vars)->schema([
                 Toggle::make('templates.order_paid.enabled')->label('After payment'),
                 Fields::textarea('templates.order_paid.text', 'Payment received', false, 2),
                 Grid::make(2)->schema([

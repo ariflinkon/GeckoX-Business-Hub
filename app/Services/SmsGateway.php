@@ -17,7 +17,8 @@ use Illuminate\Support\Str;
  * Own SMS gateway: the website queues messages, Android phones with a SIM fetch them, send them through
  * the operator and report back. No third-party SMS provider.
  *
- * Order of sending: OTP first, then transactional (orders, licenses), then marketing.
+ * SMS are only for promotions and service notices (never sign-up / sign-in codes: accounts use e-mail, Google or Facebook).
+ * Service notices go before marketing.
  * Each phone has its own per-minute and per-day limit; several phones share the queue.
  * All numbers and limits come from Admin → Settings → SMS gateway (sms.* settings).
  */
@@ -57,10 +58,10 @@ class SmsGateway
      * Put a message in the queue. Returns null when it must not be sent (bad number, gateway off, or a marketing
      * message to someone who replied STOP).
      */
-    public function queue(string $to, string $body, string $purpose = 'transactional', array $options = []): ?SmsMessage
+    public function queue(string $to, string $body, string $purpose = 'marketing', array $options = []): ?SmsMessage
     {
         $phone = self::normalize($to);
-        $purpose = array_key_exists($purpose, SmsMessage::PRIORITY) ? $purpose : 'transactional';
+        $purpose = array_key_exists($purpose, SmsMessage::PRIORITY) ? $purpose : 'marketing';
         $body = trim($body);
         if (! $phone || $body === '' || (! $this->enabled() && empty($options['force']))) {
             return null;
@@ -76,7 +77,7 @@ class SmsGateway
 
         $related = $options['related'] ?? null;
         $user = $options['user'] ?? null;
-        $ttl = $purpose === 'otp' ? (int) setting('sms.otp_ttl_minutes', 10) : (int) setting('sms.ttl_hours', 48) * 60;
+        $ttl = (int) setting('sms.ttl_hours', 48) * 60;
 
         return SmsMessage::create([
             'uuid' => (string) Str::uuid(),
@@ -133,7 +134,7 @@ class SmsGateway
             return collect();
         }
 
-        $purposes = ['otp', 'transactional'];
+        $purposes = ['transactional'];
         if ($device->allow_marketing && ! $this->quietHours($now)) {
             $purposes[] = 'marketing';
         }

@@ -45,6 +45,7 @@
                     @else
                         @php($mode = old('account_mode', request('account') === 'login' ? 'login' : 'register'))
                         <p class="mt-2 text-sm text-muted">{{ __('site.checkout.account_why') }}</p>
+                        @include('partials.social-buttons', ['return' => '/'.ltrim(request()->getRequestUri(), '/'), 'class' => 'mt-5'])
                         <div class="mt-5 grid grid-cols-2 gap-1 rounded-[var(--gx-radius)] border border-line bg-paper p-1 text-[15px] font-semibold" role="radiogroup">
                             <label class="cursor-pointer rounded-[calc(var(--gx-radius)*.7)] px-3 py-2.5 text-center text-muted has-checked:bg-surface has-checked:text-ink has-checked:shadow-sm">
                                 <input type="radio" name="account_mode" value="register" class="sr-only" data-account-mode @checked($mode === 'register')>{{ __('site.checkout.tab_new') }}

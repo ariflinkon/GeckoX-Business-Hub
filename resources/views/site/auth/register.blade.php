@@ -1,6 +1,7 @@
 @extends('site.auth.shell', ['title' => __('site.account.register'), 'intro' => __('site.account.login_intro')])
 @section('form')
-<form method="post" action="{{ route('register') }}" class="mt-7 space-y-4">
+@include('partials.social-buttons')
+<form method="post" action="{{ route('register') }}" class="{{ \App\Services\SocialLogin::available() ? '' : 'mt-7' }} space-y-4">
     @csrf
     <div><label class="label" for="name">{{ __('site.form.name') }}</label><input id="name" name="name" value="{{ old('name') }}" required class="field" autocomplete="name"></div>
     <div><label class="label" for="email">{{ __('site.form.email') }}</label><input id="email" type="email" name="email" value="{{ old('email') }}" required class="field" autocomplete="email"></div>

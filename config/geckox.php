@@ -146,7 +146,17 @@ return [
             'notify_leads' => true,
             'notify_orders' => true,
         ],
-        // Own SMS gateway (Android phones with a SIM). See docs/sms-gateway-api.md.
+        // One-click sign up / sign in. Ids and secrets are entered in Admin → Settings → Sign-in (secrets encrypted) or .env.
+        'auth' => [
+            'google_enabled' => false,
+            'google_client_id' => null,
+            'google_secret_enc' => null,
+            'facebook_enabled' => false,
+            'facebook_client_id' => null,
+            'facebook_secret_enc' => null,
+        ],
+        // Own SMS gateway (Android phones with a SIM), for promotional SMS. Never used for sign-up / sign-in codes.
+        // See docs/sms-gateway-api.md.
         'sms' => [
             'enabled' => false,
             'poll_seconds' => 20,
@@ -156,7 +166,6 @@ return [
             'claim_timeout_minutes' => 10,   // a claimed SMS goes back to the queue when the phone does not report
             'max_attempts' => 3,
             'ttl_hours' => 48,
-            'otp_ttl_minutes' => 10,
             'pairing_minutes' => 15,
             'default_per_minute' => 6,
             'default_per_day' => 200,
@@ -167,11 +176,11 @@ return [
             'reminder_days' => '7,1',        // renewal reminder SMS this many days before a license ends
             'marketing_footer' => ['en' => 'Reply STOP to opt out', 'bn' => 'বন্ধ করতে STOP লিখে পাঠান'],
             'templates' => [
-                'order_paid' => ['enabled' => true, 'text' => [
+                'order_paid' => ['enabled' => false, 'text' => [
                     'en' => 'Hi {name}, payment for {product} (order {order}) is received. Your license: {portal}',
                     'bn' => '{name}, {product}-এর পেমেন্ট পেয়েছি (অর্ডার {order})। লাইসেন্স দেখুন: {portal}',
                 ]],
-                'license_expiring' => ['enabled' => true, 'text' => [
+                'license_expiring' => ['enabled' => false, 'text' => [
                     'en' => '{product} license ends on {date}. Renew: {link}',
                     'bn' => '{product}-এর লাইসেন্সের মেয়াদ শেষ {date}। নবায়ন করুন: {link}',
                 ]],

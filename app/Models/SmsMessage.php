@@ -6,7 +6,8 @@ use Illuminate\Database\Eloquent\Model;
 
 class SmsMessage extends Model
 {
-    public const PRIORITY = ['otp' => 1, 'transactional' => 5, 'marketing' => 9];
+    /** SMS are for promotions and service notices only: never for sign-up or sign-in codes. */
+    public const PRIORITY = ['transactional' => 5, 'marketing' => 9];
 
     protected $guarded = ['id'];
 

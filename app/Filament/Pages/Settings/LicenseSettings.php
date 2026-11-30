@@ -63,8 +63,8 @@ class LicenseSettings extends SettingsPage
                     Grid::make(2)->schema([
                         TextInput::make('webhook_secret')->label('Webhook signing secret')->password()->revealable()->dehydrated(fn ($state) => filled($state))
                             ->placeholder($hasHook ? 'Saved — leave empty to keep' : 'Paste the webhook secret'),
-                        TextInput::make('webhook_url')->label('Webhook URL (paste this into the License Panel)')->default(route('api.license.webhook'))
-                            ->formatStateUsing(fn () => route('api.license.webhook'))->readOnly()->dehydrated(false)->copyable(),
+                        TextInput::make('webhook_url')->label('Webhook URL (paste this into the License Panel)')
+                            ->afterStateHydrated(fn ($component) => $component->state(route('api.license.webhook')))->readOnly()->dehydrated(false)->copyable(),
                     ]),
                     Grid::make(3)->schema([
                         Toggle::make('auto_sync_catalog')->label('Sync products every hour')->helperText('New products and plans arrive hidden with price 0 until you set a price.'),

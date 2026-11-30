@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Schema;
  * Phase 1 of the business-platform upgrade:
  * - products/plans can come from the License Panel catalog (Store API)
  * - customers' licenses are cached locally for the portal (refreshed by webhooks)
- * - own SMS gateway: Android phones with a SIM fetch queued messages and report back
+ * - own SMS gateway for promotional SMS: Android phones with a SIM fetch queued messages and report back
  */
 return new class extends Migration
 {
@@ -34,6 +34,9 @@ return new class extends Migration
         Schema::table('users', function (Blueprint $table) {
             $table->timestamp('phone_verified_at')->nullable()->after('email_verified_at');
             $table->timestamp('licenses_synced_at')->nullable()->after('phone_verified_at');
+            $table->string('google_id', 64)->nullable()->unique()->after('licenses_synced_at');    // one-click sign-in
+            $table->string('facebook_id', 64)->nullable()->unique()->after('google_id');
+            $table->string('avatar_url', 500)->nullable()->after('facebook_id');
         });
 
         Schema::table('orders', function (Blueprint $table) {
@@ -111,8 +114,8 @@ return new class extends Migration
             $table->string('uuid', 36)->unique();
             $table->string('to', 20)->index();
             $table->text('body');
-            $table->string('purpose', 20)->default('transactional')->index(); // otp | transactional | marketing
-            $table->unsignedTinyInteger('priority')->default(5);               // 1 = first (OTP) … 9 = last (marketing)
+            $table->string('purpose', 20)->default('marketing')->index();     // marketing | transactional (never sign-in codes)
+            $table->unsignedTinyInteger('priority')->default(9);               // lower goes first: 5 service notice, 9 marketing
             $table->string('status', 20)->default('queued')->index();          // queued | sending | sent | delivered | failed | cancelled
             $table->foreignId('sms_device_id')->nullable()->constrained()->nullOnDelete();
             $table->foreignId('user_id')->nullable()->constrained()->nullOnDelete();
@@ -182,7 +185,11 @@ return new class extends Migration
         Schema::dropIfExists('license_webhook_events');
         Schema::dropIfExists('licenses');
         Schema::table('orders', fn (Blueprint $t) => $t->dropColumn('renew_license_id'));
-        Schema::table('users', fn (Blueprint $t) => $t->dropColumn(['phone_verified_at', 'licenses_synced_at']));
+        Schema::table('users', function (Blueprint $t) {
+            $t->dropUnique(['google_id']);
+            $t->dropUnique(['facebook_id']);
+            $t->dropColumn(['phone_verified_at', 'licenses_synced_at', 'google_id', 'facebook_id', 'avatar_url']);
+        });
         Schema::table('plans', fn (Blueprint $t) => $t->dropColumn(['license_plan', 'license_months', 'license_hosting', 'is_trial', 'renewal_price_bdt']));
         Schema::table('products', fn (Blueprint $t) => $t->dropColumn(['source', 'license_kind', 'license_snapshot', 'license_synced_at', 'landing']));
     }
