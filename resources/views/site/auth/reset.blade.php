@@ -6,6 +6,6 @@
     <div><label class="label" for="email">{{ __('site.form.email') }}</label><input id="email" type="email" name="email" value="{{ old('email', $email) }}" required class="field"></div>
     <div><label class="label" for="password">{{ __('site.form.password') }}</label><input id="password" type="password" name="password" required minlength="8" class="field"></div>
     <div><label class="label" for="password_confirmation">{{ __('site.form.password_confirm') }}</label><input id="password_confirmation" type="password" name="password_confirmation" required class="field"></div>
-    <button class="btn btn-primary w-full">{{ __('site.account.reset') }}</button>
+    <button class="btn btn-dark w-full">{{ __('site.account.reset') }}</button>
 </form>
 @endsection

@@ -7,6 +7,6 @@
     <div><label class="label" for="email">{{ __('site.form.email') }}</label><input id="email" type="email" name="email" value="{{ old('email') }}" required class="field" autocomplete="email"></div>
     <div><label class="label" for="password">{{ __('site.form.password') }} (10+)</label><input id="password" type="password" name="password" required minlength="10" class="field" autocomplete="new-password"></div>
     <div><label class="label" for="password_confirmation">{{ __('site.form.password') }} ✓</label><input id="password_confirmation" type="password" name="password_confirmation" required minlength="10" class="field" autocomplete="new-password"></div>
-    <button class="btn btn-primary w-full">Create admin account</button>
+    <button class="btn btn-dark w-full">Create admin account</button>
 </form>
 @endsection

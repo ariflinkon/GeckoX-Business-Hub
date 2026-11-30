@@ -19,9 +19,9 @@
     <div class="container-x">
         <x-site.heading :d="$d" />
         @if($packages->count() > 1)
-            <nav class="mt-8 flex flex-wrap gap-2 border-b border-line pb-6" aria-label="{{ __('site.pages.packages') }}">
+            <nav class="gx-tabs mt-8" aria-label="{{ __('site.pages.packages') }}">
                 @foreach($packages as $p)
-                    <a href="#pkg-{{ $p->slug }}" class="rounded-[calc(var(--gx-radius)*.75)] border border-line px-3.5 py-2 text-sm font-medium hover:border-ink">{{ $p->tr('name') }}</a>
+                    <a href="#pkg-{{ $p->slug }}">{{ $p->tr('name') }}</a>
                 @endforeach
             </nav>
         @endif
@@ -33,7 +33,7 @@
                         <h3 class="font-display text-2xl md:text-3xl font-semibold tracking-tight">{{ $p->tr('name') }}</h3>
                         @if($tg = $p->tr('tagline'))<p class="mt-2 max-w-2xl text-muted">{{ $tg }}</p>@endif
                     </div>
-                    @if($svc)<a href="{{ $svc->url() }}" class="link-u text-[15px] font-semibold">{{ __('site.common.learn_more') }} →</a>@endif
+                    @if($svc)<a href="{{ $svc->url() }}" class="inline-flex items-center gap-1.5 text-[15px] font-semibold text-ink"><span class="link-u">{{ __('site.common.learn_more') }}</span> <span class="gx-arrow" aria-hidden="true">→</span></a>@endif
                 </div>
                 @include('site.partials.plans', ['product' => $p])
             </div>

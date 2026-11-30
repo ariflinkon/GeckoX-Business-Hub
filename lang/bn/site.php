@@ -33,7 +33,7 @@ return [
         'no_openings' => 'এই মুহূর্তে কোনো পদ খালি নেই। আপনার সিভি :email-এ পাঠান, আমরা রেখে দেব।',
         'related' => 'সম্পর্কিত', 'other_services' => ':division-এর অন্যান্য সার্ভিস', 'faq' => 'যা সবাই জানতে চান',
         'whats_included' => 'যা যা থাকছে', 'deliverables' => 'আপনি যা পাবেন', 'pricing' => 'মূল্য', 'features' => 'ফিচার',
-        'project_overview' => 'প্রজেক্টের সারসংক্ষেপ', 'client' => 'ক্লায়েন্ট', 'industry' => 'ইন্ডাস্ট্রি', 'visit' => 'সাইট দেখুন',
+        'project_overview' => 'প্রজেক্টের সারসংক্ষেপ', 'client' => 'ক্লায়েন্ট', 'industry' => 'ইন্ডাস্ট্রি', 'team' => 'টিম', 'visit' => 'সাইট দেখুন',
     ],
     'form' => [
         'demo_message' => ':product-এর একটা ফ্রি ডেমো দেখতে চাই। আমাকে কল করার ভালো সময়: ', 

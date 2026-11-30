@@ -9,10 +9,10 @@
 <section class="py-12 md:py-16">
     <div class="container-x">
         <a href="{{ $product->url() }}#pricing" class="text-sm text-muted hover:text-ink">← {{ $product->tr('name') }}</a>
-        <h1 class="mt-3 font-display text-4xl md:text-5xl font-semibold tracking-tight">{{ __('site.checkout.title') }}</h1>
+        <h1 class="mt-4 font-display text-[2.4rem] font-semibold leading-[1.04] text-ink md:text-[3.4rem]" style="letter-spacing:-.04em">{{ __('site.checkout.title') }}</h1>
 
         @if(empty($methods))
-            <div class="mt-10 card p-8"><p>{{ __('site.checkout.unavailable') }}</p><a href="{{ url('/contact') }}" class="btn btn-primary mt-5">{{ __('site.common.contact_us') }}</a></div>
+            <div class="mt-10 border-t-2 border-ink pt-7"><p class="text-lg text-ink">{{ __('site.checkout.unavailable') }}</p><a href="{{ url('/contact') }}" class="btn btn-dark !rounded-full mt-6">{{ __('site.common.contact_us') }}</a></div>
         @else
         <form method="post" action="{{ route('checkout.store', $plan) }}" class="mt-10 grid gap-8 lg:grid-cols-[1.4fr_1fr] lg:items-start" data-track>
             @csrf
@@ -24,17 +24,17 @@
                 @endif
 
                 @if($renewLicense)
-                    <div class="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-[var(--gx-radius)] border border-primary/30 bg-primary/5 px-5 py-4 text-[15px]">
+                    <div class="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-2xl bg-surface px-5 py-4 text-[15px]">
                         <strong>{{ __('site.checkout.renewing', ['id' => $renewLicense->license_id]) }}</strong>
                         @if($renewLicense->expires_at)<span class="text-muted">{{ __('site.checkout.renew_expires', ['date' => $renewLicense->expires_at->format('d M Y')]) }}</span>@endif
                     </div>
                 @endif
 
-                <fieldset class="card p-6 md:p-8" data-account>
+                <fieldset class="border-t-2 border-ink pt-7" data-account>
                     <legend class="sr-only">{{ __('site.checkout.account_step') }}</legend>
-                    <h2 class="font-display text-xl font-semibold"><span class="font-mono text-sm text-muted mr-2">01</span>{{ __('site.checkout.account_step') }}</h2>
+                    <h2 class="font-display text-xl font-semibold"><span class="mr-2 text-sm text-muted">01</span>{{ __('site.checkout.account_step') }}</h2>
                     @auth
-                        <div class="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-[var(--gx-radius)] border border-line bg-paper px-4 py-3 text-[15px]">
+                        <div class="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-surface px-4 py-3 text-[15px]">
                             <span><strong>{{ __('site.checkout.signed_in_as', ['name' => $user->name]) }}</strong> <span class="text-muted">· {{ $user->email }}</span></span>
                             <button type="submit" form="logout-form" class="text-sm font-medium text-muted underline-offset-4 hover:text-ink hover:underline">{{ __('site.checkout.not_you') }}</button>
                         </div>
@@ -46,11 +46,11 @@
                         @php($mode = old('account_mode', request('account') === 'login' ? 'login' : 'register'))
                         <p class="mt-2 text-sm text-muted">{{ __('site.checkout.account_why') }}</p>
                         @include('partials.social-buttons', ['return' => '/'.ltrim(request()->getRequestUri(), '/'), 'class' => 'mt-5'])
-                        <div class="mt-5 grid grid-cols-2 gap-1 rounded-[var(--gx-radius)] border border-line bg-paper p-1 text-[15px] font-semibold" role="radiogroup">
-                            <label class="cursor-pointer rounded-[calc(var(--gx-radius)*.7)] px-3 py-2.5 text-center text-muted has-checked:bg-surface has-checked:text-ink has-checked:shadow-sm">
+                        <div class="mt-5 grid grid-cols-2 gap-1 rounded-full border border-line bg-paper p-1 text-[15px] font-semibold" role="radiogroup">
+                            <label class="cursor-pointer rounded-full px-3 py-2.5 text-center text-muted transition has-checked:bg-ink has-checked:text-paper">
                                 <input type="radio" name="account_mode" value="register" class="sr-only" data-account-mode @checked($mode === 'register')>{{ __('site.checkout.tab_new') }}
                             </label>
-                            <label class="cursor-pointer rounded-[calc(var(--gx-radius)*.7)] px-3 py-2.5 text-center text-muted has-checked:bg-surface has-checked:text-ink has-checked:shadow-sm">
+                            <label class="cursor-pointer rounded-full px-3 py-2.5 text-center text-muted transition has-checked:bg-ink has-checked:text-paper">
                                 <input type="radio" name="account_mode" value="login" class="sr-only" data-account-mode @checked($mode === 'login')>{{ __('site.checkout.tab_login') }}
                             </label>
                         </div>
@@ -75,12 +75,12 @@
                     </details>
                 </fieldset>
 
-                <fieldset class="card p-6 md:p-8">
+                <fieldset class="border-t-2 border-ink pt-7">
                     <legend class="sr-only">{{ __('site.checkout.payment') }}</legend>
-                    <h2 class="font-display text-xl font-semibold"><span class="font-mono text-sm text-muted mr-2">02</span>{{ __('site.checkout.payment') }}</h2>
+                    <h2 class="font-display text-xl font-semibold"><span class="mr-2 text-sm text-muted">02</span>{{ __('site.checkout.payment') }}</h2>
                     <div class="mt-6 grid gap-3">
                         @foreach($methods as $m)
-                            <label class="group block cursor-pointer rounded-[var(--gx-radius)] border border-line p-4 has-[:checked]:border-primary has-[:checked]:bg-primary/5">
+                            <label class="group block cursor-pointer rounded-2xl border border-line p-5 transition hover:border-ink/40 has-[:checked]:border-ink has-[:checked]:bg-surface">
                                 <span class="flex items-center gap-3">
                                     <input type="radio" name="payment_method" value="{{ $m }}" class="h-4 w-4 accent-[var(--gx-primary)]" @checked(old('payment_method', $methods[0]) === $m) required>
                                     <span class="font-semibold">{{ $m === 'eps' ? __('site.checkout.eps') : ($m === 'manual' ? __('site.checkout.manual') : __('site.checkout.free')) }}</span>
@@ -114,7 +114,7 @@
                 </fieldset>
             </div>
 
-            <aside class="card p-6 md:p-8 lg:sticky lg:top-28">
+            <aside class="rounded-[24px] bg-surface p-6 md:p-8 lg:sticky lg:top-28">
                 <h2 class="font-display text-xl font-semibold">{{ __('site.checkout.summary') }}</h2>
                 <div class="mt-6 flex items-start gap-4">
                     @if($product->logo)<img src="{{ media($product->logo) }}" alt="" class="h-12 w-12 rounded-[var(--gx-radius)] border border-line object-contain p-1">@endif
@@ -150,11 +150,11 @@
                     @php($now = round($total * $plan->deposit_percent / 100))
                     <fieldset class="mt-5 space-y-2 border-t border-line pt-5 text-[15px]">
                         <legend class="label">{{ __('site.checkout.how_pay') }}</legend>
-                        <label class="flex items-center justify-between gap-3 rounded-[calc(var(--gx-radius)*.75)] border border-line px-3.5 py-3 has-checked:border-ink">
+                        <label class="flex items-center justify-between gap-3 rounded-xl border border-line px-3.5 py-3 has-checked:border-ink has-checked:bg-paper">
                             <span class="flex items-center gap-3"><input type="radio" name="pay_deposit" value="1" class="h-4 w-4 accent-[var(--gx-primary)]" @checked(old('pay_deposit', '1') === '1')>{{ __('site.checkout.pay_deposit', ['percent' => bn_digits((string) $plan->deposit_percent)]) }}</span>
                             <strong>{{ money($now) }}</strong>
                         </label>
-                        <label class="flex items-center justify-between gap-3 rounded-[calc(var(--gx-radius)*.75)] border border-line px-3.5 py-3 has-checked:border-ink">
+                        <label class="flex items-center justify-between gap-3 rounded-xl border border-line px-3.5 py-3 has-checked:border-ink has-checked:bg-paper">
                             <span class="flex items-center gap-3"><input type="radio" name="pay_deposit" value="0" class="h-4 w-4 accent-[var(--gx-primary)]" @checked(old('pay_deposit') === '0')>{{ __('site.checkout.pay_full') }}</span>
                             <strong>{{ money($total) }}</strong>
                         </label>
@@ -165,7 +165,7 @@
                     <input type="checkbox" name="agree" value="1" required class="mt-0.5 h-4 w-4 accent-[var(--gx-primary)]" @checked(old('agree'))>
                     <span>{!! __('site.checkout.agree', ['terms' => '<a class="link-u font-medium" target="_blank" href="'.url('/terms').'">'.__('site.checkout.terms').'</a>', 'refund' => '<a class="link-u font-medium" target="_blank" href="'.url('/refund-policy').'">'.__('site.checkout.refund').'</a>']) !!}</span>
                 </label>
-                <button type="submit" data-loading="{{ __('site.form.sending') }}" class="btn btn-primary mt-6 w-full !py-4 text-base">{{ $total <= 0 ? __('site.checkout.place') : ($plan->deposit_percent ? __('site.checkout.continue_pay') : __('site.checkout.pay', ['amount' => money($total)])) }}</button>
+                <button type="submit" data-loading="{{ __('site.form.sending') }}" class="btn btn-dark mt-6 w-full !py-4 text-base">{{ $total <= 0 ? __('site.checkout.place') : ($plan->deposit_percent ? __('site.checkout.continue_pay') : __('site.checkout.pay', ['amount' => money($total)])) }}</button>
                 <p class="mt-4 flex items-start gap-2 text-xs text-muted"><svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>{{ __('site.checkout.secure') }} {{ __('site.checkout.license') }}</p>
             </aside>
         </form>

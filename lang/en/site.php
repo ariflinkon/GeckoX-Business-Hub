@@ -33,7 +33,7 @@ return [
         'no_openings' => 'No open roles right now. Send your CV to :email and we will keep it on file.',
         'related' => 'Related', 'other_services' => 'Other services in :division', 'faq' => 'Questions people ask',
         'whats_included' => "What's included", 'deliverables' => 'What you get', 'pricing' => 'Pricing', 'features' => 'Features',
-        'project_overview' => 'Project overview', 'client' => 'Client', 'industry' => 'Industry', 'visit' => 'Visit site',
+        'project_overview' => 'Project overview', 'client' => 'Client', 'industry' => 'Industry', 'team' => 'Team', 'visit' => 'Visit site',
     ],
     'form' => [
         'demo_message' => 'I would like a free demo of :product. A good time to call me is: ', 

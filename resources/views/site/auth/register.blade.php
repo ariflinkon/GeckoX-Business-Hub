@@ -8,7 +8,7 @@
     <div><label class="label" for="phone">{{ __('site.form.phone') }}</label><input id="phone" name="phone" value="{{ old('phone') }}" class="field" autocomplete="tel"></div>
     <div><label class="label" for="password">{{ __('site.form.password') }}</label><input id="password" type="password" name="password" required minlength="8" class="field" autocomplete="new-password"></div>
     <div><label class="label" for="password_confirmation">{{ __('site.form.password_confirm') }}</label><input id="password_confirmation" type="password" name="password_confirmation" required class="field" autocomplete="new-password"></div>
-    <button class="btn btn-primary w-full">{{ __('site.account.register') }}</button>
+    <button class="btn btn-dark w-full">{{ __('site.account.register') }}</button>
     <p class="text-center text-sm text-muted">{{ __('site.account.have_account') }} <a href="{{ route('login') }}" class="font-semibold text-ink link-u">{{ __('site.account.login') }}</a></p>
 </form>
 @endsection

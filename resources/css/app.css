@@ -71,7 +71,7 @@
 
     .btn {
         display: inline-flex; align-items: center; justify-content: center; gap: .55rem;
-        border-radius: calc(var(--gx-radius) * .75); padding: .8rem 1.3rem; font-weight: 600; font-size: .95rem; line-height: 1.1;
+        border-radius: 999px; padding: .8rem 1.4rem; font-weight: 600; font-size: .95rem; line-height: 1.1;
         transition: background-color .18s, color .18s, border-color .18s, transform .18s;
         white-space: nowrap;
     }
@@ -95,10 +95,10 @@
     .link-u:hover { background-size: 100% 1px; }
 
     .field {
-        width: 100%; border: 1px solid var(--gx-line); background: var(--gx-surface); border-radius: calc(var(--gx-radius) * .7);
+        width: 100%; border: 1px solid color-mix(in oklab, var(--gx-ink) 16%, transparent); background: var(--gx-paper); border-radius: 12px;
         padding: .8rem .95rem; font-size: .95rem; color: var(--gx-ink); transition: border-color .15s, box-shadow .15s;
     }
-    .field:focus { outline: none; border-color: var(--gx-ink); }
+    .field:focus { outline: none; border-color: var(--gx-ink); box-shadow: 0 0 0 3px color-mix(in oklab, var(--gx-accent-fixed) 55%, transparent); }
     .label { display: block; font-size: .85rem; font-weight: 600; margin-bottom: .4rem; }
 
     .prose-gx { font-size: 1.05rem; line-height: 1.75; color: color-mix(in oklab, var(--gx-ink) 88%, var(--gx-paper)); }
@@ -259,4 +259,14 @@
     .gx-marquee:hover { animation-play-state: paused; }
     .gx-marquee-mask { -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); }
     @media (prefers-reduced-motion: reduce) { .gx-marquee { animation: none; flex-wrap: wrap; width: auto; justify-content: center; } .gx-marquee > [aria-hidden='true'] { display: none; } }
+}
+
+/* Filter tabs: plain words with a sliding underline, no pill buttons */
+@layer components {
+    .gx-tabs { display: flex; flex-wrap: wrap; gap: .25rem 1.75rem; border-bottom: 1px solid var(--gx-line); }
+    .gx-tabs > a, .gx-tabs > button { position: relative; padding: .7rem 0; font-size: .95rem; font-weight: 500; color: var(--gx-muted); transition: color .2s; }
+    .gx-tabs > a:hover, .gx-tabs > button:hover { color: var(--gx-ink); }
+    .gx-tabs > a::after, .gx-tabs > button::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--gx-ink); transform: scaleX(0); transform-origin: left; transition: transform .3s cubic-bezier(.22,.9,.24,1); }
+    .gx-tabs > [aria-current], .gx-tabs > [aria-pressed='true'] { color: var(--gx-ink); font-weight: 600; }
+    .gx-tabs > [aria-current]::after, .gx-tabs > [aria-pressed='true']::after { transform: scaleX(1); }
 }

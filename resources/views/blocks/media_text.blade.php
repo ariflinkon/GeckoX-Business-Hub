@@ -14,13 +14,13 @@
         </div>
         <div class="reveal {{ $right ? '' : 'lg:order-1' }}">
             @if(!empty($d['image']))
-                <img src="{{ media($d['image']) }}" alt="{{ t($d['heading'] ?? null) }}" loading="lazy" class="w-full rounded-[var(--gx-radius)] border border-line object-cover aspect-[5/4]">
+                <img src="{{ media($d['image']) }}" alt="{{ t($d['heading'] ?? null) }}" loading="lazy" class="aspect-[5/4] w-full rounded-[24px] object-cover">
             @elseif($pts->isNotEmpty())
-                <ul class="overflow-hidden rounded-[var(--gx-radius)] border border-line bg-surface">
+                <ul class="border-t-2 border-ink">
                     @foreach($pts as $p)
-                        <li class="flex items-start gap-4 px-6 py-5 {{ $loop->last ? '' : 'border-b border-line' }}">
-                            <span class="mt-0.5 font-mono text-[12px] text-muted">{{ bn_digits(str_pad($loop->iteration, 2, '0', STR_PAD_LEFT)) }}</span>
-                            <span class="font-display text-[17px] font-semibold leading-snug">{{ $p }}</span>
+                        <li class="reveal flex items-start gap-5 border-b border-line py-5" style="--d:{{ $loop->index * 70 }}ms">
+                            <span class="mt-0.5 text-[13px] font-semibold text-muted">{{ bn_digits(str_pad($loop->iteration, 2, '0', STR_PAD_LEFT)) }}</span>
+                            <span class="font-display text-[1.2rem] font-semibold leading-snug text-ink">{{ $p }}</span>
                         </li>
                     @endforeach
                 </ul>

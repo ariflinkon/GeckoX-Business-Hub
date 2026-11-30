@@ -2,7 +2,7 @@
     $services = \App\Models\Service::active()->get(['id', 'title', 'division', 'slug']);
     $formId = 'lf-'.\Illuminate\Support\Str::random(5);
 @endphp
-<form action="{{ route('leads.store') }}" method="post" data-track class="card p-6 md:p-8" id="{{ $formId }}">
+<form action="{{ route('leads.store') }}" method="post" data-track class="border-t-2 border-ink pt-7" id="{{ $formId }}">
     @csrf
     <input type="hidden" name="source" value="{{ $source ?? 'contact' }}">
     <input type="hidden" name="page_url" value="{{ url()->current() }}">

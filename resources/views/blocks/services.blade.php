@@ -44,28 +44,29 @@
                 @endforeach
             </div>
         @elseif(($d['style'] ?? 'grid') === 'list')
-            <div class="mt-12 border-t {{ $dark ? 'border-white/10' : 'border-line' }}">
+            <div class="mt-12 border-t-2 border-ink">
                 @foreach($items as $i => $s)
-                    <a href="{{ $s->url() }}" class="reveal group grid items-center gap-4 border-b {{ $dark ? 'border-white/10' : 'border-line' }} py-7 md:grid-cols-[80px_1.1fr_1.4fr_auto]">
-                        <span class="font-mono text-sm opacity-50">{{ str_pad($i + 1, 2, '0', STR_PAD_LEFT) }}</span>
-                        <h3 class="font-display text-2xl md:text-[1.75rem] font-semibold tracking-tight transition group-hover:translate-x-1">{{ $s->tr('title') }}</h3>
-                        <p class="{{ $dark ? 'text-paper/60' : 'text-muted' }}">{{ $s->tr('excerpt') }}</p>
-                        <span class="hidden md:grid h-11 w-11 place-items-center rounded-[calc(var(--gx-radius)*.75)] border {{ $dark ? 'border-white/15' : 'border-line' }} transition group-hover:bg-{{ $s->division }} group-hover:border-transparent group-hover:text-white">→</span>
+                    <a href="{{ $s->url() }}" class="reveal group grid items-center gap-x-8 gap-y-2 border-b border-line py-7 md:grid-cols-[64px_1.1fr_1.4fr_auto]" style="--d:{{ ($loop->index % 4) * 60 }}ms">
+                        <span class="text-sm font-semibold text-muted">{{ is_bn() ? bn_digits(str_pad($i + 1, 2, '0', STR_PAD_LEFT)) : str_pad($i + 1, 2, '0', STR_PAD_LEFT) }}</span>
+                        <h3 class="font-display text-2xl font-semibold tracking-tight text-ink transition group-hover:translate-x-1 md:text-[1.75rem]">{{ $s->tr('title') }}</h3>
+                        <p class="text-muted">{{ $s->tr('excerpt') }}</p>
+                        <span class="hidden h-11 w-11 place-items-center rounded-full border border-ink/15 text-ink transition group-hover:border-ink group-hover:bg-ink group-hover:text-paper md:grid" aria-hidden="true">→</span>
                     </a>
                 @endforeach
             </div>
         @else
-            <div class="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {{-- Open columns: a rule on top, icon, title, short line, price. No boxes. --}}
+            <div class="mt-12 grid gap-x-10 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
                 @foreach($items as $s)
-                    <a href="{{ $s->url() }}" class="reveal group flex flex-col rounded-[var(--gx-radius)] border p-7 transition {{ $dark ? 'border-white/10 bg-white/[.03] hover:bg-white/[.06]' : 'card hover:border-ink' }}">
+                    <a href="{{ $s->url() }}" class="reveal group flex flex-col border-t-2 border-ink pt-6" style="--d:{{ ($loop->index % 3) * 80 }}ms">
                         <div class="flex items-center justify-between">
-                            <span class="grid h-11 w-11 place-items-center rounded-[calc(var(--gx-radius)*.75)] border border-line bg-paper text-ink/75"><x-site.icon :name="$s->icon" class="h-5 w-5" /></span>
-                            <span class="text-sm opacity-0 transition group-hover:opacity-100">→</span>
+                            <x-site.icon :name="$s->icon ?: 'arrow-right'" class="h-6 w-6 text-primary" />
+                            <span class="gx-arrow text-ink/40 transition group-hover:text-ink" aria-hidden="true">→</span>
                         </div>
-                        <h3 class="mt-8 font-display text-xl font-semibold">{{ $s->tr('title') }}</h3>
-                        <p class="mt-2.5 text-[15px] leading-relaxed {{ $dark ? 'text-paper/60' : 'text-muted' }}">{{ $s->tr('excerpt') }}</p>
+                        <h3 class="mt-6 font-display text-xl font-semibold text-ink transition group-hover:text-primary">{{ $s->tr('title') }}</h3>
+                        <p class="mt-2.5 text-[15px] leading-relaxed text-muted">{{ $s->tr('excerpt') }}</p>
                         @if($s->starting_price)
-                            <p class="mt-auto pt-6 text-sm"><span class="{{ $dark ? 'text-paper/50' : 'text-muted' }}">{{ __('site.common.starting_at') }}</span> <strong>{{ money($s->starting_price) }}</strong></p>
+                            <p class="mt-auto pt-5 text-sm"><span class="text-muted">{{ __('site.common.starting_at') }}</span> <strong class="text-ink">{{ money($s->starting_price) }}</strong></p>
                         @endif
                     </a>
                 @endforeach
