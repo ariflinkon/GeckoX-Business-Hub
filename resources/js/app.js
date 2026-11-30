@@ -40,6 +40,15 @@ document.querySelectorAll('[data-billing]').forEach((root) => {
     if (buttons[0]) apply(buttons[0].dataset.period);
 });
 
+// Light / dark switch: remembered on this device; light is the default.
+document.querySelectorAll('[data-theme-toggle]').forEach((btn) => btn.addEventListener('click', () => {
+    const root = document.documentElement;
+    const dark = root.dataset.theme !== 'dark';
+    if (dark) root.dataset.theme = 'dark'; else delete root.dataset.theme;
+    try { localStorage.setItem('gx-theme', dark ? 'dark' : 'light'); } catch (e) {}
+    document.querySelectorAll('[data-theme-toggle]').forEach((b) => b.setAttribute('aria-pressed', String(dark)));
+}));
+
 // Header shadow on scroll
 const header = document.querySelector('[data-header]');
 if (header) {

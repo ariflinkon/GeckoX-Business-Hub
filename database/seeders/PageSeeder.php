@@ -47,7 +47,7 @@ class PageSeeder extends Seeder
         $packages = Product::where('slug', 'meta-ads-management')->value('id');
 
         // The same four steps as the homepage, so every page tells one story.
-        $process = collect(\App\Support\Content\HomeContent::blocks())->firstWhere('type', 'steps');
+        $process = \App\Support\Content\HomeContent::process();
         $process['data']['background'] = 'surface';
 
         // ---------------------------------------------------------------- Home

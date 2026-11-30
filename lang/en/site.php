@@ -2,7 +2,7 @@
 
 return [
     'nav' => [
-        'menu' => 'Menu', 'close' => 'Close', 'cta' => 'Get a quote', 'account' => 'My account', 'login' => 'Log in',
+        'theme' => 'Light or dark mode', 'menu' => 'Menu', 'close' => 'Close', 'cta' => 'Get a quote', 'account' => 'My account', 'login' => 'Log in',
         'language' => 'Language', 'skip' => 'Skip to content', 'home' => 'Home', 'back' => 'Back',
     ],
     'common' => [
@@ -79,22 +79,12 @@ return [
         'forgot' => 'Forgot password?', 'reset' => 'Reset password', 'reset_sent' => 'If that email exists, a reset link is on its way.', 'send_link' => 'Email me a reset link',
     ],
     'ui' => [
-        'new' => 'New', 'sample' => 'Sample data', 'report' => 'Campaign report', 'last7' => 'Last 7 days',
-        'orders' => 'Orders', 'cpo' => 'Cost per order', 'roas' => 'Return on ad spend', 'orders_n' => ':n orders',
+        'example' => 'Example', 'report' => 'Campaign report', 'last7' => 'Last 7 days',
+        'orders' => 'Orders', 'cpo' => 'Cost per order', 'roas' => 'Return on ad spend',
         'days' => ['Sat', 'Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri'],
-        'tests' => 'Tests passed', 'build' => 'Build finished', 'live' => 'Live on',
-        'new_order' => 'New order', 'now' => 'now', 'paid_bkash' => 'Paid with bKash', 'sms_sent' => 'Confirmation SMS sent',
-        'creative_win' => 'Creative B beat A on cost per order', 'scaling' => 'Scaling up',
-        'perf' => 'Speed', 'seo' => 'SEO', 'a11y' => 'Accessibility',
-        'code_comment' => 'Paid: hold stock, text the buyer, send invoice',
-        'flow_msg' => 'Customer message', 'flow_ai' => 'AI replies', 'flow_ai_sub' => 'In Bangla, in seconds',
-        'flow_order' => 'Order saved', 'flow_order_sub' => 'Sheet or your software', 'flow_notify' => 'Customer updated',
-        'flow_status' => 'Runs day and night, hands over to a person when needed',
-        'seo_query' => 'furniture shop in mymensingh', 'seo_title' => 'Your business, on page one',
-        'seo_desc' => 'Pages written for what people really search, quick to load and marked up so Google understands them.',
-        'licence_instant' => 'Instant licence',
+        'new_order' => 'New order', 'paid_bkash' => 'Paid with bKash', 'sms_sent' => 'Confirmation SMS sent',
     ],
-    'home' => ['doors' => 'Where would you like to start?', 'services' => ':count services', 'products' => ':count products', 'from' => 'From', 'see_plans' => 'See plans', 'software' => 'Software', 'services_prices' => 'Services & starting prices', 'all_prices' => 'All prices'],
+    'home' => ['all_work' => 'See all work', 'doors' => 'Where would you like to start?', 'services' => ':count services', 'products' => ':count products', 'from' => 'From', 'see_plans' => 'See plans', 'software' => 'Software', 'services_prices' => 'Services & starting prices', 'all_prices' => 'All prices'],
     'product_facts' => [
         'category' => 'Category', 'runs' => 'Runs on', 'licence' => 'Licence', 'delivery' => 'Delivery', 'payment' => 'Payment', 'support' => 'Support',
         'kind_device' => 'Activated on your computer or phone', 'kind_subscription' => 'Plan subscription',

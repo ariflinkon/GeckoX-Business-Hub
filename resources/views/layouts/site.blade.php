@@ -35,8 +35,8 @@
     @if($v = setting('seo.google_verification'))<meta name="google-site-verification" content="{{ $v }}">@endif
     @if($v = setting('seo.bing_verification'))<meta name="msvalidate.01" content="{{ $v }}">@endif
     <link rel="icon" href="{{ media(setting('general.favicon')) ?? asset('favicon.svg') }}">
-    <meta name="theme-color" content="{{ setting('theme.dark') }}">
-    <script>document.documentElement.classList.add('js')</script>
+    <meta name="theme-color" content="{{ setting('theme.paper') }}">
+    <script>(function(d){d.classList.add('js');try{if(localStorage.getItem('gx-theme')==='dark')d.dataset.theme='dark'}catch(e){}})(document.documentElement)</script>
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
     @include('partials.theme')

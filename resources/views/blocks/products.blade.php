@@ -8,7 +8,7 @@
 <x-site.section :d="$d">
     <div class="container-x">
         <x-site.section-head :d="$d" :href="!empty($d['show_all_link']) ? route('products.index') : null" />
-        <div class="mt-12 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+        <div class="mt-12 grid gap-x-6 gap-y-12 md:grid-cols-2 lg:grid-cols-3">
             @foreach($items as $p)
                 @include('site.partials.product-card', ['p' => $p])
             @endforeach

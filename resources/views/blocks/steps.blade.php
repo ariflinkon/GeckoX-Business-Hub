@@ -10,7 +10,7 @@
                 <li class="reveal relative grid grid-cols-[40px_1fr] gap-5 md:block" style="--d:{{ $i * 90 }}ms">
                     <span class="relative z-10 grid h-10 w-10 place-items-center rounded-full font-mono text-[13px] font-semibold {{ $loop->first ? 'bg-accent text-dark' : ($dark ? 'border border-white/20 bg-dark text-paper' : 'border border-line bg-paper text-ink') }}">{{ bn_digits(str_pad($i + 1, 2, '0', STR_PAD_LEFT)) }}</span>
                     <div class="md:mt-7 md:pr-6">
-                        @if($meta = t($it['meta'] ?? null))<p class="mono-label {{ $dark ? 'text-accent' : 'text-primary' }}">{{ $meta }}</p>@endif
+                        @if($meta = t($it['meta'] ?? null))<p class="text-[13px] font-semibold {{ $dark ? 'text-accent' : 'text-primary' }}">{{ $meta }}</p>@endif
                         <h3 class="mt-2 font-display text-xl font-semibold leading-snug">{{ t($it['title'] ?? null) }}</h3>
                         <p class="mt-2 text-[15px] leading-relaxed {{ $dark ? 'text-paper/60' : 'text-muted' }}">{{ t($it['text'] ?? null) }}</p>
                     </div>

@@ -87,15 +87,15 @@ class NavigationTest extends TestCase
         $this->get('/panel/products/'.Product::first()->id.'/edit')->assertOk()->assertSee('Where it runs');
     }
 
-    public function test_home_page_shows_tech_hero_bento_and_launch_copy(): void
+    public function test_home_page_shows_hero_price_list_and_theme_switch(): void
     {
         $this->get('/?lang=en')->assertOk()
-            ->assertSee('that grow your sales.')
-            ->assertSee('Everything your business runs on, from one team.')
+            ->assertSee('Software that runs the business.')
             ->assertSee('Clear starting prices, before you call.')
+            ->assertSee('data-theme-toggle', false)
             ->assertSee('Government trade licence 2026-03445')
             ->assertSee('Six promises we keep on every project.')
             ->assertDontSee('Dhaka');
-        $this->get('/?lang=bn')->assertOk()->assertSee('যা আপনার বিক্রি বাড়ায়।')->assertSee('এক টিমের কাছেই');
+        $this->get('/?lang=bn')->assertOk()->assertSee('সফটওয়্যারে চলে ব্যবসা।')->assertSee('ময়মনসিংহ');
     }
 }

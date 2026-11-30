@@ -19,7 +19,7 @@ class PageBlocks
     {
         return [
             self::hero(), self::divisions(), self::services(), self::products(), self::pricing(), self::stats(),
-            self::features(), self::bento(), self::mediaText(), self::steps(), self::projects(), self::testimonials(), self::logos(),
+            self::features(), self::mediaText(), self::steps(), self::projects(), self::testimonials(), self::logos(),
             self::faq(), self::cta(), self::leadForm(), self::estimator(), self::contact(), self::richText(), self::posts(), self::team(),
             self::careers(), self::marquee(), self::html(),
         ];
@@ -63,22 +63,14 @@ class PageBlocks
     {
         return Block::make('hero')->label('Hero (top banner)')->icon('heroicon-o-star')->schema([
             Grid::make(2)->schema([
-                Select::make('style')->options(['home' => 'Homepage (Studio / Technology / Products picker)', 'split' => 'Text + image', 'centered' => 'Centered', 'division' => 'Division (dark)'])->default('split')->required()->live()->native(false),
+                Select::make('style')->options(['home' => 'Homepage (headline + product preview)', 'split' => 'Text + image', 'centered' => 'Centered', 'division' => 'Division (dark)'])->default('split')->required()->live()->native(false),
                 Select::make('division')->options(['studio' => 'GeckoX Studio', 'technology' => 'GeckoX Technology'])->placeholder('None')->native(false),
             ]),
             ...self::heading(),
             self::button('primary', 'Main button'),
             self::button('secondary', 'Second button'),
             Fields::lines('points', 'Short points under the buttons'),
-            Fields::text('studio_line', 'Studio card line (homepage style)'),
-            Fields::text('technology_line', 'Technology card line (homepage style)'),
-            Fields::text('products_line', 'Products card line (homepage style)'),
-            Fields::text('badge_tag', 'Pill tag, e.g. "New" (homepage style)'),
-            Fields::text('badge_label', 'Pill text above the heading (homepage style)'),
-            TextInput::make('badge_url')->label('Pill link (homepage style)')->placeholder('/products'),
-            Fields::text('stack_label', 'Label for the tools strip (homepage style)'),
-            Fields::lines('stack', 'Tools and platforms strip (homepage style)'),
-            Fields::image('image', 'Image (text + image style)', 'blocks'),
+            Fields::image('image', 'Image (homepage and text + image styles; homepage shows a product preview when empty)', 'blocks'),
         ]);
     }
 
@@ -166,27 +158,6 @@ class PageBlocks
             ]),
             Repeater::make('items')->schema([
                 Select::make('icon')->options(Fields::heroicons())->searchable(),
-                Fields::text('title', 'Title', true),
-                Fields::textarea('text', 'Text', false, 2),
-            ])->collapsible()->itemLabel(fn (array $state) => $state['title']['en'] ?? null),
-            self::layout(),
-        ]);
-    }
-
-    public static function bento(): Block
-    {
-        return Block::make('bento')->label('Bento grid (tiles with live previews)')->icon('heroicon-o-squares-plus')->schema([
-            ...self::heading(),
-            Repeater::make('items')->schema([
-                Grid::make(3)->schema([
-                    Select::make('visual')->label('Preview')->options([
-                        'ads' => 'Ad campaign results', 'web' => 'Website + speed scores', 'code' => 'Code editor',
-                        'flow' => 'AI automation flow', 'products' => 'Our software (from the catalog)', 'seo' => 'Search result',
-                    ])->placeholder('None')->native(false),
-                    Select::make('span')->label('Width (of 12)')->options([4 => '4', 5 => '5', 6 => '6', 7 => '7', 8 => '8', 12 => '12'])->default(6)->native(false),
-                    TextInput::make('url')->label('Link')->placeholder('/studio'),
-                ]),
-                Fields::text('label', 'Small label'),
                 Fields::text('title', 'Title', true),
                 Fields::textarea('text', 'Text', false, 2),
             ])->collapsible()->itemLabel(fn (array $state) => $state['title']['en'] ?? null),

@@ -5,8 +5,8 @@ use App\Support\Content\HomeContent;
 use Illuminate\Database\Migrations\Migration;
 
 /**
- * Homepage, second pass (ajl, 2026-11-30: "bring the tech vibe back, make the brand colours show"):
- * dark hero with code-built product previews, a bento grid of services, a side-by-side price list.
+ * Homepage, final structure (ajl, 2026-11-30): light by default with a dark mode switch, open layouts,
+ * services price list, portfolio, client logos and testimonials (all managed in Admin), "see all" links.
  * Replaces the homepage blocks once; later edits in Admin → Pages are not touched again.
  */
 return new class extends Migration

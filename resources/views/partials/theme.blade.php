@@ -20,6 +20,9 @@
   --gx-ink:{{ $th['ink'] }};--gx-paper:{{ $th['paper'] }};--gx-surface:{{ $th['surface'] }};--gx-muted:{{ $th['muted'] }};
   --gx-line:{{ $th['line'] }};--gx-dark:{{ $th['dark'] }};--gx-studio:{{ $th['studio'] }};--gx-technology:{{ $th['technology'] }};
   --gx-radius:{{ $radius }};
+  /* Brand colours that never change with the light/dark switch */
+  --gx-accent-fixed:{{ $th['accent'] }};--gx-primary-fixed:{{ $th['primary'] }};
+  color-scheme:light;
   /* English pages use only the English fonts: a stray Bangla glyph (৳, the language switch) uses the system
      Bangla font instead of downloading a 100 KB Bangla font file */
   --gx-font-display:{!! $q($th['font_display_en']) !!},ui-sans-serif,system-ui,sans-serif;
@@ -28,6 +31,21 @@
 html[lang=bn]{
   --gx-font-display:{!! $q($th['font_display_bn']) !!},{!! $q($th['font_display_en']) !!},ui-sans-serif,system-ui,sans-serif;
   --gx-font-body:{!! $q($th['font_body_bn']) !!},{!! $q($th['font_body_en']) !!},ui-sans-serif,system-ui,sans-serif;
+}
+/* Dark theme: the visitor's choice (header switch). Built from the same brand colours. */
+html[data-theme=dark]{
+  color-scheme:dark;
+  --gx-paper:color-mix(in oklab,{{ $th['dark'] }} 96%,{{ $th['accent'] }});
+  --gx-surface:color-mix(in oklab,{{ $th['dark'] }} 90%,{{ $th['accent'] }});
+  --gx-ink:{{ $th['paper'] }};
+  --gx-muted:color-mix(in oklab,{{ $th['paper'] }} 62%,{{ $th['dark'] }});
+  --gx-line:color-mix(in oklab,{{ $th['paper'] }} 12%,transparent);
+  --gx-primary:{{ $th['accent'] }};--gx-primary-ink:{{ $th['dark'] }};
+}
+/* Panels that are dark in both themes keep the light theme's text colours */
+html[data-theme=dark] .bg-dark,html[data-theme=dark] .keep-light{
+  --gx-paper:{{ $th['paper'] }};--gx-surface:{{ $th['surface'] }};--gx-ink:{{ $th['ink'] }};--gx-muted:{{ $th['muted'] }};
+  --gx-line:{{ $th['line'] }};--gx-primary:{{ $th['primary'] }};--gx-primary-ink:{{ $th['primary_ink'] }};
 }
 @if(!empty($th['custom_css'])){!! $th['custom_css'] !!}@endif
 </style>

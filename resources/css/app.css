@@ -4,7 +4,7 @@
 @source '../../app/**/*.php';
 @source inline('{bg,text,border,from,to}-{studio,technology}');
 @source inline('{bg,text,border}-{studio,technology}/{10,15,20,25,30,80}');
-@source inline('md:grid-cols-{2,3,4}');
+@source inline('{md,lg}:grid-cols-{1,2,3,4}');
 
 /*
  * Brand tokens come from Admin → Settings → Appearance and are printed as CSS variables
@@ -21,8 +21,8 @@
     --color-muted: var(--gx-muted);
     --color-line: var(--gx-line);
     --color-dark: var(--gx-dark);
-    --color-dark-2: color-mix(in oklab, var(--gx-dark) 93%, var(--gx-accent));
-    --color-dark-3: color-mix(in oklab, var(--gx-dark) 86%, var(--gx-accent));
+    --color-lime: var(--gx-accent-fixed);
+    --color-olive: var(--gx-primary-fixed);
     --color-studio: var(--gx-studio);
     --color-technology: var(--gx-technology);
 
@@ -62,12 +62,9 @@
     @media (min-width: 1024px) { .container-x { padding-inline: 2.5rem; } }
 
     /* Section label: plain text, set like a running head in print. */
-    /* Section label: a small lime square and a mono running head, like a spec sheet. */
-    .eyebrow { display: flex; width: fit-content; align-items: center; gap: .6rem; font-family: var(--font-mono); font-size: 12px; font-weight: 500; letter-spacing: .14em; text-transform: uppercase; color: var(--gx-primary); }
-    .eyebrow::before { content: ''; width: 7px; height: 7px; border-radius: 1px; background: var(--gx-accent); flex-shrink: 0; }
-    html[lang='bn'] .eyebrow { font-family: var(--gx-font-body); font-size: 14px; font-weight: 600; text-transform: none; }
-    .bg-dark .eyebrow, .bg-ink .eyebrow { color: var(--gx-accent); }
-    .text-center .eyebrow, .eyebrow.justify-center { margin-inline: auto; }
+    /* Section label: plain text in the brand colour, set like a running head in print. */
+    .eyebrow { display: block; font-size: .95rem; font-weight: 600; color: var(--gx-primary); }
+    .bg-dark .eyebrow, .bg-ink .eyebrow, .bg-primary .eyebrow { color: var(--gx-accent); }
 
     .btn {
         display: inline-flex; align-items: center; justify-content: center; gap: .55rem;
@@ -185,72 +182,25 @@
     @media (prefers-reduced-motion: reduce) { .mnav-root, .mnav-panel, .mnav-item { transition: none; animation: none; } }
 }
 
-/* Tech surfaces: dark brand panels, fine grid lines, framed product UI. Colours come from the theme. */
+/* Brand pieces shared by both themes */
 @layer components {
-    .tech-grid {
-        background-image:
-            linear-gradient(to right, color-mix(in oklab, var(--gx-paper) 7%, transparent) 1px, transparent 1px),
-            linear-gradient(to bottom, color-mix(in oklab, var(--gx-paper) 7%, transparent) 1px, transparent 1px);
-        background-size: 64px 64px;
-        background-position: -1px -1px;
-    }
-    .tech-grid-light {
-        background-image:
-            linear-gradient(to right, color-mix(in oklab, var(--gx-ink) 6%, transparent) 1px, transparent 1px),
-            linear-gradient(to bottom, color-mix(in oklab, var(--gx-ink) 6%, transparent) 1px, transparent 1px);
-        background-size: 64px 64px;
-    }
-    .fade-top { -webkit-mask-image: radial-gradient(ellipse 90% 75% at 50% 0%, #000 35%, transparent 100%); mask-image: radial-gradient(ellipse 90% 75% at 50% 0%, #000 35%, transparent 100%); }
-    .fade-bottom { -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent); mask-image: linear-gradient(to bottom, #000 55%, transparent); }
-    .beam { height: 1px; background: linear-gradient(90deg, transparent, color-mix(in oklab, var(--gx-accent) 70%, transparent) 30%, var(--gx-accent) 50%, color-mix(in oklab, var(--gx-accent) 70%, transparent) 70%, transparent); }
-
-    .mono-label { font-family: var(--font-mono); font-size: 11.5px; font-weight: 500; letter-spacing: .14em; text-transform: uppercase; }
-    html[lang='bn'] .mono-label { font-family: var(--gx-font-body); font-size: 13px; text-transform: none; }
-
-    /* Window chrome for code-built product previews */
-    .frame { background: var(--color-dark-2); border: 1px solid color-mix(in oklab, var(--gx-paper) 11%, transparent); border-radius: 14px; overflow: hidden;
-        box-shadow: 0 1px 0 0 color-mix(in oklab, var(--gx-paper) 8%, transparent) inset, 0 30px 60px -30px rgb(0 0 0 / .7); }
-    .frame-bar { display: flex; align-items: center; gap: .4rem; height: 34px; padding: 0 .8rem; border-bottom: 1px solid color-mix(in oklab, var(--gx-paper) 8%, transparent); background: color-mix(in oklab, var(--gx-paper) 2.5%, transparent); }
-    .frame-bar > i { width: 9px; height: 9px; border-radius: 99px; background: color-mix(in oklab, var(--gx-paper) 16%, transparent); }
-    .frame-url { margin-left: .6rem; flex: 1; max-width: 260px; height: 20px; border-radius: 6px; background: color-mix(in oklab, var(--gx-paper) 6%, transparent); font-family: var(--font-mono); font-size: 10.5px; line-height: 20px; padding: 0 .6rem; color: color-mix(in oklab, var(--gx-paper) 45%, transparent); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-
-    .tile { position: relative; display: flex; flex-direction: column; overflow: hidden; border-radius: 18px; background: var(--color-dark-2);
-        border: 1px solid color-mix(in oklab, var(--gx-paper) 9%, transparent); transition: border-color .3s, transform .3s; }
-    .tile:hover { border-color: color-mix(in oklab, var(--gx-accent) 45%, transparent); }
-    .tile:hover .tile-visual { transform: translateY(-4px); }
-    .tile-visual { transition: transform .5s cubic-bezier(.22,.9,.24,1); }
-
-    .chip-d { display: inline-flex; align-items: center; gap: .35rem; border-radius: 6px; padding: .2rem .5rem; font-size: 11px; font-weight: 500;
-        border: 1px solid color-mix(in oklab, var(--gx-paper) 12%, transparent); color: color-mix(in oklab, var(--gx-paper) 70%, transparent); background: color-mix(in oklab, var(--gx-paper) 3%, transparent); }
-    .chip-lime { border-color: color-mix(in oklab, var(--gx-accent) 40%, transparent); color: var(--gx-accent); background: color-mix(in oklab, var(--gx-accent) 10%, transparent); }
-
-    .btn-accent { box-shadow: 0 0 0 1px color-mix(in oklab, var(--gx-accent) 60%, white) inset; }
-
-    /* Code colours: one green family, so code reads as part of the brand */
-    .code { font-family: var(--font-mono); font-size: 12.5px; line-height: 1.75; color: color-mix(in oklab, var(--gx-paper) 82%, transparent); }
-    .code .k { color: var(--gx-accent); }
-    .code .s { color: color-mix(in oklab, var(--gx-accent) 55%, white); }
-    .code .c { color: color-mix(in oklab, var(--gx-paper) 34%, transparent); font-style: italic; }
-    .code .f { color: #fff; }
-    .code .n { color: color-mix(in oklab, var(--gx-paper) 28%, transparent); user-select: none; }
-
-    /* Motion: purposeful and quiet; all of it stops for reduced-motion users */
-    .flow-line { stroke-dasharray: 4 6; animation: gx-dash 1.2s linear infinite; }
-    @keyframes gx-dash { to { stroke-dashoffset: -20; } }
-    .caret { display: inline-block; width: .55em; height: 1.1em; vertical-align: -.2em; background: var(--gx-accent); animation: gx-blink 1.1s steps(1) infinite; }
-    @keyframes gx-blink { 50% { opacity: 0; } }
-    .live-dot { position: relative; display: inline-block; width: 7px; height: 7px; border-radius: 99px; background: var(--gx-accent); }
-    .live-dot::after { content: ''; position: absolute; inset: -4px; border-radius: inherit; border: 1px solid var(--gx-accent); animation: gx-ping 2s cubic-bezier(0,0,.2,1) infinite; }
-    @keyframes gx-ping { 75%, 100% { transform: scale(1.8); opacity: 0; } }
-    .js .bars > span { transform-origin: bottom; transform: scaleY(.15); transition: transform .9s cubic-bezier(.22,.9,.24,1); transition-delay: calc(var(--i, 0) * 45ms); }
-    .js .is-in .bars > span, .js .bars.is-in > span { transform: none; }
-    .js .draw { stroke-dasharray: 1200; stroke-dashoffset: 1200; transition: stroke-dashoffset 2.2s cubic-bezier(.22,.9,.24,1) .2s; }
+    .frame { background: var(--gx-surface); border-radius: 14px; overflow: hidden; box-shadow: 0 1px 2px rgb(11 15 8 / .06), 0 24px 48px -24px rgb(11 15 8 / .28); }
+    html[data-theme='dark'] .frame { box-shadow: 0 0 0 1px var(--gx-line), 0 24px 48px -24px rgb(0 0 0 / .6); }
+    .frame-bar { display: flex; align-items: center; gap: .4rem; height: 34px; padding: 0 .9rem; border-bottom: 1px solid var(--gx-line); }
+    .frame-bar > i { width: 9px; height: 9px; border-radius: 99px; background: var(--gx-line); }
+    /* Highlighter mark behind a word: flat brand colour, no gradient */
+    .mark { background: linear-gradient(transparent 58%, color-mix(in oklab, var(--gx-accent-fixed) 70%, transparent) 58%, color-mix(in oklab, var(--gx-accent-fixed) 70%, transparent) 92%, transparent 92%); padding: 0 .06em; }
+    html[data-theme='dark'] .mark { background: none; color: var(--gx-accent-fixed); }
+    .js .draw { stroke-dasharray: 1200; stroke-dashoffset: 1200; transition: stroke-dashoffset 2s cubic-bezier(.22,.9,.24,1) .2s; }
     .js .is-in .draw { stroke-dashoffset: 0; }
+    .live-dot { position: relative; display: inline-block; width: 7px; height: 7px; border-radius: 99px; background: var(--gx-primary); }
     .float-y { animation: gx-float 6s ease-in-out infinite; }
-    @keyframes gx-float { 50% { transform: translateY(-8px); } }
-    .ticker { display: flex; width: max-content; animation: gx-marquee 45s linear infinite; }
-    @media (prefers-reduced-motion: reduce) {
-        .flow-line, .caret, .live-dot::after, .float-y, .ticker { animation: none; }
-        .js .bars > span, .js .draw { transform: none; stroke-dashoffset: 0; transition: none; }
-    }
+    @keyframes gx-float { 50% { transform: translateY(-6px); } }
+    @media (prefers-reduced-motion: reduce) { .float-y { animation: none; } .js .draw { stroke-dashoffset: 0; transition: none; } }
+    .client-logo { filter: grayscale(1); opacity: .65; transition: opacity .2s, filter .2s; }
+    .client-logo:hover { filter: none; opacity: 1; }
+    html[data-theme='dark'] .client-logo, html[data-theme='dark'] .client-logo:hover { filter: grayscale(1) brightness(0) invert(1); opacity: .7; }
+    .theme-icon-dark { display: none; }
+    html[data-theme='dark'] .theme-icon-dark { display: block; }
+    html[data-theme='dark'] .theme-icon-light { display: none; }
 }

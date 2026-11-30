@@ -1,24 +1,38 @@
+{{-- Testimonials: Admin → Testimonials (add, edit, drag to reorder). A full-width band in the brand colour. --}}
 @php
     $q = \App\Models\Testimonial::active();
     if (!empty($d['division']) && $d['division'] !== 'all') $q->where(fn ($q) => $q->where('division', $d['division'])->orWhereNull('division'));
-    $items = $q->limit(6)->get();
+    $items = $q->limit(4)->get();
+    $lead = $items->first();
+    $rest = $items->slice(1);
+    $person = fn ($t) => trim($t->tr('role').($t->company ? ', '.$t->company : ''), ', ');
 @endphp
 @if($items->isNotEmpty())
-<x-site.section :d="$d">
+<section @if(!empty($d['anchor'])) id="{{ $d['anchor'] }}" @endif class="keep-light bg-olive py-20 text-white md:py-28">
     <div class="container-x">
-        <x-site.heading :d="$d" />
-        <div class="mt-12 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-            @foreach($items as $i => $t)
-                <figure class="reveal flex flex-col rounded-[var(--gx-radius)] p-7 {{ $i === 0 ? 'bg-primary text-primary-ink lg:row-span-2' : 'card' }}">
-                    <svg class="h-7 w-7 {{ $i === 0 ? 'text-accent' : 'text-primary' }}" viewBox="0 0 32 32" fill="currentColor"><path d="M10 8c-4 1.6-6.6 5.4-6.6 10.3V25h9v-9H8c.2-2.9 1.7-4.9 4.4-6.1L10 8Zm15 0c-4 1.6-6.6 5.4-6.6 10.3V25h9v-9h-4.4c.2-2.9 1.7-4.9 4.4-6.1L25 8Z"/></svg>
-                    <blockquote class="mt-5 {{ $i === 0 ? 'text-xl md:text-2xl leading-snug font-display' : 'text-[16px] leading-relaxed' }}">{{ $t->tr('quote') }}</blockquote>
-                    <figcaption class="mt-auto flex items-center gap-3 pt-7">
-                        @if($t->avatar)<img src="{{ media($t->avatar) }}" alt="" class="h-11 w-11 rounded-full object-cover" loading="lazy">@else<span class="grid h-11 w-11 place-items-center rounded-full {{ $i === 0 ? 'bg-white/15' : 'bg-paper' }} font-semibold">{{ mb_substr($t->name, 0, 1) }}</span>@endif
-                        <span><span class="block font-semibold">{{ $t->name }}</span><span class="block text-sm opacity-70">{{ trim($t->tr('role').($t->company ? ', '.$t->company : ''), ', ') }}</span></span>
-                    </figcaption>
-                </figure>
-            @endforeach
+        <div class="grid gap-12 lg:grid-cols-[1fr_2fr] lg:gap-20">
+            <div class="reveal">
+                @if($e = t($d['eyebrow'] ?? null))<p class="text-[15px] font-semibold text-lime">{{ $e }}</p>@endif
+                @if($h = t($d['heading'] ?? null))<h2 class="mt-3 font-display text-3xl font-semibold leading-[1.08] sm:text-4xl lg:text-[2.75rem]" style="letter-spacing:-.025em">{{ $h }}</h2>@endif
+            </div>
+            <figure class="reveal">
+                <blockquote class="font-display text-[1.45rem] font-medium leading-snug sm:text-[1.9rem] lg:text-[2.1rem]" style="letter-spacing:-.015em">“{{ $lead->tr('quote') }}”</blockquote>
+                <figcaption class="mt-8 flex items-center gap-4">
+                    @if($lead->avatar)<img src="{{ media($lead->avatar) }}" alt="" class="h-12 w-12 rounded-full object-cover" loading="lazy">@else<span class="grid h-12 w-12 place-items-center rounded-full bg-lime font-display text-lg font-bold text-dark">{{ mb_substr($lead->name, 0, 1) }}</span>@endif
+                    <span><span class="block font-semibold">{{ $lead->name }}</span>@if($r = $person($lead))<span class="block text-[14px] text-white/70">{{ $r }}</span>@endif</span>
+                </figcaption>
+            </figure>
         </div>
+        @if($rest->isNotEmpty())
+            <div class="mt-16 grid gap-10 border-t border-white/20 pt-10 md:grid-cols-{{ min(3, $rest->count()) }}">
+                @foreach($rest as $t)
+                    <figure class="reveal" style="--d:{{ $loop->index * 80 }}ms">
+                        <blockquote class="text-[16px] leading-relaxed text-white/90">“{{ $t->tr('quote') }}”</blockquote>
+                        <figcaption class="mt-5 text-[14px]"><span class="font-semibold">{{ $t->name }}</span>@if($r = $person($t))<span class="text-white/65"> · {{ $r }}</span>@endif</figcaption>
+                    </figure>
+                @endforeach
+            </div>
+        @endif
     </div>
-</x-site.section>
+</section>
 @endif

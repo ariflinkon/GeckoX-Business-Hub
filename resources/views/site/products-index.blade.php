@@ -14,7 +14,7 @@
             @if($products->isEmpty())
                 <p class="card p-8 text-muted">{{ __('site.common.no_items') }}</p>
             @else
-                <div class="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+                <div class="grid gap-x-6 gap-y-12 md:grid-cols-2 lg:grid-cols-3">
                     @foreach($products as $p)@include('site.partials.product-card', ['p' => $p])@endforeach
                 </div>
             @endif
