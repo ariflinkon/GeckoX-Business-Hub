@@ -21,6 +21,8 @@ class Plan extends Model
         'price_bdt' => 'decimal:2',
         'compare_price_bdt' => 'decimal:2',
         'price_usd' => 'decimal:2',
+        'renewal_price_bdt' => 'decimal:2',
+        'is_trial' => 'boolean',
     ];
 
     public const PERIODS = [

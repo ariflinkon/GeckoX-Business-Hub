@@ -24,6 +24,7 @@ return [
 
     'defaults' => [
         'general' => [
+            'timezone' => 'Asia/Dhaka',     // business hours, reminders and quiet hours use this
             'site_name' => ['en' => 'GeckoX', 'bn' => 'GeckoX'],
             'tagline' => ['en' => 'Marketing that sells. Software that works.', 'bn' => 'যে মার্কেটিং বিক্রি বাড়ায়, যে সফটওয়্যার কাজ করে।'],
             'logo' => null,
@@ -45,15 +46,15 @@ return [
             'show_chat_button' => true,
         ],
         'theme' => [
-            'primary' => '#0F7A4A',
+            'primary' => '#4E7A1C',
             'primary_ink' => '#FFFFFF',
-            'accent' => '#C8F031',
-            'ink' => '#10140F',
-            'paper' => '#F6F5F0',
+            'accent' => '#A3C83A',
+            'ink' => '#141A0E',
+            'paper' => '#F6F6F1',
             'surface' => '#FFFFFF',
-            'muted' => '#5E6660',
-            'line' => '#DEDDD4',
-            'dark' => '#0C110D',
+            'muted' => '#5C6552',
+            'line' => '#E3E6DA',
+            'dark' => '#0B0F08',
             'studio' => '#FF5B24',
             'technology' => '#2E5BFF',
             'radius' => 'soft',
@@ -92,7 +93,7 @@ return [
             'eps_username' => null,
             'eps_password' => null,
             'eps_hash_key' => null,
-            'eps_sandbox_url' => 'https://sandbox-pgapi.eps.com.bd',
+            'eps_sandbox_url' => 'https://sandboxpgapi.eps.com.bd',
             'eps_live_url' => 'https://pgapi.eps.com.bd',
             'manual_enabled' => true,
             'manual_methods' => [
@@ -100,12 +101,15 @@ return [
                 ['name' => 'Nagad', 'number' => '01XXXXXXXXX', 'account_type' => 'Merchant', 'instructions' => ['en' => 'Send the exact amount, then enter the Transaction ID below.', 'bn' => 'সঠিক পরিমাণ টাকা পাঠিয়ে নিচে Transaction ID দিন।']],
             ],
             'usd_enabled' => true,
+            'footer_badge' => true,         // EPS payment-methods banner in the footer
+            'footer_badge_style' => 'dark', // dark | light
         ],
         'license' => [
             'enabled' => false,
-            // geckox = the License Dashboard's signed shop integration (same protocol as its WooCommerce plugin)
+            // store  = the License Panel 2.0 "geckox.net Store API" (customers, licenses, renewals, portal, webhooks)
+            // geckox = the older signed shop integration (same protocol as its WooCommerce plugin)
             // generic = any REST API, configured with a JSON template below
-            'driver' => 'geckox',
+            'driver' => 'store',
             'base_url' => 'https://license.geckox.net',
             'shop_path' => '/api/v1/integrations/woocommerce',
             'shop_secret' => null,
@@ -120,6 +124,15 @@ return [
             'expiry_path' => 'data.expires_at',
             'status_path' => 'data.status',
             'portal_url' => 'https://license.geckox.net/portal/',
+            'store_key_id' => null,
+            'store_secret_enc' => null,     // encrypted with APP_KEY
+            'webhook_secret_enc' => null,   // encrypted with APP_KEY
+            'license_refresh_minutes' => 10,  // portal re-reads a customer's licenses when the local copy is older
+            'device_refresh_minutes' => 2,    // license page re-reads devices when older
+            'retry_after_minutes' => 5,       // paid orders whose license failed are retried after this
+            'retry_for_days' => 3,
+            'auto_sync_catalog' => true,
+            'sso_enabled' => true,          // staff get a one-click button to the License Panel admin
         ],
         'seo' => [
             'title_suffix' => ' — GeckoX',
@@ -132,6 +145,37 @@ return [
             'admin_email' => 'hello@geckox.net',
             'notify_leads' => true,
             'notify_orders' => true,
+        ],
+        // Own SMS gateway (Android phones with a SIM). See docs/sms-gateway-api.md.
+        'sms' => [
+            'enabled' => false,
+            'poll_seconds' => 20,
+            'heartbeat_seconds' => 300,
+            'send_gap_ms' => 3000,           // pause between two SMS on the same phone
+            'claim_batch' => 5,
+            'claim_timeout_minutes' => 10,   // a claimed SMS goes back to the queue when the phone does not report
+            'max_attempts' => 3,
+            'ttl_hours' => 48,
+            'otp_ttl_minutes' => 10,
+            'pairing_minutes' => 15,
+            'default_per_minute' => 6,
+            'default_per_day' => 200,
+            'quiet_from' => '21:00',         // no marketing SMS between these times
+            'quiet_to' => '09:00',
+            'stop_keywords' => 'stop,unsubscribe,বন্ধ',
+            'start_keywords' => 'start,চালু',
+            'reminder_days' => '7,1',        // renewal reminder SMS this many days before a license ends
+            'marketing_footer' => ['en' => 'Reply STOP to opt out', 'bn' => 'বন্ধ করতে STOP লিখে পাঠান'],
+            'templates' => [
+                'order_paid' => ['enabled' => true, 'text' => [
+                    'en' => 'Hi {name}, payment for {product} (order {order}) is received. Your license: {portal}',
+                    'bn' => '{name}, {product}-এর পেমেন্ট পেয়েছি (অর্ডার {order})। লাইসেন্স দেখুন: {portal}',
+                ]],
+                'license_expiring' => ['enabled' => true, 'text' => [
+                    'en' => '{product} license ends on {date}. Renew: {link}',
+                    'bn' => '{product}-এর লাইসেন্সের মেয়াদ শেষ {date}। নবায়ন করুন: {link}',
+                ]],
+            ],
         ],
     ],
 ];

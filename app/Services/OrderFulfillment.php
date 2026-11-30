@@ -15,7 +15,55 @@ use Throwable;
  */
 class OrderFulfillment
 {
-    public function __construct(protected LicenseClient $licenses, protected Tracking $tracking) {}
+    public function __construct(
+        protected LicenseClient $licenses,
+        protected Tracking $tracking,
+        protected StoreApi $store,
+        protected LicenseSync $sync,
+    ) {}
+
+    /** License Panel 2.0 Store API in use (the default), rather than the older shop integration. */
+    public function usesStore(): bool
+    {
+        return setting('license.enabled') && $this->licenses->driver() === 'store';
+    }
+
+    /**
+     * The order line the Store API expects for this order:
+     *   renewal       → {renew: LIC-…, months}
+     *   subscription  → {product, plan, months?, hosting?, trial?}
+     *   device        → {product, license: lifetime | term:N | trial:MIN}
+     */
+    public static function storeItem(Order $order): array
+    {
+        $plan = $order->plan;
+        $product = $order->product ?? $plan?->product;
+        $item = ['line_id' => '1', 'qty' => 1, 'name' => mb_substr((string) $order->item_name, 0, 190)];
+
+        if ($order->renew_license_id) {
+            $months = $plan?->license_months ?: (int) (preg_match('/^term:(\d+)$/', (string) $plan?->license_plan_code, $m) ? $m[1] : 0);
+            $months = $months ?: match ($plan?->billing_period) { 'monthly' => 1, 'quarterly' => 3, 'half_yearly' => 6, default => 12 };
+
+            return $item + ['renew' => $order->renew_license_id, 'months' => $months];
+        }
+
+        $code = (string) $product?->license_product_code;
+        $legacy = (string) $plan?->license_plan_code;
+        if ($plan?->license_plan || str_starts_with($legacy, 'plan:') || $product?->license_kind === 'subscription') {
+            $planCode = $plan?->license_plan ?: (explode(':', $legacy)[1] ?? '');
+            $months = $plan?->license_months ?: ((int) (explode(':', $legacy)[2] ?? 0) ?: null);
+
+            return $item + array_filter([
+                'product' => $code,
+                'plan' => $planCode,
+                'months' => $plan?->is_trial ? null : $months,
+                'hosting' => $plan?->license_hosting,
+                'trial' => $plan?->is_trial ? true : null,
+            ], fn ($v) => $v !== null && $v !== '');
+        }
+
+        return $item + ['product' => $code, 'license' => LicenseClient::specFor($plan)];
+    }
 
     public function markPaid(Order $order, array $gatewayData = [], ?string $gatewayTxn = null): Order
     {
@@ -56,6 +104,12 @@ class OrderFulfillment
             return;
         }
 
+        if ($this->usesStore()) {
+            $this->issueThroughStore($order);
+
+            return;
+        }
+
         if (! $this->licenses->enabled()) {
             $order->update(['status' => 'processing', 'license_error' => 'License dashboard connection is turned off. Issue the license manually or enable it in Settings.']);
 
@@ -83,13 +137,71 @@ class OrderFulfillment
         }
     }
 
+    protected function issueThroughStore(Order $order): void
+    {
+        $user = $order->user;
+        if (! $user) {
+            $order->update(['status' => 'processing', 'license_error' => 'This order has no customer account, so the license server cannot link the license. Attach the order to an account and retry.']);
+
+            return;
+        }
+        if (! $this->store->configured()) {
+            $order->update(['status' => 'processing', 'license_error' => 'Add the Store API key in Settings → License server, then retry.']);
+
+            return;
+        }
+
+        try {
+            $result = $this->store->order($this->licenses->orderRef($order), $order->number, $user, [self::storeItem($order)]);
+            $line = (array) ($result['items'][0] ?? []);
+            $status = (string) ($line['status'] ?? 'error');
+            if (! in_array($status, ['issued', 'renewed'], true)) {
+                throw new StoreApiException($status === 'refused' ? 'REFUSED' : (string) ($line['code'] ?? 'ERROR'), (string) ($line['message'] ?? 'The license server did not deliver this line.'));
+            }
+            $lic = (array) ($line['license'] ?? []);
+            $key = $line['key'] ?? null;
+            if ($lic) {
+                $this->sync->store($user, $lic, $key, $order);
+            }
+            $order->update([
+                // Encrypted at rest; renewals keep the customer's existing key.
+                'license_key' => $key ?: $order->license_key,
+                'license_ref' => $lic['license_id'] ?? $order->license_ref,
+                'license_status' => $lic['status'] ?? $status,
+                'license_expires_at' => ! empty($lic['expires_at']) ? \Illuminate\Support\Carbon::createFromTimestamp((int) $lic['expires_at']) : null,
+                'license_payload' => ['action' => $line['action'] ?? null, 'status' => $status, 'license' => $lic],
+                'license_error' => null,
+                'status' => 'completed',
+            ]);
+        } catch (Throwable $e) {
+            Log::error('Store API delivery failed for '.$order->number.': '.$e->getMessage());
+            $order->update(['status' => 'processing', 'license_error' => $e->getMessage()]);
+        }
+    }
+
+    /** Retry deliveries that failed for a temporary reason (scheduled every 10 minutes). */
+    public function retryPending(): int
+    {
+        $n = 0;
+        Order::where('payment_status', 'paid')->where('status', 'processing')->whereNotNull('license_error')
+            ->where('updated_at', '<', now()->subMinutes(max(1, (int) setting('license.retry_after_minutes', 5))))->where('paid_at', '>', now()->subDays(max(1, (int) setting('license.retry_for_days', 3))))
+            ->limit(20)->get()->each(function (Order $order) use (&$n) {
+                $this->issueLicense($order);
+                $n += $order->refresh()->status === 'completed' ? 1 : 0;
+            });
+
+        return $n;
+    }
+
     /** Refund or cancel: mark the order and tell the License Dashboard so it suspends the license. */
     public function reverse(Order $order, string $why = 'refunded'): void
     {
         $order->update(['payment_status' => $why === 'cancelled' ? 'cancelled' : 'refunded', 'status' => 'cancelled']);
         if ($this->licenses->enabled() && ($order->license_key || $order->license_ref)) {
             try {
-                $this->licenses->reverse($order, $why);
+                $this->usesStore()
+                    ? $this->store->reverse($this->licenses->orderRef($order), $why)
+                    : $this->licenses->reverse($order, $why);
                 $order->update(['license_status' => 'suspended']);
             } catch (Throwable $e) {
                 $order->update(['license_error' => 'Refund sync failed: '.$e->getMessage()]);
@@ -110,6 +222,19 @@ class OrderFulfillment
             }
         } catch (Throwable $e) {
             Log::warning('Order email failed: '.$e->getMessage());
+        }
+
+        // SMS through our own phones (template and on/off in Admin → Settings → SMS gateway).
+        try {
+            app(SmsGateway::class)->template('order_paid', (string) $order->phone, [
+                'name' => \Illuminate\Support\Str::words((string) $order->customer_name, 1, ''),
+                'order' => $order->number,
+                'amount' => money($order->amount),
+                'product' => $order->plan?->product?->tr('name', $order->locale ?: 'bn') ?? $order->item_name,
+                'portal' => route('account.dashboard'),
+            ], ['locale' => $order->locale ?: 'bn', 'user' => $order->user_id, 'related' => $order]);
+        } catch (Throwable $e) {
+            Log::warning('Order SMS failed: '.$e->getMessage());
         }
     }
 }

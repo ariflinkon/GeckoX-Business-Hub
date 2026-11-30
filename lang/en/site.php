@@ -46,6 +46,7 @@ return [
         'budgets' => ['< ৳25,000', '৳25,000 – ৳75,000', '৳75,000 – ৳2,00,000', '৳2,00,000+'],
     ],
     'checkout' => [
+        'account_step' => 'Your account', 'account_why' => 'Your license is saved to your account, so you can see, download and renew it any time.', 'tab_new' => 'I am new here', 'tab_login' => 'I have an account', 'signed_in_as' => 'Signed in as :name', 'not_you' => 'Not you? Log out', 'choose_password' => 'Choose a password', 'password_hint' => 'At least 8 characters.', 'email_taken' => 'An account with this email already exists. Log in with your password to continue.', 'renewing' => 'Renewing license :id', 'renew_expires' => 'Current expiry: :date', 'extra' => 'More details (optional)', 'pay_with' => 'Pay with',
         'coupon' => 'Coupon code', 'apply' => 'Apply', 'subtotal' => 'Subtotal', 'discount' => 'Discount', 'coupon_invalid' => 'This coupon code is not valid.', 'coupon_expired' => 'This coupon has expired.', 'coupon_used_up' => 'This coupon has been fully used.', 'coupon_not_for_plan' => 'This coupon does not apply to this package.', 'coupon_min_amount' => 'This coupon needs a larger order.', 'how_pay' => 'How would you like to pay?', 'pay_deposit' => 'Pay :percent% now as advance', 'pay_full' => 'Pay the full amount', 'deposit_note' => 'With the advance option the remaining :amount is paid on delivery.', 'continue_pay' => 'Continue to payment', 'delivery' => 'Delivery', 'delivery_days' => ':days working days',
         'title' => 'Checkout', 'summary' => 'Order summary', 'your_details' => 'Your details', 'payment' => 'Payment method',
         'domain' => 'Website / domain where you will use it (optional)', 'create_account' => 'Create an account to manage licenses',
@@ -77,6 +78,7 @@ return [
         'forgot' => 'Forgot password?', 'reset' => 'Reset password', 'reset_sent' => 'If that email exists, a reset link is on its way.', 'send_link' => 'Email me a reset link',
     ],
     'footer' => [
+        'pay_with' => 'We accept',
         'company' => 'Company', 'legal' => 'Legal', 'rights' => 'All rights reserved.', 'newsletter' => 'Newsletter',
         'talk' => 'Have a project in mind?', 'talk_cta' => 'Tell us about it',
     ],

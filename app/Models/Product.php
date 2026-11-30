@@ -18,6 +18,9 @@ class Product extends Model
         'faqs' => 'array',
         'is_featured' => 'boolean',
         'is_active' => 'boolean',
+        'license_snapshot' => 'array',
+        'landing' => 'array',
+        'license_synced_at' => 'datetime',
     ];
 
     public function plans() { return $this->hasMany(Plan::class)->orderBy('sort'); }

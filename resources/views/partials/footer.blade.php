@@ -59,6 +59,15 @@
             @endforeach
         </div>
 
+        @if(setting('payment.eps_enabled') && setting('payment.footer_badge', true))
+            {{-- EPS asks merchants to show its payment-methods banner in the footer. --}}
+            <div class="border-t border-white/10 py-6">
+                <picture>
+                    <source media="(max-width: 640px)" srcset="{{ asset('images/payments/eps-footer-mobile-'.setting('payment.footer_badge_style', 'dark').'.webp') }}" width="720" height="126">
+                    <img src="{{ asset('images/payments/eps-footer-'.setting('payment.footer_badge_style', 'dark').'.webp') }}" width="2400" height="123" alt="{{ __('site.footer.pay_with') }}: EPS, bKash, Nagad, Rocket, VISA, Mastercard, AMEX, banks" loading="lazy" decoding="async" class="h-auto w-full rounded-[var(--gx-radius)]">
+                </picture>
+            </div>
+        @endif
         <div class="flex flex-col gap-4 border-t border-white/10 py-7 text-[13px] text-paper/50 md:flex-row md:items-center md:justify-between">
             <div class="flex flex-wrap items-center gap-x-5 gap-y-2">
                 <span>© {{ bn_digits(date('Y')) }} {{ t(setting('general.site_name')) }}. {{ __('site.footer.rights') }}</span>

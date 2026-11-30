@@ -19,7 +19,10 @@ class Order extends Model
         'discount' => 'decimal:2',
         'balance_due' => 'decimal:2',
         'is_deposit' => 'boolean',
+        'license_key' => \App\Casts\EncryptedOrPlain::class,
     ];
+
+    public function licenses() { return $this->hasMany(License::class); }
 
     public function user() { return $this->belongsTo(User::class); }
 

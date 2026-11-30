@@ -5,6 +5,7 @@ use App\Http\Controllers\Site\CheckoutController;
 use App\Http\Controllers\Site\ContentController;
 use App\Http\Controllers\Site\FormController;
 use App\Http\Controllers\Site\PageController;
+use App\Http\Controllers\Site\PortalController;
 use App\Http\Controllers\Site\SeoController;
 use App\Http\Controllers\Site\SetupController;
 use Illuminate\Support\Facades\Route;
@@ -58,10 +59,21 @@ Route::middleware('site')->group(function () {
         Route::post('reset-password', [AccountController::class, 'reset'])->name('password.update');
     });
     Route::middleware('auth')->group(function () {
-        Route::get('account', [AccountController::class, 'dashboard'])->name('account.dashboard');
+        // Customer portal
+        Route::get('account', [PortalController::class, 'dashboard'])->name('account.dashboard');
+        Route::get('account/licenses', [PortalController::class, 'licenses'])->name('portal.licenses');
+        Route::get('account/licenses/{license}', [PortalController::class, 'license'])->where('license', 'LIC-[A-Za-z0-9]+')->name('portal.license');
+        Route::post('account/licenses/{license}/reset-key', [PortalController::class, 'resetKey'])->middleware('throttle:5,1')->name('portal.license.reset');
+        Route::post('account/licenses/{license}/devices/{device}/release', [PortalController::class, 'releaseDevice'])->whereNumber('device')->middleware('throttle:10,1')->name('portal.device.release');
+        Route::post('account/refresh', [PortalController::class, 'refresh'])->middleware('throttle:6,1')->name('portal.refresh');
+        Route::get('account/orders', [PortalController::class, 'orderList'])->name('portal.orders');
+        Route::get('account/profile', [PortalController::class, 'profile'])->name('portal.profile');
+        Route::post('account/profile', [PortalController::class, 'updateProfile'])->middleware('throttle:10,1')->name('portal.profile.update');
+        Route::post('account/password', [PortalController::class, 'updatePassword'])->middleware('throttle:5,1')->name('portal.password.update');
         Route::post('logout', [AccountController::class, 'logout'])->name('logout');
+        Route::get('license-server', \App\Http\Controllers\Admin\LicenseServerController::class)->middleware('throttle:20,1')->name('license-server');
     });
 
     // Admin-built pages: /about, /contact, /studio, /technology, /privacy-policy, campaign landing pages…
-    Route::get('{slug}', [PageController::class, 'show'])->where('slug', '(?!admin|livewire|filament|api/|uploads/|build/|storage/)[A-Za-z0-9\-_/]+')->name('page');
+    Route::get('{slug}', [PageController::class, 'show'])->where('slug', '(?!admin|license-server|livewire|filament|api/|uploads/|build/|storage/)[A-Za-z0-9\-_/]+')->name('page');
 });

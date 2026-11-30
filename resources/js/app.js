@@ -101,3 +101,27 @@ document.querySelectorAll('[data-estimator]').forEach((root) => {
     syncPages();
     update();
 });
+
+// Checkout: "I am new" / "I have an account". Only the chosen panel is required and sent.
+document.querySelectorAll('[data-account]').forEach((root) => {
+    const radios = root.querySelectorAll('[data-account-mode]');
+    if (!radios.length) return;
+    const apply = () => {
+        const mode = [...radios].find((r) => r.checked)?.value || 'register';
+        root.querySelectorAll('[data-account-panel]').forEach((panel) => {
+            const on = panel.dataset.accountPanel === mode;
+            panel.toggleAttribute('hidden', !on);
+            panel.querySelectorAll('input').forEach((i) => {
+                i.disabled = !on;
+                if (i.hasAttribute('data-required')) i.required = on;
+            });
+        });
+    };
+    radios.forEach((r) => r.addEventListener('change', apply));
+    apply();
+});
+
+// Portal sidebar on small screens
+document.addEventListener('click', (e) => {
+    if (e.target.closest('[data-portal-nav]')) document.getElementById('pt-root')?.classList.toggle('pt-open');
+});

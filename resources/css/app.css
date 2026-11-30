@@ -120,3 +120,43 @@
     .tag-studio { color: var(--gx-studio); border-color: currentColor; }
     .tag-technology { color: var(--gx-technology); border-color: currentColor; }
 }
+
+/* Customer portal: dark sidebar shell in the License Panel style, coloured from the theme settings. */
+@layer components {
+    .pt-side { position: fixed; inset: 0 auto 0 0; z-index: 40; width: 264px; display: flex; flex-direction: column; color: #fff; transform: translateX(-100%); transition: transform .2s ease;
+        background: radial-gradient(120% 60% at 0% 0%, color-mix(in oklab, var(--gx-primary) 30%, transparent), transparent 60%), var(--gx-dark); }
+    .pt-open .pt-side { transform: none; box-shadow: 0 20px 60px rgba(0,0,0,.35); }
+    .pt-scrim { position: fixed; inset: 0; z-index: 30; display: none; background: rgba(0,0,0,.45); }
+    .pt-open .pt-scrim { display: block; }
+    .pt-main { min-width: 0; flex: 1; display: flex; flex-direction: column; }
+    @media (min-width: 1024px) { .pt-side { transform: none; } .pt-main { padding-left: 264px; } .pt-scrim { display: none !important; } }
+    .pt-nav-label { margin: 1.25rem .75rem .4rem; font-size: .7rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: rgba(255,255,255,.45); }
+    .pt-nav { display: flex; align-items: center; gap: .75rem; border-radius: 12px; padding: .55rem .75rem; font-size: .9rem; font-weight: 500; color: rgba(255,255,255,.8); transition: background .15s, color .15s; }
+    .pt-nav svg { width: 1.15rem; height: 1.15rem; color: rgba(255,255,255,.55); flex-shrink: 0; }
+    .pt-nav:hover { background: rgba(255,255,255,.07); color: #fff; }
+    .pt-nav.is-active { background: var(--gx-primary); color: var(--gx-primary-ink); font-weight: 600; box-shadow: 0 8px 22px -10px color-mix(in oklab, var(--gx-accent) 80%, transparent); }
+    .pt-nav.is-active svg { color: var(--gx-accent); }
+    .pt-top { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: .75rem; padding: .75rem 1rem; border-bottom: 1px solid color-mix(in oklab, var(--gx-line) 70%, transparent);
+        background: color-mix(in oklab, var(--gx-paper) 88%, transparent); backdrop-filter: blur(10px); }
+    @media (min-width: 640px) { .pt-top { padding: .75rem 2rem; } }
+    .pt-iconbtn { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 999px; color: var(--gx-muted); }
+    .pt-iconbtn:hover { background: var(--gx-surface); color: var(--gx-ink); }
+    .pt-card { background: var(--gx-surface); border: 1px solid var(--gx-line); border-radius: calc(var(--gx-radius) * 2 + 4px); }
+    .pt-stat { padding: 1.25rem 1.35rem; }
+    .pt-stat-label { font-size: .82rem; color: var(--gx-muted); }
+    .pt-stat-value { margin-top: .35rem; font-family: var(--gx-font-display); font-size: 1.9rem; font-weight: 600; line-height: 1; letter-spacing: -.02em; }
+    .pt-badge { display: inline-flex; align-items: center; gap: .35rem; border-radius: 999px; padding: .2rem .6rem; font-size: .74rem; font-weight: 600; white-space: nowrap; }
+    .pt-badge::before { content: ''; width: .4rem; height: .4rem; border-radius: 999px; background: currentColor; }
+    .pt-badge-active { background: color-mix(in oklab, var(--gx-accent) 22%, white); color: color-mix(in oklab, var(--gx-primary) 85%, black); }
+    .pt-badge-pending { background: #EEF2FF; color: #3730A3; }
+    .pt-badge-expiring, .pt-badge-grace { background: #FEF3C7; color: #92400E; }
+    .pt-badge-expired, .pt-badge-revoked { background: #FEE2E2; color: #991B1B; }
+    .pt-badge-suspended, .pt-badge-converted { background: #F1F5F9; color: #475569; }
+    .pt-table { width: 100%; font-size: .92rem; }
+    .pt-table th { text-align: left; font-size: .75rem; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--gx-muted); padding: .75rem 1.25rem; border-bottom: 1px solid var(--gx-line); }
+    .pt-table td { padding: .9rem 1.25rem; border-bottom: 1px solid var(--gx-line); vertical-align: middle; }
+    .pt-table tr:last-child td { border-bottom: 0; }
+    .pt-key { display: flex; align-items: center; gap: .5rem; border: 1px dashed color-mix(in oklab, var(--gx-primary) 45%, var(--gx-line)); background: color-mix(in oklab, var(--gx-accent) 8%, var(--gx-surface)); border-radius: var(--gx-radius); padding: .7rem .9rem; }
+    .pt-meter { height: .45rem; border-radius: 999px; background: var(--gx-line); overflow: hidden; }
+    .pt-meter > span { display: block; height: 100%; border-radius: inherit; background: var(--gx-primary); }
+}

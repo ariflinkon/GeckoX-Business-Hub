@@ -7,6 +7,7 @@ use App\Services\EpsGateway;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Repeater;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
@@ -46,6 +47,10 @@ class PaymentSettings extends SettingsPage
                 Grid::make(2)->schema([
                     TextInput::make('eps_sandbox_url')->label('Sandbox API URL'),
                     TextInput::make('eps_live_url')->label('Live API URL'),
+                ]),
+                Grid::make(2)->schema([
+                    Toggle::make('footer_badge')->label('Show the EPS payment-methods banner in the footer')->helperText('EPS asks merchants to show it while EPS is on.'),
+                    Select::make('footer_badge_style')->label('Banner style')->options(['dark' => 'Dark', 'light' => 'Light'])->native(false),
                 ]),
             ]),
             Section::make('Manual payment (bKash / Nagad / bank)')->description('Customers send money and enter the transaction ID. You confirm it in Orders → "Mark paid", which issues the license.')->schema([

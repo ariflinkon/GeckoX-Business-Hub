@@ -35,4 +35,13 @@ return [
         ],
     ],
 
+    // GeckoX License Panel "geckox.net Store API" (license.geckox.net). Leave empty to use the encrypted
+    // values saved in Admin → Settings → License server.
+    'gx_store' => [
+        'url' => env('GX_STORE_URL'),
+        'key_id' => env('GX_STORE_KEY_ID'),
+        'secret' => env('GX_STORE_SECRET'),
+        'webhook_secret' => env('GX_WEBHOOK_SECRET'),
+    ],
+
 ];

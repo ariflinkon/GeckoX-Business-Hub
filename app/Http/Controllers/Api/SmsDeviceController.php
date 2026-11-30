@@ -1,0 +1,157 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Models\SmsDevice;
+use App\Models\SmsMessage;
+use App\Services\SmsGateway;
+use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
+
+/**
+ * API for the GeckoX SMS Android app. Contract: docs/sms-gateway-api.md.
+ * All answers are JSON: {"ok":true,…} or {"ok":false,"error":{"code","message"}}.
+ */
+class SmsDeviceController extends Controller
+{
+    public function __construct(protected SmsGateway $sms) {}
+
+    /** POST /api/sms/v1/pair — exchange the one-time code from the admin QR for a device token. */
+    public function pair(Request $request)
+    {
+        $data = $request->validate([
+            'code' => 'required|string|max:20',
+            'device_model' => 'nullable|string|max:80',
+            'app_version' => 'nullable|string|max:20',
+            'phone_number' => 'nullable|string|max:30',
+            'operator' => 'nullable|string|max:40',
+            'sim_slot' => 'nullable|integer|min:0|max:3',
+        ]);
+        $device = SmsDevice::where('pairing_code_hash', SmsDevice::hashToken(SmsDevice::normalizeCode($data['code'])))
+            ->where('pairing_expires_at', '>', now())->first();
+        if (! $device) {
+            return $this->error('BAD_CODE', 'This pairing code is wrong or has expired. Create a new one in the admin.', 422);
+        }
+
+        $token = 'gxsms_'.Str::random(48);
+        $device->forceFill([
+            'token_hash' => SmsDevice::hashToken($token),
+            'pairing_code_hash' => null,
+            'pairing_expires_at' => null,
+            'device_model' => $data['device_model'] ?? $device->device_model,
+            'app_version' => $data['app_version'] ?? $device->app_version,
+            'phone_number' => $data['phone_number'] ?? $device->phone_number,
+            'operator' => $data['operator'] ?? $device->operator,
+            'sim_slot' => $data['sim_slot'] ?? $device->sim_slot,
+            'last_seen_at' => now(),
+            'last_ip' => $request->ip(),
+        ])->save();
+
+        return response()->json(['ok' => true, 'token' => $token, 'device' => $this->deviceOut($device), 'config' => $this->config($device)]);
+    }
+
+    /** POST /api/sms/v1/heartbeat — phone status; answer carries the current settings. */
+    public function heartbeat(Request $request)
+    {
+        $device = $this->device($request);
+        $data = $request->validate([
+            'battery' => 'nullable|integer|min:0|max:100',
+            'charging' => 'nullable|boolean',
+            'network' => 'nullable|string|max:20',
+            'app_version' => 'nullable|string|max:20',
+            'operator' => 'nullable|string|max:40',
+            'phone_number' => 'nullable|string|max:30',
+        ]);
+        $device->forceFill(array_filter($data, fn ($v) => $v !== null))->save();
+
+        return response()->json(['ok' => true, 'device' => $this->deviceOut($device), 'config' => $this->config($device),
+            'queued' => SmsMessage::where('status', 'queued')->count()]);
+    }
+
+    /** POST /api/sms/v1/messages/claim — take the next messages to send. */
+    public function claim(Request $request)
+    {
+        $device = $this->device($request);
+        $max = (int) $request->input('max', setting('sms.claim_batch', 5));
+        $messages = $this->sms->claim($device, $max);
+
+        return response()->json([
+            'ok' => true,
+            'messages' => $messages->map(fn (SmsMessage $m) => [
+                'id' => $m->uuid, 'to' => '+'.$m->to, 'body' => $m->body, 'parts' => $m->parts, 'purpose' => $m->purpose,
+                'expires_at' => $m->expires_at?->timestamp,
+            ])->values(),
+            'next_poll_seconds' => $messages->isEmpty() ? (int) setting('sms.poll_seconds', 20) : 2,
+        ]);
+    }
+
+    /** POST /api/sms/v1/messages/report — sent / delivered / failed, in batches. */
+    public function report(Request $request)
+    {
+        $device = $this->device($request);
+        $data = $request->validate([
+            'reports' => 'required|array|min:1|max:100',
+            'reports.*.id' => 'required|string|max:36',
+            'reports.*.status' => 'required|in:sent,delivered,failed',
+            'reports.*.error' => 'nullable|string|max:250',
+            'reports.*.at' => 'nullable|integer',
+        ]);
+        $accepted = [];
+        $unknown = [];
+        foreach ($data['reports'] as $r) {
+            $at = isset($r['at']) ? Carbon::createFromTimestamp(min((int) $r['at'], time())) : null;
+            ($this->sms->report($device, $r['id'], $r['status'], $r['error'] ?? null, $at) ? $accepted[] = $r['id'] : $unknown[] = $r['id']);
+        }
+
+        return response()->json(['ok' => true, 'accepted' => $accepted, 'unknown' => $unknown]);
+    }
+
+    /** POST /api/sms/v1/inbox — SMS the phone received (replies, STOP). */
+    public function inbox(Request $request)
+    {
+        $device = $this->device($request);
+        $data = $request->validate([
+            'messages' => 'required|array|min:1|max:100',
+            'messages.*.from' => 'required|string|max:30',
+            'messages.*.body' => 'required|string|max:2000',
+            'messages.*.received_at' => 'nullable|integer',
+        ]);
+        $actions = [];
+        foreach ($data['messages'] as $m) {
+            $row = $this->sms->receive($device, $m['from'], $m['body'], isset($m['received_at']) ? Carbon::createFromTimestamp(min((int) $m['received_at'], time())) : null);
+            $actions[] = $row->action;
+        }
+
+        return response()->json(['ok' => true, 'stored' => count($actions), 'actions' => $actions]);
+    }
+
+    // ------------------------------------------------------------------ helpers
+
+    protected function device(Request $request): SmsDevice
+    {
+        return $request->attributes->get('sms_device');
+    }
+
+    protected function deviceOut(SmsDevice $d): array
+    {
+        return ['id' => $d->id, 'name' => $d->name, 'per_minute' => $d->per_minute, 'per_day' => $d->per_day, 'allow_marketing' => $d->allow_marketing];
+    }
+
+    protected function config(SmsDevice $d): array
+    {
+        return [
+            'enabled' => $this->sms->enabled() && $d->is_active,
+            'poll_seconds' => (int) setting('sms.poll_seconds', 20),
+            'heartbeat_seconds' => (int) setting('sms.heartbeat_seconds', 300),
+            'send_gap_ms' => (int) setting('sms.send_gap_ms', 3000),
+            'sent_today' => $d->sentSince(now()->startOfDay()),
+        ];
+    }
+
+    protected function error(string $code, string $message, int $status)
+    {
+        return response()->json(['ok' => false, 'error' => ['code' => $code, 'message' => $message]], $status);
+    }
+}

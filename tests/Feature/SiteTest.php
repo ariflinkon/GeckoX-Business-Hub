@@ -37,7 +37,7 @@ class SiteTest extends TestCase
         $this->get('/panel')->assertRedirect();
 
         $admin = User::factory()->create(['role' => 'admin']);
-        foreach (['/panel', '/panel/pages', '/panel/products', '/panel/orders', '/panel/coupons', '/panel/coupons/create', '/panel/products/1/edit', '/panel/general-settings', '/panel/license-settings'] as $path) {
+        foreach (['/panel', '/panel/pages', '/panel/products', '/panel/orders', '/panel/coupons', '/panel/coupons/create', '/panel/products/1/edit', '/panel/general-settings', '/panel/license-settings', '/panel/payment-settings', '/panel/licenses'] as $path) {
             $this->actingAs($admin)->get($path)->assertOk();
         }
 
@@ -50,12 +50,41 @@ class SiteTest extends TestCase
         $plan = Plan::where('is_active', true)->where('price_bdt', '>', 0)->firstOrFail();
 
         $response = $this->post('/checkout/'.$plan->id, [
+            'account_mode' => 'register', 'password' => 'long-enough-pass',
             'customer_name' => 'Test Buyer', 'email' => 'buyer@example.test', 'phone' => '01700000000',
             'payment_method' => 'manual', 'manual_method' => 'bKash', 'manual_sender' => '01800000000', 'manual_trx' => 'TRX123TEST', 'agree' => '1',
         ]);
 
         $response->assertRedirect();
         $this->assertDatabaseHas('orders', ['email' => 'buyer@example.test', 'payment_status' => 'pending', 'manual_trx' => 'TRX123TEST']);
+        $buyer = User::where('email', 'buyer@example.test')->firstOrFail();
+        $this->assertSame('customer', $buyer->role);
+        $this->assertAuthenticatedAs($buyer);
+        $this->assertSame($buyer->id, Order::where('email', 'buyer@example.test')->value('user_id'));
+    }
+
+    public function test_checkout_needs_an_account(): void
+    {
+        $plan = Plan::where('is_active', true)->where('price_bdt', '>', 0)->firstOrFail();
+        $base = ['payment_method' => 'manual', 'manual_method' => 'bKash', 'manual_sender' => '01800000000', 'manual_trx' => 'TRXACC1', 'agree' => '1'];
+
+        // No account step at all → rejected.
+        $this->post('/checkout/'.$plan->id, $base + ['customer_name' => 'X', 'email' => 'x@example.test', 'phone' => '01700000009'])
+            ->assertSessionHasErrors(['account_mode', 'password']);
+
+        // An e-mail that already has an account is sent to the log-in tab.
+        $existing = User::factory()->create(['email' => 'old@example.test', 'password' => 'right-password', 'role' => 'customer']);
+        $this->post('/checkout/'.$plan->id, $base + ['account_mode' => 'register', 'customer_name' => 'Old', 'email' => 'old@example.test', 'phone' => '01700000008', 'password' => 'another-pass'])
+            ->assertSessionHasErrors('login_email');
+        $this->assertGuest();
+
+        // Wrong password, then the right one.
+        $this->post('/checkout/'.$plan->id, $base + ['account_mode' => 'login', 'login_email' => 'old@example.test', 'login_password' => 'nope-nope'])
+            ->assertSessionHasErrors('login_email');
+        $this->post('/checkout/'.$plan->id, $base + ['account_mode' => 'login', 'login_email' => 'old@example.test', 'login_password' => 'right-password'])
+            ->assertRedirect();
+        $this->assertAuthenticatedAs($existing);
+        $this->assertDatabaseHas('orders', ['user_id' => $existing->id, 'email' => 'old@example.test', 'manual_trx' => 'TRXACC1']);
     }
 
     public function test_coupon_and_advance_payment_set_the_amount_due(): void
@@ -66,6 +95,7 @@ class SiteTest extends TestCase
         $this->get('/checkout/'.$plan->id.'?coupon=save10')->assertOk()->assertSee('SAVE10');
 
         $this->post('/checkout/'.$plan->id, [
+            'account_mode' => 'register', 'password' => 'long-enough-pass',
             'customer_name' => 'Deposit Buyer', 'email' => 'deposit@example.test', 'phone' => '01700000001',
             'payment_method' => 'manual', 'manual_method' => 'bKash', 'manual_sender' => '01800000001', 'manual_trx' => 'TRXDEP1', 'agree' => '1',
             'coupon' => 'save10', 'pay_deposit' => '1',

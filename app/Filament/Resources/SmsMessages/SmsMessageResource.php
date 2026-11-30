@@ -1,0 +1,101 @@
+<?php
+
+namespace App\Filament\Resources\SmsMessages;
+
+use App\Models\SmsMessage;
+use App\Services\SmsGateway;
+use BackedEnum;
+use Filament\Actions\Action;
+use Filament\Actions\BulkAction;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
+use Filament\Notifications\Notification;
+use Filament\Resources\Resource;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\SelectFilter;
+use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Collection;
+use UnitEnum;
+
+class SmsMessageResource extends Resource
+{
+    protected static ?string $model = SmsMessage::class;
+
+    protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-chat-bubble-bottom-center-text';
+
+    protected static string|UnitEnum|null $navigationGroup = 'Sales & Marketing';
+
+    protected static ?int $navigationSort = 21;
+
+    protected static ?string $modelLabel = 'SMS';
+
+    protected static ?string $pluralModelLabel = 'SMS outbox';
+
+    public static function canCreate(): bool
+    {
+        return false;
+    }
+
+    public static function getNavigationBadge(): ?string
+    {
+        $n = SmsMessage::where('status', 'queued')->count();
+
+        return $n ? (string) $n : null;
+    }
+
+    public static function table(Table $table): Table
+    {
+        return $table
+            ->columns([
+                TextColumn::make('to')->searchable()->fontFamily('mono')->description(fn (SmsMessage $m) => $m->user?->name),
+                TextColumn::make('body')->limit(70)->wrap()->searchable()->tooltip(fn (SmsMessage $m) => $m->body),
+                TextColumn::make('purpose')->badge()->color(fn (string $state) => match ($state) { 'otp' => 'info', 'marketing' => 'warning', default => 'gray' }),
+                TextColumn::make('status')->badge()
+                    ->color(fn (string $state) => match ($state) { 'delivered', 'sent' => 'success', 'failed' => 'danger', 'sending' => 'info', 'cancelled' => 'gray', default => 'warning' })
+                    ->description(fn (SmsMessage $m) => $m->error),
+                TextColumn::make('device.name')->label('Phone')->placeholder('—'),
+                TextColumn::make('parts')->label('Parts'),
+                TextColumn::make('attempts')->label('Tries')->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('created_at')->label('Queued')->since()->sortable(),
+                TextColumn::make('sent_at')->since()->placeholder('—')->toggleable(),
+            ])
+            ->filters([
+                SelectFilter::make('status')->options(['queued' => 'Queued', 'sending' => 'Sending', 'sent' => 'Sent', 'delivered' => 'Delivered', 'failed' => 'Failed', 'cancelled' => 'Cancelled']),
+                SelectFilter::make('purpose')->options(['otp' => 'OTP', 'transactional' => 'Transactional', 'marketing' => 'Marketing']),
+                SelectFilter::make('sms_device_id')->label('Phone')->relationship('device', 'name'),
+            ])
+            ->recordActions([
+                Action::make('retry')->label('Send again')->icon('heroicon-o-arrow-path')->visible(fn (SmsMessage $m) => in_array($m->status, ['failed', 'cancelled'], true))
+                    ->action(fn (SmsMessage $m) => $m->forceFill(['status' => 'queued', 'attempts' => 0, 'sms_device_id' => null, 'claim_token' => null, 'send_after' => null, 'expires_at' => now()->addHours(max(1, (int) setting('sms.ttl_hours', 48))), 'error' => null])->save()),
+                Action::make('cancel')->label('Cancel')->icon('heroicon-o-x-mark')->color('danger')->visible(fn (SmsMessage $m) => $m->status === 'queued')
+                    ->action(fn (SmsMessage $m) => $m->forceFill(['status' => 'cancelled', 'error' => 'Cancelled in the admin'])->save()),
+            ])
+            ->toolbarActions([
+                BulkAction::make('cancelQueued')->label('Cancel queued')->icon('heroicon-o-x-mark')->color('danger')->requiresConfirmation()
+                    ->action(fn (Collection $records) => $records->where('status', 'queued')->each->forceFill(['status' => 'cancelled', 'error' => 'Cancelled in the admin'])->each->save()),
+            ])
+            ->defaultSort('id', 'desc')
+            ->poll('15s');
+    }
+
+    public static function sendAction(): Action
+    {
+        return Action::make('send')->label('Send an SMS')->icon('heroicon-o-paper-airplane')
+            ->schema([
+                TextInput::make('to')->label('Phone number')->required()->placeholder('01XXXXXXXXX'),
+                Textarea::make('body')->label('Message')->required()->rows(4)->maxLength(1000),
+                Select::make('purpose')->options(['transactional' => 'Transactional', 'marketing' => 'Marketing (only if not opted out)', 'otp' => 'OTP / urgent'])->default('transactional')->native(false),
+            ])
+            ->action(function (array $data) {
+                $m = app(SmsGateway::class)->queue($data['to'], $data['body'], $data['purpose'], ['force' => true, 'user' => auth()->id()]);
+                $m ? Notification::make()->title('Queued. A paired phone will send it within a minute.')->success()->send()
+                   : Notification::make()->title('Not queued')->body('Check the number, or the person replied STOP to marketing SMS.')->danger()->send();
+            });
+    }
+
+    public static function getPages(): array
+    {
+        return ['index' => Pages\ListSmsMessages::route('/')];
+    }
+}

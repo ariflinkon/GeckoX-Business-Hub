@@ -60,13 +60,21 @@ class EpsGateway
     /** Starts a payment and returns the EPS page URL to send the customer to. */
     public function initialize(Order $order): string
     {
-        $order->merchant_txn_id ??= $order->number.'-'.now()->format('His');
+        // EPS wants a new, unique, numeric (10+ digit) merchantTransactionId and CustomerOrderId on every attempt,
+        // so a customer who retries after a failed payment gets fresh ids. Earlier ids stay in payment_payload.
+        $attempt = (int) (($order->payment_payload['attempts'] ?? 0)) + 1;
+        do {
+            $txn = now()->format('ymdHis').random_int(1000, 9999);
+        } while (Order::where('merchant_txn_id', $txn)->exists());
+        $previous = array_values(array_filter(array_merge((array) ($order->payment_payload['previous_txn_ids'] ?? []), [$order->merchant_txn_id])));
+        $order->merchant_txn_id = $txn;
+        $order->payment_payload = array_merge((array) $order->payment_payload, ['attempts' => $attempt, 'previous_txn_ids' => $previous]);
         $order->save();
 
         $payload = [
             'merchantId' => (string) setting('payment.eps_merchant_id'),
             'storeId' => (string) setting('payment.eps_store_id'),
-            'CustomerOrderId' => $order->number,
+            'CustomerOrderId' => $attempt > 1 ? $order->number.'-'.$attempt : $order->number,
             'merchantTransactionId' => $order->merchant_txn_id,
             'transactionTypeId' => 1,
             'financialEntityId' => 0,
@@ -109,7 +117,7 @@ class EpsGateway
             ->post($this->baseUrl().'/v1/EPSEngine/InitializeEPS', $payload);
 
         $data = (array) $response->json();
-        $order->update(['payment_payload' => ['init' => $data]]);
+        $order->update(['payment_payload' => array_merge((array) $order->payment_payload, ['init' => $data])]);
 
         $redirect = $data['RedirectURL'] ?? $data['redirectURL'] ?? $data['redirectUrl'] ?? null;
         if (! $redirect) {

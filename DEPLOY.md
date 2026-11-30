@@ -101,11 +101,15 @@ php artisan optimize
 
 EPS-এর API আমরা তাদের পাবলিক SDK থেকে মিলিয়ে বানিয়েছি। sandbox-এ কিছু না মিললে EPS-এর ডকুমেন্টেশন পাঠালে ঠিক করে দেব।
 
-## ৭. লাইসেন্স ড্যাশবোর্ডের সাথে সংযোগ
+## ৭. লাইসেন্স সার্ভারের সাথে সংযোগ (License Panel 2.0, Store API)
 
-1. license.geckox.net-এ Super Admin হিসেবে লগইন → System Settings → WooCommerce → নতুন secret তৈরি করুন (একবারই দেখায়, কপি করুন)।
-2. ওয়েবসাইটের অ্যাডমিনে Settings → License → Enable, Base URL `https://license.geckox.net`, secret পেস্ট করুন → "Test connection & fetch product codes"।
-3. Jobwork ও Grocery-র মতো প্ল্যানভিত্তিক সাবস্ক্রিপশন প্রোডাক্ট বিক্রি করতে ড্যাশবোর্ডে একটা ছোট প্যাচ লাগাতে হবে। বিস্তারিত: [integrations/license-dashboard/README.md](integrations/license-dashboard/README.md)।
+1. license.geckox.net-এ Super Admin হিসেবে লগইন → System → geckox.net Store → Create API key। Key ID (`gxk_…`) আর secret (`gxs_…`) কপি করুন (secret একবারই দেখায়)। চাইলে key-টা geckox.net সার্ভারের IP-তে সীমাবদ্ধ করুন।
+2. একই পেজে Webhook URL দিন `https://geckox.net/api/license/webhook` → Create secret → signing secret (`whsec_…`) কপি করুন। প্যানেলের cron (৫ মিনিট পরপর `bin/cron.php`) চালু থাকতে হবে, না হলে webhook আবার পাঠানো হয় না।
+3. ওয়েবসাইটের অ্যাডমিনে Settings → License server → Driver "Store API", Key ID, secret ও webhook secret পেস্ট করে Save → "Test connection" → "Sync products now"।
+4. সিঙ্ক হওয়া নতুন প্রোডাক্ট ও প্ল্যান লুকানো থাকে, দাম ০। Products-এ দাম দিন, তারপর Visible / On sale চালু করুন।
+5. স্টাফদের এক ক্লিকে লাইসেন্স প্যানেলে যাওয়ার জন্য প্যানেলের Settings-এ "Website sign-in" চালু করুন (দুই পাশেই একই ইমেইলের অ্যাডমিন থাকতে হবে)।
+
+সবচেয়ে নিরাপদ হলো secret-গুলো সার্ভারের `.env`-এ রাখা: `GX_STORE_KEY_ID`, `GX_STORE_SECRET`, `GX_WEBHOOK_SECRET`। `.env`-এ থাকলে অ্যাডমিনের ঘরগুলো উপেক্ষা হয়। অ্যাডমিনে দিলে সেগুলো APP_KEY দিয়ে এনক্রিপ্ট করে রাখা হয়।
 
 ## ৮. পরে আপডেট করা
 
@@ -119,10 +123,18 @@ php artisan optimize
 php artisan up
 ```
 
-## ৯. Cron
+## ৯. Cron (এখন বাধ্যতামূলক)
 
-কোনো cron বাধ্যতামূলক নয় (ইমেইল সাথে সাথে যায়)। চাইলে hPanel → Advanced → Cron Jobs-এ প্রতি মিনিটে যোগ করতে পারেন:
+hPanel → Advanced → Cron Jobs-এ প্রতি মিনিটে একটা কাজ যোগ করুন:
 `cd ~/domains/geckox.net/geckox && php artisan schedule:run >> /dev/null 2>&1`
+
+এটা যা চালায়: SMS কিউ রক্ষণাবেক্ষণ (প্রতি মিনিটে), ব্যর্থ লাইসেন্স ডেলিভারি আবার চেষ্টা (১০ মিনিট পরপর), লাইসেন্স সার্ভার থেকে প্রোডাক্ট সিঙ্ক (প্রতি ঘণ্টায়), মেয়াদ শেষের আগে রিমাইন্ডার SMS (প্রতিদিন সকাল ১০টা)। `QUEUE_CONNECTION=database` হলে কিউ-ও এখান থেকে চলে।
+
+## ১০. নিজস্ব SMS গেটওয়ে
+
+1. Settings → SMS gateway → "Send SMS" চালু করুন, সীমা আর টেমপ্লেট দেখে নিন।
+2. Sales & Marketing → SMS phones → Add phone → Pair phone → অ্যাপ দিয়ে QR স্ক্যান করুন।
+3. অ্যাপের API: [docs/sms-gateway-api.md](docs/sms-gateway-api.md)।
 
 ---
 
@@ -134,4 +146,6 @@ php artisan up
 4. `php artisan geckox:install --email=you@geckox.net` then `php artisan optimize`.
 5. In `/panel`: set General, Payment (EPS keys, real bKash/Nagad numbers), License (shop secret), Tracking, and give every product plan a price and make it Active.
 6. Test EPS in sandbox first, then switch to live.
-7. License dashboard: generate the shop secret, paste it in Settings → License, and apply the dashboard patch for plan-based subscriptions.
+7. License server (Panel 2.0): create a Store API key and webhook (`/api/license/webhook`) in the panel, paste them in Settings → License server, Test, Sync products, then price and publish the synced plans.
+8. Cron is required: `* * * * * cd ~/domains/geckox.net/geckox && php artisan schedule:run` (SMS queue, license retries, hourly catalog sync, renewal reminders).
+9. Own SMS gateway: Settings → SMS gateway, then pair phones in SMS phones. App API: docs/sms-gateway-api.md.

@@ -77,13 +77,21 @@ class ProductResource extends Resource
                                 ->helperText('e.g. 50: the buyer can pay half now and the rest on delivery. Empty = full payment only.'),
                             TextInput::make('delivery_days')->label('Delivery time (working days)')->numeric()->minValue(1),
                         ]),
-                        Section::make('License dashboard')->compact()->schema([
+                        Section::make('License server')->compact()->schema([
                             Grid::make(3)->schema([
                                 Toggle::make('requires_license')->label('Issue a license after payment')->default(true)->inline(false),
-                                TextInput::make('license_plan_code')->label('License type')->placeholder('auto from billing period')
-                                    ->helperText('lifetime · term:1/3/6/12/24 · trial:MINUTES · plan:CODE (subscription plan, e.g. plan:business)'),
-                                TextInput::make('max_activations')->label('Devices (info only)')->numeric(),
+                                Toggle::make('is_trial')->label('Free trial plan')->inline(false),
+                                TextInput::make('renewal_price_bdt')->label('Renewal price (৳, optional)')->numeric()->prefix('৳')->helperText('Empty = same as the price.'),
                             ]),
+                            Grid::make(4)->schema([
+                                TextInput::make('license_plan_code')->label('Device license type')->placeholder('auto from billing period')
+                                    ->helperText('Excel / desktop / Android: lifetime · term:1/3/6/12/24 · trial:MINUTES'),
+                                TextInput::make('license_plan')->label('Subscription plan code')->placeholder('e.g. business')
+                                    ->helperText('Cloud / self-hosted products: the plan code on the license server.'),
+                                TextInput::make('license_months')->label('Months per payment')->numeric()->minValue(1),
+                                Select::make('license_hosting')->label('Hosting')->options(['cloud' => 'Cloud', 'self_hosted' => 'Self-hosted'])->placeholder('Server default')->native(false),
+                            ]),
+                            TextInput::make('max_activations')->label('Devices (info only)')->numeric(),
                         ]),
                         Repeater::make('features')->label('Plan features')->schema([
                             Grid::make(3)->schema([
@@ -100,10 +108,16 @@ class ProductResource extends Resource
                         ]),
                     ])->collapsible()->collapsed()->cloneable()->itemLabel(fn (array $state) => trim(($state['name']['en'] ?? 'Plan').' · ৳'.($state['price_bdt'] ?? 0).' · '.($state['billing_period'] ?? '')))->addActionLabel('Add plan')->defaultItems(0),
                 ]),
-                Tab::make('License dashboard')->schema([
-                    TextInput::make('license_product_code')->label('Product code on license.geckox.net')
-                        ->helperText('Exactly as in the License Dashboard (e.g. PSEM, INVENTPRO, geckox-grocery). Settings → License dashboard → "Fetch product codes" lists them.')
-                        ->datalist(fn () => collect(cache('geckox.license_products', []))->pluck('code')->all()),
+                Tab::make('License server')->schema([
+                    Grid::make(3)->schema([
+                        TextInput::make('license_product_code')->label('Product code on the license server')
+                            ->helperText('Exactly as in the License Panel (e.g. PSEM, INVENTPRO, geckox-grocery). Products synced from the server fill this in.')
+                            ->datalist(fn () => collect(cache('geckox.license_products', []))->pluck('code')->all()),
+                        Select::make('license_kind')->label('License kind')->options(['device' => 'Device license (Excel / desktop / Android)', 'subscription' => 'Subscription (cloud / self-hosted)'])->native(false),
+                        Select::make('source')->options(['local' => 'Made on the website', 'license' => 'Synced from the license server'])->default('local')->disabled()->dehydrated(false),
+                    ]),
+                    \Filament\Forms\Components\Placeholder::make('license_synced_at')->label('Last sync')
+                        ->content(fn ($record) => $record?->license_synced_at?->diffForHumans() ?? 'Never'),
                 ]),
                 Tab::make('Features & FAQ')->schema([
                     Repeater::make('features')->schema([
@@ -129,12 +143,14 @@ class ProductResource extends Resource
                 ImageColumn::make('logo')->disk('public_uploads')->square()->label(''),
                 TextColumn::make('name')->formatStateUsing(fn ($record) => $record->tr('name', 'en'))->description(fn ($record) => $record->tr('tagline', 'en'))->wrap(),
                 TextColumn::make('type')->badge(),
-                TextColumn::make('license_product_code')->label('License code')->placeholder('—'),
+                TextColumn::make('license_product_code')->label('License code')->placeholder('—')
+                    ->description(fn ($record) => $record->source === 'license' ? 'synced' : null),
                 TextColumn::make('plans_count')->counts('plans')->label('Plans'),
                 IconColumn::make('is_active')->boolean()->label('Visible'),
             ])
             ->filters([
                 SelectFilter::make('type')->options(['saas' => 'Software', 'package' => 'Package']),
+                SelectFilter::make('source')->options(['local' => 'Made on the website', 'license' => 'From the license server']),
             ])
             ->recordActions([
                 Actions\EditAction::make(),

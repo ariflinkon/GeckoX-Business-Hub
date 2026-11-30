@@ -26,9 +26,9 @@ class AdminPanelProvider extends PanelProvider
     public function panel(Panel $panel): Panel
     {
         try {
-            $primary = setting('theme.primary', '#0F7A4A');
+            $primary = setting('theme.primary', '#4E7A1C');
         } catch (Throwable) {
-            $primary = '#0F7A4A';
+            $primary = '#4E7A1C';
         }
 
         return $panel
@@ -40,7 +40,7 @@ class AdminPanelProvider extends PanelProvider
             ->profile()
             ->brandName('GeckoX Admin')
             ->favicon(asset('favicon.svg'))
-            ->colors(['primary' => Color::hex(preg_match('/^#[0-9a-f]{6}$/i', (string) $primary) ? $primary : '#0F7A4A'), 'gray' => Color::Stone])
+            ->colors(['primary' => Color::hex(preg_match('/^#[0-9a-f]{6}$/i', (string) $primary) ? $primary : '#4E7A1C'), 'gray' => Color::Stone])
             ->font('Instrument Sans')
             ->sidebarCollapsibleOnDesktop()
             ->maxContentWidth('full')
@@ -52,6 +52,8 @@ class AdminPanelProvider extends PanelProvider
                 NavigationGroup::make('Settings')->collapsed(),
             ])
             ->navigationItems([
+                NavigationItem::make('License server')->url(fn () => route('license-server'), shouldOpenInNewTab: true)->icon('heroicon-o-key')->sort(99)
+                    ->visible(fn () => (bool) auth()->user()?->isStaff()),
                 NavigationItem::make('View website')->url('/', shouldOpenInNewTab: true)->icon('heroicon-o-globe-alt')->sort(100),
             ])
             ->globalSearchKeyBindings(['command+k', 'ctrl+k'])
