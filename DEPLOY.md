@@ -49,6 +49,7 @@ DB_USERNAME=u612047205_site
 DB_PASSWORD=আপনার-ডাটাবেস-পাসওয়ার্ড
 
 SESSION_DRIVER=database
+SESSION_SECURE_COOKIE=true
 CACHE_STORE=database
 QUEUE_CONNECTION=sync
 FILESYSTEM_DISK=local
@@ -123,12 +124,14 @@ php artisan optimize
 php artisan up
 ```
 
+ডিসেম্বর ২০২৬-এর বড় আপডেটের পর একবার চালাবেন: `php artisan geckox:contacts`। এটা পুরনো গ্রাহক, লিড আর নিউজলেটারের তালিকা থেকে মার্কেটিং কন্টাক্ট তালিকা তৈরি করে। অ্যাডমিনের Marketing → Contacts → More → "Build list from existing data" বাটনেও একই কাজ হয়।
+
 ## ৯. Cron (এখন বাধ্যতামূলক)
 
 hPanel → Advanced → Cron Jobs-এ প্রতি মিনিটে একটা কাজ যোগ করুন:
 `cd ~/domains/geckox.net/geckox && php artisan schedule:run >> /dev/null 2>&1`
 
-এটা যা চালায়: SMS কিউ রক্ষণাবেক্ষণ (প্রতি মিনিটে), ব্যর্থ লাইসেন্স ডেলিভারি আবার চেষ্টা (১০ মিনিট পরপর), লাইসেন্স সার্ভার থেকে প্রোডাক্ট সিঙ্ক (প্রতি ঘণ্টায়), মেয়াদ শেষের আগে রিমাইন্ডার SMS (প্রতিদিন সকাল ১০টা)। `QUEUE_CONNECTION=database` হলে কিউ-ও এখান থেকে চলে।
+এটা যা চালায়: ইমেইল, SMS ও হোয়াটসঅ্যাপ ক্যাম্পেইন আর অটোমেশন সীমা মেনে পাঠানো (প্রতি মিনিটে), SMS কিউ রক্ষণাবেক্ষণ (প্রতি মিনিটে), অসম্পূর্ণ চেকআউটের রিমাইন্ডার (৫ মিনিট পরপর), ব্যর্থ লাইসেন্স ডেলিভারি আবার চেষ্টা (১০ মিনিট পরপর), লাইসেন্স সার্ভার থেকে প্রোডাক্ট সিঙ্ক (প্রতি ঘণ্টায়), মেয়াদ শেষের আগে রিনিউ রিমাইন্ডার ইমেইল ও SMS (প্রতিদিন সকাল ১০টা), পুরনো কনভার্সন লগ মোছা (প্রতিদিন)। `QUEUE_CONNECTION=database` হলে কিউ-ও এখান থেকে চলে।
 
 ## ১০. Google ও Facebook দিয়ে এক ক্লিকে সাইন আপ
 
@@ -144,6 +147,28 @@ hPanel → Advanced → Cron Jobs-এ প্রতি মিনিটে এক�
 2. Sales & Marketing → SMS phones → Add phone → Pair phone → অ্যাপ দিয়ে QR স্ক্যান করুন।
 3. অ্যাপের API: [docs/sms-gateway-api.md](docs/sms-gateway-api.md)।
 
+## ১২. ইমেইল মার্কেটিং (Brevo, SendLayer, নিজস্ব SMTP)
+
+1. Settings → Marketing e-mail-এ মূল সার্ভিস আর বিকল্প (fallback) বেছে নিন। Brevo বা SendLayer-এর API key সেখানেই দিন। key এনক্রিপ্ট হয়ে জমা থাকে, কোডে বা `.env`-এ রাখতে হয় না।
+2. Hostinger মেইলবক্সের দৈনিক সীমা আছে, তাই নিজস্ব SMTP-তে ডিফল্ট সীমা মিনিটে ১০টা আর দিনে ৭০০টা। বড় ক্যাম্পেইন Brevo বা SendLayer দিয়ে পাঠান।
+3. ডোমেইনের DNS-এ SPF, DKIM আর DMARC রেকর্ড যোগ করুন। Brevo ও SendLayer নিজেদের ড্যাশবোর্ডে ঠিক কোন রেকর্ড লাগবে দেখায়। এগুলো ছাড়া মেইল স্প্যামে যাওয়ার সম্ভাবনা বেশি। শুরুতে DMARC `p=none` রাখুন, এক-দুই সপ্তাহ রিপোর্ট দেখে `quarantine` করুন।
+4. একই পেজের "Send test e-mail" দিয়ে নিজের ঠিকানায় পরীক্ষা করুন। অটোমেশনগুলো (Welcome, কেনার পর, ফিরিয়ে আনা) আপনি চালু না করা পর্যন্ত বন্ধ থাকে।
+
+## ১৩. নিজস্ব হোয়াটসঅ্যাপ সার্ভার
+
+আপনার নিজের সার্ভার SMS অ্যাপের মতো একই API দিয়ে মেসেজ নেয় আর ডেলিভারি জানায়। Settings → SMS gateway-এ WhatsApp চালু করুন, তারপর SMS phones & WhatsApp → Add → channel "WhatsApp" দিয়ে পেয়ার করুন। বিস্তারিত: [docs/whatsapp-gateway-api.md](docs/whatsapp-gateway-api.md)।
+
+## ১৪. লাইভের আগে শেষ যাচাই
+
+- [ ] `.env`-এ `APP_DEBUG=false` আর `APP_ENV=production`
+- [ ] আসল টাকায় একটা ছোট কেনাকাটা: পেমেন্ট → লাইসেন্স ইমেইল → কাস্টমার পোর্টালে লাইসেন্স দেখা → অ্যাডমিন থেকে রিফান্ড রেকর্ড
+- [ ] একটা কোটেশন নিজের ইমেইলে পাঠিয়ে Accept আর অগ্রিম পেমেন্ট পরীক্ষা
+- [ ] পোর্টাল থেকে একটা সাপোর্ট অনুরোধ, অ্যাডমিন থেকে উত্তর, ইমেইল এল কি না
+- [ ] Settings → Tracking-এ Meta, TikTok, GA4 আইডি; একটা কেনাকাটার পর Marketing → Conversion log-এ "sent" দেখা
+- [ ] Google Search Console আর Bing Webmaster-এ `https://geckox.net/sitemap.xml` জমা
+- [ ] SPF, DKIM, DMARC (ওপরে ১২ নম্বর)
+- [ ] hPanel-এ স্বয়ংক্রিয় ব্যাকআপ চালু, আর একটা ডাটাবেস ব্যাকআপ নিজের কাছে ডাউনলোড
+
 ---
 
 ## English summary
@@ -158,3 +183,7 @@ hPanel → Advanced → Cron Jobs-এ প্রতি মিনিটে এক�
 8. Cron is required: `* * * * * cd ~/domains/geckox.net/geckox && php artisan schedule:run` (SMS queue, license retries, hourly catalog sync, renewal reminders).
 9. One-click sign-in: Settings → Sign-in, paste the shown callback URL into the Google OAuth client and the Facebook app, then their ids and secrets. No phone verification or SMS codes anywhere.
 10. Own SMS gateway (promotional SMS only): Settings → SMS gateway, then pair phones in SMS phones. App API: docs/sms-gateway-api.md.
+11. After the December 2026 update: run `php artisan geckox:contacts` once to build the marketing contact list. Cron now also sends campaigns and automations within each provider's limits, unfinished-checkout reminders and renewal e-mails.
+12. Marketing e-mail: Settings → Marketing e-mail (Brevo / SendLayer keys are stored encrypted in the admin, never in the repo). Add the SPF, DKIM and DMARC records the provider shows.
+13. Own WhatsApp server: same device API as SMS, see docs/whatsapp-gateway-api.md.
+14. Before launch: APP_DEBUG=false, one real purchase end to end (payment, license e-mail, portal, refund record), a quotation and a support request round trip, Conversion log shows "sent", sitemap submitted to Search Console and Bing, backups on.

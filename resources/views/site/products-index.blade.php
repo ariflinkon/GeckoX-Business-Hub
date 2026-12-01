@@ -1,4 +1,4 @@
-@extends('layouts.site', ['title' => __('site.pages.products')])
+@extends('layouts.site', ['title' => __('site.pages.products'), 'description' => (t(setting('seo.index_descriptions.products')) ?: null)])
 @section('content')
     @include('site.partials.page-head', ['eyebrow' => division_name('technology'), 'heading' => __('site.pages.products'), 'intro' => __('site.pages.products_intro')])
     <section class="py-16 md:py-24">

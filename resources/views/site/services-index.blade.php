@@ -1,4 +1,4 @@
-@extends('layouts.site', ['title' => __('site.pages.services')])
+@extends('layouts.site', ['title' => __('site.pages.services'), 'description' => (t(setting('seo.index_descriptions.services')) ?: null)])
 @section('content')
     @include('site.partials.page-head', ['eyebrow' => __('site.pages.services'), 'heading' => t(['en' => 'Everything we do, in one place.', 'bn' => 'আমরা যা যা করি, এক জায়গায়।']), 'intro' => __('site.pages.services_intro')])
     @foreach(['studio', 'technology'] as $div)

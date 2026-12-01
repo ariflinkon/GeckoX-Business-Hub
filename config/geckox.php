@@ -205,6 +205,14 @@ return [
             'page_cache_minutes' => 60,
             'title_suffix' => ' — GeckoX',
             'description' => ['en' => 'GeckoX Studio runs performance marketing on Meta, Google and TikTok. GeckoX Technology builds websites, apps and subscription software.', 'bn' => 'GeckoX স্টুডিও Meta, Google ও TikTok-এ পারফরম্যান্স মার্কেটিং চালায়। GeckoX টেকনোলজি ওয়েবসাইট, অ্যাপ ও সাবস্ক্রিপশন সফটওয়্যার তৈরি করে।'],
+            // Search descriptions for the list pages that are not editable pages (Products, Services, Work, Journal, Careers).
+            'index_descriptions' => [
+                'products' => ['en' => 'Software for shops, pharmacies, schools and businesses in Bangladesh. Buy online, get your license by e-mail and manage it from your account.', 'bn' => 'বাংলাদেশের দোকান, ফার্মেসি, স্কুল ও ব্যবসার জন্য সফটওয়্যার। অনলাইনে কিনুন, ইমেইলে লাইসেন্স পান, আর নিজের অ্যাকাউন্ট থেকে পরিচালনা করুন।'],
+                'services' => ['en' => 'Performance marketing, websites, apps, design and automation from GeckoX in Mymensingh, for businesses across Bangladesh.', 'bn' => 'ময়মনসিংহ থেকে সারা বাংলাদেশের ব্যবসার জন্য GeckoX-এর পারফরম্যান্স মার্কেটিং, ওয়েবসাইট, অ্যাপ, ডিজাইন ও অটোমেশন সেবা।'],
+                'work' => ['en' => 'Selected projects from GeckoX Studio and GeckoX Technology: what the client needed, what we did, and what changed.', 'bn' => 'GeckoX স্টুডিও ও টেকনোলজির বাছাই করা কাজ: ক্লায়েন্টের কী দরকার ছিল, আমরা কী করেছি, আর কী বদলেছে।'],
+                'blog' => ['en' => 'Practical guides on ads, tracking, websites and selling online, written by the GeckoX team.', 'bn' => 'বিজ্ঞাপন, ট্র্যাকিং, ওয়েবসাইট আর অনলাইনে বিক্রি নিয়ে GeckoX টিমের লেখা কাজের গাইড।'],
+                'careers' => ['en' => 'Open positions at GeckoX in Mymensingh. Join our marketing and technology teams.', 'bn' => 'ময়মনসিংহে GeckoX-এ খালি পদ। আমাদের মার্কেটিং ও টেকনোলজি দলে যোগ দিন।'],
+            ],
             'og_image' => null,
             'twitter_handle' => null,       // e.g. @geckox, for X/Twitter cards
             'google_verification' => null,

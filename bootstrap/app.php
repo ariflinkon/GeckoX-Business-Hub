@@ -18,6 +18,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         // Shared hosting sits behind Hostinger's proxy/CDN.
         $middleware->trustProxies(at: '*');
+        $middleware->append(\App\Http\Middleware\SecurityHeaders::class);
         // Pixel cookies are read server-side for Conversions API; keep them unencrypted.
         $middleware->encryptCookies(except: ['_fbp', '_fbc', '_ttp', '_ga']);
         $middleware->validateCsrfTokens(except: ['payment/eps/*', 'api/*', 'checkout/continue/*/stop', 'm/u/*']);

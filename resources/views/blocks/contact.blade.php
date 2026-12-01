@@ -1,7 +1,7 @@
 <x-site.section :d="$d">
     <div class="container-x grid gap-12 lg:grid-cols-[1fr_1.25fr] lg:gap-20">
         <div>
-            <x-site.heading :d="$d" />
+            <x-site.heading :d="$d" :tag="($i ?? 1) === 0 ? 'h1' : 'h2'" />
             <dl class="reveal mt-10 grid gap-6 border-t border-line pt-8">
                 <div><dt class="text-[13px] font-medium text-muted">Email</dt><dd class="mt-1.5 text-lg"><a class="link-u" href="mailto:{{ setting('general.email') }}">{{ setting('general.email') }}</a></dd></div>
                 <div><dt class="text-[13px] font-medium text-muted">{{ __('site.common.call') }}</dt><dd class="mt-1.5 text-lg"><a class="link-u" href="tel:{{ preg_replace('/[^\d+]/', '', (string) setting('general.phone')) }}">{{ bn_digits(setting('general.phone')) }}</a></dd></div>

@@ -1,4 +1,4 @@
-@extends('layouts.site', ['title' => __('site.pages.work')])
+@extends('layouts.site', ['title' => __('site.pages.work'), 'description' => (t(setting('seo.index_descriptions.work')) ?: null)])
 @section('content')
     @include('site.partials.page-head', ['eyebrow' => __('site.pages.work'), 'heading' => t(['en' => 'Selected work', 'bn' => 'বাছাই করা কাজ']), 'intro' => __('site.pages.work_intro')])
     <section class="py-14 md:py-20">

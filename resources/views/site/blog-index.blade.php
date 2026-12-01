@@ -1,4 +1,4 @@
-@extends('layouts.site', ['title' => $category ? $category->tr('name') : __('site.pages.blog')])
+@extends('layouts.site', ['title' => $category ? $category->tr('name') : __('site.pages.blog'), 'description' => $category ? null : (t(setting('seo.index_descriptions.blog')) ?: null)])
 @section('content')
     @include('site.partials.page-head', ['eyebrow' => __('site.pages.blog'), 'heading' => $category ? $category->tr('name') : t(['en' => 'Notes from the team', 'bn' => 'টিমের লেখা']), 'intro' => __('site.pages.blog_intro')])
     <section class="py-14 md:py-20">
