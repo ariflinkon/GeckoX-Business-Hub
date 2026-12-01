@@ -30,7 +30,7 @@ class Contacts
         };
 
         User::created($safe(fn (self $c, User $u) => $u->role === 'admin' ? null : $c->touch(['email' => $u->email, 'phone' => $u->phone, 'name' => $u->name, 'user_id' => $u->id], 'account')));
-        Subscriber::saved($safe(fn (self $c, Subscriber $s) => $s->is_active
+        Subscriber::saved($safe(fn (self $c, Subscriber $s) => ($s->is_active ?? true)
             ? $c->touch(['email' => $s->email, 'locale' => $s->locale, 'opt_in' => true], 'subscriber')
             : (($contact = Contact::where('email', strtolower($s->email))->first()) ? $c->unsubscribe($contact) : null)));
         Lead::created($safe(fn (self $c, Lead $l) => $c->touch(['email' => $l->email, 'phone' => $l->phone, 'name' => $l->name, 'locale' => $l->locale], 'lead')));

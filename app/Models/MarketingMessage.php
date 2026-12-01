@@ -10,6 +10,8 @@ class MarketingMessage extends Model
 {
     protected $guarded = ['id'];
 
+    protected $attributes = ['status' => 'queued'];
+
     protected $casts = ['sent_at' => 'datetime', 'opened_at' => 'datetime', 'clicked_at' => 'datetime', 'unsubscribed_at' => 'datetime'];
 
     protected static function booted(): void

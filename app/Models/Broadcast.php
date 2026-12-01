@@ -12,6 +12,8 @@ class Broadcast extends Model
 
     protected $guarded = ['id'];
 
+    protected $attributes = ['status' => 'draft', 'channel' => 'email', 'recipients' => 0];
+
     protected array $translatable = ['subject', 'preheader', 'body', 'sms_text'];
 
     protected $casts = ['scheduled_at' => 'datetime', 'started_at' => 'datetime', 'finished_at' => 'datetime'];

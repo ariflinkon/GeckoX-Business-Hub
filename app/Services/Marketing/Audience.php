@@ -17,7 +17,7 @@ class Audience
     public function query(array $rules, string $channel = 'email'): Builder
     {
         $q = Contact::query()->whereNull('unsubscribed_at');
-        $channel === 'sms' ? $q->whereNotNull('phone') : $q->whereNotNull('email');
+        $channel === 'email' ? $q->whereNotNull('email') : $q->whereNotNull('phone');
 
         // Consent: people who opted in; "customers" also reaches buyers who never opted out.
         ($rules['consent'] ?? 'opted_in') === 'customers'

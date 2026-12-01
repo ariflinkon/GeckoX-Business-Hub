@@ -12,6 +12,8 @@ class Automation extends Model
 
     protected $guarded = ['id'];
 
+    protected $attributes = ['channel' => 'email', 'delay_days' => 0, 'is_active' => false];
+
     protected array $translatable = ['subject', 'body', 'sms_text'];
 
     protected $casts = ['is_active' => 'boolean', 'active_since' => 'datetime'];

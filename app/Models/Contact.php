@@ -10,6 +10,8 @@ class Contact extends Model
 {
     protected $guarded = ['id'];
 
+    protected $attributes = ['email_opt_in' => false, 'orders_count' => 0, 'total_spent' => 0];
+
     protected $casts = [
         'sources' => 'array',
         'tags' => 'array',
