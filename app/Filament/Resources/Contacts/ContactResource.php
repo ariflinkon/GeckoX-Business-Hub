@@ -88,8 +88,8 @@ class ContactResource extends Resource
                 SelectFilter::make('tag')->options(fn () => Contact::allTags())
                     ->query(fn (Builder $q, array $data) => $data['value'] ? $q->whereJsonContains('tags', $data['value']) : $q),
                 TernaryFilter::make('email_opt_in')->label('Opted in'),
-                TernaryFilter::make('customer')->label('Has bought')->queries(true: fn ($q) => $q->where('orders_count', '>', 0), false: fn ($q) => $q->where('orders_count', 0)),
-                TernaryFilter::make('unsubscribed')->label('Unsubscribed')->queries(true: fn ($q) => $q->whereNotNull('unsubscribed_at'), false: fn ($q) => $q->whereNull('unsubscribed_at')),
+                TernaryFilter::make('customer')->label('Has bought')->queries(true: fn ($query) => $query->where('orders_count', '>', 0), false: fn ($query) => $query->where('orders_count', 0)),
+                TernaryFilter::make('unsubscribed')->label('Unsubscribed')->queries(true: fn ($query) => $query->whereNotNull('unsubscribed_at'), false: fn ($query) => $query->whereNull('unsubscribed_at')),
             ])
             ->recordActions([Actions\EditAction::make()])
             ->toolbarActions([
