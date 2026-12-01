@@ -27,7 +27,7 @@ class AppearanceSettings extends SettingsPage
     }
 
     public const PRESETS = [
-        'pine' => ['label' => 'Pine & spark on white (default)', 'primary' => '#2A4E45', 'primary_ink' => '#FFFFFF', 'accent' => '#D8FF85', 'ink' => '#0B0D0C', 'paper' => '#FFFFFF', 'surface' => '#F7F9F2', 'muted' => '#5A625F', 'line' => '#E5E8E3', 'dark' => '#0A211F', 'deep' => '#2A4E45', 'night' => '#0A0B0B'],
+        'pine' => ['label' => 'Pine & spark on white (default)', 'primary' => '#2A4E45', 'primary_ink' => '#FFFFFF', 'accent' => '#D8FF85', 'ink' => '#0B0D0C', 'paper' => '#FFFFFF', 'surface' => '#F7F9F2', 'muted' => '#5A625F', 'line' => '#E5E8E3', 'dark' => '#0A211F', 'deep' => '#2A4E45', 'night' => '#0A0B0B', 'night_ink' => '#F4F6F2', 'live' => '#22C55E'],
         'gecko' => ['label' => 'Gecko green', 'primary' => '#0F7A4A', 'primary_ink' => '#FFFFFF', 'accent' => '#C8F031', 'ink' => '#10140F', 'paper' => '#F6F5F0', 'surface' => '#FFFFFF', 'muted' => '#5E6660', 'line' => '#DEDDD4', 'dark' => '#0C110D'],
         'ocean' => ['label' => 'Deep ocean', 'primary' => '#1D4ED8', 'primary_ink' => '#FFFFFF', 'accent' => '#7DD3FC', 'ink' => '#0B1220', 'paper' => '#F4F6FA', 'surface' => '#FFFFFF', 'muted' => '#5B6478', 'line' => '#DCE1EA', 'dark' => '#0A0F1C'],
         'ember' => ['label' => 'Ember orange', 'primary' => '#E4572E', 'primary_ink' => '#FFFFFF', 'accent' => '#FFD166', 'ink' => '#1A1410', 'paper' => '#FAF6F1', 'surface' => '#FFFFFF', 'muted' => '#6E625A', 'line' => '#E8DFD5', 'dark' => '#17110D'],
@@ -61,6 +61,10 @@ class AppearanceSettings extends SettingsPage
                 Grid::make(3)->schema([
                     ColorPicker::make('deep')->label('Second deep green (blocks, testimonials)')->required()->rules($hex),
                     ColorPicker::make('night')->label('Dark mode page background')->required()->rules($hex),
+                    ColorPicker::make('night_ink')->label('Dark mode text')->required()->rules($hex),
+                ]),
+                Grid::make(3)->schema([
+                    ColorPicker::make('live')->label('"Live" dot (online status)')->required()->rules($hex),
                 ]),
             ]),
             Section::make('Division colours')->schema([

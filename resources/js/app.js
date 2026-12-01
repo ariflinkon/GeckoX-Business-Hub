@@ -207,3 +207,32 @@ document.addEventListener('click', (e) => {
 document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') document.querySelectorAll('details[data-pop][open]').forEach((d) => { d.open = false; d.querySelector('summary')?.focus(); });
 });
+
+// Package picker on pricing pages: one package shows at a time; links stay #anchors so it works without JS.
+document.querySelectorAll('[data-pkg-switch]').forEach((root) => {
+    const tabs = [...root.querySelectorAll('[data-pkg-tab]')];
+    const panels = [...root.querySelectorAll('[data-pkg-panel]')];
+    if (tabs.length < 2) return;
+    const show = (slug, scroll) => {
+        tabs.forEach((t) => t.toggleAttribute('aria-current', t.dataset.pkgTab === slug));
+        panels.forEach((p) => {
+            const on = p.dataset.pkgPanel === slug;
+            p.hidden = !on;
+            p.classList.toggle('is-in', on);
+        });
+        const tab = tabs.find((t) => t.dataset.pkgTab === slug);
+        const row = tab?.closest('.gx-pick');
+        if (row && row.scrollWidth > row.clientWidth) row.scrollTo({ left: tab.offsetLeft - 16, behavior: scroll ? 'smooth' : 'auto' });
+        if (scroll) {
+            const top = root.querySelector('[data-pkg-top]')?.getBoundingClientRect().top ?? 0;
+            if (top < 0) window.scrollBy({ top: top - 96, behavior: 'smooth' });
+        }
+    };
+    tabs.forEach((t) => t.addEventListener('click', (e) => {
+        e.preventDefault();
+        show(t.dataset.pkgTab, true);
+        history.replaceState(null, '', '#pkg-' + t.dataset.pkgTab);
+    }));
+    const fromHash = location.hash.startsWith('#pkg-') ? location.hash.slice(5) : null;
+    show(tabs.some((t) => t.dataset.pkgTab === fromHash) ? fromHash : tabs[0].dataset.pkgTab, false);
+});

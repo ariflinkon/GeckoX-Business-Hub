@@ -76,6 +76,8 @@ return [
             'dark' => '#0A211F',
             'deep' => '#2A4E45',
             'night' => '#0A0B0B',
+            'night_ink' => '#F4F6F2',
+            'live' => '#22C55E',
             'studio' => '#D8FF85',
             'technology' => '#2A4E45',
             'radius' => 'soft',

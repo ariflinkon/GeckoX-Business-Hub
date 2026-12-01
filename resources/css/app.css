@@ -240,8 +240,8 @@
     .js .reveal .gx-line > .gx-rise { transform: translateY(105%); opacity: 1; }
     .js .reveal.is-in .gx-rise { opacity: 1; transform: none; }
     .js .reveal:has(.gx-rise) { opacity: 1; transform: none; }
-    .gx-pulse { position: relative; display: inline-block; width: 8px; height: 8px; border-radius: 99px; background: #22C55E; flex-shrink: 0; }
-    .gx-pulse::after { content: ''; position: absolute; inset: -4px; border-radius: inherit; border: 2px solid #22C55E; opacity: 0; animation: gx-ping 2.2s cubic-bezier(0,0,.2,1) infinite; }
+    .gx-pulse { position: relative; display: inline-block; width: 8px; height: 8px; border-radius: 99px; background: var(--gx-live, #22C55E); flex-shrink: 0; }
+    .gx-pulse::after { content: ''; position: absolute; inset: -4px; border-radius: inherit; border: 2px solid var(--gx-live, #22C55E); opacity: 0; animation: gx-ping 2.2s cubic-bezier(0,0,.2,1) infinite; }
     @keyframes gx-ping { 0% { transform: scale(.5); opacity: .7; } 100% { transform: scale(1.6); opacity: 0; } }
     .js .gx-fade { opacity: 0; transition: opacity 1s ease 1.4s; }
     .js .is-in .gx-fade { opacity: 1; }
@@ -270,3 +270,40 @@
     .gx-tabs > [aria-current], .gx-tabs > [aria-pressed='true'] { color: var(--gx-ink); font-weight: 600; }
     .gx-tabs > [aria-current]::after, .gx-tabs > [aria-pressed='true']::after { transform: scaleX(1); }
 }
+
+/* Plan cards: one flat tray, each plan an inset panel (no borders, no shadows) */
+@layer components {
+    .gx-tray { border-radius: 28px; background: var(--gx-surface); padding: .375rem; }
+    @media (min-width: 640px) { .gx-tray { padding: .5rem; } }
+    .gx-plan { display: flex; flex-direction: column; border-radius: 22px; padding: 1.5rem; transition: transform .35s cubic-bezier(.22,.9,.24,1); }
+    @media (min-width: 768px) { .gx-plan { padding: 1.75rem; } }
+    html[data-theme=dark] .gx-tray { background: color-mix(in oklab, var(--gx-paper) 86%, var(--gx-ink)); }
+
+    /* Package picker: a list of services on the left (chips that scroll on phones); one package shows at a time */
+    .gx-pick { position: relative; display: flex; gap: .5rem; overflow-x: auto; scrollbar-width: none; margin-inline: -1rem; padding: 0 1rem .25rem; scroll-snap-type: x proximity; }
+    .gx-pick::-webkit-scrollbar { display: none; }
+    .gx-pick-group { display: contents; }
+    .gx-pick-label { display: none; }
+    .gx-pick a { flex-shrink: 0; scroll-snap-align: start; display: flex; align-items: center; justify-content: space-between; gap: .75rem; border-radius: 999px; background: color-mix(in oklab, var(--gx-ink) 6%, transparent); padding: .6rem 1rem; font-size: .9rem; font-weight: 600; color: var(--gx-muted); transition: background .2s, color .2s; white-space: nowrap; }
+    .gx-pick a small { display: none; font-weight: 500; font-size: .8rem; }
+    .gx-pick a:hover { color: var(--gx-ink); }
+    .gx-pick a[aria-current] { background: var(--gx-ink); color: var(--gx-paper); }
+    @media (min-width: 1280px) {
+        .gx-pick { display: block; overflow: visible; margin: 0; padding: 0; }
+        .gx-pick-group { display: block; }
+        .gx-pick-group + .gx-pick-group { margin-top: 1.75rem; }
+        .gx-pick-label { display: flex; align-items: center; gap: .6rem; padding: 0 .9rem .6rem; font-size: .8rem; font-weight: 600; color: var(--gx-muted); }
+        .gx-pick a { border-radius: 14px; background: transparent; padding: .7rem .9rem; white-space: normal; font-size: .95rem; }
+        .gx-pick a small { display: inline; color: var(--gx-muted); }
+        .gx-pick a:hover { background: var(--gx-surface); }
+        .gx-pick a[aria-current] { background: var(--gx-ink); color: var(--gx-paper); }
+        .gx-pick a[aria-current] small { color: color-mix(in oklab, var(--gx-paper) 65%, transparent); }
+    }
+    [data-pkg-panel].is-in { animation: gx-panel-in .45s cubic-bezier(.22,.9,.24,1) both; }
+    @keyframes gx-panel-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+    @media (prefers-reduced-motion: reduce) { [data-pkg-panel].is-in { animation: none; } }
+}
+
+/* On phones the plans sit side by side and swipe, instead of one very long column */
+    @media (max-width: 1023px) { .gx-swipe-lg { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; border-radius: 22px; } .gx-swipe-lg > * { flex: 0 0 min(86%, 360px); scroll-snap-align: start; } .gx-swipe-lg::-webkit-scrollbar { display: none; } }
+    @media (max-width: 767px) { .gx-swipe-md { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; border-radius: 22px; } .gx-swipe-md > * { flex: 0 0 min(86%, 360px); scroll-snap-align: start; } .gx-swipe-md::-webkit-scrollbar { display: none; } }

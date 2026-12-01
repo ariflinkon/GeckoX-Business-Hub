@@ -8,7 +8,8 @@
     // Token sets: the light page, the dark page (visitor's switch), and text on the deep-green bands.
     $light = "--gx-paper:{$th['paper']};--gx-surface:{$th['surface']};--gx-ink:{$th['ink']};--gx-muted:{$th['muted']};--gx-line:{$th['line']};--gx-primary:{$th['primary']};--gx-primary-ink:{$th['primary_ink']};";
     $night = $th['night'] ?? '#0A0B0B';
-    $darkT = "--gx-paper:{$night};--gx-surface:color-mix(in oklab,{$night} 92%,#fff);--gx-ink:#F4F6F2;--gx-muted:color-mix(in oklab,#F4F6F2 62%,{$night});--gx-line:color-mix(in oklab,#fff 11%,transparent);--gx-primary:{$th['accent']};--gx-primary-ink:{$th['dark']};";
+    $nightInk = $th['night_ink'] ?? '#F4F6F2';
+    $darkT = "--gx-paper:{$night};--gx-surface:color-mix(in oklab,{$night} 92%,{$nightInk});--gx-ink:{$nightInk};--gx-muted:color-mix(in oklab,{$nightInk} 62%,{$night});--gx-line:color-mix(in oklab,#fff 11%,transparent);--gx-primary:{$th['accent']};--gx-primary-ink:{$th['dark']};";
     $band = "--gx-paper:{$th['paper']};--gx-surface:color-mix(in oklab,{$th['paper']} 7%,transparent);--gx-ink:{$th['paper']};--gx-muted:color-mix(in oklab,{$th['paper']} 72%,transparent);--gx-line:color-mix(in oklab,{$th['paper']} 16%,transparent);--gx-primary:{$th['accent']};--gx-primary-ink:{$th['dark']};";
 @endphp
 @if($selfHosted)
@@ -24,7 +25,7 @@
 :root{
   {!! $light !!}
   --gx-accent:{{ $th['accent'] }};--gx-dark:{{ $th['dark'] }};--gx-deep:{{ $deep }};--gx-studio:{{ $th['studio'] }};--gx-technology:{{ $th['technology'] }};
-  --gx-radius:{{ $radius }};
+  --gx-radius:{{ $radius }};--gx-live:{{ $th['live'] ?? '#22C55E' }};
   /* Brand colours that never change with the light/dark switch */
   --gx-accent-fixed:{{ $th['accent'] }};--gx-primary-fixed:{{ $th['primary'] }};
   /* Deep-green bands: Pine and Leaf */
