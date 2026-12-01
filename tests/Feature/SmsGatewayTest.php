@@ -116,4 +116,24 @@ class SmsGatewayTest extends TestCase
         $this->assertSame(1, SmsMessage::partsFor(str_repeat('a', 160)));
         $this->assertSame(2, SmsMessage::partsFor(str_repeat('ক', 71)));
     }
+
+    public function test_quiet_hours_default_to_night_and_switch_off_when_cleared(): void
+    {
+        $gateway = app(SmsGateway::class);
+        $night = now()->setTimezone('Asia/Dhaka')->setTime(22, 30);
+        $day = now()->setTimezone('Asia/Dhaka')->setTime(14, 0);
+        $s = app(Settings::class);
+
+        $this->assertFalse($gateway->quietHours($night)); // cleared in setUp: no quiet hours at all
+
+        $group = $s->group('sms');
+        unset($group['quiet_from'], $group['quiet_to']);
+        $s->setGroup('sms', $group);
+        $this->assertTrue($gateway->quietHours($night)); // never saved: 21:00–09:00
+        $this->assertFalse($gateway->quietHours($day));
+
+        $s->setGroup('sms', ['quiet_from' => '13:00:00', 'quiet_to' => '15:00:00'] + $group); // TimePicker saves seconds
+        $this->assertTrue($gateway->quietHours($day));
+        $this->assertFalse($gateway->quietHours($night));
+    }
 }
