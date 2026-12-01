@@ -55,7 +55,10 @@ class MenuSeeder extends Seeder
             [$t('About', 'আমাদের কথা'), '/about'],
             [$t('Blog', 'ব্লগ'), '/blog'],
         ] as $i => [$label, $url]) {
-            $add('header', $label, $url, 3 + $i);
+            $item = $add('header', $label, $url, 3 + $i);
+            if ($url === '/products') {
+                $item->update(['source' => 'products']); // dropdown filled from the product catalog
+            }
         }
 
         // Footer columns
@@ -92,5 +95,6 @@ class MenuSeeder extends Seeder
         }
 
         Menu::flush();
+        \App\Support\MegaMenuDefaults::apply();
     }
 }

@@ -49,7 +49,7 @@
     <table style="margin-top:28px">
         <thead><tr><th>{{ __('site.invoice.item') }}</th><th>{{ __('site.invoice.amount') }}</th></tr></thead>
         <tbody>
-            <tr><td>{{ $order->plan?->product?->tr('name') ?? $order->item_name }} — {{ $order->plan?->tr('name') }}<div class="muted" style="font-size:13px">{{ $order->plan ? __('site.period_name.'.$order->plan->billing_period) : '' }}</div></td><td>{{ money($subtotal) }}</td></tr>
+            <tr><td>@if($order->plan){{ $order->plan->product?->tr('name') ?? $order->item_name }} — {{ $order->plan->tr('name') }}@else{{ $order->item_name }}@endif<div class="muted" style="font-size:13px">{{ $order->plan ? __('site.period_name.'.$order->plan->billing_period) : '' }}</div></td><td>{{ money($subtotal) }}</td></tr>
             @if((float) $order->discount > 0)<tr><td>{{ __('site.order.discount') }} ({{ $order->coupon_code }})</td><td>−{{ money($order->discount) }}</td></tr>@endif
             <tr><td><strong>{{ __('site.checkout.total') }}</strong></td><td><strong>{{ money($total) }}</strong></td></tr>
             <tr><td>{{ __('site.invoice.paid') }} @if($order->payment_method)<span class="muted">({{ strtoupper($order->manual_method ?: $order->payment_method) }}@if($order->gateway_txn_id ?: $order->manual_trx) · {{ $order->gateway_txn_id ?: $order->manual_trx }}@endif)</span>@endif</td><td>{{ $order->isPaid() ? money($order->amount) : money(0) }}</td></tr>

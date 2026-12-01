@@ -48,15 +48,6 @@ class AccountController extends Controller
         return redirect()->route('account.dashboard');
     }
 
-    public function dashboard(Request $request)
-    {
-        $user = $request->user();
-        $orders = \App\Models\Order::where(fn ($q) => $q->where('user_id', $user->id)->orWhere('email', $user->email))
-            ->with('plan.product')->latest()->get();
-
-        return view('site.account', compact('user', 'orders'));
-    }
-
     public function logout(Request $request)
     {
         Auth::logout();

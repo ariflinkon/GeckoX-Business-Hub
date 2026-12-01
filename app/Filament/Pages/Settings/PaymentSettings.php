@@ -7,6 +7,7 @@ use App\Services\EpsGateway;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Repeater;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
@@ -47,6 +48,10 @@ class PaymentSettings extends SettingsPage
                     TextInput::make('eps_sandbox_url')->label('Sandbox API URL'),
                     TextInput::make('eps_live_url')->label('Live API URL'),
                 ]),
+                Grid::make(2)->schema([
+                    Toggle::make('footer_badge')->label('Show the EPS payment-methods banner in the footer')->helperText('EPS asks merchants to show it while EPS is on.'),
+                    Select::make('footer_badge_style')->label('Banner style')->options(['dark' => 'Dark', 'light' => 'Light'])->native(false),
+                ]),
             ]),
             Section::make('Manual payment (bKash / Nagad / bank)')->description('Customers send money and enter the transaction ID. You confirm it in Orders → "Mark paid", which issues the license.')->schema([
                 Toggle::make('manual_enabled')->label('Offer manual payment'),
@@ -58,6 +63,14 @@ class PaymentSettings extends SettingsPage
                     ]),
                     Fields::text('instructions', 'Instructions'),
                 ])->defaultItems(0)->collapsible(),
+            ]),
+            Section::make('Quotations')->description('Starting values for every new quotation (Sales → Quotations). You can change them on each quotation.')->schema([
+                Grid::make(3)->schema([
+                    TextInput::make('quote_valid_days')->label('Valid for (days)')->numeric()->minValue(1)->maxValue(365),
+                    TextInput::make('quote_deposit')->label('Advance to start (%)')->numeric()->minValue(0)->maxValue(100)->helperText('0 = full payment up front.'),
+                    TextInput::make('quote_vat')->label('VAT (%)')->numeric()->minValue(0)->maxValue(50)->helperText('0 if you do not charge VAT.'),
+                ]),
+                Fields::textarea('quote_terms', 'Terms', false, 6),
             ]),
             Section::make('Currency')->schema([
                 Toggle::make('usd_enabled')->label('Show USD prices to visitors outside Bangladesh (when a plan has a USD price)')

@@ -13,7 +13,7 @@
                 </p>
             </div>
         </header>
-        @if($post->cover)<div class="container-x max-w-5xl mt-10"><img src="{{ media($post->cover) }}" alt="" class="w-full rounded-[var(--gx-radius)] border border-line"></div>@endif
+        @if($post->cover)<div class="container-x max-w-5xl mt-10"><img src="{{ media($post->cover) }}" alt="" class="w-full rounded-[24px]"></div>@endif
         <div class="container-x max-w-3xl py-12 md:py-16"><div class="prose-gx">{!! $post->tr('body') !!}</div>
             @if(!empty($post->tags))<div class="mt-10 flex flex-wrap gap-2">@foreach($post->tags as $tag)<span class="tag">#{{ $tag }}</span>@endforeach</div>@endif
             <div class="mt-10 flex flex-wrap items-center gap-3 border-t border-line pt-6 text-sm">

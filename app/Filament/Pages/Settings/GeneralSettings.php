@@ -47,10 +47,36 @@ class GeneralSettings extends SettingsPage
                     TextInput::make('messenger')->label('Facebook page username (for Messenger)')->placeholder('geckox'),
                 ]),
                 Toggle::make('show_chat_button')->label('Show floating WhatsApp / Messenger button'),
-                Fields::text('address', 'Office address'),
+                Fields::text('address', 'Office address (as shown)'),
+                Grid::make(5)->schema([
+                    TextInput::make('street')->label('Street / house')->columnSpan(2),
+                    TextInput::make('city')->label('City'),
+                    TextInput::make('region')->label('Division'),
+                    TextInput::make('postal_code')->label('Post code'),
+                ]),
+                TextInput::make('map_url')->label('Google Maps link (optional)')->url(),
                 Fields::text('office_hours', 'Office hours'),
-                TextInput::make('company_reg')->label('Trade license / BIN / registration line (footer)'),
+                Grid::make(5)->schema([
+                    Select::make('open_days')->label('Open days (for Google)')->multiple()->native(false)->columnSpan(2)
+                        ->options(array_combine($d = ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'], $d)),
+                    TextInput::make('opens')->label('Opens')->placeholder('10:00')->regex('/^\d{2}:\d{2}$/'),
+                    TextInput::make('closes')->label('Closes')->placeholder('19:00')->regex('/^\d{2}:\d{2}$/'),
+                    Grid::make(2)->schema([
+                        TextInput::make('latitude')->numeric(), TextInput::make('longitude')->numeric(),
+                    ])->columnSpan(1),
+                ]),
+                Grid::make(4)->schema([
+                    TextInput::make('legal_name')->label('Registered business name'),
+                    TextInput::make('trade_license_no')->label('Trade license no.'),
+                    TextInput::make('trade_license_authority.en')->label('Issued by · English'),
+                    TextInput::make('trade_license_authority.bn')->label('Issued by · বাংলা'),
+                ]),
+                \Filament\Forms\Components\DatePicker::make('trade_license_valid_until')->label('Trade license valid until')->native(false)
+                    ->helperText('Only the business fields are shown publicly (footer, invoices, search engines). Never add NID or personal details.'),
+                TextInput::make('company_reg')->label('Other registration line, e.g. BIN / TIN (footer, optional)'),
                 TextInput::make('basis_member')->label('BASIS membership no. (footer & invoices, leave empty if none)'),
+                Select::make('timezone')->label('Business time zone')->options(fn () => array_combine(timezone_identifiers_list(), timezone_identifiers_list()))
+                    ->searchable()->helperText('Used for reminders and SMS quiet hours.'),
             ]),
             Section::make('Social profiles')->schema([
                 Repeater::make('socials')->schema([

@@ -5,6 +5,7 @@ use App\Http\Controllers\Site\CheckoutController;
 use App\Http\Controllers\Site\ContentController;
 use App\Http\Controllers\Site\FormController;
 use App\Http\Controllers\Site\PageController;
+use App\Http\Controllers\Site\PortalController;
 use App\Http\Controllers\Site\SeoController;
 use App\Http\Controllers\Site\SetupController;
 use Illuminate\Support\Facades\Route;
@@ -17,6 +18,7 @@ Route::middleware('site')->group(function () {
     Route::post('setup', [SetupController::class, 'store'])->middleware(['signed', 'throttle:5,1']);
 
     Route::get('/', [PageController::class, 'home'])->name('home');
+    Route::get('search', \App\Http\Controllers\Site\SearchController::class)->name('search')->middleware('throttle:60,1');
 
     Route::get('services', [ContentController::class, 'services'])->name('services.index');
     Route::get('services/{slug}', [ContentController::class, 'service'])->name('services.show');
@@ -36,6 +38,17 @@ Route::middleware('site')->group(function () {
 
     Route::get('checkout/{plan}', [CheckoutController::class, 'show'])->name('checkout.show');
     Route::post('checkout/{plan}', [CheckoutController::class, 'store'])->middleware('throttle:10,1')->name('checkout.store');
+    Route::post('checkout/{plan}/save', [CheckoutController::class, 'capture'])->middleware('throttle:30,1')->name('checkout.capture');
+    Route::get('checkout/continue/{token}', [CheckoutController::class, 'recover'])->middleware('throttle:30,1')->name('cart.recover');
+    Route::match(['get', 'post'], 'checkout/continue/{token}/stop', [CheckoutController::class, 'stopReminders'])->middleware('throttle:30,1')->name('cart.stop');
+    // Marketing e-mails: open pixel, tracked links, unsubscribe (one-click POST from mail apps too).
+    Route::get('m/o/{token}.gif', [\App\Http\Controllers\Site\MarketingController::class, 'open'])->name('marketing.open');
+    Route::get('m/c/{token}', [\App\Http\Controllers\Site\MarketingController::class, 'click'])->middleware('throttle:60,1')->name('marketing.click');
+    Route::match(['get', 'post'], 'm/u/{token}', [\App\Http\Controllers\Site\MarketingController::class, 'unsubscribe'])->middleware('throttle:30,1')->name('marketing.unsubscribe');
+    Route::get('q/{token}', [\App\Http\Controllers\Site\QuoteController::class, 'show'])->middleware('throttle:60,1')->name('quotes.show');
+    Route::post('q/{token}/accept', [\App\Http\Controllers\Site\QuoteController::class, 'accept'])->middleware('throttle:10,1')->name('quotes.accept');
+    Route::post('q/{token}/decline', [\App\Http\Controllers\Site\QuoteController::class, 'decline'])->middleware('throttle:10,1')->name('quotes.decline');
+    Route::post('q/{token}/pay', [\App\Http\Controllers\Site\QuoteController::class, 'pay'])->middleware('throttle:10,1')->name('quotes.pay');
     Route::get('orders/{order}', [CheckoutController::class, 'order'])->name('orders.show');
     Route::get('orders/{order}/invoice', [CheckoutController::class, 'invoice'])->name('orders.invoice');
     Route::match(['get', 'post'], 'payment/eps/{status}', [CheckoutController::class, 'epsCallback'])
@@ -54,14 +67,36 @@ Route::middleware('site')->group(function () {
         Route::post('register', [AccountController::class, 'storeRegistration'])->middleware('throttle:5,1');
         Route::get('forgot-password', [AccountController::class, 'forgot'])->name('password.request');
         Route::post('forgot-password', [AccountController::class, 'sendReset'])->middleware('throttle:5,1')->name('password.email');
+        Route::get('auth/{provider}', [\App\Http\Controllers\Site\SocialAuthController::class, 'redirect'])->whereIn('provider', ['google', 'facebook'])->middleware('throttle:20,1')->name('social.redirect');
         Route::get('reset-password/{token}', [AccountController::class, 'resetForm'])->name('password.reset');
         Route::post('reset-password', [AccountController::class, 'reset'])->name('password.update');
     });
+    // Google / Facebook send the person back here (also when already signed in on another tab).
+    Route::get('auth/{provider}/callback', [\App\Http\Controllers\Site\SocialAuthController::class, 'callback'])->whereIn('provider', ['google', 'facebook'])->middleware('throttle:20,1')->name('social.callback');
+
     Route::middleware('auth')->group(function () {
-        Route::get('account', [AccountController::class, 'dashboard'])->name('account.dashboard');
+        // Customer portal
+        Route::get('account', [PortalController::class, 'dashboard'])->name('account.dashboard');
+        Route::get('account/licenses', [PortalController::class, 'licenses'])->name('portal.licenses');
+        Route::get('account/licenses/{license}', [PortalController::class, 'license'])->where('license', 'LIC-[A-Za-z0-9]+')->name('portal.license');
+        Route::post('account/licenses/{license}/reset-key', [PortalController::class, 'resetKey'])->middleware('throttle:5,1')->name('portal.license.reset');
+        Route::post('account/licenses/{license}/devices/{device}/release', [PortalController::class, 'releaseDevice'])->whereNumber('device')->middleware('throttle:10,1')->name('portal.device.release');
+        Route::post('account/refresh', [PortalController::class, 'refresh'])->middleware('throttle:6,1')->name('portal.refresh');
+        Route::get('account/orders', [PortalController::class, 'orderList'])->name('portal.orders');
+        Route::get('account/support', [\App\Http\Controllers\Site\SupportController::class, 'index'])->name('portal.support');
+        Route::get('account/support/new', [\App\Http\Controllers\Site\SupportController::class, 'create'])->name('portal.support.create');
+        Route::post('account/support', [\App\Http\Controllers\Site\SupportController::class, 'store'])->middleware('throttle:6,1')->name('portal.support.store');
+        Route::get('account/support/{ticket:number}', [\App\Http\Controllers\Site\SupportController::class, 'show'])->where('ticket', 'T-[A-Z0-9]+')->name('portal.support.show');
+        Route::post('account/support/{ticket:number}/reply', [\App\Http\Controllers\Site\SupportController::class, 'reply'])->where('ticket', 'T-[A-Z0-9]+')->middleware('throttle:10,1')->name('portal.support.reply');
+        Route::post('account/support/{ticket:number}/close', [\App\Http\Controllers\Site\SupportController::class, 'close'])->where('ticket', 'T-[A-Z0-9]+')->name('portal.support.close');
+        Route::get('account/support/{ticket:number}/files/{message}', [\App\Http\Controllers\Site\SupportController::class, 'file'])->where('ticket', 'T-[A-Z0-9]+')->whereNumber('message')->name('portal.support.file');
+        Route::get('account/profile', [PortalController::class, 'profile'])->name('portal.profile');
+        Route::post('account/profile', [PortalController::class, 'updateProfile'])->middleware('throttle:10,1')->name('portal.profile.update');
+        Route::post('account/password', [PortalController::class, 'updatePassword'])->middleware('throttle:5,1')->name('portal.password.update');
         Route::post('logout', [AccountController::class, 'logout'])->name('logout');
+        Route::get('license-server', \App\Http\Controllers\Admin\LicenseServerController::class)->middleware('throttle:20,1')->name('license-server');
     });
 
     // Admin-built pages: /about, /contact, /studio, /technology, /privacy-policy, campaign landing pages…
-    Route::get('{slug}', [PageController::class, 'show'])->where('slug', '(?!admin|livewire|filament|api/|uploads/|build/|storage/)[A-Za-z0-9\-_/]+')->name('page');
+    Route::get('{slug}', [PageController::class, 'show'])->where('slug', '(?!admin|auth/|license-server|livewire|filament|api/|uploads/|build/|storage/)[A-Za-z0-9\-_/]+')->name('page');
 });

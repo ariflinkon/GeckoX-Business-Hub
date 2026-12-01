@@ -4,10 +4,12 @@ namespace App\Http\Controllers\Site;
 
 use App\Http\Controllers\Controller;
 use App\Mail\AdminNotification;
+use App\Models\CheckoutCart;
 use App\Models\Coupon;
 use App\Models\Order;
 use App\Models\Plan;
 use App\Models\User;
+use App\Services\CartRecovery;
 use App\Services\EpsGateway;
 use App\Services\OrderFulfillment;
 use App\Services\Tracking;
@@ -39,9 +41,61 @@ class CheckoutController extends Controller
     public function show(Request $request, Plan $plan, EpsGateway $eps)
     {
         $this->available($plan);
-        $plan->load('product');
+
+        return view('site.checkout', $this->prepare($request, $plan, $eps));
+    }
+
+    /** The order form saves itself (e-mail / phone typed) so an unfinished order can be followed up. */
+    public function capture(Request $request, Plan $plan, CartRecovery $carts)
+    {
+        $this->available($plan);
+        $data = $request->validate([
+            'email' => 'nullable|string|max:190', 'phone' => 'nullable|string|max:30', 'name' => 'nullable|string|max:120',
+            'coupon' => 'nullable|string|max:40', 'token' => 'nullable|string|max:40',
+        ]);
+        $cart = $carts->capture($request, $plan, $data);
+
+        return response()->json(['token' => $cart?->token]);
+    }
+
+    /** Link in a reminder: back to the order form, filled in, with the reminder's coupon if it had one. */
+    public function recover(Request $request, string $token)
+    {
+        $cart = CheckoutCart::with('plan.product')->where('token', $token)->firstOrFail();
+        if ($cart->status === 'converted' && $cart->order) {
+            return redirect()->to($cart->order->statusUrl());
+        }
+        abort_unless($cart->plan?->is_active && $cart->plan->product?->is_active, 404);
+        $cart->forceFill(['clicked_at' => $cart->clicked_at ?? now(), 'status' => $cart->status === 'lost' ? 'open' : $cart->status, 'last_activity_at' => now()])->save();
+        $request->session()->put('cart_token', $cart->token);
+        app()->setLocale($cart->locale);
+
+        $coupon = $request->query('c') ?: $cart->coupon_code;
+
+        return redirect()->to(route('checkout.show', $cart->plan).($coupon ? '?coupon='.urlencode($coupon) : ''))
+            ->withInput(array_filter(['customer_name' => $cart->name, 'email' => $cart->email, 'phone' => $cart->phone, 'login_email' => $cart->email]));
+    }
+
+    public function stopReminders(string $token)
+    {
+        $cart = CheckoutCart::where('token', $token)->firstOrFail();
+        if ($cart->status === 'open') {
+            $cart->forceFill(['status' => 'stopped'])->save();
+        }
+
+        return request()->isMethod('post') ? response()->noContent() : view('site.message', ['heading' => __('site.recovery.stopped'), 'text' => __('site.recovery.stopped_text')]);
+    }
+
+    /** Everything the order form needs for one plan; also used by a product's sales page. */
+    public function prepare(Request $request, Plan $plan, EpsGateway $eps): array
+    {
+        $plan->loadMissing('product');
         $methods = $this->methods($plan, $eps);
-        $renewal = $request->boolean('renew') && auth()->check();
+        if ($request->user() && $request->isMethod('get')) {
+            app(CartRecovery::class)->capture($request, $plan, ['coupon' => $request->query('coupon')]);
+        }
+        $renewLicense = $this->renewLicense($request, $plan);
+        $renewal = $renewLicense !== null || ($request->boolean('renew') && auth()->check());
         $trackEvents = [['event' => 'InitiateCheckout', 'data' => ['content_ids' => [(string) $plan->id], 'content_name' => $plan->product->tr('name', 'en').' — '.$plan->tr('name', 'en'), 'value' => (float) $plan->price_bdt, 'currency' => 'BDT']]];
 
         $coupon = null;
@@ -57,7 +111,7 @@ class CheckoutController extends Controller
         $discount = $coupon ? $coupon->discountOn((float) $plan->price_bdt) : 0;
         $total = max(0, (float) $plan->price_bdt - $discount);
 
-        return view('site.checkout', compact('plan', 'methods', 'renewal', 'trackEvents', 'coupon', 'couponError', 'discount', 'total'));
+        return compact('plan', 'methods', 'renewal', 'renewLicense', 'trackEvents', 'coupon', 'couponError', 'discount', 'total');
     }
 
     public function store(Request $request, Plan $plan, EpsGateway $eps, OrderFulfillment $fulfillment)
@@ -66,18 +120,24 @@ class CheckoutController extends Controller
         $methods = $this->methods($plan, $eps);
         abort_if(empty($methods), 422, __('site.checkout.unavailable'));
 
+        // Buying always needs an account: the license is linked to it and shown in the customer portal.
+        $guest = ! Auth::check();
+        $mode = $request->input('account_mode') === 'login' ? 'login' : 'register';
         $data = $request->validate([
-            'customer_name' => 'required|string|max:120',
-            'email' => 'required|email|max:190',
-            'phone' => 'required|string|min:6|max:30',
+            'account_mode' => $guest ? 'required|in:register,login' : 'nullable',
+            'login_email' => $guest && $mode === 'login' ? 'required|email' : 'nullable',
+            'login_password' => $guest && $mode === 'login' ? 'required|string' : 'nullable',
+            'customer_name' => $guest && $mode === 'login' ? 'nullable|string|max:120' : 'required|string|max:120',
+            'email' => $guest && $mode === 'register' ? 'required|email|max:190' : 'nullable',
+            'phone' => $guest && $mode === 'login' ? 'nullable|string|max:30' : 'required|string|min:6|max:30',
             'company' => 'nullable|string|max:190',
             'domain' => 'nullable|string|max:190',
             'payment_method' => 'required|in:'.implode(',', $methods),
             'manual_method' => 'required_if:payment_method,manual|nullable|string|max:60',
             'manual_sender' => 'required_if:payment_method,manual|nullable|string|max:30',
             'manual_trx' => 'required_if:payment_method,manual|nullable|string|max:60',
-            'create_account' => 'nullable|boolean',
-            'password' => 'nullable|required_if:create_account,1|min:8|max:100',
+            'password' => $guest && $mode === 'register' ? 'required|string|min:8|max:100' : 'nullable',
+            'renew_license' => 'nullable|string|max:40',
             'renew' => 'nullable|boolean',
             'coupon' => 'nullable|string|max:40',
             'pay_deposit' => 'nullable|boolean',
@@ -103,17 +163,32 @@ class CheckoutController extends Controller
         }
 
         $user = Auth::user();
-        if (! $user && $request->boolean('create_account')) {
-            $existing = User::where('email', $data['email'])->first();
-            if ($existing) {
-                return back()->withInput()->withErrors(['email' => __('auth.failed').' — '.__('site.account.have_account')]);
+        if (! $user && $mode === 'login') {
+            if (! Auth::attempt(['email' => strtolower($data['login_email']), 'password' => $data['login_password']], true)) {
+                return back()->withInput($request->except('login_password', 'password'))
+                    ->withErrors(['login_email' => __('auth.failed')]);
+            }
+            $request->session()->regenerate();
+            $user = Auth::user();
+        } elseif (! $user) {
+            if (User::where('email', strtolower($data['email']))->exists()) {
+                return back()->withInput(array_merge($request->except('password', 'login_password'), ['account_mode' => 'login', 'login_email' => $data['email']]))
+                    ->withErrors(['login_email' => __('site.checkout.email_taken')]);
             }
             $user = User::create([
-                'name' => $data['customer_name'], 'email' => $data['email'], 'phone' => $data['phone'],
+                'name' => $data['customer_name'], 'email' => strtolower($data['email']), 'phone' => $data['phone'],
                 'company' => $data['company'] ?? null, 'password' => $data['password'], 'role' => 'customer',
             ]);
-            Auth::login($user);
+            Auth::login($user, true);
+            $request->session()->regenerate();
         }
+        // Profile fields the customer filled in at checkout fill gaps on the account.
+        $user->fill(array_filter([
+            'phone' => $user->phone ?: ($data['phone'] ?? null),
+            'company' => $user->company ?: ($data['company'] ?? null),
+        ]))->save();
+
+        $renewLicense = $this->renewLicense($request, $plan, $data['renew_license'] ?? null);
 
         $order = Order::create([
             'number' => Order::generateNumber(),
@@ -121,9 +196,9 @@ class CheckoutController extends Controller
             'product_id' => $plan->product_id,
             'plan_id' => $plan->id,
             'item_name' => $plan->product->tr('name', 'en').' — '.$plan->tr('name', 'en').' ('.$plan->billing_period.')',
-            'customer_name' => $data['customer_name'],
-            'email' => strtolower($data['email']),
-            'phone' => $data['phone'],
+            'customer_name' => ($data['customer_name'] ?? null) ?: $user->name,
+            'email' => strtolower($user->email),
+            'phone' => ($data['phone'] ?? null) ?: $user->phone,
             'company' => $data['company'] ?? null,
             'domain' => $data['domain'] ?? null,
             'country' => $request->attributes->get('country') ?: 'BD',
@@ -139,10 +214,16 @@ class CheckoutController extends Controller
             'manual_method' => $data['manual_method'] ?? null,
             'manual_sender' => $data['manual_sender'] ?? null,
             'manual_trx' => isset($data['manual_trx']) ? strtoupper(trim($data['manual_trx'])) : null,
-            'is_renewal' => $user && $request->boolean('renew'),
+            'is_renewal' => $renewLicense !== null || $request->boolean('renew'),
+            'renew_license_id' => $renewLicense?->license_id,
             'utm' => session('utm'),
+            'tracking' => Tracking::browserIds($request) ?: null,
             'ip' => $request->ip(),
         ]);
+        app(CartRecovery::class)->converted($order, $request->input('cart_token') ?: $request->session()->get('cart_token'));
+        if ($request->boolean('marketing_opt_in')) {
+            app(\App\Services\Marketing\Contacts::class)->touch(['email' => $order->email, 'phone' => $order->phone, 'name' => $order->customer_name, 'locale' => $order->locale, 'user_id' => $order->user_id, 'opt_in' => true]);
+        }
 
         $coupon?->increment('used_count');
 
@@ -166,6 +247,21 @@ class CheckoutController extends Controller
 
             return back()->withInput()->withErrors(['payment_method' => __('site.errors.payment')]);
         }
+    }
+
+    /** A license of the signed-in customer that this plan can renew (same product), from ?renew=LIC-… */
+    protected function renewLicense(Request $request, Plan $plan, ?string $id = null): ?\App\Models\License
+    {
+        $id = strtoupper(trim((string) ($id ?? $request->query('renew_license', $request->query('renew')))));
+        if (! Auth::check() || ! preg_match('/^LIC-[A-Z0-9]{4,30}$/', $id)) {
+            return null;
+        }
+        $license = \App\Models\License::where('user_id', Auth::id())->where('license_id', $id)->first();
+        if (! $license || ! $license->renewable() || $license->product_code !== $plan->product?->license_product_code) {
+            return null;
+        }
+
+        return $license;
     }
 
     public function epsCallback(Request $request, string $status, EpsGateway $eps, OrderFulfillment $fulfillment)
@@ -223,7 +319,7 @@ class CheckoutController extends Controller
         return view('site.invoice', compact('order'));
     }
 
-    protected function notifyManual(Order $order): void
+    public function notifyManual(Order $order): void
     {
         if (! ($to = setting('mail.admin_email'))) {
             return;

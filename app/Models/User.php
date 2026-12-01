@@ -24,8 +24,15 @@ class User extends Authenticatable implements FilamentUser
     {
         return [
             'email_verified_at' => 'datetime',
+            'phone_verified_at' => 'datetime',
+            'licenses_synced_at' => 'datetime',
             'password' => 'hashed',
         ];
+    }
+
+    public function licenses()
+    {
+        return $this->hasMany(License::class)->latest('issued_at');
     }
 
     public function orders()

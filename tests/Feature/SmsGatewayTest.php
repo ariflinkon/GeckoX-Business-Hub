@@ -1,0 +1,119 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\SmsDevice;
+use App\Models\SmsMessage;
+use App\Models\User;
+use App\Services\SmsGateway;
+use App\Support\Settings;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class SmsGatewayTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected bool $seed = true;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $s = app(Settings::class);
+        $s->setGroup('sms', ['enabled' => true, 'quiet_from' => '', 'quiet_to' => ''] + $s->group('sms'));
+    }
+
+    protected function pairedPhone(array $attrs = []): array
+    {
+        $device = SmsDevice::create(['name' => 'Office GP'] + $attrs);
+        $code = $device->startPairing();
+        $res = $this->postJson('/api/sms/v1/pair', ['code' => strtolower($code), 'device_model' => 'Pixel 6', 'app_version' => '1.0.0', 'operator' => 'GP'])
+            ->assertOk()->assertJsonPath('ok', true);
+
+        return [$device->refresh(), $res->json('token')];
+    }
+
+    public function test_phone_pairs_once_with_the_code(): void
+    {
+        [$device, $token] = $this->pairedPhone();
+        $this->assertStringStartsWith('gxsms_', $token);
+        $this->assertSame('Pixel 6', $device->device_model);
+        $this->assertNotSame($token, $device->token_hash);
+
+        // The code is single-use; a wrong token is refused.
+        $this->postJson('/api/sms/v1/pair', ['code' => 'XXXX-YYYY'])->assertStatus(422)->assertJsonPath('error.code', 'BAD_CODE');
+        $this->withToken('gxsms_wrong')->postJson('/api/sms/v1/heartbeat')->assertStatus(401);
+        $this->withToken($token)->postJson('/api/sms/v1/heartbeat', ['battery' => 64, 'charging' => true])->assertOk()->assertJsonPath('config.enabled', true);
+        $this->assertSame(64, $device->refresh()->battery);
+    }
+
+    public function test_claim_order_limits_and_reports(): void
+    {
+        [$device, $token] = $this->pairedPhone(['per_minute' => 3, 'per_day' => 100]);
+        $sms = app(SmsGateway::class);
+        $m1 = $sms->queue('01711000001', 'Promo', 'marketing');
+        $m2 = $sms->queue('01711000002', 'Your order is paid', 'transactional');
+        $m3 = $sms->queue('+8801711000003', 'Renewal reminder', 'transactional');
+        $m4 = $sms->queue('01711000004', 'Second transactional', 'transactional');
+        $this->assertSame('8801711000001', $m1->to);
+
+        $res = $this->withToken($token)->postJson('/api/sms/v1/messages/claim', ['max' => 10])->assertOk();
+        $this->assertSame([$m2->uuid, $m3->uuid, $m4->uuid], array_column($res->json('messages'), 'id'));   // service notices first, per-minute limit 3
+        $this->assertSame('+8801711000002', $res->json('messages.0.to'));
+        $this->assertSame('marketing', $sms->queue('01711000005', 'Hello', 'otp')->purpose);   // there is no OTP lane
+        $this->assertSame([], $this->withToken($token)->postJson('/api/sms/v1/messages/claim')->json('messages'));
+
+        $this->withToken($token)->postJson('/api/sms/v1/messages/report', ['reports' => [
+            ['id' => $m3->uuid, 'status' => 'sent'], ['id' => $m2->uuid, 'status' => 'delivered'], ['id' => $m4->uuid, 'status' => 'failed', 'error' => 'No signal'], ['id' => 'nope', 'status' => 'sent'],
+        ]])->assertOk()->assertJsonPath('unknown', ['nope']);
+
+        $this->assertSame('sent', $m3->refresh()->status);
+        $this->assertSame('delivered', $m2->refresh()->status);
+        $this->assertSame('queued', $m4->refresh()->status);           // retried later
+        $this->assertNotNull($m4->send_after);
+        $this->assertSame('queued', $m1->refresh()->status);
+    }
+
+    public function test_stop_reply_opts_out_of_marketing(): void
+    {
+        [$device, $token] = $this->pairedPhone();
+        $sms = app(SmsGateway::class);
+        $queued = $sms->queue('01711000009', 'Offer', 'marketing');
+
+        $this->withToken($token)->postJson('/api/sms/v1/inbox', ['messages' => [['from' => '+8801711000009', 'body' => 'STOP']]])
+            ->assertOk()->assertJsonPath('actions', ['unsubscribed']);
+
+        $this->assertSame('cancelled', $queued->refresh()->status);
+        $this->assertNull($sms->queue('01711000009', 'Another offer', 'marketing'));
+        $this->assertNotNull($sms->queue('01711000009', 'Your order is paid', 'transactional'));
+    }
+
+    public function test_unreported_claims_go_back_to_the_queue(): void
+    {
+        [$device] = $this->pairedPhone();
+        $sms = app(SmsGateway::class);
+        $m = $sms->queue('01711000010', 'Hello', 'transactional');
+        $sms->claim($device);
+        $this->assertSame('sending', $m->refresh()->status);
+
+        $m->forceFill(['claimed_at' => now()->subHour()])->save();
+        $this->assertSame(1, $sms->maintain()['released']);
+        $this->assertSame('queued', $m->refresh()->status);
+        $this->assertNull($m->sms_device_id);
+    }
+
+    public function test_admin_screens_render(): void
+    {
+        $this->pairedPhone();
+        $admin = User::factory()->create(['role' => 'admin']);
+        foreach (['/panel/sms-devices', '/panel/sms-devices/create', '/panel/sms-messages', '/panel/sms-settings'] as $path) {
+            $this->actingAs($admin)->get($path)->assertOk();
+        }
+        $phone = SmsDevice::create(['name' => 'Second']);
+        \Livewire\Livewire::actingAs($admin)->test(\App\Filament\Resources\SmsDevices\Pages\ListSmsDevices::class)
+            ->mountTableAction('pair', $phone)->assertHasNoErrors();
+        $this->assertNotNull($phone->refresh()->pairing_code_hash);
+        $this->assertSame(1, SmsMessage::partsFor(str_repeat('a', 160)));
+        $this->assertSame(2, SmsMessage::partsFor(str_repeat('ক', 71)));
+    }
+}

@@ -7,11 +7,8 @@
 @if($items->isNotEmpty())
 <x-site.section :d="$d">
     <div class="container-x">
-        <div class="flex flex-wrap items-end justify-between gap-6">
-            <x-site.heading :d="$d" />
-            @if(!empty($d['show_all_link']))<a href="{{ route('products.index') }}" class="btn btn-ghost btn-sm reveal">{{ __('site.common.view_all') }} →</a>@endif
-        </div>
-        <div class="mt-12 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+        <x-site.section-head :d="$d" :href="!empty($d['show_all_link']) ? route('products.index') : null" />
+        <div class="mt-12 grid gap-x-6 gap-y-12 md:grid-cols-2 lg:grid-cols-3">
             @foreach($items as $p)
                 @include('site.partials.product-card', ['p' => $p])
             @endforeach

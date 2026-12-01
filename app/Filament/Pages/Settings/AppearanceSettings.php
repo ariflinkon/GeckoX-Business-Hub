@@ -7,6 +7,7 @@ use Filament\Actions\Action;
 use Filament\Forms\Components\ColorPicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
+use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 
@@ -26,7 +27,8 @@ class AppearanceSettings extends SettingsPage
     }
 
     public const PRESETS = [
-        'gecko' => ['label' => 'Gecko green (default)', 'primary' => '#0F7A4A', 'primary_ink' => '#FFFFFF', 'accent' => '#C8F031', 'ink' => '#10140F', 'paper' => '#F6F5F0', 'surface' => '#FFFFFF', 'muted' => '#5E6660', 'line' => '#DEDDD4', 'dark' => '#0C110D'],
+        'pine' => ['label' => 'Pine & spark on white (default)', 'primary' => '#2A4E45', 'primary_ink' => '#FFFFFF', 'accent' => '#D8FF85', 'ink' => '#0B0D0C', 'paper' => '#FFFFFF', 'surface' => '#F7F9F2', 'muted' => '#5A625F', 'line' => '#E5E8E3', 'dark' => '#0A211F', 'deep' => '#2A4E45', 'night' => '#0A0B0B', 'night_ink' => '#F4F6F2', 'live' => '#22C55E'],
+        'gecko' => ['label' => 'Gecko green', 'primary' => '#0F7A4A', 'primary_ink' => '#FFFFFF', 'accent' => '#C8F031', 'ink' => '#10140F', 'paper' => '#F6F5F0', 'surface' => '#FFFFFF', 'muted' => '#5E6660', 'line' => '#DEDDD4', 'dark' => '#0C110D'],
         'ocean' => ['label' => 'Deep ocean', 'primary' => '#1D4ED8', 'primary_ink' => '#FFFFFF', 'accent' => '#7DD3FC', 'ink' => '#0B1220', 'paper' => '#F4F6FA', 'surface' => '#FFFFFF', 'muted' => '#5B6478', 'line' => '#DCE1EA', 'dark' => '#0A0F1C'],
         'ember' => ['label' => 'Ember orange', 'primary' => '#E4572E', 'primary_ink' => '#FFFFFF', 'accent' => '#FFD166', 'ink' => '#1A1410', 'paper' => '#FAF6F1', 'surface' => '#FFFFFF', 'muted' => '#6E625A', 'line' => '#E8DFD5', 'dark' => '#17110D'],
         'graphite' => ['label' => 'Graphite & lime', 'primary' => '#111111', 'primary_ink' => '#FFFFFF', 'accent' => '#D4FF3A', 'ink' => '#111111', 'paper' => '#F3F3F1', 'surface' => '#FFFFFF', 'muted' => '#5F5F5B', 'line' => '#DDDDD8', 'dark' => '#0B0B0B'],
@@ -54,7 +56,15 @@ class AppearanceSettings extends SettingsPage
                 Grid::make(3)->schema([
                     ColorPicker::make('muted')->label('Secondary text')->required()->rules($hex),
                     ColorPicker::make('line')->label('Borders')->required()->rules($hex),
-                    ColorPicker::make('dark')->label('Dark sections & footer')->required()->rules($hex),
+                    ColorPicker::make('dark')->label('Deep green: dark sections & footer')->required()->rules($hex),
+                ]),
+                Grid::make(3)->schema([
+                    ColorPicker::make('deep')->label('Second deep green (blocks, testimonials)')->required()->rules($hex),
+                    ColorPicker::make('night')->label('Dark mode page background')->required()->rules($hex),
+                    ColorPicker::make('night_ink')->label('Dark mode text')->required()->rules($hex),
+                ]),
+                Grid::make(3)->schema([
+                    ColorPicker::make('live')->label('"Live" dot (online status)')->required()->rules($hex),
                 ]),
             ]),
             Section::make('Division colours')->schema([
@@ -63,7 +73,7 @@ class AppearanceSettings extends SettingsPage
                     ColorPicker::make('technology')->label('GeckoX Technology colour')->required()->rules($hex),
                 ]),
             ]),
-            Section::make('Typography & shape')->schema([
+            Section::make('Typography & shape')->description('Pick English and Bangla fonts separately. When you save, the fonts are copied to this website, so pages never wait on Google.')->schema([
                 Grid::make(2)->schema([
                     Select::make('font_display_en')->label('Headings · English')->options($opts('display_en'))->required()->native(false),
                     Select::make('font_body_en')->label('Body text · English')->options($opts('body_en'))->required()->native(false),
@@ -90,5 +100,18 @@ class AppearanceSettings extends SettingsPage
                 }),
             Action::make('preview')->label('View website')->icon('heroicon-o-arrow-top-right-on-square')->color('gray')->url(url('/'), true),
         ];
+    }
+
+    /** After saving, self-host the picked fonts (only when the choice changed or was never built). */
+    public function save(): void
+    {
+        parent::save();
+        $theme = app(\App\Support\Settings::class)->group('theme');
+        if (empty($theme['font_faces']) || ($theme['font_families'] ?? []) !== \App\Services\FontKit::families($theme)) {
+            if ($error = app(\App\Services\FontKit::class)->rebuild($theme)) {
+                Notification::make()->title('Fonts are loading from Google for now')
+                    ->body('They could not be copied to this site: '.$error.' Save again to retry.')->warning()->send();
+            }
+        }
     }
 }

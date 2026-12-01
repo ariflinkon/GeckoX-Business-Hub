@@ -16,14 +16,16 @@ return [
 
     // Curated Google Fonts that render well; selectable in Admin → Appearance.
     'fonts' => [
-        'display_en' => ['Bricolage Grotesque', 'Space Grotesk', 'Sora', 'Manrope', 'Outfit', 'Plus Jakarta Sans', 'DM Sans', 'Instrument Sans'],
-        'body_en' => ['Instrument Sans', 'Inter', 'DM Sans', 'Manrope', 'Plus Jakarta Sans', 'Public Sans', 'Figtree'],
-        'display_bn' => ['Anek Bangla', 'Hind Siliguri', 'Noto Sans Bengali', 'Baloo Da 2', 'Tiro Bangla', 'Galada'],
-        'body_bn' => ['Hind Siliguri', 'Noto Sans Bengali', 'Anek Bangla', 'Baloo Da 2'],
+        // Self-hosted on save (App\Services\FontKit), so the choice costs no third-party request.
+        'display_en' => ['Outfit', 'Geist', 'Plus Jakarta Sans', 'Manrope', 'Inter', 'Bricolage Grotesque', 'Space Grotesk', 'Sora', 'DM Sans', 'Instrument Sans'],
+        'body_en' => ['Outfit', 'Geist', 'Inter', 'Plus Jakarta Sans', 'Manrope', 'DM Sans', 'Instrument Sans', 'Public Sans', 'Figtree'],
+        'display_bn' => ['Anek Bangla', 'Noto Sans Bengali', 'Noto Serif Bengali', 'Baloo Da 2', 'Tiro Bangla', 'Galada', 'Mina'],
+        'body_bn' => ['Noto Sans Bengali', 'Anek Bangla', 'Noto Serif Bengali', 'Baloo Da 2', 'Tiro Bangla'],
     ],
 
     'defaults' => [
         'general' => [
+            'timezone' => 'Asia/Dhaka',     // business hours, reminders and quiet hours use this
             'site_name' => ['en' => 'GeckoX', 'bn' => 'GeckoX'],
             'tagline' => ['en' => 'Marketing that sells. Software that works.', 'bn' => 'যে মার্কেটিং বিক্রি বাড়ায়, যে সফটওয়্যার কাজ করে।'],
             'logo' => null,
@@ -31,11 +33,27 @@ return [
             'favicon' => null,
             'email' => 'hello@geckox.net',
             'support_email' => 'support@geckox.net',
-            'phone' => '+880 1XXX-XXXXXX',
+            'phone' => '+880 1590-152757',
             'whatsapp' => null,
             'messenger' => null,
-            'address' => ['en' => 'Dhaka, Bangladesh', 'bn' => 'ঢাকা, বাংলাদেশ'],
+            'address' => ['en' => '40/5 Gohalikandi, Mymensingh Sadar, Mymensingh, Bangladesh', 'bn' => '৪০/৫ গোহালিকান্দি, ময়মনসিংহ সদর, ময়মনসিংহ, বাংলাদেশ'],
+            // Structured address for search engines (LocalBusiness schema) and the footer map link.
+            'street' => '40/5 Gohalikandi',
+            'city' => 'Mymensingh',
+            'region' => 'Mymensingh Division',
+            'postal_code' => null,
+            'map_url' => null,
+            'legal_name' => 'GeckoX Technology',
+            'trade_license_no' => '2026-03445',
+            'trade_license_authority' => ['en' => 'Mymensingh City Corporation', 'bn' => 'ময়মনসিংহ সিটি কর্পোরেশন'],
+            'trade_license_valid_until' => '2027-06-30',
             'office_hours' => ['en' => 'Sat–Thu, 10:00–19:00 (GMT+6)', 'bn' => 'শনি–বৃহস্পতি, সকাল ১০টা–সন্ধ্যা ৭টা'],
+            // Machine-readable hours for search engines (Google Business-style opening hours).
+            'open_days' => ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday'],
+            'opens' => '10:00',
+            'closes' => '19:00',
+            'latitude' => null,
+            'longitude' => null,
             'socials' => [],
             'company_reg' => null,
             'basis_member' => null,
@@ -45,22 +63,31 @@ return [
             'show_chat_button' => true,
         ],
         'theme' => [
-            'primary' => '#0F7A4A',
+            // Black and white with the brand greens (ajl, 2026-12-01): Pine and Leaf carry the deep-green bands,
+            // Spark the highlights, Cloud the alternate sections. The top of the page stays plain white (or black).
+            'primary' => '#2A4E45',
             'primary_ink' => '#FFFFFF',
-            'accent' => '#C8F031',
-            'ink' => '#10140F',
-            'paper' => '#F6F5F0',
-            'surface' => '#FFFFFF',
-            'muted' => '#5E6660',
-            'line' => '#DEDDD4',
-            'dark' => '#0C110D',
-            'studio' => '#FF5B24',
-            'technology' => '#2E5BFF',
+            'accent' => '#D8FF85',
+            'ink' => '#0B0D0C',
+            'paper' => '#FFFFFF',
+            'surface' => '#F7F9F2',
+            'muted' => '#5A625F',
+            'line' => '#E5E8E3',
+            'dark' => '#0A211F',
+            'deep' => '#2A4E45',
+            'night' => '#0A0B0B',
+            'night_ink' => '#F4F6F2',
+            'live' => '#22C55E',
+            'studio' => '#D8FF85',
+            'technology' => '#2A4E45',
             'radius' => 'soft',
-            'font_display_en' => 'Bricolage Grotesque',
-            'font_body_en' => 'Instrument Sans',
+            'font_display_en' => 'Outfit',
+            'font_body_en' => 'Outfit',
             'font_display_bn' => 'Anek Bangla',
-            'font_body_bn' => 'Hind Siliguri',
+            'font_body_bn' => 'Noto Sans Bengali',
+            'font_faces' => null,            // @font-face rules for the self-hosted files (built on save)
+            'font_preload' => [],
+            'font_families' => [],
             'custom_css' => null,
         ],
         'locale' => [
@@ -71,10 +98,12 @@ return [
             'bangla_digits' => true,
         ],
         'tracking' => [
+            'delay_ms' => 3500,
             'meta_pixel_id' => null,
             'meta_capi_token' => null,
             'meta_test_event_code' => null,
             'ga4_id' => null,
+            'ga4_api_secret' => null,
             'gtm_id' => null,
             'google_ads_id' => null,
             'google_ads_purchase_label' => null,
@@ -84,6 +113,30 @@ return [
             'head_code' => null,
             'body_code' => null,
         ],
+        'recovery' => [
+            'enabled' => false,
+            'lost_after_days' => 7,
+            'steps' => [
+                [
+                    'after_minutes' => 60, 'email' => true, 'sms' => false, 'whatsapp' => false, 'coupon' => null,
+                    'subject' => ['en' => 'Your {product} order is saved', 'bn' => '{product}-এর অর্ডারটি সেভ করা আছে'],
+                    'text' => ['en' => "Hi {name}, you started an order for {product} ({plan}) but did not finish it. Everything you typed is saved, so it takes one click to continue.\n\nIf something stopped you, such as the payment or a question about the plan, just reply to this e-mail.", 'bn' => "{name}, আপনি {product} ({plan})-এর অর্ডার শুরু করেছিলেন কিন্তু শেষ করেননি। যা লিখেছিলেন সব সেভ আছে, এক ক্লিকেই আবার শুরু করতে পারবেন।\n\nপেমেন্ট বা প্ল্যান নিয়ে কোনো সমস্যা হলে এই ইমেইলের উত্তর দিন।"],
+                    'sms_text' => ['en' => '{product}: your order is saved. Finish it here: {link}', 'bn' => '{product}: আপনার অর্ডার সেভ আছে। এখানে শেষ করুন: {link}'],
+                ],
+                [
+                    'after_minutes' => 1440, 'email' => true, 'sms' => true, 'whatsapp' => false, 'coupon' => null,
+                    'subject' => ['en' => 'Questions about {product}?', 'bn' => '{product} নিয়ে কোনো প্রশ্ন আছে?'],
+                    'text' => ['en' => "Hi {name}, if you are not sure which plan fits, call or WhatsApp us and a real person will help, in Bangla or English.\n\nYour order for {product} ({plan}, {amount}) is still saved.", 'bn' => "{name}, কোন প্ল্যানটা আপনার জন্য ঠিক তা নিয়ে দ্বিধা থাকলে ফোন বা WhatsApp করুন, একজন মানুষ বাংলা বা ইংরেজিতে সাহায্য করবেন।\n\n{product} ({plan}, {amount})-এর অর্ডারটি এখনো সেভ আছে।"],
+                    'sms_text' => ['en' => 'Questions about {product}? Call or WhatsApp us. Your order: {link}', 'bn' => '{product} নিয়ে প্রশ্ন থাকলে ফোন বা WhatsApp করুন। আপনার অর্ডার: {link}'],
+                ],
+                [
+                    'after_minutes' => 4320, 'email' => true, 'sms' => false, 'whatsapp' => false, 'coupon' => null,
+                    'subject' => ['en' => 'Last reminder about your {product} order', 'bn' => '{product}-এর অর্ডার নিয়ে শেষ রিমাইন্ডার'],
+                    'text' => ['en' => "Hi {name}, this is our last note about your {product} order. We keep it saved for a few more days; after that you can always start a new one.", 'bn' => "{name}, {product}-এর অর্ডার নিয়ে এটাই আমাদের শেষ বার্তা। আরও কয়েক দিন অর্ডারটি সেভ থাকবে; এরপরও চাইলে নতুন করে অর্ডার করতে পারবেন।"],
+                    'sms_text' => ['en' => '', 'bn' => ''],
+                ],
+            ],
+        ],
         'payment' => [
             'eps_enabled' => false,
             'eps_sandbox' => true,
@@ -92,7 +145,7 @@ return [
             'eps_username' => null,
             'eps_password' => null,
             'eps_hash_key' => null,
-            'eps_sandbox_url' => 'https://sandbox-pgapi.eps.com.bd',
+            'eps_sandbox_url' => 'https://sandboxpgapi.eps.com.bd',
             'eps_live_url' => 'https://pgapi.eps.com.bd',
             'manual_enabled' => true,
             'manual_methods' => [
@@ -100,12 +153,30 @@ return [
                 ['name' => 'Nagad', 'number' => '01XXXXXXXXX', 'account_type' => 'Merchant', 'instructions' => ['en' => 'Send the exact amount, then enter the Transaction ID below.', 'bn' => 'সঠিক পরিমাণ টাকা পাঠিয়ে নিচে Transaction ID দিন।']],
             ],
             'usd_enabled' => true,
+            'quote_valid_days' => 14,
+            'quote_deposit' => 50,
+            'quote_vat' => 0,
+            'quote_terms' => [
+                'en' => "1. Work starts once the advance is received.\n2. Two rounds of revisions are included. Further changes are quoted separately.\n3. Delivery dates are agreed at the kickoff call and depend on receiving your content and feedback on time.\n4. Prices are in Bangladeshi Taka. Payments for work already done are not refundable.\n5. Source files and full ownership pass to you once the final payment is made.",
+                'bn' => "১. অগ্রিম পাওয়ার পর কাজ শুরু হবে।\n২. দুই দফা সংশোধন দামের মধ্যে আছে। এর বেশি পরিবর্তনের জন্য আলাদা দর দেওয়া হবে।\n৩. ডেলিভারির তারিখ কাজ শুরুর মিটিংয়ে ঠিক হবে, এবং তা সময়মতো আপনার কনটেন্ট ও মতামত পাওয়ার ওপর নির্ভর করবে।\n৪. সব দাম বাংলাদেশি টাকায়। যে কাজ হয়ে গেছে তার পরিশোধিত টাকা ফেরতযোগ্য নয়।\n৫. শেষ পেমেন্টের পর সোর্স ফাইল ও পূর্ণ মালিকানা আপনার কাছে হস্তান্তর করা হবে।",
+            ],
+            'footer_badge' => true,         // EPS payment-methods banner in the footer
+            'footer_badge_style' => 'dark', // dark (sits on the deep-green footer) | light (white card)
         ],
         'license' => [
             'enabled' => false,
-            // geckox = the License Dashboard's signed shop integration (same protocol as its WooCommerce plugin)
+            // store  = the License Panel 2.0 "geckox.net Store API" (customers, licenses, renewals, portal, webhooks)
+            // geckox = the older signed shop integration (same protocol as its WooCommerce plugin)
             // generic = any REST API, configured with a JSON template below
-            'driver' => 'geckox',
+            'driver' => 'store',
+            // Renewal reminder e-mails before a fixed-period license or subscription ends (SMS days are in the SMS settings).
+            'renew_email' => true,
+            'renew_days' => '14,3',
+            'renew_subject' => ['en' => 'Your {product} license ends on {date}', 'bn' => 'আপনার {product} লাইসেন্সের মেয়াদ {date} তারিখে শেষ হবে'],
+            'renew_text' => [
+                'en' => "Your {product} license ({license}) ends on {date}. Renew before then so the software keeps working without a break. The new period is added to the current end date, so you lose no days by renewing early.",
+                'bn' => "আপনার {product} লাইসেন্সের ({license}) মেয়াদ {date} তারিখে শেষ হবে। সফটওয়্যার যাতে বিরতি ছাড়াই চলে, তার আগেই রিনিউ করুন। নতুন মেয়াদ বর্তমান শেষ তারিখের পর থেকে যোগ হয়, তাই আগে রিনিউ করলেও কোনো দিন নষ্ট হয় না।",
+            ],
             'base_url' => 'https://license.geckox.net',
             'shop_path' => '/api/v1/integrations/woocommerce',
             'shop_secret' => null,
@@ -120,18 +191,99 @@ return [
             'expiry_path' => 'data.expires_at',
             'status_path' => 'data.status',
             'portal_url' => 'https://license.geckox.net/portal/',
+            'store_key_id' => null,
+            'store_secret_enc' => null,     // encrypted with APP_KEY
+            'webhook_secret_enc' => null,   // encrypted with APP_KEY
+            'license_refresh_minutes' => 10,  // portal re-reads a customer's licenses when the local copy is older
+            'device_refresh_minutes' => 2,    // license page re-reads devices when older
+            'retry_after_minutes' => 5,       // paid orders whose license failed are retried after this
+            'retry_for_days' => 3,
+            'auto_sync_catalog' => true,
+            'sso_enabled' => true,          // staff get a one-click button to the License Panel admin
         ],
         'seo' => [
+            'page_cache_minutes' => 60,
             'title_suffix' => ' — GeckoX',
             'description' => ['en' => 'GeckoX Studio runs performance marketing on Meta, Google and TikTok. GeckoX Technology builds websites, apps and subscription software.', 'bn' => 'GeckoX স্টুডিও Meta, Google ও TikTok-এ পারফরম্যান্স মার্কেটিং চালায়। GeckoX টেকনোলজি ওয়েবসাইট, অ্যাপ ও সাবস্ক্রিপশন সফটওয়্যার তৈরি করে।'],
+            // Search descriptions for the list pages that are not editable pages (Products, Services, Work, Journal, Careers).
+            'index_descriptions' => [
+                'products' => ['en' => 'Software for shops, pharmacies, schools and businesses in Bangladesh. Buy online, get your license by e-mail and manage it from your account.', 'bn' => 'বাংলাদেশের দোকান, ফার্মেসি, স্কুল ও ব্যবসার জন্য সফটওয়্যার। অনলাইনে কিনুন, ইমেইলে লাইসেন্স পান, আর নিজের অ্যাকাউন্ট থেকে পরিচালনা করুন।'],
+                'services' => ['en' => 'Performance marketing, websites, apps, design and automation from GeckoX in Mymensingh, for businesses across Bangladesh.', 'bn' => 'ময়মনসিংহ থেকে সারা বাংলাদেশের ব্যবসার জন্য GeckoX-এর পারফরম্যান্স মার্কেটিং, ওয়েবসাইট, অ্যাপ, ডিজাইন ও অটোমেশন সেবা।'],
+                'work' => ['en' => 'Selected projects from GeckoX Studio and GeckoX Technology: what the client needed, what we did, and what changed.', 'bn' => 'GeckoX স্টুডিও ও টেকনোলজির বাছাই করা কাজ: ক্লায়েন্টের কী দরকার ছিল, আমরা কী করেছি, আর কী বদলেছে।'],
+                'blog' => ['en' => 'Practical guides on ads, tracking, websites and selling online, written by the GeckoX team.', 'bn' => 'বিজ্ঞাপন, ট্র্যাকিং, ওয়েবসাইট আর অনলাইনে বিক্রি নিয়ে GeckoX টিমের লেখা কাজের গাইড।'],
+                'careers' => ['en' => 'Open positions at GeckoX in Mymensingh. Join our marketing and technology teams.', 'bn' => 'ময়মনসিংহে GeckoX-এ খালি পদ। আমাদের মার্কেটিং ও টেকনোলজি দলে যোগ দিন।'],
+            ],
             'og_image' => null,
+            'twitter_handle' => null,       // e.g. @geckox, for X/Twitter cards
             'google_verification' => null,
+            'bing_verification' => null,
             'noindex' => false,
+        ],
+        // Marketing e-mail (Admin → Settings → Marketing e-mail). API keys are saved encrypted (*_key_enc).
+        'marketing' => [
+            'provider' => 'smtp',            // smtp | brevo | sendlayer
+            'fallback' => null,              // used when the main service is at its limit
+            'from_email' => null,            // empty = MAIL_FROM_ADDRESS in .env
+            'from_name' => null,
+            'reply_to' => null,
+            // Hostinger mailboxes allow 1,000–3,000 e-mails a day; leave room for order e-mails.
+            'smtp_per_minute' => 10,
+            'smtp_per_day' => 700,
+            'brevo_per_minute' => 0,
+            'brevo_per_day' => 300,          // Brevo free plan
+            'sendlayer_per_minute' => 0,
+            'sendlayer_per_day' => 0,
+            'track_opens' => true,
+            'track_clicks' => true,
+            'checkout_opt_in' => true,       // show "send me offers" on the order form (unticked)
         ],
         'mail' => [
             'admin_email' => 'hello@geckox.net',
             'notify_leads' => true,
             'notify_orders' => true,
+        ],
+        // One-click sign up / sign in. Ids and secrets are entered in Admin → Settings → Sign-in (secrets encrypted) or .env.
+        'auth' => [
+            'google_enabled' => false,
+            'google_client_id' => null,
+            'google_secret_enc' => null,
+            'facebook_enabled' => false,
+            'facebook_client_id' => null,
+            'facebook_secret_enc' => null,
+        ],
+        // Own SMS gateway (Android phones with a SIM), for promotional SMS. Never used for sign-up / sign-in codes.
+        // See docs/sms-gateway-api.md.
+        'sms' => [
+            'enabled' => false,
+            'poll_seconds' => 20,
+            'heartbeat_seconds' => 300,
+            'send_gap_ms' => 3000,           // pause between two SMS on the same phone
+            'claim_batch' => 5,
+            'claim_timeout_minutes' => 10,   // a claimed SMS goes back to the queue when the phone does not report
+            'max_attempts' => 3,
+            'ttl_hours' => 48,
+            'pairing_minutes' => 15,
+            'default_per_minute' => 6,
+            'default_per_day' => 200,
+            'whatsapp_enabled' => false,
+            'whatsapp_per_minute' => 3,
+            'whatsapp_per_day' => 100,
+            'quiet_from' => '21:00',         // no marketing SMS between these times
+            'quiet_to' => '09:00',
+            'stop_keywords' => 'stop,unsubscribe,বন্ধ',
+            'start_keywords' => 'start,চালু',
+            'reminder_days' => '7,1',        // renewal reminder SMS this many days before a license ends
+            'marketing_footer' => ['en' => 'Reply STOP to opt out', 'bn' => 'বন্ধ করতে STOP লিখে পাঠান'],
+            'templates' => [
+                'order_paid' => ['enabled' => false, 'sms' => true, 'whatsapp' => false, 'text' => [
+                    'en' => 'Hi {name}, payment for {product} (order {order}) is received. Your license: {portal}',
+                    'bn' => '{name}, {product}-এর পেমেন্ট পেয়েছি (অর্ডার {order})। লাইসেন্স দেখুন: {portal}',
+                ]],
+                'license_expiring' => ['enabled' => false, 'sms' => true, 'whatsapp' => false, 'text' => [
+                    'en' => '{product} license ends on {date}. Renew: {link}',
+                    'bn' => '{product}-এর লাইসেন্সের মেয়াদ শেষ {date}। নবায়ন করুন: {link}',
+                ]],
+            ],
         ],
     ],
 ];

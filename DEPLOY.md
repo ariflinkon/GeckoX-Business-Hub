@@ -49,6 +49,7 @@ DB_USERNAME=u612047205_site
 DB_PASSWORD=আপনার-ডাটাবেস-পাসওয়ার্ড
 
 SESSION_DRIVER=database
+SESSION_SECURE_COOKIE=true
 CACHE_STORE=database
 QUEUE_CONNECTION=sync
 FILESYSTEM_DISK=local
@@ -101,11 +102,15 @@ php artisan optimize
 
 EPS-এর API আমরা তাদের পাবলিক SDK থেকে মিলিয়ে বানিয়েছি। sandbox-এ কিছু না মিললে EPS-এর ডকুমেন্টেশন পাঠালে ঠিক করে দেব।
 
-## ৭. লাইসেন্স ড্যাশবোর্ডের সাথে সংযোগ
+## ৭. লাইসেন্স সার্ভারের সাথে সংযোগ (License Panel 2.0, Store API)
 
-1. license.geckox.net-এ Super Admin হিসেবে লগইন → System Settings → WooCommerce → নতুন secret তৈরি করুন (একবারই দেখায়, কপি করুন)।
-2. ওয়েবসাইটের অ্যাডমিনে Settings → License → Enable, Base URL `https://license.geckox.net`, secret পেস্ট করুন → "Test connection & fetch product codes"।
-3. Jobwork ও Grocery-র মতো প্ল্যানভিত্তিক সাবস্ক্রিপশন প্রোডাক্ট বিক্রি করতে ড্যাশবোর্ডে একটা ছোট প্যাচ লাগাতে হবে। বিস্তারিত: [integrations/license-dashboard/README.md](integrations/license-dashboard/README.md)।
+1. license.geckox.net-এ Super Admin হিসেবে লগইন → System → geckox.net Store → Create API key। Key ID (`gxk_…`) আর secret (`gxs_…`) কপি করুন (secret একবারই দেখায়)। চাইলে key-টা geckox.net সার্ভারের IP-তে সীমাবদ্ধ করুন।
+2. একই পেজে Webhook URL দিন `https://geckox.net/api/license/webhook` → Create secret → signing secret (`whsec_…`) কপি করুন। প্যানেলের cron (৫ মিনিট পরপর `bin/cron.php`) চালু থাকতে হবে, না হলে webhook আবার পাঠানো হয় না।
+3. ওয়েবসাইটের অ্যাডমিনে Settings → License server → Driver "Store API", Key ID, secret ও webhook secret পেস্ট করে Save → "Test connection" → "Sync products now"।
+4. সিঙ্ক হওয়া নতুন প্রোডাক্ট ও প্ল্যান লুকানো থাকে, দাম ০। Products-এ দাম দিন, তারপর Visible / On sale চালু করুন।
+5. স্টাফদের এক ক্লিকে লাইসেন্স প্যানেলে যাওয়ার জন্য প্যানেলের Settings-এ "Website sign-in" চালু করুন (দুই পাশেই একই ইমেইলের অ্যাডমিন থাকতে হবে)।
+
+সবচেয়ে নিরাপদ হলো secret-গুলো সার্ভারের `.env`-এ রাখা: `GX_STORE_KEY_ID`, `GX_STORE_SECRET`, `GX_WEBHOOK_SECRET`। `.env`-এ থাকলে অ্যাডমিনের ঘরগুলো উপেক্ষা হয়। অ্যাডমিনে দিলে সেগুলো APP_KEY দিয়ে এনক্রিপ্ট করে রাখা হয়।
 
 ## ৮. পরে আপডেট করা
 
@@ -119,10 +124,50 @@ php artisan optimize
 php artisan up
 ```
 
-## ৯. Cron
+ডিসেম্বর ২০২৬-এর বড় আপডেটের পর একবার চালাবেন: `php artisan geckox:contacts`। এটা পুরনো গ্রাহক, লিড আর নিউজলেটারের তালিকা থেকে মার্কেটিং কন্টাক্ট তালিকা তৈরি করে। অ্যাডমিনের Marketing → Contacts → More → "Build list from existing data" বাটনেও একই কাজ হয়।
 
-কোনো cron বাধ্যতামূলক নয় (ইমেইল সাথে সাথে যায়)। চাইলে hPanel → Advanced → Cron Jobs-এ প্রতি মিনিটে যোগ করতে পারেন:
+## ৯. Cron (এখন বাধ্যতামূলক)
+
+hPanel → Advanced → Cron Jobs-এ প্রতি মিনিটে একটা কাজ যোগ করুন:
 `cd ~/domains/geckox.net/geckox && php artisan schedule:run >> /dev/null 2>&1`
+
+এটা যা চালায়: ইমেইল, SMS ও হোয়াটসঅ্যাপ ক্যাম্পেইন আর অটোমেশন সীমা মেনে পাঠানো (প্রতি মিনিটে), SMS কিউ রক্ষণাবেক্ষণ (প্রতি মিনিটে), অসম্পূর্ণ চেকআউটের রিমাইন্ডার (৫ মিনিট পরপর), ব্যর্থ লাইসেন্স ডেলিভারি আবার চেষ্টা (১০ মিনিট পরপর), লাইসেন্স সার্ভার থেকে প্রোডাক্ট সিঙ্ক (প্রতি ঘণ্টায়), মেয়াদ শেষের আগে রিনিউ রিমাইন্ডার ইমেইল ও SMS (প্রতিদিন সকাল ১০টা), পুরনো কনভার্সন লগ মোছা (প্রতিদিন)। `QUEUE_CONNECTION=database` হলে কিউ-ও এখান থেকে চলে।
+
+## ১০. Google ও Facebook দিয়ে এক ক্লিকে সাইন আপ
+
+অ্যাডমিনে Settings → Sign-in খুলুন। সেখানে যে Callback URL দেখাবে সেটা নিচের জায়গায় বসাতে হবে।
+- Google: Google Cloud Console → APIs & Services → Credentials → Create OAuth client ID (Web application) → Authorised redirect URIs-এ Callback URL দিন → Client ID ও secret অ্যাডমিনে দিন → চালু করুন।
+- Facebook: developers.facebook.com → Create app → Facebook Login → Valid OAuth Redirect URIs-এ Callback URL দিন → App ID ও secret অ্যাডমিনে দিন → চালু করুন। অ্যাপটি Live মোডে নিতে হবে।
+
+সাইন আপ বা লগইনে কখনো ফোন ভেরিফিকেশন বা SMS কোড লাগে না।
+
+## ১১. নিজস্ব SMS গেটওয়ে (শুধু প্রোমোশনাল SMS)
+
+1. Settings → SMS gateway → "Send SMS" চালু করুন, সীমা আর টেমপ্লেট দেখে নিন।
+2. Sales & Marketing → SMS phones → Add phone → Pair phone → অ্যাপ দিয়ে QR স্ক্যান করুন।
+3. অ্যাপের API: [docs/sms-gateway-api.md](docs/sms-gateway-api.md)।
+
+## ১২. ইমেইল মার্কেটিং (Brevo, SendLayer, নিজস্ব SMTP)
+
+1. Settings → Marketing e-mail-এ মূল সার্ভিস আর বিকল্প (fallback) বেছে নিন। Brevo বা SendLayer-এর API key সেখানেই দিন। key এনক্রিপ্ট হয়ে জমা থাকে, কোডে বা `.env`-এ রাখতে হয় না।
+2. Hostinger মেইলবক্সের দৈনিক সীমা আছে, তাই নিজস্ব SMTP-তে ডিফল্ট সীমা মিনিটে ১০টা আর দিনে ৭০০টা। বড় ক্যাম্পেইন Brevo বা SendLayer দিয়ে পাঠান।
+3. ডোমেইনের DNS-এ SPF, DKIM আর DMARC রেকর্ড যোগ করুন। Brevo ও SendLayer নিজেদের ড্যাশবোর্ডে ঠিক কোন রেকর্ড লাগবে দেখায়। এগুলো ছাড়া মেইল স্প্যামে যাওয়ার সম্ভাবনা বেশি। শুরুতে DMARC `p=none` রাখুন, এক-দুই সপ্তাহ রিপোর্ট দেখে `quarantine` করুন।
+4. একই পেজের "Send test e-mail" দিয়ে নিজের ঠিকানায় পরীক্ষা করুন। অটোমেশনগুলো (Welcome, কেনার পর, ফিরিয়ে আনা) আপনি চালু না করা পর্যন্ত বন্ধ থাকে।
+
+## ১৩. নিজস্ব হোয়াটসঅ্যাপ সার্ভার
+
+আপনার নিজের সার্ভার SMS অ্যাপের মতো একই API দিয়ে মেসেজ নেয় আর ডেলিভারি জানায়। Settings → SMS gateway-এ WhatsApp চালু করুন, তারপর SMS phones & WhatsApp → Add → channel "WhatsApp" দিয়ে পেয়ার করুন। বিস্তারিত: [docs/whatsapp-gateway-api.md](docs/whatsapp-gateway-api.md)।
+
+## ১৪. লাইভের আগে শেষ যাচাই
+
+- [ ] `.env`-এ `APP_DEBUG=false` আর `APP_ENV=production`
+- [ ] আসল টাকায় একটা ছোট কেনাকাটা: পেমেন্ট → লাইসেন্স ইমেইল → কাস্টমার পোর্টালে লাইসেন্স দেখা → অ্যাডমিন থেকে রিফান্ড রেকর্ড
+- [ ] একটা কোটেশন নিজের ইমেইলে পাঠিয়ে Accept আর অগ্রিম পেমেন্ট পরীক্ষা
+- [ ] পোর্টাল থেকে একটা সাপোর্ট অনুরোধ, অ্যাডমিন থেকে উত্তর, ইমেইল এল কি না
+- [ ] Settings → Tracking-এ Meta, TikTok, GA4 আইডি; একটা কেনাকাটার পর Marketing → Conversion log-এ "sent" দেখা
+- [ ] Google Search Console আর Bing Webmaster-এ `https://geckox.net/sitemap.xml` জমা
+- [ ] SPF, DKIM, DMARC (ওপরে ১২ নম্বর)
+- [ ] hPanel-এ স্বয়ংক্রিয় ব্যাকআপ চালু, আর একটা ডাটাবেস ব্যাকআপ নিজের কাছে ডাউনলোড
 
 ---
 
@@ -134,4 +179,11 @@ php artisan up
 4. `php artisan geckox:install --email=you@geckox.net` then `php artisan optimize`.
 5. In `/panel`: set General, Payment (EPS keys, real bKash/Nagad numbers), License (shop secret), Tracking, and give every product plan a price and make it Active.
 6. Test EPS in sandbox first, then switch to live.
-7. License dashboard: generate the shop secret, paste it in Settings → License, and apply the dashboard patch for plan-based subscriptions.
+7. License server (Panel 2.0): create a Store API key and webhook (`/api/license/webhook`) in the panel, paste them in Settings → License server, Test, Sync products, then price and publish the synced plans.
+8. Cron is required: `* * * * * cd ~/domains/geckox.net/geckox && php artisan schedule:run` (SMS queue, license retries, hourly catalog sync, renewal reminders).
+9. One-click sign-in: Settings → Sign-in, paste the shown callback URL into the Google OAuth client and the Facebook app, then their ids and secrets. No phone verification or SMS codes anywhere.
+10. Own SMS gateway (promotional SMS only): Settings → SMS gateway, then pair phones in SMS phones. App API: docs/sms-gateway-api.md.
+11. After the December 2026 update: run `php artisan geckox:contacts` once to build the marketing contact list. Cron now also sends campaigns and automations within each provider's limits, unfinished-checkout reminders and renewal e-mails.
+12. Marketing e-mail: Settings → Marketing e-mail (Brevo / SendLayer keys are stored encrypted in the admin, never in the repo). Add the SPF, DKIM and DMARC records the provider shows.
+13. Own WhatsApp server: same device API as SMS, see docs/whatsapp-gateway-api.md.
+14. Before launch: APP_DEBUG=false, one real purchase end to end (payment, license e-mail, portal, refund record), a quotation and a support request round trip, Conversion log shows "sent", sitemap submitted to Search Console and Bing, backups on.

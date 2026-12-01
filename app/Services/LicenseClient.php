@@ -31,12 +31,19 @@ class LicenseClient
             return false;
         }
 
-        return $this->driver() === 'generic' ? true : (bool) setting('license.shop_secret');
+        return match ($this->driver()) {
+            'generic' => true,
+            'store' => app(StoreApi::class)->configured(),
+            default => (bool) setting('license.shop_secret'),
+        };
     }
 
+    /** store = License Panel 2.0 Store API (default) · geckox = older signed shop integration · generic = any REST API */
     public function driver(): string
     {
-        return setting('license.driver', 'geckox') === 'generic' ? 'generic' : 'geckox';
+        $driver = (string) setting('license.driver', 'store');
+
+        return in_array($driver, ['store', 'geckox', 'generic'], true) ? $driver : 'store';
     }
 
     /** License type sent to the dashboard: lifetime | term:N | renew:N | trial:MINUTES | plan:CODE[:MONTHS] */
@@ -97,6 +104,13 @@ class LicenseClient
     /** Lists the dashboard's active products (code + name). */
     public function ping(): array
     {
+        if ($this->driver() === 'store') {
+            $api = app(StoreApi::class);
+            $api->ping();
+
+            return ['ok' => true, 'products' => array_map(fn ($p) => ['code' => $p['code'], 'name' => $p['name']], $api->catalog())];
+        }
+
         if ($this->driver() === 'generic') {
             $r = $this->genericHttp()->get('/');
 

@@ -1,0 +1,267 @@
+<?php
+
+namespace App\Services\Marketing;
+
+use App\Models\Automation;
+use App\Models\Broadcast;
+use App\Models\Contact;
+use App\Models\MarketingMessage;
+use App\Models\Order;
+use App\Services\SmsGateway;
+use Illuminate\Support\Str;
+use Throwable;
+
+/**
+ * Runs campaigns and automations (every minute, from the scheduler):
+ * scheduled campaigns start, automations pick up whoever is due, and queued messages go out
+ * as fast as the e-mail service limits allow. SMS and WhatsApp are handed to the own gateway,
+ * which has its own per-phone limits, quiet hours and STOP list.
+ */
+class Campaigns
+{
+    public const CHANNELS = ['email' => 'E-mail', 'sms' => 'SMS', 'whatsapp' => 'WhatsApp'];
+
+    public function __construct(protected Audience $audience, protected Sender $sender, protected SmsGateway $sms, protected Contacts $contacts) {}
+
+    /** @return array{started:int, automated:int, emails:int, texts:int, waiting:int} */
+    public function tick(): array
+    {
+        $out = ['started' => 0, 'automated' => 0, 'emails' => 0, 'texts' => 0, 'waiting' => 0];
+        Broadcast::where('status', 'scheduled')->where('scheduled_at', '<=', now())->get()->each(function (Broadcast $b) use (&$out) {
+            $this->start($b);
+            $out['started']++;
+        });
+        $out['automated'] = $this->automations();
+        [$out['emails'], $out['texts'], $out['waiting']] = $this->deliver();
+
+        Broadcast::where('status', 'sending')->whereDoesntHave('messages', fn ($q) => $q->where('status', 'queued'))
+            ->update(['status' => 'sent', 'finished_at' => now()]);
+
+        return $out;
+    }
+
+    /** Freeze the audience: one queued message per person. */
+    public function start(Broadcast $b): int
+    {
+        if (! in_array($b->status, ['draft', 'scheduled'], true)) {
+            return 0;
+        }
+        $b->forceFill(['status' => 'sending', 'started_at' => now()])->save();
+        $n = 0;
+        $this->audience->query((array) $b->segment?->rules, $b->channel)->select('id')->chunkById(500, function ($chunk) use ($b, &$n) {
+            $now = now();
+            MarketingMessage::insert($chunk->map(fn ($c) => [
+                'broadcast_id' => $b->id, 'contact_id' => $c->id, 'channel' => $b->channel, 'status' => 'queued',
+                'token' => Str::random(32), 'created_at' => $now, 'updated_at' => $now,
+            ])->all());
+            $n += $chunk->count();
+        });
+        $b->forceFill(['recipients' => $n])->save();
+
+        return $n;
+    }
+
+    /** Send queued messages within the limits. @return array{0:int,1:int,2:int} e-mails sent, texts handed over, e-mails waiting */
+    public function deliver(int $maxEmails = 60): array
+    {
+        $emails = $texts = 0;
+
+        // SMS / WhatsApp: the gateway queues and paces them itself.
+        MarketingMessage::with(['contact', 'broadcast', 'automation'])->whereIn('channel', ['sms', 'whatsapp'])->where('status', 'queued')
+            ->orderByRaw('automation_id is null')->orderBy('id')->limit(500)->get()
+            ->each(function (MarketingMessage $m) use (&$texts) {
+                $source = $m->broadcast ?? $m->automation;
+                $text = $source ? $this->fill((string) t($source->sms_text, $m->contact->locale), $m) : '';
+                $queued = $m->contact->phone && $text !== '' ? $this->sms->queue($m->contact->phone, $text, 'marketing', ['channel' => $m->channel, 'related' => $m, 'user' => $m->contact->user_id]) : null;
+                $m->forceFill($queued
+                    ? ['status' => 'sent', 'provider' => $m->channel, 'provider_id' => $queued->uuid, 'sent_at' => now()]
+                    : ['status' => 'skipped', 'error' => 'No number, empty text, gateway off or the person replied STOP'])->save();
+                $queued && $texts++;
+            });
+
+        // E-mail: as many as the service allows this minute.
+        $queue = MarketingMessage::with(['contact', 'broadcast', 'automation'])->where('channel', 'email')->where('status', 'queued')
+            ->orderByRaw('automation_id is null')->orderBy('id')->limit($maxEmails)->get();
+        foreach ($queue as $m) {
+            if (! $provider = $this->sender->available()) {
+                break;
+            }
+            $this->sendEmail($m, $provider) && $emails++;
+        }
+
+        return [$emails, $texts, MarketingMessage::where('channel', 'email')->where('status', 'queued')->count()];
+    }
+
+    public function sendEmail(MarketingMessage $m, string $provider): bool
+    {
+        $contact = $m->contact;
+        $source = $m->broadcast ?? $m->automation;
+        if (! $source || ! $contact?->email || $contact->unsubscribed_at) {
+            $m->forceFill(['status' => 'skipped', 'error' => 'Unsubscribed or no e-mail'])->save();
+
+            return false;
+        }
+        [$subject, $html, $text] = $this->render($source, $m);
+        $result = $this->sender->send($provider, $contact->email, $contact->name, $subject, $html, $text, [
+            'List-Unsubscribe' => '<'.$m->unsubscribeUrl().'>',
+            'List-Unsubscribe-Post' => 'List-Unsubscribe=One-Click',
+        ], [$m->broadcast_id ? 'campaign-'.$m->broadcast_id : 'automation-'.$m->automation_id]);
+
+        $m->forceFill($result['ok']
+            ? ['status' => 'sent', 'provider' => $provider, 'provider_id' => mb_substr((string) $result['id'], 0, 190) ?: null, 'sent_at' => now(), 'error' => null]
+            : ['status' => 'failed', 'provider' => $provider, 'error' => $result['error']])->save();
+        if ($result['ok']) {
+            $contact->forceFill(['last_emailed_at' => now()])->saveQuietly();
+        }
+
+        return $result['ok'];
+    }
+
+    /** @return array{0:string,1:string,2:string} subject, html, plain text */
+    public function render(Broadcast|Automation $source, MarketingMessage $m): array
+    {
+        $locale = $m->contact->locale ?: 'en';
+        $subject = $this->fill($source->tr('subject', $locale), $m);
+        $body = $this->fill($source->tr('body', $locale), $m);
+        $body = preg_replace('/(src|href)="\/(?!\/)/', '$1="'.url('/').'/', $body);
+        if (setting('marketing.track_clicks', true)) {
+            $body = preg_replace_callback('/href="(https?:\/\/[^"]+)"/i', fn ($x) => 'href="'.e(self::clickUrl($m, html_entity_decode($x[1]))).'"', $body);
+        }
+        $preheader = $source instanceof Broadcast ? $this->fill($source->tr('preheader', $locale), $m) : '';
+
+        $html = view('mail.marketing', [
+            'locale' => $locale, 'subject' => $subject, 'body' => $body, 'preheader' => $preheader,
+            'unsubscribe' => $m->unsubscribeUrl(),
+            'pixel' => setting('marketing.track_opens', true) && $m->exists ? route('marketing.open', $m->token) : null,
+        ])->render();
+        $text = trim(html_entity_decode(strip_tags(preg_replace(['/<br\s*\/?>/i', '/<\/(p|h\d|li|tr)>/i', '/<a [^>]*href="([^"]+)"[^>]*>(.*?)<\/a>/i'], ["\n", "\n\n", '$2 ($1)'], $body))));
+        $text .= "\n\n".($locale === 'bn' ? 'আর ইমেইল চান না? ' : 'Unsubscribe: ').$m->unsubscribeUrl();
+
+        return [$subject, $html, $text];
+    }
+
+    public static function clickUrl(MarketingMessage $m, string $url): string
+    {
+        return route('marketing.click', ['token' => $m->token, 'u' => $url, 's' => self::sign($m->token, $url)]);
+    }
+
+    public static function sign(string $token, string $url): string
+    {
+        return substr(hash_hmac('sha256', $token.'|'.$url, (string) config('app.key')), 0, 20);
+    }
+
+    protected function fill(string $text, MarketingMessage $m): string
+    {
+        $c = $m->contact;
+        $first = $c->firstName() ?: ($c->locale === 'bn' ? 'আপনি' : 'there');
+
+        return strtr($text, ['{name}' => e($first), '{first_name}' => e($first), '{full_name}' => e($c->name ?: $first), '{email}' => e((string) $c->email)]);
+    }
+
+    /** Send a sample to the admin. The sample is not counted in the campaign. */
+    public function test(Broadcast|Automation $source, string $to): array
+    {
+        $channel = $source->channel;
+        $contact = new Contact(['name' => auth()->user()?->name ?? 'Test', 'email' => $channel === 'email' ? $to : null, 'phone' => $channel === 'email' ? null : $to, 'locale' => app()->getLocale()]);
+        $m = new MarketingMessage(['channel' => $channel, 'token' => 'test']);
+        $m->setRelation('contact', $contact);
+        if ($channel !== 'email') {
+            $queued = $this->sms->queue($to, $this->fill((string) t($source->sms_text), $m), 'transactional', ['channel' => $channel, 'force' => true]);
+
+            return ['ok' => (bool) $queued, 'error' => $queued ? null : 'Not a valid number'];
+        }
+        $provider = $this->sender->available() ?? (string) setting('marketing.provider', 'smtp');
+        [$subject, $html, $text] = $this->render($source, $m);
+
+        return $this->sender->send($provider, $to, $contact->name, '[Test] '.$subject, $html, $text);
+    }
+
+    // ------------------------------------------------------------------ automations
+
+    /** Queue a message for everyone an active automation is due for. Returns how many were queued. */
+    public function automations(): int
+    {
+        $n = 0;
+        Automation::where('is_active', true)->get()->each(function (Automation $a) use (&$n) {
+            try {
+                $n += match ($a->trigger) {
+                    'welcome' => $this->welcome($a),
+                    'after_purchase' => $this->afterPurchase($a),
+                    'win_back' => $this->winBack($a),
+                    default => 0,
+                };
+            } catch (Throwable $e) {
+                report($e);
+            }
+        });
+
+        return $n;
+    }
+
+    protected function reachable(Automation $a)
+    {
+        $q = Contact::query()->whereNull('unsubscribed_at');
+
+        return $a->channel === 'email' ? $q->whereNotNull('email') : $q->whereNotNull('phone');
+    }
+
+    protected function welcome(Automation $a): int
+    {
+        $due = now()->subDays($a->delay_days);
+        $contacts = $this->reachable($a)->where('email_opt_in', true)->whereJsonContains('sources', 'subscriber')
+            ->where('opted_in_at', '>=', $a->active_since)->where('opted_in_at', '<=', $due)
+            ->whereDoesntHave('messages', fn ($q) => $q->where('automation_id', $a->id))->limit(200)->get();
+
+        return $this->queueFor($a, $contacts->map(fn ($c) => [$c->id, null])->all());
+    }
+
+    protected function afterPurchase(Automation $a): int
+    {
+        $orders = Order::where('payment_status', 'paid')->where('paid_at', '>=', $a->active_since)->where('paid_at', '<=', now()->subDays($a->delay_days))
+            ->when($a->product_id, fn ($q) => $q->where('product_id', $a->product_id))
+            ->orderBy('id')->limit(500)->get();
+        $done = MarketingMessage::where('automation_id', $a->id)->whereIn('ref', $orders->map(fn ($o) => 'order-'.$o->id))->pluck('ref')->flip();
+        $pairs = [];
+        foreach ($orders->reject(fn ($o) => isset($done['order-'.$o->id]))->take(200) as $o) {
+            $c = $this->reachable($a)->where(fn ($q) => $q->where('email', strtolower((string) $o->email))->when($o->user_id, fn ($q) => $q->orWhere('user_id', $o->user_id)))->first();
+            if ($c) {
+                $pairs[] = [$c->id, 'order-'.$o->id];
+            } else {
+                // Unsubscribed or unreachable: mark the order as handled so it is not looked at again.
+                $pairs[] = [null, 'order-'.$o->id];
+            }
+        }
+
+        return $this->queueFor($a, $pairs);
+    }
+
+    protected function winBack(Automation $a): int
+    {
+        // Once per quiet spell: the reference is the date of the last order, so a new purchase starts a new spell.
+        $contacts = $this->reachable($a)->where('orders_count', '>', 0)
+            ->where('last_order_at', '<=', now()->subDays(max(1, $a->delay_days)))
+            ->where('last_order_at', '>=', now()->subDays(max(1, $a->delay_days) + 30))
+            ->limit(200)->get()
+            ->reject(fn ($c) => MarketingMessage::where('automation_id', $a->id)->where('contact_id', $c->id)->where('ref', 'since-'.$c->last_order_at->toDateString())->exists());
+
+        return $this->queueFor($a, $contacts->map(fn ($c) => [$c->id, 'since-'.$c->last_order_at->toDateString()])->values()->all());
+    }
+
+    /** @param list<array{0:?int,1:?string}> $pairs contact id + reference */
+    protected function queueFor(Automation $a, array $pairs): int
+    {
+        $n = 0;
+        foreach ($pairs as [$contactId, $ref]) {
+            if ($contactId === null) {
+                // Keep a trace so the order is not checked again; there is no one to send to.
+                MarketingMessage::create(['automation_id' => $a->id, 'ref' => $ref, 'channel' => $a->channel, 'status' => 'skipped', 'error' => 'Unsubscribed or no contact']);
+
+                continue;
+            }
+            MarketingMessage::create(['automation_id' => $a->id, 'contact_id' => $contactId, 'ref' => $ref, 'channel' => $a->channel, 'status' => 'queued']);
+            $n++;
+        }
+
+        return $n;
+    }
+}

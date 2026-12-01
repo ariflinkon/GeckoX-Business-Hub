@@ -26,10 +26,17 @@
     <meta property="og:description" content="{{ \Illuminate\Support\Str::limit(strip_tags($metaDescription), 200) }}">
     <meta property="og:url" content="{{ $canonical }}">
     <meta property="og:locale" content="{{ $locale === 'bn' ? 'bn_BD' : 'en_US' }}">
-    @if($ogImage)<meta property="og:image" content="{{ $ogImage }}"><meta name="twitter:card" content="summary_large_image">@endif
+    @if($ogImage)<meta property="og:image" content="{{ $ogImage }}"><meta property="og:image:alt" content="{{ $metaTitle }}">@endif
+    <meta name="twitter:card" content="{{ $ogImage ? 'summary_large_image' : 'summary' }}">
+    <meta name="twitter:title" content="{{ $metaTitle }}">
+    <meta name="twitter:description" content="{{ \Illuminate\Support\Str::limit(strip_tags($metaDescription), 200) }}">
+    @if($ogImage)<meta name="twitter:image" content="{{ $ogImage }}">@endif
+    @if($tw = setting('seo.twitter_handle'))<meta name="twitter:site" content="{{ '@'.ltrim($tw, '@') }}">@endif
     @if($v = setting('seo.google_verification'))<meta name="google-site-verification" content="{{ $v }}">@endif
+    @if($v = setting('seo.bing_verification'))<meta name="msvalidate.01" content="{{ $v }}">@endif
     <link rel="icon" href="{{ media(setting('general.favicon')) ?? asset('favicon.svg') }}">
     <meta name="theme-color" content="{{ setting('theme.paper') }}">
+    <script>(function(d){d.classList.add('js');try{if(localStorage.getItem('gx-theme')==='dark')d.dataset.theme='dark'}catch(e){}})(document.documentElement)</script>
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
     @include('partials.theme')
@@ -65,5 +72,6 @@
     @endif
     @include('partials.track-events')
     @stack('scripts')
+    {!! app(\App\Support\IconSprite::class)->render() !!}
 </body>
 </html>

@@ -28,7 +28,12 @@ class Menu
             $items = MenuItem::hydrate($rows);
             $top = $items->whereNull('parent_id')->values();
             foreach ($top as $item) {
-                $item->setRelation('children', $items->where('parent_id', $item->id)->values());
+                $children = $items->where('parent_id', $item->id)->values();
+                // An item filled from the catalog: product columns first, hand-made links after.
+                if ($item->source === 'products') {
+                    $children = ProductMenu::children($item)->concat($children)->values();
+                }
+                $item->setRelation('children', $children);
             }
 
             return $top;
@@ -42,5 +47,6 @@ class Menu
         foreach (array_keys(self::LOCATIONS) as $location) {
             Cache::forget("geckox.menu.$location");
         }
+        Cache::forget(ProductMenu::CACHE_KEY);
     }
 }

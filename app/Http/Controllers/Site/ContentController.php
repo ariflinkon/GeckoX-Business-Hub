@@ -27,7 +27,12 @@ class ContentController extends Controller
 
     public function products()
     {
-        return view('site.products-index', ['products' => Product::active()->where('type', 'saas')->with('activePlans')->get()]);
+        $categories = \App\Models\ProductCategory::active()->whereHas('products', fn ($q) => $q->where('is_active', true)->where('type', 'saas'))->get();
+        $category = $categories->firstWhere('slug', request('category'));
+        $products = Product::active()->where('type', 'saas')->with(['activePlans', 'category'])
+            ->when($category, fn ($q) => $q->where('product_category_id', $category->id))->get();
+
+        return view('site.products-index', compact('products', 'categories', 'category'));
     }
 
     public function product(string $slug)
@@ -36,7 +41,18 @@ class ContentController extends Controller
         $start = $product->startingPlan()?->priceFor();
         $trackEvents = [['event' => 'ViewContent', 'data' => ['content_ids' => [(string) $product->id], 'content_name' => $product->tr('name', 'en'), 'content_type' => 'product', 'value' => $start['amount'] ?? 0, 'currency' => $start['currency'] ?? 'BDT']]];
 
-        return view('site.product-show', compact('product', 'trackEvents'));
+        // Sales page with an order form: the chosen plan (?plan=), else the most chosen one, else the cheapest.
+        $checkout = null;
+        if (collect($product->landing ?? [])->contains('type', 'checkout') && $product->activePlans->isNotEmpty()) {
+            $plans = $product->activePlans;
+            $plan = $plans->firstWhere('id', (int) request('plan')) ?? $plans->firstWhere('is_popular', true) ?? $plans->sortBy('price_bdt')->first();
+            $checkout = app(CheckoutController::class)->prepare(request(), $plan, app(\App\Services\EpsGateway::class));
+            if (request()->filled('plan')) {
+                $trackEvents = array_merge($trackEvents, $checkout['trackEvents']);
+            }
+        }
+
+        return view('site.product-show', compact('product', 'trackEvents', 'checkout'));
     }
 
     public function work()

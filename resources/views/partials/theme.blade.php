@@ -1,30 +1,57 @@
 @php
     $th = app(\App\Support\Settings::class)->group('theme');
     $radius = ['sharp' => '2px', 'soft' => '6px', 'round' => '14px'][$th['radius'] ?? 'soft'] ?? '6px';
-    $fontsEn = array_unique(array_filter([$th['font_display_en'] ?? null, $th['font_body_en'] ?? null]));
-    $fontsBn = array_unique(array_filter([$th['font_display_bn'] ?? null, $th['font_body_bn'] ?? null]));
-    $families = collect(array_unique(array_merge($fontsEn, $fontsBn)))
-        ->map(fn ($f) => 'family='.str_replace(' ', '+', $f).':wght@400;500;600;700')
-        ->push('family=JetBrains+Mono:wght@400;500')
-        ->implode('&');
+    // Fonts are self-hosted once they are built (Admin → Appearance → Save); until then Google Fonts serves them.
+    $selfHosted = !empty($th['font_faces']) && ($th['font_families'] ?? []) === \App\Services\FontKit::families($th);
     $q = fn ($f) => "'".str_replace("'", '', (string) $f)."'";
+    $deep = $th['deep'] ?? $th['technology'];
+    // Token sets: the light page, the dark page (visitor's switch), and text on the deep-green bands.
+    $light = "--gx-paper:{$th['paper']};--gx-surface:{$th['surface']};--gx-ink:{$th['ink']};--gx-muted:{$th['muted']};--gx-line:{$th['line']};--gx-primary:{$th['primary']};--gx-primary-ink:{$th['primary_ink']};";
+    $night = $th['night'] ?? '#0A0B0B';
+    $nightInk = $th['night_ink'] ?? '#F4F6F2';
+    $darkT = "--gx-paper:{$night};--gx-surface:color-mix(in oklab,{$night} 92%,{$nightInk});--gx-ink:{$nightInk};--gx-muted:color-mix(in oklab,{$nightInk} 62%,{$night});--gx-line:color-mix(in oklab,#fff 11%,transparent);--gx-primary:{$th['accent']};--gx-primary-ink:{$th['dark']};";
+    $band = "--gx-paper:{$th['paper']};--gx-surface:color-mix(in oklab,{$th['paper']} 7%,transparent);--gx-ink:{$th['paper']};--gx-muted:color-mix(in oklab,{$th['paper']} 72%,transparent);--gx-line:color-mix(in oklab,{$th['paper']} 16%,transparent);--gx-primary:{$th['accent']};--gx-primary-ink:{$th['dark']};";
 @endphp
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?{{ $families }}&display=swap">
+@if($selfHosted)
+    @if($pre = ($th['font_preload'][app()->getLocale()] ?? null))<link rel="preload" href="{{ $pre }}" as="font" type="font/woff2" crossorigin>@endif
+    <style>{!! $th['font_faces'] !!}</style>
+@else
+    @php($families = collect(\App\Services\FontKit::families($th))->map(fn ($f) => 'family='.str_replace(' ', '+', $f).':wght@400;500;600;700')->implode('&'))
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?{{ $families }}&display=swap">
+@endif
 <style>
 :root{
-  --gx-primary:{{ $th['primary'] }};--gx-primary-ink:{{ $th['primary_ink'] }};--gx-accent:{{ $th['accent'] }};
-  --gx-ink:{{ $th['ink'] }};--gx-paper:{{ $th['paper'] }};--gx-surface:{{ $th['surface'] }};--gx-muted:{{ $th['muted'] }};
-  --gx-line:{{ $th['line'] }};--gx-dark:{{ $th['dark'] }};--gx-studio:{{ $th['studio'] }};--gx-technology:{{ $th['technology'] }};
-  --gx-radius:{{ $radius }};
-  /* Latin font first, Bangla font picks up Bengali glyphs automatically */
-  --gx-font-display:{!! $q($th['font_display_en']) !!},{!! $q($th['font_display_bn']) !!},ui-sans-serif,system-ui,sans-serif;
-  --gx-font-body:{!! $q($th['font_body_en']) !!},{!! $q($th['font_body_bn']) !!},ui-sans-serif,system-ui,sans-serif;
+  {!! $light !!}
+  --gx-accent:{{ $th['accent'] }};--gx-dark:{{ $th['dark'] }};--gx-deep:{{ $deep }};--gx-studio:{{ $th['studio'] }};--gx-technology:{{ $th['technology'] }};
+  --gx-radius:{{ $radius }};--gx-live:{{ $th['live'] ?? '#22C55E' }};
+  /* Brand colours that never change with the light/dark switch */
+  --gx-accent-fixed:{{ $th['accent'] }};--gx-primary-fixed:{{ $th['primary'] }};
+  /* Deep-green bands: Pine and Leaf */
+  --gx-band:{{ $th['dark'] }};--gx-band-2:{{ $deep }};
+  color-scheme:light;
+  /* English pages use only the English fonts: a stray Bangla glyph (৳, the language switch) uses the system
+     Bangla font instead of downloading a 100 KB Bangla font file */
+  --gx-font-display:{!! $q($th['font_display_en']) !!},ui-sans-serif,system-ui,sans-serif;
+  --gx-font-body:{!! $q($th['font_body_en']) !!},ui-sans-serif,system-ui,sans-serif;
 }
 html[lang=bn]{
   --gx-font-display:{!! $q($th['font_display_bn']) !!},{!! $q($th['font_display_en']) !!},ui-sans-serif,system-ui,sans-serif;
   --gx-font-body:{!! $q($th['font_body_bn']) !!},{!! $q($th['font_body_en']) !!},ui-sans-serif,system-ui,sans-serif;
 }
+/* Dark theme: the visitor's choice (header switch). The page turns black; the deep-green bands stay Pine and Leaf. */
+html[data-theme=dark]{
+  color-scheme:dark;{!! $darkT !!}
+}
+/* Text on the deep-green bands, in both themes */
+.band-pine,.band-leaf{ {!! $band !!} color:var(--gx-ink); }
+.band-pine{background:var(--gx-band)}
+.band-leaf{background:var(--gx-band-2)}
+/* Follows the page theme again inside a band (e.g. the app window in the hero) */
+.theme-scope{ {!! $light !!} }
+html[data-theme=dark] .theme-scope{ {!! $darkT !!} }
+/* Always light: panels that sit on Spark or must keep dark text; .bg-dark keeps its light-on-dark text colours */
+.keep-light,html[data-theme=dark] .bg-dark{ {!! $light !!} }
 @if(!empty($th['custom_css'])){!! $th['custom_css'] !!}@endif
 </style>

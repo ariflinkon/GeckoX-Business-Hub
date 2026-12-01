@@ -1,0 +1,50 @@
+# GeckoX WhatsApp gateway: API for your own WhatsApp server
+
+**সংক্ষেপে (বাংলা):** ওয়েবসাইট WhatsApp মেসেজ (প্রোমো ক্যাম্পেইন, অসম্পূর্ণ অর্ডারের রিমাইন্ডার, পেমেন্ট ও লাইসেন্স রিনিউ নোটিশ) একটা কিউতে রাখে। আপনার নিজের WhatsApp সার্ভার SMS অ্যাপের মতোই একবার জোড়া লাগে, তারপর কয়েক সেকেন্ড পরপর কিউ থেকে মেসেজ নেয়, আপনার নম্বর থেকে পাঠায় আর জানায় পাঠানো হলো, ডেলিভার হলো নাকি ব্যর্থ হলো। কেউ STOP লিখলে সেটা সার্ভারে পাঠান, তখন ওই নম্বরে আর প্রোমো যাবে না (SMS ও WhatsApp দুটোতেই)। সার্ভার কিছুক্ষণ বন্ধ থাকলেও মেসেজ হারায় না, কিউতে অপেক্ষা করে।
+
+The WhatsApp server uses **exactly the same API as the SMS app**: read [sms-gateway-api.md](sms-gateway-api.md) for every request and answer. This page lists only what is different.
+
+## Setup in the admin
+
+1. **Settings → SMS gateway**: switch on **Send WhatsApp messages**. Set the default limits for a new WhatsApp server (3 per minute, 100 per day to start).
+2. **Marketing → SMS phones & WhatsApp → New**: choose **Sends: WhatsApp (your own WhatsApp server)**, save, then press **Pair phone**.
+3. The pairing QR says `"type": "geckox-whatsapp"`. Your server can read the code from the text under the QR instead; call `POST /api/sms/v1/pair` with it once and keep the `gxsms_…` token.
+
+## Differences from the SMS app
+
+| | SMS app | WhatsApp server |
+|---|---|---|
+| Messages it gets from `POST /messages/claim` | only `"channel": "sms"` | only `"channel": "whatsapp"` |
+| `config.enabled` | Settings → Send SMS | Settings → Send WhatsApp messages |
+| Body length | up to 1,530 characters | up to 4,000 characters (plain text, `\n` for new lines; links are sent as written) |
+| `parts` | SMS parts | always ignore |
+| `phone_number` in `/pair` and `/heartbeat` | SIM number | the WhatsApp number you send from (shown in the admin) |
+| `operator`, `sim_slot`, `battery`, `charging` | phone status | leave out, or send what makes sense for your server |
+
+Each claimed message now carries `"channel"`:
+
+```json
+{ "id": "6f0c…", "channel": "whatsapp", "to": "+8801711000000", "body": "…", "parts": 1, "purpose": "marketing", "expires_at": 1764600000 }
+```
+
+`to` is in international format with `+`. For WhatsApp libraries that want a JID, use the digits + `@s.whatsapp.net`.
+
+## Reports
+
+- `sent`: WhatsApp accepted the message (one grey tick).
+- `delivered`: it reached the phone (two ticks). Read receipts are not needed.
+- `failed` with an `error` such as `not on WhatsApp`: the site tries again up to the admin's limit, then gives up. For a number that is not on WhatsApp, report `failed` with `error: "NOT_ON_WHATSAPP"` so the message is not retried pointlessly.
+
+## Replies and STOP
+
+Send incoming WhatsApp messages to `POST /inbox` exactly like SMS (`from`, `body`, `received_at`). The opt-out words in **Settings → SMS gateway** (STOP, বন্ধ, …) remove the number from all marketing, on SMS and WhatsApp alike; the opt-in words add it back.
+
+## Keeping your number safe
+
+WhatsApp blocks numbers that send many messages to people who do not have the number saved or who report it. The site helps by:
+
+- keeping per-minute and per-day limits for each server (start at 3 per minute, 100 per day, raise slowly);
+- sending no marketing during quiet hours;
+- never sending marketing to anyone who replied STOP.
+
+On your server, also wait a random 5 to 20 seconds between messages and type the message as a person would (many libraries have a "typing" presence call).

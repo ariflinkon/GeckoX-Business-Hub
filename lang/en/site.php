@@ -2,8 +2,9 @@
 
 return [
     'nav' => [
-        'menu' => 'Menu', 'close' => 'Close', 'cta' => 'Get a quote', 'account' => 'My account', 'login' => 'Log in',
-        'language' => 'Language', 'skip' => 'Skip to content',
+        'theme' => 'Light or dark mode', 'menu' => 'Menu', 'close' => 'Close', 'cta' => 'Get a quote', 'account' => 'My account', 'login' => 'Log in',
+        'language' => 'Language', 'skip' => 'Skip to content', 'home' => 'Home', 'back' => 'Back',
+        'from_work' => 'From our work', 'settings' => 'Language, theme and account', 'appearance' => 'Appearance', 'dark_mode' => 'Dark mode', 'light_mode' => 'Light mode', 'mega_help' => 'Not sure what you need? Tell us about the business and we will suggest a plan.',
     ],
     'common' => [
         'learn_more' => 'Learn more', 'view_all' => 'View all', 'read_more' => 'Read more', 'from' => 'From',
@@ -32,7 +33,7 @@ return [
         'no_openings' => 'No open roles right now. Send your CV to :email and we will keep it on file.',
         'related' => 'Related', 'other_services' => 'Other services in :division', 'faq' => 'Questions people ask',
         'whats_included' => "What's included", 'deliverables' => 'What you get', 'pricing' => 'Pricing', 'features' => 'Features',
-        'project_overview' => 'Project overview', 'client' => 'Client', 'industry' => 'Industry', 'visit' => 'Visit site',
+        'project_overview' => 'Project overview', 'client' => 'Client', 'industry' => 'Industry', 'team' => 'Team', 'visit' => 'Visit site',
     ],
     'form' => [
         'demo_message' => 'I would like a free demo of :product. A good time to call me is: ', 
@@ -46,6 +47,7 @@ return [
         'budgets' => ['< ৳25,000', '৳25,000 – ৳75,000', '৳75,000 – ৳2,00,000', '৳2,00,000+'],
     ],
     'checkout' => [
+        'account_step' => 'Your account', 'account_why' => 'Your license is saved to your account, so you can see, download and renew it any time.', 'tab_new' => 'I am new here', 'tab_login' => 'I have an account', 'signed_in_as' => 'Signed in as :name', 'not_you' => 'Not you? Log out', 'choose_password' => 'Choose a password', 'password_hint' => 'At least 8 characters.', 'email_taken' => 'An account with this email already exists. Log in with your password to continue.', 'renewing' => 'Renewing license :id', 'renew_expires' => 'Current expiry: :date', 'extra' => 'More details (optional)', 'pay_with' => 'Pay with',
         'coupon' => 'Coupon code', 'apply' => 'Apply', 'subtotal' => 'Subtotal', 'discount' => 'Discount', 'coupon_invalid' => 'This coupon code is not valid.', 'coupon_expired' => 'This coupon has expired.', 'coupon_used_up' => 'This coupon has been fully used.', 'coupon_not_for_plan' => 'This coupon does not apply to this package.', 'coupon_min_amount' => 'This coupon needs a larger order.', 'how_pay' => 'How would you like to pay?', 'pay_deposit' => 'Pay :percent% now as advance', 'pay_full' => 'Pay the full amount', 'deposit_note' => 'With the advance option the remaining :amount is paid on delivery.', 'continue_pay' => 'Continue to payment', 'delivery' => 'Delivery', 'delivery_days' => ':days working days',
         'title' => 'Checkout', 'summary' => 'Order summary', 'your_details' => 'Your details', 'payment' => 'Payment method',
         'domain' => 'Website / domain where you will use it (optional)', 'create_account' => 'Create an account to manage licenses',
@@ -71,18 +73,58 @@ return [
         'statuses' => ['pending' => 'Pending', 'paid' => 'Paid', 'failed' => 'Failed', 'cancelled' => 'Cancelled', 'refunded' => 'Refunded', 'processing' => 'Processing', 'completed' => 'Completed'],
     ],
     'account' => [
+        'or_email' => 'or use your e-mail', 'continue_with' => 'Continue with :provider', 'social_cancelled' => 'Sign-in was cancelled.', 'social_failed' => 'We could not sign you in with :provider. Please try again or use your e-mail.', 'social_no_email' => ':provider did not share your e-mail address. Please sign up with your e-mail instead.', 'social_staff' => 'Staff accounts sign in with their password.',
         'title' => 'My account', 'welcome' => 'Hi, :name', 'orders' => 'Orders & licenses', 'empty' => 'You have no orders yet.',
         'login' => 'Log in', 'register' => 'Create account', 'logout' => 'Log out', 'no_account' => 'New here?', 'have_account' => 'Already have an account?',
         'login_intro' => 'Access your licenses, invoices and renewals.', 'browse' => 'Browse products',
         'forgot' => 'Forgot password?', 'reset' => 'Reset password', 'reset_sent' => 'If that email exists, a reset link is on its way.', 'send_link' => 'Email me a reset link',
     ],
+    'ui' => [
+        'panel' => 'What a client sees each week', 'live' => ':n people on the shop now', 'example' => 'Example', 'report' => 'Campaign report', 'last7' => 'Last 7 days',
+        'orders' => 'Orders', 'cpo' => 'Cost per order', 'roas' => 'Return on ad spend',
+        'days' => ['Sat', 'Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri'],
+        'new_order' => 'New order', 'paid_bkash' => 'Paid with bKash', 'sms_sent' => 'Confirmation SMS sent',
+    ],
+    'home' => ['all_work' => 'See all work', 'doors' => 'Where would you like to start?', 'services' => ':count services', 'products' => ':count products', 'from' => 'From', 'see_plans' => 'See plans', 'software' => 'Software', 'services_prices' => 'Services & starting prices', 'all_prices' => 'All prices'],
+    'product_facts' => [
+        'category' => 'Category', 'runs' => 'Runs on', 'licence' => 'Licence', 'delivery' => 'Delivery', 'payment' => 'Payment', 'support' => 'Support',
+        'kind_device' => 'Activated on your computer or phone', 'kind_subscription' => 'Plan subscription',
+        'delivery_text' => 'Licence key by email, the moment you pay', 'payment_text' => 'bKash, Nagad, Rocket or card', 'support_text' => 'Phone and WhatsApp, in Bangla or English',
+    ],
+    'products_menu' => [
+        'all' => 'All products', 'all_desc' => 'Ready-made software on subscription. Licensed the moment you pay.',
+        'other' => 'More products', 'see_all' => 'See all :count', 'filter_all' => 'All',
+    ],
+    'hosting' => ['cloud' => 'GeckoX cloud', 'self_hosted' => 'Self-hosted', 'both' => 'Cloud or self-hosted'],
+    'search' => [
+        'title' => 'Search', 'placeholder' => 'Search services, products, articles…', 'button' => 'Search', 'open' => 'Search the site',
+        'popular' => 'Popular', 'none' => 'Nothing found for “:q”. Try another word, or ask us directly.', 'results' => ':count results for “:q”',
+        'hint' => 'Type at least 2 letters', 'close' => 'Close',
+        'types' => ['service' => 'Service', 'product' => 'Product', 'work' => 'Case study', 'post' => 'Article', 'career' => 'Job', 'page' => 'Page'],
+    ],
+    'compare' => ['yes' => 'Yes', 'partly' => 'Sometimes', 'no' => 'No'],
     'footer' => [
+        'visit' => 'Visit us', 'call' => 'Call', 'write' => 'E-mail', 'trade_license' => 'Trade license no.',
+        'pay_with' => 'We accept',
         'company' => 'Company', 'legal' => 'Legal', 'rights' => 'All rights reserved.', 'newsletter' => 'Newsletter',
-        'talk' => 'Have a project in mind?', 'talk_cta' => 'Tell us about it',
+        'talk' => 'Have a project in mind?', 'talk_cta' => 'Tell us about it', 'talk_sub' => 'A real person replies within one business day, in Bangla or English.',
     ],
     'mail' => [
         'order_subject' => 'Your GeckoX order :number', 'thanks' => 'Thank you, :name!',
         'order_paid' => 'Your payment for :item is confirmed.', 'help' => 'Need help? Reply to this email or write to :email.',
+    ],
+    'marketing' => [
+        'unsubscribe_title' => 'Stop our e-mails?',
+        'unsubscribe_text' => 'We will stop sending offers and news to :email. Order receipts and licence e-mails still arrive.',
+        'unsubscribe_button' => 'Yes, unsubscribe me',
+        'unsubscribed' => 'You are unsubscribed',
+        'unsubscribed_text' => 'You will not get our offers and news any more. Order receipts and licence e-mails still arrive.',
+        'bad_link' => 'This link is not valid any more',
+        'opt_in' => 'Send me offers and product news by e-mail (you can stop any time)',
+    ],
+    'recovery' => [
+        'stopped' => 'Reminders stopped.',
+        'stopped_text' => 'We will not send more reminders about this order. You can still finish it any time from our website.',
     ],
     'errors' => [
         '404' => 'This page does not exist.', '404_text' => 'The link may be old, or the page has moved.', 'home' => 'Go to homepage',
@@ -96,5 +138,20 @@ return [
         'type' => 'What do you need?', 'how_many_pages' => 'How many pages?', 'features' => 'Extra features', 'estimate' => 'Estimated cost',
         'disclaimer' => 'A rough range to plan your budget. Send it to us for a fixed quote within one business day.', 'send' => 'Send me a fixed quote',
         'pages' => 'Pages', 'extras' => 'Features',
+    ],
+    'quote' => [
+        'title' => 'Quotation', 'number' => 'Quotation :number', 'prepared_for' => 'Prepared for', 'from' => 'From', 'valid_until' => 'Valid until',
+        'item' => 'What we will do', 'qty' => 'Qty', 'price' => 'Price', 'amount' => 'Amount', 'subtotal' => 'Subtotal', 'discount' => 'Discount',
+        'vat' => 'VAT (:rate%)', 'total' => 'Total', 'deposit' => ':percent% is paid to start the work, the rest on delivery.',
+        'terms' => 'Terms', 'print' => 'Print or save as PDF',
+        'accept' => 'Accept quotation', 'accept_note' => 'By accepting, you agree to the scope, price and terms above.',
+        'decline' => 'Decline', 'decline_reason' => 'Tell us why (optional). It helps us make a better offer.', 'decline_send' => 'Decline quotation',
+        'accepted' => 'You accepted this quotation on :date. Thank you!', 'declined' => 'You declined this quotation. If anything changes, just reply to our e-mail.',
+        'expired' => 'This quotation expired on :date. Ask us for an updated one.', 'draft' => 'This quotation is not ready yet.',
+        'pay_title' => 'Payment', 'pay_now' => 'Pay :amount now', 'pay_deposit' => 'Advance to start the work', 'pay_rest' => 'Remaining balance',
+        'paid_so_far' => 'Paid so far', 'paid_full' => 'Paid in full. Thank you!', 'receipts' => 'Receipts',
+        'back' => 'View the quotation', 'statuses' => ['draft' => 'Draft', 'sent' => 'Awaiting your reply', 'viewed' => 'Awaiting your reply', 'accepted' => 'Accepted', 'declined' => 'Declined', 'expired' => 'Expired'],
+        'mail_subject' => 'Quotation :number: :title', 'mail_hi' => 'Hi :name,', 'mail_text' => 'Here is the quotation we prepared for you. You can read it, accept it and pay the advance from the link below.',
+        'mail_button' => 'View quotation', 'mail_valid' => 'The price is valid until :date.',
     ],
 ];

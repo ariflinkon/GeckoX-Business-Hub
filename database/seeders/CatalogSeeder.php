@@ -59,6 +59,14 @@ class CatalogSeeder extends Seeder
                     ['icon' => 'lifebuoy', 'title' => $this->t('Real support', 'সত্যিকারের সাপোর্ট'), 'text' => $this->t('Phone and WhatsApp help from the people who build it.', 'যারা বানিয়েছে তাদের কাছ থেকেই ফোন আর হোয়াটসঅ্যাপে সাহায্য।')],
                 ],
             ]);
+            // Menu column and where it runs (Admin → Catalog → Product categories).
+            [$catSlug, $hosting] = match ($slug) {
+                'jobwork-pro' => ['cloud', 'self_hosted'],
+                'grocery-super-shop-pro' => ['cloud', 'both'],
+                'woo-order-flow' => [null, null],
+                default => ['excel', null],
+            };
+            $product->update(['product_category_id' => \App\Models\ProductCategory::where('slug', $catSlug)->value('id'), 'hosting' => $hosting]);
             if ($product->plans()->doesntExist()) {
                 foreach ($plans as $j => [$pEn, $pBn, $period, $spec]) {
                     $product->plans()->create([

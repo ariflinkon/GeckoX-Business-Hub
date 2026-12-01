@@ -40,6 +40,15 @@ document.querySelectorAll('[data-billing]').forEach((root) => {
     if (buttons[0]) apply(buttons[0].dataset.period);
 });
 
+// Light / dark switch: remembered on this device; light is the default.
+document.querySelectorAll('[data-theme-toggle]').forEach((btn) => btn.addEventListener('click', () => {
+    const root = document.documentElement;
+    const dark = root.dataset.theme !== 'dark';
+    if (dark) root.dataset.theme = 'dark'; else delete root.dataset.theme;
+    try { localStorage.setItem('gx-theme', dark ? 'dark' : 'light'); } catch (e) {}
+    document.querySelectorAll('[data-theme-toggle]').forEach((b) => b.setAttribute('aria-pressed', String(dark)));
+}));
+
 // Header shadow on scroll
 const header = document.querySelector('[data-header]');
 if (header) {
@@ -52,7 +61,36 @@ document.querySelectorAll('form[data-track]').forEach((form) => {
     form.addEventListener('submit', () => {
         const btn = form.querySelector('[type=submit]');
         if (btn && btn.dataset.loading) { btn.disabled = true; btn.textContent = btn.dataset.loading; }
+        if (form.dataset.event && window.gxTrack) {
+            try { window.gxTrack(form.dataset.event, JSON.parse(form.dataset.eventData || '{}')); } catch (e) {}
+        }
     });
+});
+
+// Order form saves itself once it has an e-mail or phone, so an unfinished order can be followed up (Admin → Abandoned checkouts).
+document.querySelectorAll('form[data-capture]').forEach((form) => {
+    const token = form.querySelector('[data-cart-token]');
+    const csrf = document.querySelector('meta[name=csrf-token]')?.content;
+    const val = (n) => (form.querySelector(`[name="${n}"]:not([disabled])`)?.value || '').trim();
+    let timer, last = '';
+    const save = () => {
+        const email = val('email') || val('login_email');
+        const phone = val('phone');
+        if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) && phone.replace(/\D/g, '').length < 10) return;
+        const body = { email, phone, name: val('customer_name'), coupon: val('coupon'), token: token?.value || null };
+        const sig = JSON.stringify(body);
+        if (sig === last) return;
+        last = sig;
+        fetch(form.dataset.capture, { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf || '' }, body: sig })
+            .then((r) => (r.ok ? r.json() : null)).then((d) => { if (d?.token && token) token.value = d.token; }).catch(() => {});
+    };
+    form.addEventListener('input', (e) => {
+        if (!['email', 'login_email', 'phone', 'customer_name'].includes(e.target.name)) return;
+        clearTimeout(timer);
+        timer = setTimeout(save, 1200);
+    });
+    form.addEventListener('change', save);
+    if (val('email') || val('phone')) save(); // filled in from a reminder link
 });
 
 // Coupon "Apply": reload the checkout with ?coupon= so the summary shows the discount (no personal data in the URL).
@@ -101,3 +139,132 @@ document.querySelectorAll('[data-estimator]').forEach((root) => {
     syncPages();
     update();
 });
+
+// Checkout: "I am new" / "I have an account". Only the chosen panel is required and sent.
+document.querySelectorAll('[data-account]').forEach((root) => {
+    const radios = root.querySelectorAll('[data-account-mode]');
+    if (!radios.length) return;
+    const apply = () => {
+        const mode = [...radios].find((r) => r.checked)?.value || 'register';
+        root.querySelectorAll('[data-account-panel]').forEach((panel) => {
+            const on = panel.dataset.accountPanel === mode;
+            panel.toggleAttribute('hidden', !on);
+            panel.querySelectorAll('input').forEach((i) => {
+                i.disabled = !on;
+                if (i.hasAttribute('data-required')) i.required = on;
+            });
+        });
+    };
+    radios.forEach((r) => r.addEventListener('change', apply));
+    apply();
+});
+
+// Portal sidebar on small screens
+document.addEventListener('click', (e) => {
+    if (e.target.closest('[data-portal-nav]')) document.getElementById('pt-root')?.classList.toggle('pt-open');
+});
+
+// Mega menu: Escape closes the open panel; aria-expanded follows hover/focus.
+document.querySelectorAll('[data-mega]').forEach((m) => {
+    const b = m.querySelector('button');
+    const set = (v) => b.setAttribute('aria-expanded', String(v));
+    m.addEventListener('mouseenter', () => set(true));
+    m.addEventListener('mouseleave', () => set(false));
+    m.addEventListener('focusin', () => set(true));
+    m.addEventListener('focusout', (e) => { if (!m.contains(e.relatedTarget)) set(false); });
+    m.addEventListener('keydown', (e) => { if (e.key === 'Escape') { document.activeElement?.blur(); set(false); } });
+});
+
+// Site search dialog with results as you type (the form still works without JS).
+const search = document.getElementById('site-search');
+if (search && typeof search.showModal === 'function') {
+    const input = search.querySelector('[data-search-input]');
+    const box = search.querySelector('[data-search-results]');
+    const initial = box.innerHTML;
+    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const open = () => { if (!search.open) { search.showModal(); document.documentElement.classList.add('overflow-hidden'); setTimeout(() => input.focus(), 30); } };
+    search.addEventListener('close', () => document.documentElement.classList.remove('overflow-hidden'));
+    search.addEventListener('click', (e) => { if (e.target === search || e.target.closest('[data-search-close]')) search.close(); });
+    document.addEventListener('click', (e) => { if (e.target.closest('[data-search-open]')) { e.preventDefault(); document.querySelector('#mobile-nav:not([hidden])') || open(); } });
+    document.addEventListener('keydown', (e) => {
+        const typing = /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName) || document.activeElement?.isContentEditable;
+        if ((e.key === '/' && !typing) || ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k')) { e.preventDefault(); open(); }
+    });
+    let timer; let ctrl;
+    input.addEventListener('input', () => {
+        clearTimeout(timer);
+        const q = input.value.trim();
+        if (q.length < 2) { box.innerHTML = initial; return; }
+        timer = setTimeout(async () => {
+            ctrl?.abort(); ctrl = new AbortController();
+            try {
+                const r = await fetch(`/search?json=1&q=${encodeURIComponent(q)}`, { headers: { Accept: 'application/json' }, signal: ctrl.signal });
+                const { results } = await r.json();
+                box.innerHTML = results.length
+                    ? results.map((x) => `<a href="${esc(x.url)}" class="flex items-start gap-3 rounded-xl px-3 py-2.5 hover:bg-paper focus:bg-paper focus:outline-none">
+                        <span class="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">${x.icon_svg || ''}</span>
+                        <span class="min-w-0"><span class="block text-[14.5px] font-semibold">${esc(x.title)}</span>
+                        <span class="block truncate text-[12.5px] text-muted">${esc(x.type_label)}${x.text ? ' · ' + esc(x.text) : ''}</span></span></a>`).join('')
+                    : `<p class="px-3 py-6 text-center text-sm text-muted">${esc(box.dataset.none.replace('__Q__', q))}</p>`;
+            } catch (_) { /* aborted or offline: keep what is shown */ }
+        }, 160);
+    });
+}
+
+// Mobile menu: open a section (slides in) and go back.
+const mnav = document.querySelector('[data-mnav]');
+if (mnav) {
+    const reset = () => { mnav.classList.remove('is-drilled'); mnav.querySelectorAll('.mnav-panel.is-active').forEach((p) => { p.classList.remove('is-active'); p.setAttribute('aria-hidden', 'true'); }); };
+    mnav.addEventListener('click', (e) => {
+        const d = e.target.closest('[data-drill]');
+        if (d) {
+            const panel = mnav.querySelector(d.dataset.drill);
+            panel.classList.add('is-active'); panel.setAttribute('aria-hidden', 'false'); panel.scrollTop = 0;
+            mnav.classList.add('is-drilled');
+            setTimeout(() => panel.querySelector('[data-drill-back]')?.focus({ preventScroll: true }), 300);
+        }
+        if (e.target.closest('[data-drill-back]')) reset();
+    });
+    document.addEventListener('click', (e) => { if (e.target.closest('[data-toggle="#mobile-nav"]')) setTimeout(reset, 0); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !mnav.hidden) (mnav.classList.contains('is-drilled') ? reset() : mnav.querySelector('[data-toggle]').click()); });
+}
+
+// Small header menus (<details data-pop>): close on outside click or Escape.
+document.addEventListener('click', (e) => {
+    document.querySelectorAll('details[data-pop][open]').forEach((d) => { if (!d.contains(e.target)) d.open = false; });
+});
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') document.querySelectorAll('details[data-pop][open]').forEach((d) => { d.open = false; d.querySelector('summary')?.focus(); });
+});
+
+// Package picker on pricing pages: one package shows at a time; links stay #anchors so it works without JS.
+document.querySelectorAll('[data-pkg-switch]').forEach((root) => {
+    const tabs = [...root.querySelectorAll('[data-pkg-tab]')];
+    const panels = [...root.querySelectorAll('[data-pkg-panel]')];
+    if (tabs.length < 2) return;
+    const show = (slug, scroll) => {
+        tabs.forEach((t) => t.toggleAttribute('aria-current', t.dataset.pkgTab === slug));
+        panels.forEach((p) => {
+            const on = p.dataset.pkgPanel === slug;
+            p.hidden = !on;
+            p.classList.toggle('is-in', on);
+        });
+        const tab = tabs.find((t) => t.dataset.pkgTab === slug);
+        const row = tab?.closest('.gx-pick');
+        if (row && row.scrollWidth > row.clientWidth) row.scrollTo({ left: tab.offsetLeft - 16, behavior: scroll ? 'smooth' : 'auto' });
+        if (scroll) {
+            const top = root.querySelector('[data-pkg-top]')?.getBoundingClientRect().top ?? 0;
+            if (top < 0) window.scrollBy({ top: top - 96, behavior: 'smooth' });
+        }
+    };
+    tabs.forEach((t) => t.addEventListener('click', (e) => {
+        e.preventDefault();
+        show(t.dataset.pkgTab, true);
+        history.replaceState(null, '', '#pkg-' + t.dataset.pkgTab);
+    }));
+    const fromHash = location.hash.startsWith('#pkg-') ? location.hash.slice(5) : null;
+    show(tabs.some((t) => t.dataset.pkgTab === fromHash) ? fromHash : tabs[0].dataset.pkgTab, false);
+});
+
+// Order form on a product's sales page: after a failed submit, bring the form (and its errors) back into view.
+document.querySelector('[data-buy-errors]')?.scrollIntoView({ block: 'start' });
