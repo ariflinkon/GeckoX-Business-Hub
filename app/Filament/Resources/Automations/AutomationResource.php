@@ -40,7 +40,7 @@ class AutomationResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            Section::make()->schema([
+            Section::make()->columnSpanFull()->schema([
                 Grid::make(3)->schema([
                     TextInput::make('name')->required()->maxLength(120),
                     Select::make('trigger')->label('When')->options(Automation::TRIGGERS)->required()->live(),
@@ -60,12 +60,12 @@ class AutomationResource extends Resource
                         ->helperText('Only people who join, buy or go quiet after you switch it on get it; nobody from before.'),
                 ]),
             ]),
-            Section::make('E-mail')->visible(fn (Get $get) => $get('channel') === 'email')
+            Section::make('E-mail')->columnSpanFull()->visible(fn (Get $get) => $get('channel') === 'email')
                 ->description('Placeholders: {name} (first name), {full_name}, {email}. An unsubscribe link is added at the bottom.')->schema([
                     Fields::text('subject', 'Subject', true),
                     Fields::rich('body', 'Message'),
                 ]),
-            Section::make('Text')->visible(fn (Get $get) => in_array($get('channel'), ['sms', 'whatsapp'], true))->schema([
+            Section::make('Text')->columnSpanFull()->visible(fn (Get $get) => in_array($get('channel'), ['sms', 'whatsapp'], true))->schema([
                 Fields::textarea('sms_text', 'Message', true, 4),
             ]),
         ]);

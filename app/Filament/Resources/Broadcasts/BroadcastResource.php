@@ -52,10 +52,10 @@ class BroadcastResource extends Resource
         $locked = fn (?Broadcast $record) => $record && ! $record->editable();
 
         return $schema->components([
-            Section::make('Results')->visible(fn (?Broadcast $record) => $record && ! $record->editable())->schema([
+            Section::make('Results')->columnSpanFull()->visible(fn (?Broadcast $record) => $record && ! $record->editable())->schema([
                 Placeholder::make('results')->hiddenLabel()->content(fn (Broadcast $record) => self::results($record)),
             ]),
-            Section::make()->disabled($locked)->schema([
+            Section::make()->columnSpanFull()->disabled($locked)->schema([
                 Grid::make(3)->schema([
                     TextInput::make('name')->label('Name (only you see it)')->required()->maxLength(120)->placeholder('Eid offer 2027'),
                     ToggleButtons::make('channel')->options(Campaigns::CHANNELS)->default('email')->inline()->required()->live()
@@ -65,17 +65,17 @@ class BroadcastResource extends Resource
                         ->helperText(fn (Get $get) => ($s = Segment::find($get('segment_id'))) ? number_format(app(Audience::class)->query((array) $s->rules, $get('channel') === 'email' ? 'email' : 'sms')->count()).' people right now' : 'Make segments in Marketing → Segments.'),
                 ]),
             ]),
-            Section::make('E-mail')->disabled($locked)->visible(fn (Get $get) => $get('channel') === 'email')
+            Section::make('E-mail')->columnSpanFull()->disabled($locked)->visible(fn (Get $get) => $get('channel') === 'email')
                 ->description('Placeholders: {name} (first name), {full_name}, {email}. An unsubscribe link and your address are added at the bottom.')->schema([
                     Fields::text('subject', 'Subject', true),
                     Fields::text('preheader', 'Preview text (shown after the subject in the inbox)'),
                     Fields::rich('body', 'Message'),
                 ]),
-            Section::make('Text')->disabled($locked)->visible(fn (Get $get) => in_array($get('channel'), ['sms', 'whatsapp'], true))
+            Section::make('Text')->columnSpanFull()->disabled($locked)->visible(fn (Get $get) => in_array($get('channel'), ['sms', 'whatsapp'], true))
                 ->description('Placeholders: {name}. SMS: 160 English or 70 Bangla characters per part; the STOP line from SMS settings is added.')->schema([
                     Fields::textarea('sms_text', 'Message', true, 4),
                 ]),
-            Section::make('When')->disabled($locked)->schema([
+            Section::make('When')->columnSpanFull()->disabled($locked)->schema([
                 DateTimePicker::make('scheduled_at')->label('Send at (optional)')->seconds(false)->minDate(now()->startOfDay())
                     ->helperText('Leave empty and press "Send now" when ready. With a time, press "Schedule".'),
             ]),

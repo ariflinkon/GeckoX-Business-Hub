@@ -39,7 +39,7 @@ class ContactResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            Section::make()->schema([
+            Section::make()->columnSpanFull()->schema([
                 Grid::make(3)->schema([
                     TextInput::make('name')->maxLength(120),
                     TextInput::make('email')->email()->unique(ignoreRecord: true)->dehydrateStateUsing(fn ($state) => $state ? strtolower(trim($state)) : null),

@@ -12,7 +12,7 @@ use Filament\Pages\Dashboard;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
-use Filament\Widgets\AccountWidget;
+use Filament\View\PanelsRenderHook;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
@@ -40,8 +40,17 @@ class AdminPanelProvider extends PanelProvider
             ->profile()
             ->brandName('GeckoX Admin')
             ->favicon(asset('favicon.svg'))
-            ->colors(['primary' => Color::hex(preg_match('/^#[0-9a-f]{6}$/i', (string) $primary) ? $primary : '#2A4E45'), 'gray' => Color::Stone])
-            ->font('Instrument Sans')
+            // Brand colours from Admin → Theme & colours (Leaf for actions); the Pine frame is in filament/brand-style.
+            ->colors([
+                'primary' => self::brandPalette(preg_match('/^#[0-9a-f]{6}$/i', (string) $primary) ? $primary : '#2A4E45'),
+                'gray' => Color::Stone,
+                'success' => Color::Green,
+                'warning' => Color::Amber,
+                'danger' => Color::Rose,
+                'info' => Color::Sky,
+            ])
+            ->font('Outfit')
+            ->renderHook(PanelsRenderHook::HEAD_END, fn () => view('filament.brand-style'))
             ->sidebarCollapsibleOnDesktop()
             ->maxContentWidth('full')
             ->navigationGroups([
@@ -62,7 +71,7 @@ class AdminPanelProvider extends PanelProvider
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')
             ->pages([Dashboard::class])
             ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\Filament\Widgets')
-            ->widgets([AccountWidget::class])
+            ->widgets([])
             ->middleware([
                 EncryptCookies::class,
                 AddQueuedCookiesToResponse::class,
@@ -75,5 +84,30 @@ class AdminPanelProvider extends PanelProvider
                 DispatchServingFilamentEvent::class,
             ])
             ->authMiddleware([Authenticate::class]);
+    }
+
+    /**
+     * Filament's own generator turns a deep, muted colour into a bright one (it fixes the lightness
+     * and chroma of every shade). Keep the brand colour itself at 600, which buttons and toggles use,
+     * and build the lighter and darker steps around its own hue and saturation.
+     *
+     * @return array<int, string>
+     */
+    public static function brandPalette(string $hex): array
+    {
+        [$l, $c, $h] = sscanf(Color::convertToOklch($hex), 'oklch(%f %f %f)');
+        $c = max($c, 0.02);
+        $steps = [50 => [0.975, 0.25], 100 => [0.945, 0.5], 200 => [0.89, 0.9], 300 => [0.80, 1.3], 400 => [0.68, 1.7], 500 => [0.56, 1.8]];
+        $palette = [];
+        foreach ($steps as $shade => [$light, $sat]) {
+            // A brand colour lighter than the step keeps its own lightness as the floor.
+            $palette[$shade] = sprintf('oklch(%.3f %.3f %.3f)', max($light, min($l + 0.08, 0.97)), $c * $sat, $h);
+        }
+        $palette[600] = sprintf('oklch(%.3f %.3f %.3f)', $l, $c, $h);
+        foreach ([700 => 0.86, 800 => 0.74, 900 => 0.62, 950 => 0.48] as $shade => $f) {
+            $palette[$shade] = sprintf('oklch(%.3f %.3f %.3f)', $l * $f, $c * $f, $h);
+        }
+
+        return $palette;
     }
 }

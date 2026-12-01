@@ -37,10 +37,10 @@ class SegmentResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            Section::make()->schema([
+            Section::make()->columnSpanFull()->schema([
                 TextInput::make('name')->required()->maxLength(120)->placeholder('Bought Payroll Excel, Bangla'),
             ]),
-            Section::make('Who is in it')->description('Every rule you fill narrows the list. Unsubscribed people are always left out.')->schema([
+            Section::make('Who is in it')->columnSpanFull()->description('Every rule you fill narrows the list. Unsubscribed people are always left out.')->schema([
                 Radio::make('rules.consent')->label('Permission')->default('opted_in')->live()->options([
                     'opted_in' => 'Only people who agreed to get offers (newsletter, order form tick, import marked as agreed)',
                     'customers' => 'Also customers who bought and did not unsubscribe (for news about what they bought: updates, renewals)',
