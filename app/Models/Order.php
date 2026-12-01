@@ -12,6 +12,7 @@ class Order extends Model
         'payment_payload' => 'array',
         'license_payload' => 'array',
         'utm' => 'array',
+        'tracking' => 'array',
         'paid_at' => 'datetime',
         'license_expires_at' => 'datetime',
         'amount' => 'decimal:2',

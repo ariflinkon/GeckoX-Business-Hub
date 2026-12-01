@@ -65,6 +65,7 @@ Artisan::command('geckox:cart-recovery', function (\App\Services\CartRecovery $c
 Schedule::command('geckox:sms-maintain')->everyMinute()->withoutOverlapping();
 Schedule::command('geckox:retry-licenses')->everyTenMinutes()->withoutOverlapping();
 Schedule::command('geckox:cart-recovery')->everyFiveMinutes()->withoutOverlapping();
+Schedule::command('model:prune', ['--model' => [\App\Models\TrackingEvent::class]])->daily()->withoutOverlapping();
 Schedule::command('geckox:sync-catalog')->hourly()->withoutOverlapping()
     ->when(fn () => (bool) setting('license.auto_sync_catalog', true) && setting('license.driver', 'store') === 'store');
 Schedule::command('geckox:license-reminders')->dailyAt('10:00')->timezone((string) setting('general.timezone', 'Asia/Dhaka'))->withoutOverlapping();

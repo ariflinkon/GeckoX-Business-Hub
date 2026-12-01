@@ -217,6 +217,7 @@ class CheckoutController extends Controller
             'is_renewal' => $renewLicense !== null || $request->boolean('renew'),
             'renew_license_id' => $renewLicense?->license_id,
             'utm' => session('utm'),
+            'tracking' => Tracking::browserIds($request) ?: null,
             'ip' => $request->ip(),
         ]);
         app(CartRecovery::class)->converted($order, $request->input('cart_token') ?: $request->session()->get('cart_token'));

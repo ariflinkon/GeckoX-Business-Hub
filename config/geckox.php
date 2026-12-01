@@ -103,6 +103,7 @@ return [
             'meta_capi_token' => null,
             'meta_test_event_code' => null,
             'ga4_id' => null,
+            'ga4_api_secret' => null,
             'gtm_id' => null,
             'google_ads_id' => null,
             'google_ads_purchase_label' => null,

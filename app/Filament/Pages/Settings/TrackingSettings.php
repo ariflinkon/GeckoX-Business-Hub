@@ -26,16 +26,18 @@ class TrackingSettings extends SettingsPage
     protected function fields(): array
     {
         return [
-            Section::make('Meta (Facebook & Instagram)')->description('PageView, ViewContent, InitiateCheckout, Lead and Purchase fire automatically. With an access token, Lead and Purchase are also sent server-side (Conversions API) with the same event ID, so they are counted once.')->schema([
+            Section::make('Meta (Facebook & Instagram)')->description('PageView, ViewContent, InitiateCheckout, AddPaymentInfo, Lead and Purchase fire automatically. With an access token, Lead and Purchase are also sent server-side (Conversions API) with the same event ID, so they are counted once. Every server-side call is listed in Sales & Marketing → Conversion log.')->schema([
                 Grid::make(3)->schema([
                     TextInput::make('meta_pixel_id')->label('Pixel / Dataset ID'),
                     TextInput::make('meta_capi_token')->label('Conversions API access token')->password()->revealable(),
                     TextInput::make('meta_test_event_code')->label('Test event code (only while testing)'),
                 ]),
             ]),
-            Section::make('Google')->schema([
-                Grid::make(3)->schema([
+            Section::make('Google')->description('With an API secret, purchases are also sent from the server (Measurement Protocol) with the same transaction ID, so ad blockers and closed tabs no longer lose sales. GA4 counts each purchase once.')->schema([
+                Grid::make(4)->schema([
                     TextInput::make('ga4_id')->label('GA4 Measurement ID')->placeholder('G-XXXXXXX'),
+                    TextInput::make('ga4_api_secret')->label('Measurement Protocol API secret')->password()->revealable()
+                        ->helperText('GA4 → Admin → Data streams → your site → Measurement Protocol API secrets.'),
                     TextInput::make('gtm_id')->label('Tag Manager container')->placeholder('GTM-XXXXXX'),
                     TextInput::make('google_ads_id')->label('Google Ads ID')->placeholder('AW-XXXXXXXXX'),
                 ]),

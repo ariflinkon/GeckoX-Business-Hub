@@ -85,11 +85,11 @@ class OrderFulfillment
             $this->notify($order);
             $this->tracking->send('Purchase', [
                 'email' => $order->email, 'phone' => $order->phone, 'name' => $order->customer_name,
-                'country' => $order->country, 'ip' => $order->ip, 'url' => url('/'),
-            ], [
+                'country' => $order->country, 'ip' => $order->ip, 'url' => url('/'), 'id' => $order->user_id,
+            ] + (array) $order->tracking, [
                 'currency' => $order->currency, 'value' => (float) $order->amount,
                 'content_ids' => [(string) $order->plan_id], 'content_name' => $order->item_name, 'content_type' => 'product',
-            ], 'purchase-'.$order->number);
+            ], 'purchase-'.$order->number, null, $order);
         }
 
         return $order->refresh();

@@ -44,7 +44,7 @@ class FormController extends Controller
         ]);
 
         $eventId = 'lead-'.$lead->id.'-'.Str::random(6);
-        $tracking->send('Lead', ['email' => $lead->email, 'phone' => $lead->phone, 'name' => $lead->name, 'url' => $lead->page_url], ['content_name' => $lead->service_interest ?: $lead->source], $eventId, $request);
+        $tracking->send('Lead', ['email' => $lead->email, 'phone' => $lead->phone, 'name' => $lead->name, 'url' => $lead->page_url], ['content_name' => $lead->service_interest ?: $lead->source], $eventId, $request, $lead);
         Tracking::flash('Lead', ['content_name' => $lead->service_interest ?: $lead->source], $eventId);
 
         if (setting('mail.notify_leads') && ($to = setting('mail.admin_email'))) {
