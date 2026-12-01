@@ -24,6 +24,17 @@
 .fi-topbar .fi-user-avatar{box-shadow:0 0 0 2px var(--gx-spark)}
 
 .fi-main-sidebar{background:var(--gx-pine)!important}
+/* Which app this is: spark "Admin" tag and strip here; the License Server uses aqua (#7FE7DC). */
+.fi-topbar{box-shadow:inset 0 3px 0 var(--gx-spark)!important}
+.gx-brand{display:inline-flex;align-items:center;gap:.55rem;font-weight:700;font-size:1.2rem;letter-spacing:-.02em;color:#fff;white-space:nowrap}
+.gx-app-tag{display:inline-block;border-radius:999px;background:var(--gx-spark);color:var(--gx-pine);padding:2px 8px;font-size:10.5px;line-height:16px;font-weight:600;letter-spacing:.08em;text-transform:uppercase}
+.fi-simple-layout .gx-brand{color:var(--gx-pine)}
+.dark .fi-simple-layout .gx-brand{color:#fff}
+/* The way to the other app, in that app's colour */
+.fi-main-sidebar .fi-sidebar-item a[href$="/license-server"]{border:1px solid rgb(127 231 220/.5);background:rgb(127 231 220/.1)}
+.fi-main-sidebar .fi-sidebar-item a[href$="/license-server"] .fi-sidebar-item-label,.fi-main-sidebar .fi-sidebar-item a[href$="/license-server"]>.fi-icon{color:#7FE7DC!important;font-weight:600}
+.fi-main-sidebar .fi-sidebar-item a[href$="/license-server"]:hover{background:#7FE7DC!important}
+.fi-main-sidebar .fi-sidebar-item a[href$="/license-server"]:hover .fi-sidebar-item-label,.fi-main-sidebar .fi-sidebar-item a[href$="/license-server"]:hover>.fi-icon{color:var(--gx-pine)!important}
 @media (min-width:1024px){.fi-main-sidebar{box-shadow:inset -1px 0 0 rgb(255 255 255/.06)}}
 .fi-main-sidebar .fi-sidebar-header{background:var(--gx-pine)!important;box-shadow:none!important}
 .fi-main-sidebar .fi-sidebar-header .fi-logo{color:#fff}
