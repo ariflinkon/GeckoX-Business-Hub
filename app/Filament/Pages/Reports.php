@@ -57,7 +57,7 @@ class Reports extends Page
             'ranges' => ReportData::RANGES, 'from' => $from, 'to' => $to,
             'sum' => $r->summary($from, $to), 'months' => $r->months(), 'recurring' => $r->recurring(),
             'products' => $r->byProduct($orders), 'sources' => $r->bySource($orders), 'methods' => $r->byMethod($orders),
-            'pipe' => $r->pipeline($from, $to),
+            'pipe' => $r->pipeline($from, $to), 'marketing' => $r->marketing($from, $to),
         ];
     }
 

@@ -14,7 +14,7 @@
         </div>
         <div class="reveal {{ $right ? '' : 'lg:order-1' }}">
             @if(!empty($d['image']))
-                <img src="{{ media($d['image']) }}" alt="{{ t($d['heading'] ?? null) }}" loading="lazy" class="aspect-[5/4] w-full rounded-[24px] object-cover">
+                <img src="{{ media($d['image']) }}" alt="{{ t($d['heading'] ?? null) }}" loading="lazy" class="aspect-[5/4] w-full rounded-[12px] object-cover">
             @elseif($pts->isNotEmpty())
                 <ul class="border-t-2 border-ink">
                     @foreach($pts as $p)

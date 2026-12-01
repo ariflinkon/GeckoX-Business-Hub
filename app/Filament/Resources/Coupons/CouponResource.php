@@ -27,6 +27,8 @@ class CouponResource extends Resource
 
     protected static string|UnitEnum|null $navigationGroup = 'Sales';
 
+    protected static ?string $navigationParentItem = 'Product orders';
+
     protected static ?int $navigationSort = 4;
 
     protected static ?string $modelLabel = 'Coupon';

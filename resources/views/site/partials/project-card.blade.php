@@ -4,7 +4,7 @@
     [$tone, $name] = [['band-pine', 'text-spark'], ['keep-light bg-spark text-dark', ''], ['band-leaf', 'text-ink']][($toneIndex ?? $p->id) % 3];
 @endphp
 <a href="{{ $p->url() }}" class="reveal group block {{ ($big ?? false) ? 'md:col-span-2' : '' }}">
-    <div class="relative overflow-hidden rounded-2xl {{ ($big ?? false) ? 'aspect-[4/3] md:aspect-[16/8] lg:aspect-[21/8]' : 'aspect-[4/3]' }} {{ $p->cover ? 'bg-surface' : $tone }}">
+    <div class="relative overflow-hidden rounded-[10px] {{ ($big ?? false) ? 'aspect-[4/3] md:aspect-[16/8] lg:aspect-[21/8]' : 'aspect-[4/3]' }} {{ $p->cover ? 'bg-surface' : $tone }}">
         @if($p->cover)
             <img src="{{ media($p->cover) }}" alt="{{ $p->tr('title') }}" loading="lazy" class="h-full w-full object-cover transition duration-700 group-hover:scale-[1.03]">
         @else

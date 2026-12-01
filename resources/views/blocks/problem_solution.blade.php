@@ -7,8 +7,8 @@
 <x-site.section :d="$d">
     <div class="container-x">
         <x-site.heading :d="$d" />
-        <div class="mt-12 grid gap-1.5 rounded-[28px] bg-surface p-1.5 sm:gap-2 sm:p-2 md:grid-cols-2">
-            <div class="reveal rounded-[22px] bg-paper p-6 md:p-8">
+        <div class="mt-12 grid gap-1.5 rounded-[12px] bg-surface p-1.5 sm:gap-2 sm:p-2 md:grid-cols-2">
+            <div class="reveal rounded-[10px] bg-paper p-6 md:p-8">
                 <p class="flex items-center gap-2.5 text-sm font-semibold text-muted"><span class="h-2 w-2 rounded-full bg-ink/25"></span>{{ t($d['before_label'] ?? null) ?: (is_bn() ? 'এখন' : 'Today') }}</p>
                 <ul class="mt-5">
                     @foreach($problems as $p)
@@ -18,7 +18,7 @@
                     @endforeach
                 </ul>
             </div>
-            <div class="reveal band-pine rounded-[22px] p-6 md:p-8" style="--d:100ms">
+            <div class="reveal band-pine rounded-[10px] p-6 md:p-8" style="--d:100ms">
                 <p class="flex items-center gap-2.5 text-sm font-semibold text-spark"><span class="h-2 w-2 rounded-full bg-spark"></span>{{ t($d['after_label'] ?? null) ?: ($product?->tr('name') ?? '') }}</p>
                 <ul class="mt-5">
                     @foreach($solutions as $p)

@@ -9,6 +9,8 @@ class QuickLinks extends Widget
 {
     protected string $view = 'filament.widgets.quick-links';
 
+    protected static bool $isLazy = false;
+
     protected static ?int $sort = 5;
 
     protected int|string|array $columnSpan = 'full';

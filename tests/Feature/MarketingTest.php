@@ -204,4 +204,32 @@ class MarketingTest extends TestCase
         $this->get('/panel/automations/'.Automation::first()->id.'/edit')->assertOk();
         $this->get('/panel/marketing-settings')->assertOk()->assertSee('Main service');
     }
+
+    public function test_text_campaign_links_become_short_tracked_links(): void
+    {
+        $s = app(Settings::class);
+        $s->setGroup('sms', ['enabled' => true, 'quiet_from' => '', 'quiet_to' => ''] + $s->group('sms'));
+        app(Contacts::class)->touch(['phone' => '01711000010', 'name' => 'Rumi', 'opt_in' => true, 'locale' => 'bn'], 'subscriber');
+        $b = Broadcast::create(['name' => 'Eid SMS', 'channel' => 'sms', 'segment_id' => Segment::create(['name' => 'All', 'rules' => []])->id,
+            'sms_text' => ['en' => 'Offer: https://geckox.net/eid', 'bn' => '{name}, ঈদ অফার: https://geckox.net/eid?utm_source=sms। দেখুন']]);
+        $campaigns = app(Campaigns::class);
+        $campaigns->start($b);
+        $campaigns->tick();
+
+        $m = MarketingMessage::where('broadcast_id', $b->id)->sole();
+        $body = SmsMessage::sole()->body;
+        $short = route('marketing.short', substr($m->token, 0, 12).'0');
+        $this->assertStringContainsString($short.'। দেখুন', $body);
+        $this->assertStringNotContainsString('utm_source', $body);
+
+        $this->get($short)->assertRedirect('https://geckox.net/eid?utm_source=sms');
+        $this->assertNotNull($m->fresh()->clicked_at);
+        $this->get(route('marketing.short', substr($m->token, 0, 12).'5'))->assertRedirect('/');
+        $this->assertSame(1, $b->fresh()->stats()['clicked']);
+
+        $this->actingAs(User::factory()->create(['role' => 'admin']));
+        $b->update(['status' => 'sent']);
+        $this->get('/panel/marketing-campaigns/'.$b->id.'/edit')->assertOk()->assertSee('Recipients')->assertSee('Clicked a link');
+        $this->get('/panel/reports')->assertOk()->assertSee('Marketing messages');
+    }
 }

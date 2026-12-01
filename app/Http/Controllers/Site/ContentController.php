@@ -32,14 +32,16 @@ class ContentController extends Controller
         $products = Product::active()->where('type', 'saas')->with(['activePlans', 'category'])
             ->when($category, fn ($q) => $q->where('product_category_id', $category->id))->get();
 
-        return view('site.products-index', compact('products', 'categories', 'category'));
+        $trackEvents = [['event' => 'ViewCategory', 'data' => \App\Support\TrackEvents::plans($products->map(fn ($p) => $p->startingPlan()), $category?->tr('name', 'en') ?: 'All products')]];
+
+        return view('site.products-index', compact('products', 'categories', 'category', 'trackEvents'));
     }
 
     public function product(string $slug)
     {
         $product = Product::where('slug', $slug)->where('is_active', true)->with('activePlans')->firstOrFail();
-        $start = $product->startingPlan()?->priceFor();
-        $trackEvents = [['event' => 'ViewContent', 'data' => ['content_ids' => [(string) $product->id], 'content_name' => $product->tr('name', 'en'), 'content_type' => 'product', 'value' => $start['amount'] ?? 0, 'currency' => $start['currency'] ?? 'BDT']]];
+        $shown = $product->activePlans->firstWhere('id', (int) request('plan')) ?? $product->activePlans->firstWhere('is_popular', true) ?? $product->startingPlan();
+        $trackEvents = $shown ? [['event' => 'ViewContent', 'data' => \App\Support\TrackEvents::plan($shown)]] : [];
 
         // Sales page with an order form: the chosen plan (?plan=), else the most chosen one, else the cheapest.
         $checkout = null;

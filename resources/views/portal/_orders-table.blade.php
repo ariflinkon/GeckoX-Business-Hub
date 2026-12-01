@@ -11,6 +11,7 @@
                     <td><span class="pt-badge {{ $o->isPaid() ? 'pt-badge-active' : (in_array($o->payment_status, ['failed', 'cancelled', 'refunded'], true) ? 'pt-badge-expired' : 'pt-badge-expiring') }}">{{ __('site.order.statuses.'.$o->payment_status) }}</span></td>
                     <td class="whitespace-nowrap text-right">
                         <a href="{{ $o->statusUrl() }}" class="btn btn-ghost btn-sm">{{ __('portal.view') }}</a>
+                        @if($o->isPaid() && ($dl = $o->downloadUrl()))<a href="{{ $dl }}" class="btn btn-dark btn-sm" target="_blank" rel="noopener">{{ __('portal.download_short') }} ↓</a>@endif
                         @if($o->isPaid())<a href="{{ $o->invoiceUrl() }}" class="btn btn-ghost btn-sm" target="_blank">{{ __('portal.invoice') }}</a>@endif
                     </td>
                 </tr>

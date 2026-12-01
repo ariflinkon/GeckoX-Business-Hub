@@ -38,6 +38,8 @@ class ClientResource extends Resource
 
     protected static string|UnitEnum|null $navigationGroup = 'Website';
 
+    protected static ?string $navigationParentItem = 'Case Studies';
+
     protected static ?int $navigationSort = 8;
 
     protected static ?string $modelLabel = 'Client logo';

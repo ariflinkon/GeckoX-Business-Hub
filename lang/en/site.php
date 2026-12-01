@@ -2,9 +2,12 @@
 
 return [
     'nav' => [
+        'customer_login' => 'Customer login', 'account_title' => 'Your GeckoX account', 'account_text' => 'Bought software from us? Sign in to see your licence keys, downloads, invoices and support requests.',
+        'sign_in' => 'Sign in', 'sign_up' => 'Create an account', 'account_new' => 'New here? You can also create the account while you check out.',
+        'acc_home' => 'Overview', 'acc_licenses' => 'My licences', 'acc_orders' => 'Orders & invoices', 'acc_support' => 'Support', 'sign_out' => 'Sign out',
         'theme' => 'Light or dark mode', 'menu' => 'Menu', 'close' => 'Close', 'cta' => 'Get a quote', 'account' => 'My account', 'login' => 'Log in',
         'language' => 'Language', 'skip' => 'Skip to content', 'home' => 'Home', 'back' => 'Back',
-        'from_work' => 'From our work', 'settings' => 'Language, theme and account', 'appearance' => 'Appearance', 'dark_mode' => 'Dark mode', 'light_mode' => 'Light mode', 'mega_help' => 'Not sure what you need? Tell us about the business and we will suggest a plan.',
+        'from_work' => 'From our work', 'settings' => 'Language and theme', 'appearance' => 'Appearance', 'dark_mode' => 'Dark mode', 'light_mode' => 'Light mode', 'mega_help' => 'Not sure what you need? Tell us about the business and we will suggest a plan.',
     ],
     'common' => [
         'learn_more' => 'Learn more', 'view_all' => 'View all', 'read_more' => 'Read more', 'from' => 'From',
@@ -36,6 +39,7 @@ return [
         'project_overview' => 'Project overview', 'client' => 'Client', 'industry' => 'Industry', 'team' => 'Team', 'visit' => 'Visit site',
     ],
     'form' => [
+        'optional' => 'optional', 'choose' => 'Choose…',
         'demo_message' => 'I would like a free demo of :product. A good time to call me is: ', 
         'name' => 'Your name', 'email' => 'Email', 'phone' => 'Phone / WhatsApp', 'company' => 'Company or brand',
         'message' => 'What do you need?', 'service' => 'Interested in', 'budget' => 'Monthly budget', 'send' => 'Send message',
@@ -47,6 +51,7 @@ return [
         'budgets' => ['< ৳25,000', '৳25,000 – ৳75,000', '৳75,000 – ৳2,00,000', '৳2,00,000+'],
     ],
     'checkout' => [
+        'add_details' => 'Add business details', 'usd_charge' => 'About :usd. EPS charges :bdt in Taka; your bank converts it.', 'trust_encrypted' => 'Encrypted payment page', 'trust_receipt' => 'Receipt and invoice by e-mail', 'trust_refund' => 'Refund policy you can read',
         'account_step' => 'Your account', 'account_why' => 'Your license is saved to your account, so you can see, download and renew it any time.', 'tab_new' => 'I am new here', 'tab_login' => 'I have an account', 'signed_in_as' => 'Signed in as :name', 'not_you' => 'Not you? Log out', 'choose_password' => 'Choose a password', 'password_hint' => 'At least 8 characters.', 'email_taken' => 'An account with this email already exists. Log in with your password to continue.', 'renewing' => 'Renewing license :id', 'renew_expires' => 'Current expiry: :date', 'extra' => 'More details (optional)', 'pay_with' => 'Pay with',
         'coupon' => 'Coupon code', 'apply' => 'Apply', 'subtotal' => 'Subtotal', 'discount' => 'Discount', 'coupon_invalid' => 'This coupon code is not valid.', 'coupon_expired' => 'This coupon has expired.', 'coupon_used_up' => 'This coupon has been fully used.', 'coupon_not_for_plan' => 'This coupon does not apply to this package.', 'coupon_min_amount' => 'This coupon needs a larger order.', 'how_pay' => 'How would you like to pay?', 'pay_deposit' => 'Pay :percent% now as advance', 'pay_full' => 'Pay the full amount', 'deposit_note' => 'With the advance option the remaining :amount is paid on delivery.', 'continue_pay' => 'Continue to payment', 'delivery' => 'Delivery', 'delivery_days' => ':days working days',
         'title' => 'Checkout', 'summary' => 'Order summary', 'your_details' => 'Your details', 'payment' => 'Payment method',
@@ -56,7 +61,7 @@ return [
         'eps_note' => 'You will be taken to the secure EPS payment page.', 'manual' => 'Send money manually',
         'manual_note' => 'Send the exact amount to the number below, then enter your sender number and transaction ID.',
         'sender' => 'Sender number', 'trx' => 'Transaction ID', 'total' => 'Total', 'secure' => 'Payments are processed by EPS, a Bangladesh Bank–licensed gateway.',
-        'currency_note' => 'Prices in :currency.', 'free' => 'Free', 'billing' => 'Billing', 'license' => 'License delivered by email instantly after payment.',
+        'currency_note' => 'Prices in :currency.', 'currency' => 'Currency', 'free' => 'Free', 'billing' => 'Billing', 'license' => 'License delivered by email instantly after payment.',
         'unavailable' => 'Online payment is not configured yet. Please contact us to order.',
     ],
     'order' => [
@@ -91,9 +96,11 @@ return [
         'kind_device' => 'Activated on your computer or phone', 'kind_subscription' => 'Plan subscription',
         'delivery_text' => 'Licence key by email, the moment you pay', 'payment_text' => 'bKash, Nagad, Rocket or card', 'support_text' => 'Phone and WhatsApp, in Bangla or English',
     ],
+    'plans' => ['included' => 'What you get', 'if_monthly' => 'if paid monthly', 'usd_note' => 'Prices in US dollars. You pay the same amount in Taka through EPS, with any international card.'],
     'products_menu' => [
         'all' => 'All products', 'all_desc' => 'Ready-made software on subscription. Licensed the moment you pay.',
         'other' => 'More products', 'see_all' => 'See all :count', 'filter_all' => 'All',
+        'soon' => 'First product on the way', 'soon_meta' => 'Ask us for early access',
     ],
     'hosting' => ['cloud' => 'GeckoX cloud', 'self_hosted' => 'Self-hosted', 'both' => 'Cloud or self-hosted'],
     'search' => [
@@ -110,6 +117,10 @@ return [
         'talk' => 'Have a project in mind?', 'talk_cta' => 'Tell us about it', 'talk_sub' => 'A real person replies within one business day, in Bangla or English.',
     ],
     'mail' => [
+        'download_title' => 'Your download', 'download_text' => 'Your file is ready. Click once to download it.', 'download_button' => 'Download now',
+        'portal_title' => 'Your GeckoX account', 'portal_text' => 'See your orders, invoices, licences and downloads any time.', 'portal_button' => 'Open my account',
+        'portal_note' => 'This button signs you in without a password for the next 3 days. Do not forward this e-mail.',
+        'magic_expired' => 'That sign-in link has expired. Please sign in with your e-mail and password, or with Google or Facebook.',
         'order_subject' => 'Your GeckoX order :number', 'thanks' => 'Thank you, :name!',
         'order_paid' => 'Your payment for :item is confirmed.', 'help' => 'Need help? Reply to this email or write to :email.',
     ],

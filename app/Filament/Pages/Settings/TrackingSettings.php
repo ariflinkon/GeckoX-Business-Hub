@@ -26,14 +26,19 @@ class TrackingSettings extends SettingsPage
     protected function fields(): array
     {
         return [
-            Section::make('Meta (Facebook & Instagram)')->description('PageView, ViewContent, InitiateCheckout, AddPaymentInfo, Lead and Purchase fire automatically. With an access token, Lead and Purchase are also sent server-side (Conversions API) with the same event ID, so they are counted once. Every server-side call is listed in Marketing → Conversion log.')->schema([
+            Section::make('Events')->description('Each event goes to every connected platform under that platform\'s own name (Meta Purchase = TikTok CompletePayment = GA4 purchase) with value, currency, content IDs and item details. Purchase, trial, subscription, sign-up, checkout and lead events are also sent from the server with the same event ID, so each one is counted once.')->collapsible()->schema([
+                \Filament\Forms\Components\CheckboxList::make('events')->hiddenLabel()->options(\App\Support\TrackEvents::options())->columns(2)->bulkToggleable()
+                    ->default(array_keys(\App\Support\TrackEvents::MAP))
+                    ->afterStateHydrated(fn ($component, $state) => $component->state(is_array($state) ? $state : array_keys(\App\Support\TrackEvents::MAP))),
+            ]),
+            Section::make('Meta (Facebook & Instagram)')->description('With an access token, the server-side events also go through the Conversions API with the same event ID, so they are counted once. Every server-side call is listed in Marketing → Conversion log.')->schema([
                 Grid::make(3)->schema([
                     TextInput::make('meta_pixel_id')->label('Pixel / Dataset ID'),
                     TextInput::make('meta_capi_token')->label('Conversions API access token')->password()->revealable(),
                     TextInput::make('meta_test_event_code')->label('Test event code (only while testing)'),
                 ]),
             ]),
-            Section::make('Google')->description('With an API secret, purchases are also sent from the server (Measurement Protocol) with the same transaction ID, so ad blockers and closed tabs no longer lose sales. GA4 counts each purchase once.')->schema([
+            Section::make('Google')->description('With an API secret, purchases, trials, subscriptions and refunds are also sent from the server (Measurement Protocol) with the order number as transaction ID, so ad blockers and closed tabs no longer lose sales. GA4 counts each purchase once.')->schema([
                 Grid::make(4)->schema([
                     TextInput::make('ga4_id')->label('GA4 Measurement ID')->placeholder('G-XXXXXXX'),
                     TextInput::make('ga4_api_secret')->label('Measurement Protocol API secret')->password()->revealable()

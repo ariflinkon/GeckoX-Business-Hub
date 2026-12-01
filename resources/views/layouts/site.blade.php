@@ -14,6 +14,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ $metaTitle }}</title>
     <meta name="description" content="{{ \Illuminate\Support\Str::limit(strip_tags($metaDescription), 160) }}">
+    @if($kw = collect(is_array($keywords ?? null) ? $keywords : explode(',', (string) ($keywords ?? '')))->map(fn ($k) => trim(strip_tags((string) $k)))->filter()->unique()->take(12)->implode(', '))<meta name="keywords" content="{{ $kw }}">@endif
     <link rel="canonical" href="{{ $locale === setting('locale.default', 'en') ? $canonical : $canonical.'?lang='.$locale }}">
     @foreach(array_keys(config('geckox.locales')) as $alt)
         <link rel="alternate" hreflang="{{ $alt }}" href="{{ $canonical }}?lang={{ $alt }}">

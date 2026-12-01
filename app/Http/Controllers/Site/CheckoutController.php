@@ -13,6 +13,7 @@ use App\Services\CartRecovery;
 use App\Services\EpsGateway;
 use App\Services\OrderFulfillment;
 use App\Services\Tracking;
+use App\Support\TrackEvents;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
@@ -41,8 +42,12 @@ class CheckoutController extends Controller
     public function show(Request $request, Plan $plan, EpsGateway $eps)
     {
         $this->available($plan);
+        $data = $this->prepare($request, $plan, $eps);
+        // Server copy of the checkout step, same event id as the browser pixel.
+        $user = $request->user();
+        app(Tracking::class)->send('InitiateCheckout', ['email' => $user?->email, 'phone' => $user?->phone, 'name' => $user?->name, 'id' => $user?->id], $data['trackEvents'][0]['data'], $data['trackEvents'][0]['id'], $request);
 
-        return view('site.checkout', $this->prepare($request, $plan, $eps));
+        return view('site.checkout', $data);
     }
 
     /** The order form saves itself (e-mail / phone typed) so an unfinished order can be followed up. */
@@ -96,7 +101,7 @@ class CheckoutController extends Controller
         }
         $renewLicense = $this->renewLicense($request, $plan);
         $renewal = $renewLicense !== null || ($request->boolean('renew') && auth()->check());
-        $trackEvents = [['event' => 'InitiateCheckout', 'data' => ['content_ids' => [(string) $plan->id], 'content_name' => $plan->product->tr('name', 'en').' — '.$plan->tr('name', 'en'), 'value' => (float) $plan->price_bdt, 'currency' => 'BDT']]];
+        $trackEvents = [['event' => 'InitiateCheckout', 'data' => TrackEvents::plan($plan), 'id' => 'ic-'.$plan->id.'-'.substr(sha1($request->session()->getId()), 0, 12)]];
 
         $coupon = null;
         $couponError = null;
@@ -130,8 +135,6 @@ class CheckoutController extends Controller
             'customer_name' => $guest && $mode === 'login' ? 'nullable|string|max:120' : 'required|string|max:120',
             'email' => $guest && $mode === 'register' ? 'required|email|max:190' : 'nullable',
             'phone' => $guest && $mode === 'login' ? 'nullable|string|max:30' : 'required|string|min:6|max:30',
-            'company' => 'nullable|string|max:190',
-            'domain' => 'nullable|string|max:190',
             'payment_method' => 'required|in:'.implode(',', $methods),
             'manual_method' => 'required_if:payment_method,manual|nullable|string|max:60',
             'manual_sender' => 'required_if:payment_method,manual|nullable|string|max:30',
@@ -142,7 +145,11 @@ class CheckoutController extends Controller
             'coupon' => 'nullable|string|max:40',
             'pay_deposit' => 'nullable|boolean',
             'agree' => 'accepted',
-        ]);
+        ] + \App\Support\CheckoutFields::rules($plan), [], collect(\App\Support\CheckoutFields::for($plan))->mapWithKeys(fn ($f) => ['f_'.$f['key'] => t($f['label'] ?? null)])->all());
+        // Extra questions (Admin → Settings → Checkout form): business name and website on the order, the rest in orders.extra.
+        [$columns, $extra] = \App\Support\CheckoutFields::split($plan, $request->all());
+        $data['company'] = $columns['company'] ?? (mb_substr(trim((string) $request->input('company')), 0, 190) ?: null);
+        $data['domain'] = $columns['domain'] ?? (mb_substr(trim((string) $request->input('domain')), 0, 190) ?: null);
 
         // Coupon and advance payment (e.g. 50% now, the rest on delivery).
         $subtotal = (float) $plan->price_bdt;
@@ -170,6 +177,7 @@ class CheckoutController extends Controller
             }
             $request->session()->regenerate();
             $user = Auth::user();
+            TrackEvents::signedIn('email');
         } elseif (! $user) {
             if (User::where('email', strtolower($data['email']))->exists()) {
                 return back()->withInput(array_merge($request->except('password', 'login_password'), ['account_mode' => 'login', 'login_email' => $data['email']]))
@@ -180,6 +188,7 @@ class CheckoutController extends Controller
                 'company' => $data['company'] ?? null, 'password' => $data['password'], 'role' => 'customer',
             ]);
             Auth::login($user, true);
+            TrackEvents::registered($user, 'checkout');
             $request->session()->regenerate();
         }
         // Profile fields the customer filled in at checkout fill gaps on the account.
@@ -201,6 +210,7 @@ class CheckoutController extends Controller
             'phone' => ($data['phone'] ?? null) ?: $user->phone,
             'company' => $data['company'] ?? null,
             'domain' => $data['domain'] ?? null,
+            'extra' => $extra ?: null,
             'country' => $request->attributes->get('country') ?: 'BD',
             'locale' => app()->getLocale(),
             'currency' => 'BDT',
@@ -284,7 +294,10 @@ class CheckoutController extends Controller
             $order->update(['payment_payload' => $payload]);
             if ($eps->isSuccessful($verify, $order)) {
                 $fulfillment->markPaid($order, $verify, (string) ($verify['EpsTransactionId'] ?? $verify['epsTransactionId'] ?? ''));
-                Tracking::flash('Purchase', ['value' => (float) $order->amount, 'currency' => $order->currency, 'content_ids' => [(string) $order->plan_id], 'content_type' => 'product'], 'purchase-'.$order->number);
+                Tracking::flash('Purchase', TrackEvents::order($order), 'purchase-'.$order->number);
+                foreach (TrackEvents::orderExtras($order) as $event => $id) {
+                    Tracking::flash($event, TrackEvents::order($order), $id);
+                }
 
                 return redirect()->to($order->statusUrl());
             }
@@ -329,7 +342,7 @@ class CheckoutController extends Controller
                 'Order' => $order->number, 'Item' => $order->item_name, 'Amount' => 'BDT '.$order->amount,
                 'Method' => $order->manual_method, 'Sender' => $order->manual_sender, 'Transaction ID' => $order->manual_trx,
                 'Customer' => $order->customer_name.' <'.$order->email.'> '.$order->phone,
-            ], admin_url('orders/'.$order->id.'/edit')));
+            ] + $order->businessDetails(), $order->adminUrl()));
         } catch (Throwable $e) {
             Log::warning('Manual payment email failed: '.$e->getMessage());
         }

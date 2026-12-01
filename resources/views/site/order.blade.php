@@ -19,7 +19,7 @@
                 @if($paid)
                     @if($order->license_key)
                         <p class="text-sm font-semibold">{{ __('site.order.license_key') }}</p>
-                        <div class="mt-2 flex items-center gap-3 rounded-2xl bg-surface p-4 md:p-5">
+                        <div class="mt-2 flex items-center gap-3 rounded-[10px] bg-surface p-4 md:p-5">
                             <code class="flex-1 break-all font-mono text-lg">{{ $order->license_key }}</code>
                             <button type="button" class="btn btn-dark btn-sm" data-copy="{{ $order->license_key }}" data-copied="{{ __('site.order.copied') }}">{{ __('site.order.copy') }}</button>
                         </div>
@@ -27,14 +27,14 @@
                             <p class="mt-3 text-sm text-muted">{{ __('site.order.term_from_activation', ['period' => mb_strtolower(__('site.period_name.'.$order->plan->billing_period))]) }}</p>
                         @endif
                     @elseif($order->license_ref && $order->is_renewal)
-                        <p class="rounded-2xl bg-surface p-4">{{ $order->notes ?: __('site.order.paid') }}</p>
+                        <p class="rounded-[10px] bg-surface p-4">{{ $order->notes ?: __('site.order.paid') }}</p>
                     @elseif($order->plan?->requires_license)
-                        <p class="rounded-2xl bg-surface p-4">{{ __('site.order.license_pending') }}</p>
+                        <p class="rounded-[10px] bg-surface p-4">{{ __('site.order.license_pending') }}</p>
                     @endif
                 @elseif($state === 'manual_pending')
                     <p class="text-muted">{{ __('site.order.manual_pending') }}</p>
                 @elseif(in_array($state, ['failed', 'cancelled']))
-                    <a href="{{ $order->quote ? $order->quote->url().'#pay' : ($order->plan_id ? route('checkout.show', $order->plan_id) : url('/')) }}" class="btn btn-dark !rounded-full">{{ __('site.order.try_again') }}</a>
+                    <a href="{{ $order->quote ? $order->quote->url().'#pay' : ($order->plan_id ? route('checkout.show', $order->plan_id) : url('/')) }}" class="btn btn-dark">{{ __('site.order.try_again') }}</a>
                 @else
                     <p class="text-muted">{{ __('site.order.pending') }}</p>
                 @endif

@@ -47,6 +47,9 @@ class Tracking
 
     public function send(string $event, array $user, array $custom, string $eventId, ?Request $request = null, ?Model $subject = null): void
     {
+        if (! \App\Support\TrackEvents::enabled($event)) {
+            return;
+        }
         $request ??= request();
         // Read everything from the request now; the calls themselves run after the response.
         $user = array_filter($user, fn ($v) => $v !== null && $v !== '') + self::browserIds($request) + ['ip' => $request->ip(), 'url' => $request->fullUrl()];
@@ -90,13 +93,14 @@ class Tracking
     {
         $pixel = setting('tracking.meta_pixel_id');
         $token = setting('tracking.meta_capi_token');
-        if (! $pixel || ! $token) {
+        $name = \App\Support\TrackEvents::MAP[$event][1] ?? null;
+        if (! $pixel || ! $token || ! $name) {
             return null;
         }
 
         $payload = [
             'data' => [[
-                'event_name' => $event,
+                'event_name' => $name,
                 'event_time' => time(),
                 'event_id' => $eventId,
                 'action_source' => 'website',
@@ -112,7 +116,7 @@ class Tracking
                     'fbp' => $user['fbp'] ?? null,
                     'fbc' => $user['fbc'] ?? null,
                 ]),
-                'custom_data' => $custom,
+                'custom_data' => \App\Support\TrackEvents::forMeta($custom),
             ]],
         ];
         if ($code = setting('tracking.meta_test_event_code')) {
@@ -126,17 +130,16 @@ class Tracking
     {
         $pixel = setting('tracking.tiktok_pixel_id');
         $token = setting('tracking.tiktok_events_token');
-        if (! $pixel || ! $token) {
+        $name = \App\Support\TrackEvents::MAP[$event][2] ?? null;
+        if (! $pixel || ! $token || ! $name) {
             return null;
         }
-
-        $map = ['Purchase' => 'CompletePayment', 'Lead' => 'SubmitForm', 'InitiateCheckout' => 'InitiateCheckout', 'AddPaymentInfo' => 'AddPaymentInfo', 'Contact' => 'Contact'];
 
         return ['platform' => 'tiktok', 'url' => 'https://business-api.tiktok.com/open_api/v1.3/event/track/', 'headers' => ['Access-Token' => $token], 'payload' => [
             'event_source' => 'web',
             'event_source_id' => $pixel,
             'data' => [[
-                'event' => $map[$event] ?? $event,
+                'event' => $name,
                 'event_time' => time(),
                 'event_id' => $eventId,
                 'user' => array_filter([
@@ -147,20 +150,20 @@ class Tracking
                     'ttp' => $user['ttp'] ?? null,
                 ]),
                 'page' => ['url' => $user['url']],
-                'properties' => $custom,
+                'properties' => \App\Support\TrackEvents::forTikTok($custom),
             ]],
         ]];
     }
 
     /**
-     * GA4 only gets the purchase: Google de-duplicates purchases by transaction ID,
-     * so the browser and server copies count once. Other events stay browser-only.
+     * GA4 gets the purchase, sign-ups and refunds from the server. Google de-duplicates purchases by transaction ID,
+     * so the browser and server copies count once; the browser-only events (views, checkout steps) stay in the browser.
      */
     protected function ga4(string $event, array $user, array $custom, string $eventId): ?array
     {
         $id = setting('tracking.ga4_id');
         $secret = setting('tracking.ga4_api_secret');
-        if (! $id || ! $secret || $event !== 'Purchase') {
+        if (! $id || ! $secret || ! in_array($event, ['Purchase', 'Refund', 'StartTrial', 'Subscribe'], true)) {
             return null;
         }
 
@@ -168,13 +171,8 @@ class Tracking
             'client_id' => $user['ga'] ?? (random_int(100000000, 999999999).'.'.time()),
             'user_id' => isset($user['id']) ? (string) $user['id'] : null,
             'events' => [[
-                'name' => 'purchase',
-                'params' => array_filter([
-                    'transaction_id' => $eventId,
-                    'value' => $custom['value'] ?? null,
-                    'currency' => $custom['currency'] ?? null,
-                    'items' => [array_filter(['item_id' => $custom['content_ids'][0] ?? null, 'item_name' => $custom['content_name'] ?? null, 'price' => $custom['value'] ?? null, 'quantity' => 1])],
-                ], fn ($v) => $v !== null),
+                'name' => \App\Support\TrackEvents::MAP[$event][3],
+                'params' => \App\Support\TrackEvents::forGa4($custom, $eventId),
             ]],
         ])];
     }

@@ -38,9 +38,21 @@ class Broadcast extends Model
     /** @return array{queued:int, sent:int, failed:int, opened:int, clicked:int, unsubscribed:int} */
     public function stats(): array
     {
+        return $this->statsCache ??= $this->freshStats();
+    }
+
+    protected ?array $statsCache = null;
+
+    protected function freshStats(): array
+    {
         $row = $this->messages()->selectRaw("sum(status = 'queued') as queued, sum(status = 'sent') as sent, sum(status = 'failed') as failed,
             sum(opened_at is not null) as opened, sum(clicked_at is not null) as clicked, sum(unsubscribed_at is not null) as unsubscribed")->first();
 
-        return array_map('intval', $row?->only(['queued', 'sent', 'failed', 'opened', 'clicked', 'unsubscribed']) ?? []) + ['queued' => 0, 'sent' => 0, 'failed' => 0, 'opened' => 0, 'clicked' => 0, 'unsubscribed' => 0];
+        $stats = array_map('intval', $row?->only(['queued', 'sent', 'failed', 'opened', 'clicked', 'unsubscribed']) ?? []) + ['queued' => 0, 'sent' => 0, 'failed' => 0, 'opened' => 0, 'clicked' => 0, 'unsubscribed' => 0];
+        // Texts: delivery reports from the phones.
+        $stats['delivered'] = $this->channel === 'email' ? 0 : SmsMessage::query()->where('related_type', (new MarketingMessage)->getMorphClass())
+            ->whereIn('related_id', $this->messages()->select('id'))->whereNotNull('delivered_at')->count();
+
+        return $stats;
     }
 }

@@ -59,7 +59,7 @@ return [
     'server_unreachable' => 'The license server did not answer. Please try again in a minute.',
     'orders_lead' => 'Every order with its invoice.',
     'no_orders' => 'You have no orders yet.',
-    'invoice' => 'Invoice',
+    'download_short' => 'Download', 'invoice' => 'Invoice',
     'view' => 'View',
     'profile_lead' => 'Keep your details current so license emails and SMS reach you.',
     'profile_details' => 'Your details',

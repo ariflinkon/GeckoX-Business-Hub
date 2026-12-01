@@ -1,5 +1,5 @@
 <a href="{{ $post->url() }}" class="reveal group block">
-    <div class="aspect-[16/10] overflow-hidden rounded-2xl bg-surface">
+    <div class="aspect-[16/10] overflow-hidden rounded-[10px] bg-surface">
         @if($post->cover)<img src="{{ media($post->cover) }}" alt="" loading="lazy" class="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]">@else
             {{-- No cover yet: a typeset card instead of an empty box. --}}
             <div class="band-pine flex h-full flex-col justify-between p-6 transition duration-500 group-hover:brightness-110">

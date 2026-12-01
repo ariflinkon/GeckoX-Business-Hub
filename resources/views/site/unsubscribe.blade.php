@@ -11,7 +11,7 @@
             <h1 class="font-display text-4xl font-semibold leading-tight text-ink md:text-5xl" style="letter-spacing:-.04em">{{ __('site.marketing.unsubscribe_title') }}</h1>
             <p class="mt-5 text-lg text-muted">{{ __('site.marketing.unsubscribe_text', ['email' => $message->contact->email]) }}</p>
             <form method="post" action="{{ route('marketing.unsubscribe', $message->token) }}" class="mt-9">
-                <button class="btn btn-dark !rounded-full">{{ __('site.marketing.unsubscribe_button') }}</button>
+                <button class="btn btn-dark">{{ __('site.marketing.unsubscribe_button') }}</button>
             </form>
         @endif
     </div>

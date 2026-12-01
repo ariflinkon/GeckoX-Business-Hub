@@ -9,7 +9,7 @@
             </div>
             <div class="flex flex-wrap items-center gap-x-6 gap-y-3">
                 @if($l = t($d['primary_label'] ?? null))
-                    <a href="{{ url($d['primary_url'] ?? '/contact') }}" class="btn btn-dark !rounded-full !px-6">{{ $l }} <span class="gx-arrow" aria-hidden="true">→</span></a>
+                    <a href="{{ url($d['primary_url'] ?? '/contact') }}" class="btn btn-dark !px-6">{{ $l }} <span class="gx-arrow" aria-hidden="true">→</span></a>
                 @endif
                 @if($l = t($d['secondary_label'] ?? null))
                     <a href="{{ url($d['secondary_url'] ?? '/contact') }}" class="text-[15px] font-semibold text-ink"><span class="link-u">{{ $l }}</span></a>

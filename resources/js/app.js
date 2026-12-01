@@ -37,7 +37,7 @@ document.querySelectorAll('[data-billing]').forEach((root) => {
         root.querySelectorAll('[data-plan-period]').forEach((el) => el.toggleAttribute('hidden', el.dataset.planPeriod !== p));
     };
     buttons.forEach((b) => b.addEventListener('click', () => apply(b.dataset.period)));
-    if (buttons[0]) apply(buttons[0].dataset.period);
+    if (buttons[0]) apply(root.dataset.default || buttons[0].dataset.period);
 });
 
 // Light / dark switch: remembered on this device; light is the default.
@@ -62,7 +62,12 @@ document.querySelectorAll('form[data-track]').forEach((form) => {
         const btn = form.querySelector('[type=submit]');
         if (btn && btn.dataset.loading) { btn.disabled = true; btn.textContent = btn.dataset.loading; }
         if (form.dataset.event && window.gxTrack) {
-            try { window.gxTrack(form.dataset.event, JSON.parse(form.dataset.eventData || '{}')); } catch (e) {}
+            try {
+                const data = JSON.parse(form.dataset.eventData || '{}');
+                const method = form.querySelector('[name=payment_method]:checked')?.value;
+                if (method) data.payment_type = method;
+                window.gxTrack(form.dataset.event, data);
+            } catch (e) {}
         }
     });
 });

@@ -53,7 +53,7 @@
                     <label for="nl-email" class="text-[13px] font-semibold text-ink">{{ __('site.footer.newsletter') }}</label>
                     <div class="mt-2 flex rounded-full border border-line bg-surface p-1 transition focus-within:border-spark">
                         <input id="nl-email" type="email" name="email" required placeholder="you@company.com" autocomplete="email" class="min-w-0 flex-1 bg-transparent px-4 text-sm text-ink placeholder:text-muted focus:outline-none">
-                        <button class="btn btn-primary btn-sm !rounded-full">{{ __('site.form.subscribe') }}</button>
+                        <button class="btn btn-primary btn-sm">{{ __('site.form.subscribe') }}</button>
                     </div>
                     <p class="mt-1.5 text-xs text-muted">{{ __('site.form.newsletter') }}</p>
                     @if(session('subscribed'))<p class="mt-2 text-sm text-spark">{{ __('site.form.subscribed') }}</p>@endif
@@ -110,7 +110,7 @@
         @if(setting('payment.footer_badge', true))
             {{-- Payment methods banner (EPS asks merchants to show it). The dark version sits on the deep green. --}}
             @php($style = setting('payment.footer_badge_style', 'dark') === 'light' ? 'light' : 'dark')
-            <div class="{{ $style === 'light' ? 'rounded-2xl bg-white px-3 py-2 sm:px-4' : '' }}">
+            <div class="{{ $style === 'light' ? 'rounded-[10px] bg-white px-3 py-2 sm:px-4' : '' }}">
                 <picture>
                     <source media="(max-width: 640px)" srcset="{{ asset('images/payments/eps-footer-mobile-'.$style.'.webp') }}" width="720" height="126">
                     <img src="{{ asset('images/payments/eps-footer-'.$style.'.webp') }}" width="2400" height="123" alt="{{ __('site.footer.pay_with') }}: VISA, Mastercard, American Express, DBBL Nexus, Cellfin, Rocket, bKash, Nagad, Tap, Meghna Pay, Islami Bank mCash, Upay, OK Wallet · EPS" loading="lazy" decoding="async" class="h-auto w-full">

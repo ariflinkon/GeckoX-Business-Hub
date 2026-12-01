@@ -38,6 +38,8 @@ class FaqResource extends Resource
 
     protected static string|UnitEnum|null $navigationGroup = 'Website';
 
+    protected static ?string $navigationParentItem = 'Website pages';
+
     protected static ?int $navigationSort = 10;
 
     protected static ?string $modelLabel = 'FAQ';

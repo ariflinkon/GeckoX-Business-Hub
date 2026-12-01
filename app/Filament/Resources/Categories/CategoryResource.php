@@ -38,6 +38,8 @@ class CategoryResource extends Resource
 
     protected static string|UnitEnum|null $navigationGroup = 'Website';
 
+    protected static ?string $navigationParentItem = 'Blog Posts';
+
     protected static ?int $navigationSort = 6;
 
     protected static ?string $modelLabel = 'Blog category';

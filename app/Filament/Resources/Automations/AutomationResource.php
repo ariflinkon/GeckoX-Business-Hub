@@ -33,6 +33,8 @@ class AutomationResource extends Resource
 
     protected static string|UnitEnum|null $navigationGroup = 'Marketing';
 
+    protected static ?string $navigationParentItem = 'Campaigns';
+
     protected static ?int $navigationSort = 3;
 
     protected static ?string $recordTitleAttribute = 'name';
@@ -106,6 +108,11 @@ class AutomationResource extends Resource
                 $r['ok'] ? Notification::make()->title('Test sent to '.$data['to'])->success()->send()
                     : Notification::make()->title('Test not sent')->body($r['error'] ?? '')->danger()->send();
             });
+    }
+
+    public static function getRelations(): array
+    {
+        return [\App\Filament\Resources\Broadcasts\RelationManagers\RecipientsRelationManager::class];
     }
 
     public static function getPages(): array

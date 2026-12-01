@@ -52,6 +52,7 @@ class SocialAuthController extends Controller
 
         Auth::login($user, true);
         $request->session()->regenerate();
+        $user->wasRecentlyCreated ? \App\Support\TrackEvents::registered($user, $provider) : \App\Support\TrackEvents::signedIn($provider);
 
         return redirect()->intended(route('account.dashboard'));
     }

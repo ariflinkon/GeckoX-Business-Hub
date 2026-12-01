@@ -28,6 +28,8 @@ class LicenseResource extends Resource
 
     protected static string|UnitEnum|null $navigationGroup = 'Sales';
 
+    protected static ?string $navigationParentItem = 'Product orders';
+
     protected static ?int $navigationSort = 2;
 
     protected static ?string $recordTitleAttribute = 'license_id';

@@ -97,7 +97,45 @@ class Fields
         return Section::make('SEO & sharing')->description('Leave empty to use the title and summary automatically.')->collapsed()->schema([
             self::text('seo.title', 'Meta title'),
             self::textarea('seo.description', 'Meta description', false, 2),
+            self::keywords(),
             self::image('seo.og_image', 'Share image (1200×630)', 'og'),
+        ])->columnSpanFull();
+    }
+
+    /**
+     * Focus keywords: printed as <meta name="keywords"> and, more usefully, checked against the places search engines
+     * actually read (title, description, address, main heading), so the editor sees what to fix.
+     */
+    public static function keywords(string $titleField = 'title.en'): Grid
+    {
+        return Grid::make(1)->schema([
+            \Filament\Forms\Components\TagsInput::make('seo.keywords')->label('Focus keywords')->placeholder('Type a keyword and press Enter')
+                ->splitKeys([',', 'Tab'])->reorderable()
+                ->helperText('The words a buyer types into Google, e.g. "pharmacy software Bangladesh". Use 1–3, in English or Bangla.'),
+            \Filament\Forms\Components\Placeholder::make('seo_check')->label('Keyword check')->live()
+                ->content(function (\Filament\Schemas\Components\Utilities\Get $get) use ($titleField) {
+                    $words = array_filter((array) $get('seo.keywords'));
+                    if (! $words) {
+                        return 'Add a keyword to see where it appears.';
+                    }
+                    $places = [
+                        'Meta title' => trim(($get('seo.title.en') ?? '').' '.($get('seo.title.bn') ?? '')) ?: (($get($titleField) ?? '').' '.($get(str_replace('.en', '.bn', $titleField)) ?? '')),
+                        'Meta description' => ($get('seo.description.en') ?? '').' '.($get('seo.description.bn') ?? ''),
+                        'Page address' => str_replace('-', ' ', (string) $get('slug')),
+                        'Main heading' => ($get($titleField) ?? '').' '.($get(str_replace('.en', '.bn', $titleField)) ?? ''),
+                    ];
+                    $rows = [];
+                    foreach ($words as $w) {
+                        $cells = [];
+                        foreach ($places as $label => $text) {
+                            $hit = mb_stripos((string) $text, (string) $w) !== false;
+                            $cells[] = '<span style="margin-right:14px;white-space:nowrap;color:'.($hit ? '#15803d' : '#b45309').'">'.($hit ? '✓ ' : '✗ ').e($label).'</span>';
+                        }
+                        $rows[] = '<div style="margin:2px 0"><strong>'.e($w).'</strong> &nbsp; '.implode('', $cells).'</div>';
+                    }
+
+                    return new \Illuminate\Support\HtmlString(implode('', $rows));
+                }),
         ])->columnSpanFull();
     }
 

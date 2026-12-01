@@ -24,6 +24,8 @@ class CheckoutCartResource extends Resource
 
     protected static string|UnitEnum|null $navigationGroup = 'Sales';
 
+    protected static ?string $navigationParentItem = 'Product orders';
+
     protected static ?int $navigationSort = 3;
 
     protected static ?string $modelLabel = 'unfinished checkout';
@@ -37,7 +39,7 @@ class CheckoutCartResource extends Resource
 
     public static function getNavigationBadge(): ?string
     {
-        $n = CheckoutCart::where('status', 'open')->where('created_at', '>=', now()->subDays(7))->count();
+        $n = \App\Support\AdminCache::remember('badge:'.static::class, fn () => CheckoutCart::where('status', 'open')->where('created_at', '>=', now()->subDays(7))->count());
 
         return $n ? (string) $n : null;
     }
@@ -79,7 +81,7 @@ class CheckoutCartResource extends Resource
                     ->visible(fn (CheckoutCart $c) => $c->status === 'open')
                     ->action(fn (CheckoutCart $c) => $c->forceFill(['status' => 'lost'])->save()),
                 Action::make('order')->label('Order')->icon('heroicon-o-receipt-percent')->visible(fn (CheckoutCart $c) => (bool) $c->order_id)
-                    ->url(fn (CheckoutCart $c) => \App\Filament\Resources\Orders\OrderResource::getUrl('edit', ['record' => $c->order_id])),
+                    ->url(fn (CheckoutCart $c) => $c->order?->adminUrl()),
             ])
             ->defaultSort('last_activity_at', 'desc')
             ->emptyStateHeading('No unfinished checkouts')

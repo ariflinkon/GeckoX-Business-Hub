@@ -11,7 +11,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}
 td{padding:8px 0;border-bottom:1px solid #eee;vertical-align:top}
 td:first-child{color:{{ setting('theme.muted', '#5A625F') }};width:38%}
 .key{font-family:Consolas,Menlo,monospace;font-size:15px;background:{{ setting('theme.surface', '#F7F9F2') }};border:1px dashed {{ setting('theme.primary', '#2A4E45') }};padding:12px;border-radius:8px;word-break:break-all;margin:8px 0 16px}
-.btn{display:inline-block;background:{{ setting('theme.ink', '#0B0D0C') }};color:#fff !important;text-decoration:none;padding:11px 18px;border-radius:999px;font-weight:600}
+.btn{display:inline-block;background:{{ setting('theme.ink', '#0B0D0C') }};color:#fff !important;text-decoration:none;padding:12px 20px;border-radius:8px;font-weight:600}
 .foot{color:{{ setting('theme.muted', '#5A625F') }};font-size:12px;text-align:center;margin-top:18px}
 </style></head>
 <body><div class="wrap"><div class="card">@yield('body')</div>

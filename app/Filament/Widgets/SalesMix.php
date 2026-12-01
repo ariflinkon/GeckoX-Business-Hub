@@ -14,7 +14,14 @@ class SalesMix extends ChartWidget
 
     protected ?string $maxHeight = '260px';
 
+    protected static bool $isLazy = false;
+
     protected function getData(): array
+    {
+        return \App\Support\AdminCache::remember('dash:mix', fn () => $this->build());
+    }
+
+    protected function build(): array
     {
         $rows = Order::with('product')->where('payment_status', 'paid')->where('paid_at', '>=', now()->subDays(90))->get(['product_id', 'amount'])
             ->groupBy('product_id')->map(fn ($g) => ['name' => $g->first()->product?->tr('name', 'en') ?? 'Other', 'sum' => (float) $g->sum('amount')])

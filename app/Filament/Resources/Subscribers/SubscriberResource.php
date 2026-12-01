@@ -38,6 +38,8 @@ class SubscriberResource extends Resource
 
     protected static string|UnitEnum|null $navigationGroup = 'Marketing';
 
+    protected static ?string $navigationParentItem = 'Contacts';
+
     protected static ?int $navigationSort = 5;
 
     protected static ?string $modelLabel = 'Newsletter subscriber';

@@ -153,6 +153,9 @@ return [
                 ['name' => 'Nagad', 'number' => '01XXXXXXXXX', 'account_type' => 'Merchant', 'instructions' => ['en' => 'Send the exact amount, then enter the Transaction ID below.', 'bn' => 'সঠিক পরিমাণ টাকা পাঠিয়ে নিচে Transaction ID দিন।']],
             ],
             'usd_enabled' => true,
+            // Taka per US dollar, for plans without their own USD price (0 = show those plans in Taka only).
+            'usd_rate' => 122,
+            'usd_round' => 'whole',          // whole ($39) | 99 ($38.99)
             'quote_valid_days' => 14,
             'quote_deposit' => 50,
             'quote_vat' => 0,
@@ -162,6 +165,28 @@ return [
             ],
             'footer_badge' => true,         // EPS payment-methods banner in the footer
             'footer_badge_style' => 'dark', // dark (sits on the deep-green footer) | light (white card)
+        ],
+        // Admin → Settings → Checkout form. Name, phone, e-mail and password are always asked; these are optional extras.
+        'checkout' => [
+            'title' => ['en' => 'About your business', 'bn' => 'আপনার ব্যবসার তথ্য'],
+            'collapsed' => false,      // true: the extra fields sit behind "Add business details"
+            'eps_trust' => [
+                'en' => 'Pay securely through EPS (Easy Payment System), a Bangladesh Bank licensed payment service. bKash, Nagad, Rocket, Visa, Mastercard, Amex and internet banking all work. Your card or wallet PIN goes only to EPS and your bank, never to us.',
+                'bn' => 'EPS (Easy Payment System)-এর মাধ্যমে নিরাপদে পেমেন্ট করুন, এটি বাংলাদেশ ব্যাংকের লাইসেন্সপ্রাপ্ত পেমেন্ট সার্ভিস। bKash, Nagad, Rocket, Visa, Mastercard, Amex ও ইন্টারনেট ব্যাংকিং সবই চলে। কার্ড বা ওয়ালেটের পিন শুধু EPS ও আপনার ব্যাংকের কাছে যায়, আমাদের কাছে কখনও না।',
+            ],
+            'fields' => [
+                ['key' => 'company', 'label' => ['en' => 'Business name', 'bn' => 'ব্যবসার নাম'], 'type' => 'text', 'placeholder' => ['en' => 'e.g. Rahman Pharmacy', 'bn' => 'যেমন: রহমান ফার্মেসি'], 'enabled' => true, 'required' => false, 'for' => 'all', 'wide' => false],
+                ['key' => 'domain', 'label' => ['en' => 'Website or domain', 'bn' => 'ওয়েবসাইট বা ডোমেইন'], 'type' => 'url', 'placeholder' => ['en' => 'example.com', 'bn' => 'example.com'], 'enabled' => true, 'required' => false, 'for' => 'all', 'wide' => false],
+                ['key' => 'business_type', 'label' => ['en' => 'Type of business', 'bn' => 'ব্যবসার ধরন'], 'type' => 'select', 'options' => ['en' => "Retail shop\nPharmacy\nGrocery / super shop\nRestaurant\nGarments / factory\nE-commerce\nEducation\nHealthcare\nAgency / services\nOther", 'bn' => "খুচরা দোকান\nফার্মেসি\nমুদি / সুপার শপ\nরেস্টুরেন্ট\nগার্মেন্টস / কারখানা\nই-কমার্স\nশিক্ষা প্রতিষ্ঠান\nস্বাস্থ্যসেবা\nএজেন্সি / সার্ভিস\nঅন্যান্য"], 'enabled' => false, 'required' => false, 'for' => 'all', 'wide' => false],
+                ['key' => 'users', 'label' => ['en' => 'How many people will use it?', 'bn' => 'কতজন ব্যবহার করবেন?'], 'type' => 'number', 'enabled' => false, 'required' => false, 'for' => 'software', 'wide' => false],
+                ['key' => 'branches', 'label' => ['en' => 'Number of branches', 'bn' => 'শাখার সংখ্যা'], 'type' => 'number', 'enabled' => false, 'required' => false, 'for' => 'software', 'wide' => false],
+                ['key' => 'whatsapp', 'label' => ['en' => 'WhatsApp number', 'bn' => 'হোয়াটসঅ্যাপ নম্বর'], 'type' => 'tel', 'placeholder' => ['en' => '01XXXXXXXXX', 'bn' => '01XXXXXXXXX'], 'enabled' => false, 'required' => false, 'for' => 'all', 'wide' => false],
+                ['key' => 'bin', 'label' => ['en' => 'VAT / BIN number (for the invoice)', 'bn' => 'ভ্যাট / BIN নম্বর (ইনভয়েসের জন্য)'], 'type' => 'text', 'enabled' => false, 'required' => false, 'for' => 'all', 'wide' => false],
+                ['key' => 'district', 'label' => ['en' => 'District', 'bn' => 'জেলা'], 'type' => 'text', 'enabled' => false, 'required' => false, 'for' => 'all', 'wide' => false],
+                ['key' => 'address', 'label' => ['en' => 'Business address', 'bn' => 'ব্যবসার ঠিকানা'], 'type' => 'textarea', 'enabled' => false, 'required' => false, 'for' => 'all', 'wide' => true],
+                ['key' => 'referral', 'label' => ['en' => 'How did you hear about us?', 'bn' => 'আমাদের কথা কীভাবে জানলেন?'], 'type' => 'select', 'options' => ['en' => "Facebook\nGoogle search\nYouTube\nA friend or client\nOther", 'bn' => "ফেসবুক\nগুগল সার্চ\nইউটিউব\nবন্ধু বা ক্লায়েন্ট\nঅন্যান্য"], 'enabled' => false, 'required' => false, 'for' => 'all', 'wide' => false],
+                ['key' => 'notes', 'label' => ['en' => 'Anything we should know?', 'bn' => 'আর কিছু জানাতে চান?'], 'type' => 'textarea', 'enabled' => false, 'required' => false, 'for' => 'all', 'wide' => true],
+            ],
         ],
         'license' => [
             'enabled' => false,

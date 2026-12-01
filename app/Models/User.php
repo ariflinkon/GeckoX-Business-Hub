@@ -40,6 +40,25 @@ class User extends Authenticatable implements FilamentUser
         return $this->hasMany(Order::class)->latest();
     }
 
+    /** Portal pages an order e-mail may sign the customer straight into. */
+    public const MAGIC_TARGETS = ['account.dashboard', 'portal.orders', 'portal.licenses'];
+
+    /** Ties a sign-in link to the current password, so changing it voids every link already sent. */
+    public function magicHash(): string
+    {
+        return substr(hash_hmac('sha256', $this->id.'|'.$this->email.'|'.$this->password, (string) config('app.key')), 0, 20);
+    }
+
+    /** One-click sign-in link for e-mails; null for staff, who always use the normal login. */
+    public function magicLoginUrl(string $to = 'portal.orders', int $hours = 72): ?string
+    {
+        if ($this->isStaff()) {
+            return null;
+        }
+
+        return \Illuminate\Support\Facades\URL::temporarySignedRoute('account.magic', now()->addHours($hours), ['user' => $this->id, 'to' => $to, 'h' => $this->magicHash()]);
+    }
+
     public function isAdmin(): bool
     {
         return $this->role === 'admin';

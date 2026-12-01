@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Mail\OrderCompleted;
 use App\Mail\AdminNotification;
 use App\Models\Order;
+use App\Support\TrackEvents;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Throwable;
@@ -83,13 +84,11 @@ class OrderFulfillment
 
         if (! $alreadyPaid) {
             $this->notify($order);
-            $this->tracking->send('Purchase', [
-                'email' => $order->email, 'phone' => $order->phone, 'name' => $order->customer_name,
-                'country' => $order->country, 'ip' => $order->ip, 'url' => url('/'), 'id' => $order->user_id,
-            ] + (array) $order->tracking, [
-                'currency' => $order->currency, 'value' => (float) $order->amount,
-                'content_ids' => [(string) $order->plan_id], 'content_name' => $order->item_name, 'content_type' => 'product',
-            ], 'purchase-'.$order->number, null, $order);
+            $who = $this->who($order);
+            $this->tracking->send('Purchase', $who, TrackEvents::order($order), 'purchase-'.$order->number, null, $order);
+            foreach (TrackEvents::orderExtras($order) as $event => $id) {
+                $this->tracking->send($event, $who, TrackEvents::order($order), $id, null, $order);
+            }
         }
 
         return $order->refresh();
@@ -98,7 +97,9 @@ class OrderFulfillment
     public function issueLicense(Order $order): void
     {
         $plan = $order->plan;
-        if (! $plan || ! $plan->requires_license || $order->license_key || $order->license_ref) {
+        // Download-only products (and service packages) are delivered by the e-mail itself: no license to issue.
+        $product = $order->product ?? $plan?->product;
+        if (! $plan || ! $plan->requires_license || ($product && ! $product->sellsLicense() && ! $order->renew_license_id) || $order->license_key || $order->license_ref) {
             $order->update(['status' => 'completed']);
 
             return;
@@ -209,6 +210,9 @@ class OrderFulfillment
             'refunded_at' => $why === 'refunded' ? now() : null,
             'refund_reason' => $reason ?: null,
         ], fn ($v) => $v !== null) + ($full ? ['payment_status' => $why === 'cancelled' ? 'cancelled' : 'refunded', 'status' => 'cancelled'] : []));
+        if ($why === 'refunded' && $amount > 0) {
+            $this->tracking->send('Refund', $this->who($order), TrackEvents::order($order, $amount), 'refund-'.$order->number.'-'.(int) round($total), null, $order);
+        }
 
         if ($suspend && $this->licenses->enabled() && ($order->license_key || $order->license_ref)) {
             try {
@@ -222,6 +226,15 @@ class OrderFulfillment
         }
     }
 
+    /** The buyer, for the server-side ad events (hashed by Tracking before it leaves). */
+    protected function who(Order $order): array
+    {
+        return [
+            'email' => $order->email, 'phone' => $order->phone, 'name' => $order->customer_name,
+            'country' => $order->country, 'ip' => $order->ip, 'url' => url('/'), 'id' => $order->user_id,
+        ] + (array) $order->tracking;
+    }
+
     protected function notify(Order $order): void
     {
         try {
@@ -231,7 +244,7 @@ class OrderFulfillment
                     'Order' => $order->number, 'Item' => $order->item_name, 'Amount' => $order->currency.' '.$order->amount,
                     'Customer' => $order->customer_name.' <'.$order->email.'>', 'Phone' => $order->phone,
                     'Method' => $order->payment_method, 'License' => $order->license_key ?: ($order->license_error ?: '—'),
-                ], admin_url('orders/'.$order->id.'/edit')));
+                ] + $order->businessDetails(), $order->adminUrl()));
             }
         } catch (Throwable $e) {
             Log::warning('Order email failed: '.$e->getMessage());
@@ -245,6 +258,7 @@ class OrderFulfillment
                 'amount' => money($order->amount),
                 'product' => $order->plan?->product?->tr('name', $order->locale ?: 'bn') ?? $order->item_name,
                 'portal' => route('account.dashboard'),
+                'download' => (string) $order->downloadUrl(),
             ], ['locale' => $order->locale ?: 'bn', 'user' => $order->user_id, 'related' => $order]);
         } catch (Throwable $e) {
             Log::warning('Order SMS failed: '.$e->getMessage());

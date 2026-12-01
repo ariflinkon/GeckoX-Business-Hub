@@ -12,7 +12,7 @@
 @endphp
 <section class="py-10 md:py-16">
     <div class="container-x max-w-4xl">
-        <article class="q-doc rounded-[28px] bg-white p-6 shadow-[0_1px_3px_rgb(0_0_0/.06)] md:p-12 dark:bg-white/[.03]">
+        <article class="q-doc rounded-[12px] bg-white p-6 shadow-[0_1px_3px_rgb(0_0_0/.06)] md:p-12 dark:bg-white/[.03]">
             <header class="border-b-2 border-ink pb-8">
                 <p class="flex items-center gap-2.5 text-sm font-semibold text-muted"><span class="h-2.5 w-2.5 rounded-full {{ $dot }}"></span>{{ __('site.quote.statuses.'.$status) }}</p>
                 <h1 class="mt-4 font-display text-[2rem] font-semibold leading-[1.08] text-ink md:text-[2.6rem]" style="letter-spacing:-.035em">{{ $quote->title }}</h1>
@@ -84,10 +84,10 @@
 
         <div class="no-print mt-8 grid gap-6">
             @if($quote->isOpen())
-                <div class="rounded-[24px] bg-surface p-6 md:p-8" x-data="{ no: false }">
+                <div class="rounded-[12px] bg-surface p-6 md:p-8" x-data="{ no: false }">
                     <form method="post" action="{{ route('quotes.accept', $quote->token) }}" class="flex flex-wrap items-center gap-4">
                         @csrf
-                        <button class="btn btn-dark !rounded-full">{{ __('site.quote.accept') }}</button>
+                        <button class="btn btn-dark">{{ __('site.quote.accept') }}</button>
                         <button type="button" class="text-sm font-semibold text-muted underline-offset-4 hover:underline" x-on:click="no = ! no">{{ __('site.quote.decline') }}</button>
                         <p class="w-full text-sm text-muted">{{ __('site.quote.accept_note') }}</p>
                     </form>
@@ -95,11 +95,11 @@
                         @csrf
                         <label class="text-sm text-muted" for="q-reason">{{ __('site.quote.decline_reason') }}</label>
                         <textarea id="q-reason" name="reason" rows="3" class="field" maxlength="500"></textarea>
-                        <div><button class="btn btn-sm !rounded-full border border-ink">{{ __('site.quote.decline_send') }}</button></div>
+                        <div><button class="btn btn-sm border border-ink">{{ __('site.quote.decline_send') }}</button></div>
                     </form>
                 </div>
             @elseif($status === 'accepted')
-                <div id="pay" class="rounded-[24px] bg-surface p-6 md:p-8">
+                <div id="pay" class="rounded-[12px] bg-surface p-6 md:p-8">
                     <p class="font-semibold text-ink">{{ __('site.quote.accepted', ['date' => bn_digits((string) $quote->accepted_at?->translatedFormat('d M Y'))]) }}</p>
                     @if($next > 0 && $methods)
                         <form method="post" action="{{ route('quotes.pay', $quote->token) }}" class="mt-6">
@@ -107,7 +107,7 @@
                             <h2 class="font-display text-xl font-semibold">{{ $paid > 0 ? __('site.quote.pay_rest') : ($quote->deposit_percent && $quote->deposit_percent < 100 ? __('site.quote.pay_deposit') : __('site.quote.pay_title')) }}</h2>
                             @error('payment_method')<p class="mt-2 text-sm text-red-600">{{ $message }}</p>@enderror
                             <div class="mt-5 grid gap-3">@include('site.partials.payment-methods', ['methods' => $methods, 'manual' => $manual])</div>
-                            <button class="btn btn-dark mt-6 !rounded-full">{{ __('site.quote.pay_now', ['amount' => money($next)]) }}</button>
+                            <button class="btn btn-dark mt-6">{{ __('site.quote.pay_now', ['amount' => money($next)]) }}</button>
                         </form>
                     @elseif($next <= 0)
                         <p class="mt-2 text-muted">{{ __('site.quote.paid_full') }}</p>
@@ -120,11 +120,11 @@
                     @endif
                 </div>
             @elseif($status === 'declined')
-                <p class="rounded-[24px] bg-surface p-6 text-muted">{{ __('site.quote.declined') }}</p>
+                <p class="rounded-[12px] bg-surface p-6 text-muted">{{ __('site.quote.declined') }}</p>
             @elseif($status === 'expired')
-                <p class="rounded-[24px] bg-surface p-6 text-muted">{{ __('site.quote.expired', ['date' => bn_digits((string) $quote->valid_until?->translatedFormat('d M Y'))]) }}</p>
+                <p class="rounded-[12px] bg-surface p-6 text-muted">{{ __('site.quote.expired', ['date' => bn_digits((string) $quote->valid_until?->translatedFormat('d M Y'))]) }}</p>
             @elseif($status === 'draft')
-                <p class="rounded-[24px] bg-surface p-6 text-muted">{{ __('site.quote.draft') }}</p>
+                <p class="rounded-[12px] bg-surface p-6 text-muted">{{ __('site.quote.draft') }}</p>
             @endif
             <div><button type="button" onclick="window.print()" class="text-sm font-semibold text-muted underline-offset-4 hover:underline">{{ __('site.quote.print') }}</button></div>
         </div>

@@ -13,6 +13,7 @@ class Order extends Model
         'license_payload' => 'array',
         'utm' => 'array',
         'tracking' => 'array',
+        'extra' => 'array',
         'paid_at' => 'datetime',
         'license_expires_at' => 'datetime',
         'amount' => 'decimal:2',
@@ -36,6 +37,48 @@ class Order extends Model
     public function quote() { return $this->belongsTo(Quote::class); }
 
     public function isPaid(): bool { return $this->payment_status === 'paid'; }
+
+    protected static function booted(): void
+    {
+        // Product orders and service orders are listed apart in the admin.
+        static::creating(function (Order $order) {
+            if ($order->quote_id || ($order->product_id && Product::whereKey($order->product_id)->value('type') === 'package')) {
+                $order->kind = 'service';
+            }
+        });
+    }
+
+    public function adminUrl(): string
+    {
+        return admin_url(($this->isService() ? 'service-orders/' : 'orders/').$this->id.'/edit');
+    }
+
+    /** Business name, website and the extra checkout answers, for admin e-mails. */
+    public function businessDetails(): array
+    {
+        return array_filter(['Business' => $this->company, 'Website' => $this->domain] + (array) $this->extra, fn ($v) => $v !== null && $v !== '');
+    }
+
+    public function isService(): bool
+    {
+        return $this->kind === 'service';
+    }
+
+    /** Download link for this order: the plan's own link, else the product's. */
+    public function downloadUrl(): ?string
+    {
+        $url = $this->plan?->download_url ?: ($this->product ?? $this->plan?->product)?->download_url;
+
+        if (! $url || ! preg_match('#^https?://#i', $url)) {
+            return null;
+        }
+        // A Drive share link (…/file/d/ID/view) opens a preview; the uc link starts the download straight away.
+        if (preg_match('#^https://drive\.google\.com/(?:file/d/|open\?id=)([A-Za-z0-9_-]{10,})#', $url, $m)) {
+            return 'https://drive.google.com/uc?export=download&id='.$m[1];
+        }
+
+        return $url;
+    }
 
     public static function generateNumber(): string
     {

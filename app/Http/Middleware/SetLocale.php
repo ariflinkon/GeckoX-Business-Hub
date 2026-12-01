@@ -33,6 +33,7 @@ class SetLocale
         $isBot = $this->isBot($request);
         $country = $isBot ? null : $this->country($request);
         $request->attributes->set('country', $country);
+        $request->attributes->set('bot', $isBot);
 
         $locale = null;
         $remember = false;

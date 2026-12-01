@@ -44,12 +44,22 @@ class ProductMenu
         $categories = ProductCategory::active()->get()->keyBy('id');
         $sort = 1;
 
-        $columns = $products->groupBy(fn ($p) => $categories->has($p->product_category_id) ? $p->product_category_id : 0)
-            ->sortBy(fn ($items, $catId) => $catId ? $categories[$catId]->sort : PHP_INT_MAX);
+        // Every category gets its column (Cloud, Excel, Desktop, Mobile), even before it has a product.
+        $byCat = $products->groupBy(fn ($p) => $categories->has($p->product_category_id) ? $p->product_category_id : 0);
+        $columns = $categories->map(fn ($cat) => $byCat->get($cat->id, collect()));
+        if ($byCat->has(0)) {
+            $columns->put(0, $byCat->get(0));
+        }
 
         foreach ($columns as $catId => $items) {
             $cat = $categories->get($catId);
             $group = $cat ? $json($cat->name) : $both('site.products_menu.other');
+            if ($items->isEmpty()) {
+                $rows[] = $row(['url' => '/products?category='.$cat->slug, 'label' => $both('site.products_menu.soon'), 'description' => $json($cat->description),
+                    'icon' => $cat->icon ?: 'cube', 'group' => $group, 'meta' => $both('site.products_menu.soon_meta'), 'sort' => $sort++]);
+
+                continue;
+            }
             foreach ($items->take(self::PER_COLUMN) as $p) {
                 $rows[] = $row([
                     'url' => '/products/'.$p->slug,

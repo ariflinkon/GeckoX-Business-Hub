@@ -21,6 +21,8 @@ class TrackingEventResource extends Resource
 
     protected static string|UnitEnum|null $navigationGroup = 'Marketing';
 
+    protected static ?string $navigationParentItem = 'Ad Campaigns';
+
     protected static ?int $navigationSort = 30;
 
     protected static ?string $modelLabel = 'conversion event';
@@ -34,7 +36,7 @@ class TrackingEventResource extends Resource
 
     public static function getNavigationBadge(): ?string
     {
-        $n = TrackingEvent::where('status', 'failed')->where('created_at', '>=', now()->subDay())->count();
+        $n = \App\Support\AdminCache::remember('badge:'.static::class, fn () => TrackingEvent::where('status', 'failed')->where('created_at', '>=', now()->subDay())->count());
 
         return $n ? (string) $n : null;
     }

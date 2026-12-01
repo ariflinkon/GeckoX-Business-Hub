@@ -150,7 +150,7 @@ class LeadResource extends Resource
 
     public static function getNavigationBadge(): ?string
     {
-        $n = Lead::where('status', 'new')->count() + Lead::query()->followUpDue()->where('status', '!=', 'new')->count();
+        $n = \App\Support\AdminCache::remember('badge:'.static::class, fn () => Lead::where('status', 'new')->count() + Lead::query()->followUpDue()->where('status', '!=', 'new')->count());
 
         return $n ? (string) $n : null;
     }

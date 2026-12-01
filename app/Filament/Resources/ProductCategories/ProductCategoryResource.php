@@ -27,6 +27,8 @@ class ProductCategoryResource extends Resource
 
     protected static string|UnitEnum|null $navigationGroup = 'Catalog';
 
+    protected static ?string $navigationParentItem = 'Products';
+
     protected static ?int $navigationSort = 3;
 
     protected static ?string $modelLabel = 'Product category';
