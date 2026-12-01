@@ -121,6 +121,7 @@ return [
         'portal_title' => 'Your GeckoX account', 'portal_text' => 'See your orders, invoices, licences and downloads any time.', 'portal_button' => 'Open my account',
         'portal_note' => 'This button signs you in without a password for the next 3 days. Do not forward this e-mail.',
         'magic_expired' => 'That sign-in link has expired. Please sign in with your e-mail and password, or with Google or Facebook.',
+        'license_sso_refused' => 'The sign-in link from the License Panel was not accepted (expired, already used, or no staff account with that e-mail). Please sign in with your password.',
         'order_subject' => 'Your GeckoX order :number', 'thanks' => 'Thank you, :name!',
         'order_paid' => 'Your payment for :item is confirmed.', 'help' => 'Need help? Reply to this email or write to :email.',
     ],

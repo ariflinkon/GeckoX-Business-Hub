@@ -225,6 +225,7 @@ return [
             'retry_for_days' => 3,
             'auto_sync_catalog' => true,
             'sso_enabled' => true,          // staff get a one-click button to the License Panel admin
+            'sso_in_enabled' => true,       // and the License Panel may sign staff in here with one click
         ],
         'seo' => [
             'page_cache_minutes' => 60,

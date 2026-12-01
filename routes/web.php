@@ -61,6 +61,7 @@ Route::middleware('site')->group(function () {
         return back();
     })->name('currency');
 
+    Route::get('license-sso', \App\Http\Controllers\Admin\LicensePanelSignInController::class)->middleware('throttle:20,1')->name('license-sso');
     Route::get('account/sign-in/{user}', [AccountController::class, 'magic'])->whereNumber('user')->middleware('throttle:10,1')->name('account.magic');
 
     Route::middleware('guest')->group(function () {
@@ -101,5 +102,5 @@ Route::middleware('site')->group(function () {
     });
 
     // Admin-built pages: /about, /contact, /studio, /technology, /privacy-policy, campaign landing pages…
-    Route::get('{slug}', [PageController::class, 'show'])->where('slug', '(?!admin|auth/|license-server|livewire|filament|api/|uploads/|build/|storage/)[A-Za-z0-9\-_/]+')->name('page');
+    Route::get('{slug}', [PageController::class, 'show'])->where('slug', '(?!admin|auth/|license-server|license-sso|livewire|filament|api/|uploads/|build/|storage/)[A-Za-z0-9\-_/]+')->name('page');
 });
