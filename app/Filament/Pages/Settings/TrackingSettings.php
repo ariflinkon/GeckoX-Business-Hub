@@ -51,6 +51,8 @@ class TrackingSettings extends SettingsPage
                 ]),
             ]),
             Section::make('Custom code')->collapsed()->schema([
+                TextInput::make('delay_ms')->label('Load ad & analytics scripts after (milliseconds)')->numeric()->minValue(0)->maxValue(15000)->default(3500)
+                    ->helperText('They load on the visitor\'s first scroll or tap, or after this time. Keeps pages fast; events are not lost. 0 = load right away.'),
                 Textarea::make('head_code')->label('Code before </head> (every page)')->rows(5)->helperText('E.g. Microsoft Clarity, Hotjar, LinkedIn Insight.'),
                 Textarea::make('body_code')->label('Code after <body> (every page)')->rows(4),
             ]),

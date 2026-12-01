@@ -53,7 +53,10 @@ class Fields
     public static function image(string $name, string $label = 'Image', string $dir = 'images'): FileUpload
     {
         return FileUpload::make($name)->label($label)->image()->disk('public_uploads')->directory($dir)
-            ->imageEditor()->maxSize(4096)->visibility('public');
+            ->imageEditor()->maxSize(8192)->visibility('public')
+            ->helperText('JPG and PNG are resized and saved as WebP automatically, so pages stay fast.')
+            ->saveUploadedFileUsing(fn (FileUpload $component, $file) => ($path = $component->saveUploadedFile($file))
+                ? \App\Support\ImageOptimizer::optimize($component->getDisk(), $path) : null);
     }
 
     /** A repeater of short bilingual lines ("points", "bullets"). */

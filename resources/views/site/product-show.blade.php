@@ -43,41 +43,15 @@
         </div>
     </section>
 
-    @if(!empty($product->features))
-        <section class="py-16 md:py-24">
-            <div class="container-x">
-                <x-site.heading :d="['eyebrow' => __('site.pages.features'), 'heading' => t(['en' => 'What it does', 'bn' => 'যা যা করে'])]" />
-                <div class="mt-12 grid gap-x-10 gap-y-2 sm:grid-cols-2 lg:grid-cols-3">
-                    @foreach($product->features as $f)
-                        <div class="reveal border-t border-line pb-6 pt-6" style="--d:{{ ($loop->index % 3) * 80 }}ms">
-                            <x-site.icon :name="$f['icon'] ?? 'check-circle'" class="h-6 w-6 text-primary" />
-                            <h3 class="mt-5 font-display text-lg font-semibold">{{ t($f['title'] ?? null) }}</h3>
-                            <p class="mt-2 text-[15px] text-muted leading-relaxed">{{ t($f['text'] ?? null) }}</p>
-                        </div>
-                    @endforeach
-                </div>
-            </div>
-        </section>
-    @endif
-
     @if($d = $product->tr('description'))
         <section class="pb-8"><div class="container-x"><div class="prose-gx max-w-3xl">{!! $d !!}</div></div></section>
     @endif
 
-    <section id="pricing" class="bg-surface py-16 md:py-24">
-        <div class="container-x">
-            <x-site.heading :d="['eyebrow' => __('site.pages.pricing'), 'heading' => t(['en' => 'Simple plans. Cancel anytime.', 'bn' => 'সহজ প্ল্যান। যখন খুশি বন্ধ করুন।'])]" align="center" />
-            @if($product->activePlans->isEmpty())
-                <p class="mt-10 text-center text-muted">{{ __('site.checkout.unavailable') }}</p>
-            @else
-                @include('site.partials.plans', ['product' => $product])
-            @endif
-        </div>
-    </section>
-
-    @if(!empty($product->faqs))
-        @include('blocks.faq', ['d' => ['heading' => ['en' => __('site.pages.faq', [], 'en'), 'bn' => __('site.pages.faq', [], 'bn')], 'items' => $product->faqs]])
-    @endif
+    {{-- Sales page sections (Admin → Products → Sales page); without any, the standard layout. --}}
+    @php($sections = $product->landing ?: [['type' => 'product_features', 'data' => []], ['type' => 'product_pricing', 'data' => ['background' => 'surface']], ['type' => 'product_faq', 'data' => []]])
+    @foreach($sections as $i => $block)
+        @includeIf('blocks.'.$block['type'], ['d' => $block['data'] ?? [], 'i' => $i, 'product' => $product, 'checkout' => $checkout ?? null])
+    @endforeach
     {{-- No closing banner: the footer opens with the call to action. --}}
 @endsection
 

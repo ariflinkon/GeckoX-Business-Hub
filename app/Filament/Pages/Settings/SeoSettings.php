@@ -35,6 +35,10 @@ class SeoSettings extends SettingsPage
                 TextInput::make('bing_verification')->label('Bing Webmaster verification code'),
                 Toggle::make('noindex')->label('Hide the whole site from search engines (use while building)'),
             ]),
+            Section::make('Speed')->schema([
+                TextInput::make('page_cache_minutes')->label('Keep a ready copy of each page for (minutes)')->numeric()->minValue(0)->maxValue(1440)->default(60)
+                    ->helperText('Visitors who are not signed in get the page instantly. Any change you save in the admin refreshes it. 0 = off.'),
+            ]),
         ];
     }
 }

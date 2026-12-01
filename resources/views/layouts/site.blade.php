@@ -72,5 +72,6 @@
     @endif
     @include('partials.track-events')
     @stack('scripts')
+    {!! app(\App\Support\IconSprite::class)->render() !!}
 </body>
 </html>

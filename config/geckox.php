@@ -98,6 +98,7 @@ return [
             'bangla_digits' => true,
         ],
         'tracking' => [
+            'delay_ms' => 3500,
             'meta_pixel_id' => null,
             'meta_capi_token' => null,
             'meta_test_event_code' => null,
@@ -161,6 +162,7 @@ return [
             'sso_enabled' => true,          // staff get a one-click button to the License Panel admin
         ],
         'seo' => [
+            'page_cache_minutes' => 60,
             'title_suffix' => ' — GeckoX',
             'description' => ['en' => 'GeckoX Studio runs performance marketing on Meta, Google and TikTok. GeckoX Technology builds websites, apps and subscription software.', 'bn' => 'GeckoX স্টুডিও Meta, Google ও TikTok-এ পারফরম্যান্স মার্কেটিং চালায়। GeckoX টেকনোলজি ওয়েবসাইট, অ্যাপ ও সাবস্ক্রিপশন সফটওয়্যার তৈরি করে।'],
             'og_image' => null,

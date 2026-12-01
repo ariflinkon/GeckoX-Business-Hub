@@ -134,6 +134,16 @@ class ProductResource extends Resource
                     ])->collapsible()->collapsed()->itemLabel(fn (array $state) => $state['title']['en'] ?? null)->defaultItems(0),
                     Fields::faqs(),
                 ]),
+                Tab::make('Sales page')->icon('heroicon-o-presentation-chart-line')->badge(fn ($record) => count($record?->landing ?? []) ?: null)->schema([
+                    \Filament\Forms\Components\Builder::make('landing')->label('Sections under the product\'s top banner')
+                        ->helperText('Leave empty for the standard layout (features, plans, FAQ). Add an "Order form" so visitors can buy without leaving the page.')
+                        ->blocks(\App\Filament\Support\ProductBlocks::all())
+                        ->blockNumbers(false)->collapsible()->collapsed()->cloneable()->reorderableWithButtons()
+                        ->addActionLabel('Add a section')->columnSpanFull()
+                        ->hintAction(Actions\Action::make('starter')->label('Start from the standard sales page')->icon('heroicon-o-sparkles')
+                            ->requiresConfirmation()->modalDescription('Replaces the sections below with the standard order: problem → features → screenshots → reviews → plans → order form → promise → FAQ. Nothing is saved until you press Save.')
+                            ->action(fn (\Filament\Schemas\Components\Utilities\Set $set) => $set('landing', \App\Filament\Support\ProductBlocks::starter()))),
+                ]),
                 Tab::make('SEO')->schema([
                     Fields::text('seo.title', 'Meta title'),
                     Fields::textarea('seo.description', 'Meta description', false, 2),

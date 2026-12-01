@@ -236,3 +236,6 @@ document.querySelectorAll('[data-pkg-switch]').forEach((root) => {
     const fromHash = location.hash.startsWith('#pkg-') ? location.hash.slice(5) : null;
     show(tabs.some((t) => t.dataset.pkgTab === fromHash) ? fromHash : tabs[0].dataset.pkgTab, false);
 });
+
+// Order form on a product's sales page: after a failed submit, bring the form (and its errors) back into view.
+document.querySelector('[data-buy-errors]')?.scrollIntoView({ block: 'start' });

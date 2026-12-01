@@ -37,7 +37,7 @@
                                 {{ __('site.checkout.delivery') }}: {{ __('site.checkout.delivery_days', ['days' => bn_digits((string) $plan->delivery_days)]) }}
                             @endif
                         </p>
-                        <a href="{{ route('checkout.show', $plan) }}" class="btn mt-6 w-full !rounded-full {{ $plan->is_popular ? 'btn-primary' : 'btn-dark' }}">{{ $plan->tr('cta_label') ?: __('site.common.get_started') }} <span class="gx-arrow" aria-hidden="true">→</span></a>
+                        <a href="{{ !empty($buyHere) ? $product->url().'?plan='.$plan->id.'#buy' : route('checkout.show', $plan) }}" class="btn mt-6 w-full !rounded-full {{ $plan->is_popular ? 'btn-primary' : 'btn-dark' }}">{{ $plan->tr('cta_label') ?: __('site.common.get_started') }} <span class="gx-arrow" aria-hidden="true">→</span></a>
                         @if(!empty($plan->features))
                             <ul class="mt-7 border-t border-line pt-2 text-[14.5px]">
                                 @foreach($plan->features as $f)
@@ -54,5 +54,5 @@
             </div>
         </div>
     @endforeach
-    <p class="mt-6 text-center text-sm text-muted">{{ __('site.checkout.currency_note', ['currency' => current_currency() === 'USD' ? 'USD' : 'BDT (৳)']) }} @if($product->type === 'saas'){{ __('site.checkout.license') }}@endif</p>
+    <p class="mt-6 text-center text-sm text-muted">{{ __('site.checkout.currency_note', ['currency' => ($plans->first()?->priceFor()['currency'] ?? 'BDT') === 'USD' ? 'USD' : 'BDT (৳)']) }} @if($product->type === 'saas'){{ __('site.checkout.license') }}@endif</p>
 </div>

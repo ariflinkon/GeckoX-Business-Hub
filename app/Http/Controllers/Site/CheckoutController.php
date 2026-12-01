@@ -39,7 +39,14 @@ class CheckoutController extends Controller
     public function show(Request $request, Plan $plan, EpsGateway $eps)
     {
         $this->available($plan);
-        $plan->load('product');
+
+        return view('site.checkout', $this->prepare($request, $plan, $eps));
+    }
+
+    /** Everything the order form needs for one plan; also used by a product's sales page. */
+    public function prepare(Request $request, Plan $plan, EpsGateway $eps): array
+    {
+        $plan->loadMissing('product');
         $methods = $this->methods($plan, $eps);
         $renewLicense = $this->renewLicense($request, $plan);
         $renewal = $renewLicense !== null || ($request->boolean('renew') && auth()->check());
@@ -58,7 +65,7 @@ class CheckoutController extends Controller
         $discount = $coupon ? $coupon->discountOn((float) $plan->price_bdt) : 0;
         $total = max(0, (float) $plan->price_bdt - $discount);
 
-        return view('site.checkout', compact('plan', 'methods', 'renewal', 'renewLicense', 'trackEvents', 'coupon', 'couponError', 'discount', 'total'));
+        return compact('plan', 'methods', 'renewal', 'renewLicense', 'trackEvents', 'coupon', 'couponError', 'discount', 'total');
     }
 
     public function store(Request $request, Plan $plan, EpsGateway $eps, OrderFulfillment $fulfillment)

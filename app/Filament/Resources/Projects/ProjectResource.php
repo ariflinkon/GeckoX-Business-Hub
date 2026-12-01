@@ -57,7 +57,8 @@ class ProjectResource extends Resource
                     Grid::make(3)->schema([TextInput::make('value')->required()->placeholder('3.4×'), TextInput::make('label.en')->label('Label · English')->required()->placeholder('Return on ad spend'), TextInput::make('label.bn')->label('Label · বাংলা')]),
                 ])->defaultItems(0)->maxItems(4),
                 Grid::make(2)->schema([Fields::image('cover', 'Cover image', 'work'), TextInput::make('url')->url()->label('Live link')]),
-                FileUpload::make('gallery')->multiple()->image()->disk('public_uploads')->directory('work')->reorderable()->panelLayout('grid'),
+                FileUpload::make('gallery')->multiple()->image()->disk('public_uploads')->directory('work')->reorderable()->panelLayout('grid')
+                    ->saveUploadedFileUsing(fn (FileUpload $component, $file) => ($path = $component->saveUploadedFile($file)) ? \App\Support\ImageOptimizer::optimize($component->getDisk(), $path) : null),
             ]),
             Fields::seo(),
             Grid::make(3)->schema([Toggle::make('is_active')->label('Visible')->default(true), Toggle::make('is_featured')->label('Featured'), TextInput::make('sort')->numeric()->default(0)]),

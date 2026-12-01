@@ -90,5 +90,6 @@
         </main>
     </div>
 </div>
+    {!! app(\App\Support\IconSprite::class)->render() !!}
 </body>
 </html>

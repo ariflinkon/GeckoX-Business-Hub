@@ -15,7 +15,7 @@
                         @php($tag = $c->url ? 'a' : 'span')
                         <{{ $tag }} @if($c->url) href="{{ $c->url }}" target="_blank" rel="noopener nofollow" @if($copy) tabindex="-1" @endif @endif class="flex h-full items-center" title="{{ $c->name }}">
                             @if($c->logo)
-                                <img src="{{ media($c->logo) }}" alt="{{ $copy ? '' : $c->name }}" class="client-logo h-8 w-auto max-w-[150px] object-contain sm:h-9" loading="lazy" decoding="async">
+                                <img src="{{ media($c->logo) }}" alt="{{ $copy ? '' : $c->name }}" class="client-logo h-8 w-auto max-w-[150px] object-contain sm:h-9" width="150" height="36" loading="lazy" decoding="async">
                             @else
                                 <span class="whitespace-nowrap font-display text-[1.2rem] font-bold tracking-tight text-ink/45 transition hover:text-ink" style="letter-spacing:-.03em">{{ $c->name }}</span>
                             @endif
