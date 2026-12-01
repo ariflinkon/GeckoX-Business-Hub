@@ -45,6 +45,10 @@ Route::middleware('site')->group(function () {
     Route::get('m/o/{token}.gif', [\App\Http\Controllers\Site\MarketingController::class, 'open'])->name('marketing.open');
     Route::get('m/c/{token}', [\App\Http\Controllers\Site\MarketingController::class, 'click'])->middleware('throttle:60,1')->name('marketing.click');
     Route::match(['get', 'post'], 'm/u/{token}', [\App\Http\Controllers\Site\MarketingController::class, 'unsubscribe'])->middleware('throttle:30,1')->name('marketing.unsubscribe');
+    Route::get('q/{token}', [\App\Http\Controllers\Site\QuoteController::class, 'show'])->middleware('throttle:60,1')->name('quotes.show');
+    Route::post('q/{token}/accept', [\App\Http\Controllers\Site\QuoteController::class, 'accept'])->middleware('throttle:10,1')->name('quotes.accept');
+    Route::post('q/{token}/decline', [\App\Http\Controllers\Site\QuoteController::class, 'decline'])->middleware('throttle:10,1')->name('quotes.decline');
+    Route::post('q/{token}/pay', [\App\Http\Controllers\Site\QuoteController::class, 'pay'])->middleware('throttle:10,1')->name('quotes.pay');
     Route::get('orders/{order}', [CheckoutController::class, 'order'])->name('orders.show');
     Route::get('orders/{order}/invoice', [CheckoutController::class, 'invoice'])->name('orders.invoice');
     Route::match(['get', 'post'], 'payment/eps/{status}', [CheckoutController::class, 'epsCallback'])
@@ -79,6 +83,13 @@ Route::middleware('site')->group(function () {
         Route::post('account/licenses/{license}/devices/{device}/release', [PortalController::class, 'releaseDevice'])->whereNumber('device')->middleware('throttle:10,1')->name('portal.device.release');
         Route::post('account/refresh', [PortalController::class, 'refresh'])->middleware('throttle:6,1')->name('portal.refresh');
         Route::get('account/orders', [PortalController::class, 'orderList'])->name('portal.orders');
+        Route::get('account/support', [\App\Http\Controllers\Site\SupportController::class, 'index'])->name('portal.support');
+        Route::get('account/support/new', [\App\Http\Controllers\Site\SupportController::class, 'create'])->name('portal.support.create');
+        Route::post('account/support', [\App\Http\Controllers\Site\SupportController::class, 'store'])->middleware('throttle:6,1')->name('portal.support.store');
+        Route::get('account/support/{ticket:number}', [\App\Http\Controllers\Site\SupportController::class, 'show'])->where('ticket', 'T-[A-Z0-9]+')->name('portal.support.show');
+        Route::post('account/support/{ticket:number}/reply', [\App\Http\Controllers\Site\SupportController::class, 'reply'])->where('ticket', 'T-[A-Z0-9]+')->middleware('throttle:10,1')->name('portal.support.reply');
+        Route::post('account/support/{ticket:number}/close', [\App\Http\Controllers\Site\SupportController::class, 'close'])->where('ticket', 'T-[A-Z0-9]+')->name('portal.support.close');
+        Route::get('account/support/{ticket:number}/files/{message}', [\App\Http\Controllers\Site\SupportController::class, 'file'])->where('ticket', 'T-[A-Z0-9]+')->whereNumber('message')->name('portal.support.file');
         Route::get('account/profile', [PortalController::class, 'profile'])->name('portal.profile');
         Route::post('account/profile', [PortalController::class, 'updateProfile'])->middleware('throttle:10,1')->name('portal.profile.update');
         Route::post('account/password', [PortalController::class, 'updatePassword'])->middleware('throttle:5,1')->name('portal.password.update');

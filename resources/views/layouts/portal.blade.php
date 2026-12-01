@@ -6,12 +6,13 @@
         ['account.dashboard', 'home', __('portal.nav.overview'), 'account.dashboard'],
         ['portal.licenses', 'key', __('portal.nav.licenses'), 'portal.license*'],
         ['portal.orders', 'receipt-percent', __('portal.nav.orders'), 'portal.orders'],
+        ['portal.support', 'lifebuoy', __('portal.nav.tickets'), 'portal.support*'],
         ['portal.profile', 'user-circle', __('portal.nav.profile'), 'portal.profile'],
     ];
     $support = array_filter([
         ['url' => route('products.index'), 'icon' => 'squares-2x2', 'label' => __('portal.nav.shop')],
         setting('general.whatsapp') ? ['url' => 'https://wa.me/'.preg_replace('/\D+/', '', (string) setting('general.whatsapp')), 'icon' => 'chat-bubble-left-right', 'label' => __('portal.nav.whatsapp'), 'external' => true] : null,
-        ['url' => url('/contact'), 'icon' => 'lifebuoy', 'label' => __('portal.nav.support')],
+        ['url' => url('/contact'), 'icon' => 'envelope', 'label' => __('portal.nav.support')],
     ]);
 @endphp
 <!doctype html>

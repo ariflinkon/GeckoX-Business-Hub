@@ -48,6 +48,7 @@ class AdminPanelProvider extends PanelProvider
                 'warning' => Color::Amber,
                 'danger' => Color::Rose,
                 'info' => Color::Sky,
+                'violet' => Color::Violet,
             ])
             ->font('Outfit')
             ->renderHook(PanelsRenderHook::HEAD_END, fn () => view('filament.brand-style'))

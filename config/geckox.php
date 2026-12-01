@@ -153,6 +153,13 @@ return [
                 ['name' => 'Nagad', 'number' => '01XXXXXXXXX', 'account_type' => 'Merchant', 'instructions' => ['en' => 'Send the exact amount, then enter the Transaction ID below.', 'bn' => 'সঠিক পরিমাণ টাকা পাঠিয়ে নিচে Transaction ID দিন।']],
             ],
             'usd_enabled' => true,
+            'quote_valid_days' => 14,
+            'quote_deposit' => 50,
+            'quote_vat' => 0,
+            'quote_terms' => [
+                'en' => "1. Work starts once the advance is received.\n2. Two rounds of revisions are included. Further changes are quoted separately.\n3. Delivery dates are agreed at the kickoff call and depend on receiving your content and feedback on time.\n4. Prices are in Bangladeshi Taka. Payments for work already done are not refundable.\n5. Source files and full ownership pass to you once the final payment is made.",
+                'bn' => "১. অগ্রিম পাওয়ার পর কাজ শুরু হবে।\n২. দুই দফা সংশোধন দামের মধ্যে আছে। এর বেশি পরিবর্তনের জন্য আলাদা দর দেওয়া হবে।\n৩. ডেলিভারির তারিখ কাজ শুরুর মিটিংয়ে ঠিক হবে, এবং তা সময়মতো আপনার কনটেন্ট ও মতামত পাওয়ার ওপর নির্ভর করবে।\n৪. সব দাম বাংলাদেশি টাকায়। যে কাজ হয়ে গেছে তার পরিশোধিত টাকা ফেরতযোগ্য নয়।\n৫. শেষ পেমেন্টের পর সোর্স ফাইল ও পূর্ণ মালিকানা আপনার কাছে হস্তান্তর করা হবে।",
+            ],
             'footer_badge' => true,         // EPS payment-methods banner in the footer
             'footer_badge_style' => 'dark', // dark (sits on the deep-green footer) | light (white card)
         ],

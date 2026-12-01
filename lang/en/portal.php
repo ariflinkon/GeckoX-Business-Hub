@@ -2,7 +2,7 @@
 
 return [
     'nav' => [
-        'menu' => 'Menu', 'my_account' => 'My account', 'overview' => 'Overview', 'licenses' => 'Licenses', 'orders' => 'Orders & invoices',
+        'tickets' => 'Support requests', 'menu' => 'Menu', 'my_account' => 'My account', 'overview' => 'Overview', 'licenses' => 'Licenses', 'orders' => 'Orders & invoices',
         'profile' => 'Profile & security', 'help' => 'Help', 'shop' => 'Browse products', 'whatsapp' => 'WhatsApp us', 'support' => 'Contact support', 'admin' => 'Admin panel',
     ],
     'back_to_site' => 'Back to website',
@@ -72,4 +72,20 @@ return [
     'confirm_password' => 'Repeat new password',
     'password_changed' => 'Your password was changed.',
     'customer_id' => 'Customer ID',
+    'support' => [
+        'title' => 'Support', 'lead' => 'Ask us anything about your software, license or payment. We reply here and by e-mail.',
+        'new' => 'New request', 'empty' => 'You have not asked us anything yet.', 'empty_lead' => 'Write to us when something does not work or you are not sure how to do it.',
+        'subject' => 'Subject', 'subject_hint' => 'For example: Activation fails on a new computer', 'category' => 'This is about',
+        'categories' => ['technical' => 'Technical help', 'license' => 'License or activation', 'billing' => 'Payment or invoice', 'other' => 'Something else'],
+        'license' => 'Which license? (optional)', 'no_license' => 'Not about a license',
+        'body' => 'Your message', 'body_hint' => 'What did you try, what happened, and any error message you saw.',
+        'file' => 'Attach a screenshot or file (optional)', 'file_hint' => 'JPG, PNG, PDF, TXT or ZIP, up to 5 MB.',
+        'send' => 'Send request', 'reply' => 'Reply', 'reply_send' => 'Send reply', 'close' => 'Mark as solved', 'reopen_note' => 'Replying opens this request again.',
+        'created' => 'Your request is in. We will reply here and by e-mail.', 'sent' => 'Reply sent.', 'closed_note' => 'Marked as solved. Reply any time if you need more help.',
+        'statuses' => ['open' => 'Waiting for our reply', 'answered' => 'We replied', 'closed' => 'Solved'],
+        'col' => ['request' => 'Request', 'status' => 'Status', 'updated' => 'Last reply'],
+        'you' => 'You', 'team' => 'GeckoX support', 'attachment' => 'Attachment',
+        'mail_subject' => 'Re: :subject [:number]', 'mail_intro' => 'We replied to your support request :number:',
+        'mail_button' => 'Open the conversation', 'mail_note' => 'Please reply from the link above so the whole conversation stays in one place.',
+    ],
 ];

@@ -13,6 +13,9 @@
                 <h1 class="mt-4 font-display text-[2.4rem] font-semibold leading-[1.04] text-ink md:text-[3.2rem]" style="letter-spacing:-.04em">{{ __('site.order.'.($state === 'manual_pending' ? 'manual_title' : $state)) }}</h1>
             </div>
             <div class="pt-8">
+                @if($order->quote)
+                    <p class="mb-6"><a class="font-semibold text-primary underline-offset-4 hover:underline" href="{{ $order->quote->url() }}">← {{ __('site.quote.back') }} {{ $order->quote->number }}</a></p>
+                @endif
                 @if($paid)
                     @if($order->license_key)
                         <p class="text-sm font-semibold">{{ __('site.order.license_key') }}</p>

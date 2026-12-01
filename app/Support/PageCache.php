@@ -19,7 +19,7 @@ class PageCache
     protected const IGNORED = ['fbclid', 'gclid', 'ttclid', 'msclkid', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'utm_id'];
 
     /** Paths that are personal or change on every request. */
-    protected const SKIP = ['panel', 'panel/*', 'account', 'account/*', 'checkout/*', 'order/*', 'orders/*', 'invoice/*', 'login', 'register', 'logout', 'password/*', 'auth/*', 'search', 'payment/*', 'api/*', 'currency/*', 'livewire/*', 'sms/*', 'unsubscribe/*', 'm/*', 'sitemap.xml', 'robots.txt'];
+    protected const SKIP = ['panel', 'panel/*', 'account', 'account/*', 'checkout/*', 'order/*', 'orders/*', 'invoice/*', 'login', 'register', 'logout', 'password/*', 'auth/*', 'search', 'payment/*', 'api/*', 'currency/*', 'livewire/*', 'sms/*', 'unsubscribe/*', 'm/*', 'q/*', 'sitemap.xml', 'robots.txt'];
 
     public static function minutes(): int
     {

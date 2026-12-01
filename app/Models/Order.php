@@ -31,6 +31,8 @@ class Order extends Model
 
     public function plan() { return $this->belongsTo(Plan::class); }
 
+    public function quote() { return $this->belongsTo(Quote::class); }
+
     public function isPaid(): bool { return $this->payment_status === 'paid'; }
 
     public static function generateNumber(): string

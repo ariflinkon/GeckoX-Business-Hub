@@ -319,7 +319,7 @@ class CheckoutController extends Controller
         return view('site.invoice', compact('order'));
     }
 
-    protected function notifyManual(Order $order): void
+    public function notifyManual(Order $order): void
     {
         if (! ($to = setting('mail.admin_email'))) {
             return;

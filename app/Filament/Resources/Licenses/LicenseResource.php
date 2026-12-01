@@ -57,7 +57,7 @@ class LicenseResource extends Resource
                 SelectFilter::make('type')->options(['lifetime' => 'Lifetime', 'term' => 'Fixed period', 'trial' => 'Trial', 'subscription' => 'Subscription']),
                 SelectFilter::make('product_code')->label('Product')->options(fn () => License::query()->distinct()->orderBy('product_code')->pluck('product_code', 'product_code')->all()),
                 Filter::make('expiring')->label('Ends in the next 30 days')
-                    ->query(fn (Builder $q) => $q->whereBetween('expires_at', [now(), now()->addDays(30)])->where('status', 'active')),
+                    ->query(fn (Builder $query) => $query->whereBetween('expires_at', [now(), now()->addDays(30)])->where('status', 'active')),
             ])
             ->recordActions([
                 Action::make('open')->label('Open on license server')->icon('heroicon-o-arrow-top-right-on-square')

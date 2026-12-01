@@ -64,6 +64,14 @@ class PaymentSettings extends SettingsPage
                     Fields::text('instructions', 'Instructions'),
                 ])->defaultItems(0)->collapsible(),
             ]),
+            Section::make('Quotations')->description('Starting values for every new quotation (Sales → Quotations). You can change them on each quotation.')->schema([
+                Grid::make(3)->schema([
+                    TextInput::make('quote_valid_days')->label('Valid for (days)')->numeric()->minValue(1)->maxValue(365),
+                    TextInput::make('quote_deposit')->label('Advance to start (%)')->numeric()->minValue(0)->maxValue(100)->helperText('0 = full payment up front.'),
+                    TextInput::make('quote_vat')->label('VAT (%)')->numeric()->minValue(0)->maxValue(50)->helperText('0 if you do not charge VAT.'),
+                ]),
+                Fields::textarea('quote_terms', 'Terms', false, 6),
+            ]),
             Section::make('Currency')->schema([
                 Toggle::make('usd_enabled')->label('Show USD prices to visitors outside Bangladesh (when a plan has a USD price)')
                     ->helperText('Checkout always charges in BDT through EPS / manual payment.'),
