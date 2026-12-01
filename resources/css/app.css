@@ -336,10 +336,12 @@
 /* Hero rings (blocks/partials/hero-rings): quiet circles behind the first screen, fading out toward the text */
 @layer components {
     .gx-rings { -webkit-mask-image: linear-gradient(90deg, transparent 32%, #000 68%); mask-image: linear-gradient(90deg, transparent 32%, #000 68%); }
-    @media (max-width: 1023px) { .gx-rings { -webkit-mask-image: linear-gradient(180deg, #000 30%, transparent 95%); mask-image: linear-gradient(180deg, #000 30%, transparent 95%); opacity: .7; } }
-    .gx-rings-lines circle { stroke: color-mix(in oklab, var(--gx-primary-fixed) 16%, transparent); stroke-width: 1.2; }
-    html[data-theme='dark'] .gx-rings-lines circle { stroke: color-mix(in oklab, var(--gx-accent-fixed) 14%, transparent); }
+    @media (max-width: 1023px) { .gx-rings { -webkit-mask-image: none; mask-image: none; } .gx-rings-m { -webkit-mask-image: radial-gradient(circle at 99% 7%, #000 20%, transparent 55%); mask-image: radial-gradient(circle at 99% 7%, #000 20%, transparent 55%); } }
+    .gx-rings-lines circle { stroke: color-mix(in oklab, var(--gx-primary-fixed) 11%, transparent); stroke-width: 1; }
+    html[data-theme='dark'] .gx-rings-lines circle { stroke: color-mix(in oklab, var(--gx-accent-fixed) 10%, transparent); }
     .gx-rings-fill { fill: color-mix(in oklab, var(--gx-accent-fixed) 26%, transparent); }
+    .gx-rings-fill-m { fill: color-mix(in oklab, var(--gx-accent-fixed) 18%, transparent); }
+    html[data-theme='dark'] .gx-rings-fill-m { fill: color-mix(in oklab, var(--gx-accent-fixed) 6%, transparent); }
     .gx-rings-fill-2 { fill: color-mix(in oklab, var(--gx-primary-fixed) 7%, transparent); }
     html[data-theme='dark'] .gx-rings-fill { fill: color-mix(in oklab, var(--gx-accent-fixed) 7%, transparent); }
     html[data-theme='dark'] .gx-rings-fill-2 { fill: color-mix(in oklab, var(--gx-accent-fixed) 4%, transparent); }
