@@ -339,6 +339,11 @@
     @media (max-width: 1023px) { .gx-rings { -webkit-mask-image: linear-gradient(180deg, #000 30%, transparent 95%); mask-image: linear-gradient(180deg, #000 30%, transparent 95%); opacity: .7; } }
     .gx-rings-lines circle { stroke: color-mix(in oklab, var(--gx-primary-fixed) 16%, transparent); stroke-width: 1.2; }
     html[data-theme='dark'] .gx-rings-lines circle { stroke: color-mix(in oklab, var(--gx-accent-fixed) 14%, transparent); }
+    /* Phones: same art, quieter lines so they don't float over the headline and text */
+    @media (max-width: 1023px) {
+        .gx-rings-lines circle { stroke: color-mix(in oklab, var(--gx-primary-fixed) 7%, transparent); stroke-width: 1; }
+        html[data-theme='dark'] .gx-rings-lines circle { stroke: color-mix(in oklab, var(--gx-accent-fixed) 6%, transparent); }
+    }
     .gx-rings-fill { fill: color-mix(in oklab, var(--gx-accent-fixed) 26%, transparent); }
     .gx-rings-fill-2 { fill: color-mix(in oklab, var(--gx-primary-fixed) 7%, transparent); }
     html[data-theme='dark'] .gx-rings-fill { fill: color-mix(in oklab, var(--gx-accent-fixed) 7%, transparent); }

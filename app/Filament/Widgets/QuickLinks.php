@@ -26,7 +26,7 @@ class QuickLinks extends Widget
             ['Leads', 'Enquiries and quote requests', 'filament.admin.resources.leads.index', 'heroicon-o-inbox-arrow-down', 'amber'],
             ['Campaigns', 'E-mail, SMS and WhatsApp', 'filament.admin.resources.marketing-campaigns.index', 'heroicon-o-paper-airplane', 'rose'],
             ['Contacts', 'Customers, subscribers, tags', 'filament.admin.resources.contacts.index', 'heroicon-o-user-group', 'rose'],
-            ['License server', 'Open the License Panel admin (signed in)', 'license-server', 'heroicon-o-key', 'green'],
+            ['License Server', 'Open the License Server (signed in)', 'license-server', 'heroicon-o-key', 'green'],
             ['Menus', 'Header and footer links', 'filament.admin.resources.menu-items.index', 'heroicon-o-bars-3', 'spark'],
             ['Colours & fonts', 'Theme and brand settings', 'filament.admin.pages.appearance-settings', 'heroicon-o-swatch', 'spark'],
         ];

@@ -39,6 +39,9 @@ class AdminPanelProvider extends PanelProvider
             ->passwordReset()
             ->profile()
             ->brandName('GeckoX Admin')
+            // Says which app this is: "Admin" in spark green here, "License Server" in aqua on the License Panel.
+            ->brandLogo(fn () => new \Illuminate\Support\HtmlString('<span class="gx-brand">GeckoX <span class="gx-app-tag">Admin</span></span>'))
+            ->brandLogoHeight('2rem')
             ->favicon(asset('favicon.svg'))
             // Brand colours from Admin → Theme & colours (Leaf for actions); the Pine frame is in filament/brand-style.
             ->colors([
@@ -63,7 +66,7 @@ class AdminPanelProvider extends PanelProvider
                 NavigationGroup::make('Settings')->collapsed(),
             ])
             ->navigationItems([
-                NavigationItem::make('License server')->url(fn () => route('license-server'), shouldOpenInNewTab: true)->icon('heroicon-o-key')->sort(99)
+                NavigationItem::make('Open License Server')->url(fn () => route('license-server'), shouldOpenInNewTab: true)->icon('heroicon-o-key')->sort(99)
                     ->visible(fn () => (bool) auth()->user()?->isStaff()),
                 NavigationItem::make('View website')->url('/', shouldOpenInNewTab: true)->icon('heroicon-o-globe-alt')->sort(100),
             ])

@@ -77,6 +77,8 @@ class LicenseSettings extends SettingsPage
                     ]),
                     Toggle::make('sso_enabled')->label('Show the one-click “License server” button for staff')
                         ->helperText('Turn on “Website sign-in” in the License Panel too. Staff sign in there as the admin with the same email; two-step sign-in still applies.'),
+                    Toggle::make('sso_in_enabled')->label('Let the License Panel sign staff in here with one click')
+                        ->helperText('The panel’s “geckox.net admin” button opens this admin as the staff member with the same email. Turn on “Sign-in to geckox.net” in the License Panel too.'),
                 ]),
             Section::make('GeckoX License Dashboard 1.x')->visible(fn (Get $get) => $get('driver') === 'geckox')->schema([
                 TextInput::make('shop_secret')->label('Shop secret')->password()->revealable()
