@@ -91,7 +91,12 @@ class SalesOpsTest extends TestCase
         $this->assertTrue((bool) $first->is_deposit);
         $this->assertEquals(23100, $first->balance_due);
 
+        $this->get($first->statusUrl())->assertOk()->assertSee($q->number);
+        $first->update(['payment_status' => 'failed']);
+        $this->get($first->statusUrl())->assertOk()->assertSee($q->url().'#pay', false);
+        $first->update(['payment_status' => 'pending']);
         app(OrderFulfillment::class)->markPaid($first);
+        $this->get($first->invoiceUrl())->assertOk()->assertSee('Clinic website');
         $this->assertSame('completed', $first->fresh()->status);
         $this->assertEquals(23100, $q->fresh()->nextPayment());
 
