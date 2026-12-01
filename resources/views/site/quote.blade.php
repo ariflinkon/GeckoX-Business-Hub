@@ -13,16 +13,14 @@
 <section class="py-10 md:py-16">
     <div class="container-x max-w-4xl">
         <article class="q-doc rounded-[28px] bg-white p-6 shadow-[0_1px_3px_rgb(0_0_0/.06)] md:p-12 dark:bg-white/[.03]">
-            <header class="flex flex-wrap items-start justify-between gap-6 border-b-2 border-ink pb-8">
-                <div>
-                    <p class="flex items-center gap-2.5 text-sm font-semibold text-muted"><span class="h-2.5 w-2.5 rounded-full {{ $dot }}"></span>{{ __('site.quote.statuses.'.$status) }}</p>
-                    <h1 class="mt-4 font-display text-[2rem] font-semibold leading-[1.08] text-ink md:text-[2.6rem]" style="letter-spacing:-.035em">{{ $quote->title }}</h1>
-                </div>
-                <dl class="text-sm leading-7 md:text-right">
-                    <dt class="sr-only">{{ __('site.quote.title') }}</dt><dd class="font-semibold text-ink">{{ __('site.quote.number', ['number' => $quote->number]) }}</dd>
-                    <dd class="text-muted">{{ ($quote->sent_at ?? $quote->created_at)->format('d M Y') }}</dd>
-                    @if($quote->valid_until)<dd class="text-muted">{{ __('site.quote.valid_until') }}: {{ $quote->valid_until->format('d M Y') }}</dd>@endif
-                </dl>
+            <header class="border-b-2 border-ink pb-8">
+                <p class="flex items-center gap-2.5 text-sm font-semibold text-muted"><span class="h-2.5 w-2.5 rounded-full {{ $dot }}"></span>{{ __('site.quote.statuses.'.$status) }}</p>
+                <h1 class="mt-4 font-display text-[2rem] font-semibold leading-[1.08] text-ink md:text-[2.6rem]" style="letter-spacing:-.035em">{{ $quote->title }}</h1>
+                <p class="mt-4 flex flex-wrap gap-x-6 gap-y-1 text-sm text-muted">
+                    <span class="font-semibold text-ink">{{ __('site.quote.number', ['number' => $quote->number]) }}</span>
+                    <span>{{ bn_digits(($quote->sent_at ?? $quote->created_at)->translatedFormat('d M Y')) }}</span>
+                    @if($quote->valid_until)<span>{{ __('site.quote.valid_until') }}: {{ bn_digits($quote->valid_until->translatedFormat('d M Y')) }}</span>@endif
+                </p>
             </header>
 
             <div class="grid gap-8 py-8 text-sm leading-6 sm:grid-cols-2">
@@ -58,7 +56,7 @@
                         @foreach($quote->items ?? [] as $item)
                             <tr class="border-b border-line align-top">
                                 <td class="py-4 pr-4"><span class="font-semibold text-ink">{{ $item['description'] ?? '' }}</span>@if(! empty($item['details']))<span class="mt-1 block whitespace-pre-line text-sm text-muted">{{ $item['details'] }}</span>@endif</td>
-                                <td class="py-4 pr-4 text-right tabular-nums">{{ rtrim(rtrim(number_format((float) ($item['qty'] ?? 1), 2), '0'), '.') }}</td>
+                                <td class="py-4 pr-4 text-right tabular-nums">{{ bn_digits(rtrim(rtrim(number_format((float) ($item['qty'] ?? 1), 2), '0'), '.')) }}</td>
                                 <td class="py-4 pr-4 text-right tabular-nums">{{ money($item['price'] ?? 0) }}</td>
                                 <td class="py-4 text-right font-semibold tabular-nums">{{ money((float) ($item['qty'] ?? 1) * (float) ($item['price'] ?? 0)) }}</td>
                             </tr>
@@ -70,9 +68,9 @@
             <div class="ml-auto mt-6 max-w-sm text-[15px]">
                 <div class="flex justify-between py-1.5"><span class="text-muted">{{ __('site.quote.subtotal') }}</span><span class="tabular-nums">{{ money($quote->subtotal) }}</span></div>
                 @if((float) $quote->discount > 0)<div class="flex justify-between py-1.5"><span class="text-muted">{{ __('site.quote.discount') }}</span><span class="tabular-nums">−{{ money($quote->discount) }}</span></div>@endif
-                @if((float) $quote->tax > 0)<div class="flex justify-between py-1.5"><span class="text-muted">{{ __('site.quote.vat', ['rate' => rtrim(rtrim((string) $quote->tax_percent, '0'), '.')]) }}</span><span class="tabular-nums">{{ money($quote->tax) }}</span></div>@endif
+                @if((float) $quote->tax > 0)<div class="flex justify-between py-1.5"><span class="text-muted">{{ __('site.quote.vat', ['rate' => bn_digits(rtrim(rtrim((string) $quote->tax_percent, '0'), '.'))]) }}</span><span class="tabular-nums">{{ money($quote->tax) }}</span></div>@endif
                 <div class="mt-2 flex justify-between border-t-2 border-ink pt-3 text-lg font-semibold text-ink"><span>{{ __('site.quote.total') }}</span><span class="tabular-nums">{{ money($quote->total) }}</span></div>
-                @if($quote->deposit_percent && $quote->deposit_percent < 100)<p class="mt-3 text-sm text-muted">{{ __('site.quote.deposit', ['percent' => $quote->deposit_percent]) }}</p>@endif
+                @if($quote->deposit_percent && $quote->deposit_percent < 100)<p class="mt-3 text-sm text-muted">{{ __('site.quote.deposit', ['percent' => bn_digits((string) $quote->deposit_percent)]) }}</p>@endif
                 @if($paid > 0)<div class="mt-3 flex justify-between text-sm"><span class="text-muted">{{ __('site.quote.paid_so_far') }}</span><span class="font-semibold tabular-nums">{{ money($paid) }}</span></div>@endif
             </div>
 
@@ -102,7 +100,7 @@
                 </div>
             @elseif($status === 'accepted')
                 <div id="pay" class="rounded-[24px] bg-surface p-6 md:p-8">
-                    <p class="font-semibold text-ink">{{ __('site.quote.accepted', ['date' => $quote->accepted_at?->format('d M Y')]) }}</p>
+                    <p class="font-semibold text-ink">{{ __('site.quote.accepted', ['date' => bn_digits((string) $quote->accepted_at?->translatedFormat('d M Y'))]) }}</p>
                     @if($next > 0 && $methods)
                         <form method="post" action="{{ route('quotes.pay', $quote->token) }}" class="mt-6">
                             @csrf
@@ -117,14 +115,14 @@
                     @if($receipts->isNotEmpty())
                         <p class="mt-6 text-xs font-semibold uppercase tracking-wider text-muted">{{ __('site.quote.receipts') }}</p>
                         <ul class="mt-2 grid gap-1 text-sm">
-                            @foreach($receipts as $o)<li><a class="font-semibold text-primary underline-offset-4 hover:underline" href="{{ $o->invoiceUrl() }}">{{ $o->number }}</a> · {{ money($o->amount) }} · {{ $o->paid_at?->format('d M Y') }}</li>@endforeach
+                            @foreach($receipts as $o)<li><a class="font-semibold text-primary underline-offset-4 hover:underline" href="{{ $o->invoiceUrl() }}">{{ $o->number }}</a> · {{ money($o->amount) }} · {{ bn_digits((string) $o->paid_at?->translatedFormat('d M Y')) }}</li>@endforeach
                         </ul>
                     @endif
                 </div>
             @elseif($status === 'declined')
                 <p class="rounded-[24px] bg-surface p-6 text-muted">{{ __('site.quote.declined') }}</p>
             @elseif($status === 'expired')
-                <p class="rounded-[24px] bg-surface p-6 text-muted">{{ __('site.quote.expired', ['date' => $quote->valid_until?->format('d M Y')]) }}</p>
+                <p class="rounded-[24px] bg-surface p-6 text-muted">{{ __('site.quote.expired', ['date' => bn_digits((string) $quote->valid_until?->translatedFormat('d M Y'))]) }}</p>
             @elseif($status === 'draft')
                 <p class="rounded-[24px] bg-surface p-6 text-muted">{{ __('site.quote.draft') }}</p>
             @endif

@@ -28,7 +28,7 @@
         <textarea id="r-body" name="body" rows="5" required maxlength="8000" class="field">{{ old('body') }}</textarea>
         @error('body')<p class="text-sm text-red-600">{{ $message }}</p>@enderror
         <div>
-            <input type="file" name="file" class="block w-full text-sm" accept=".jpg,.jpeg,.png,.webp,.pdf,.txt,.log,.zip" aria-label="{{ __('portal.support.file') }}">
+            <input type="file" name="file" class="block w-full text-sm file:mr-3 file:cursor-pointer file:rounded-full file:border-0 file:bg-ink file:px-4 file:py-2 file:text-sm file:font-semibold file:text-white" accept=".jpg,.jpeg,.png,.webp,.pdf,.txt,.log,.zip" aria-label="{{ __('portal.support.file') }}">
             <p class="mt-1 text-xs text-muted">{{ __('portal.support.file_hint') }}@if($ticket->status === 'closed') {{ __('portal.support.reopen_note') }}@endif</p>
             @error('file')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
         </div>

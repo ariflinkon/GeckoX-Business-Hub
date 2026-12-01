@@ -94,7 +94,8 @@ class OrderResource extends Resource
                 TextColumn::make('number')->searchable()->copyable()->weight('bold'),
                 TextColumn::make('customer_name')->description(fn ($record) => $record->email)->searchable(['customer_name', 'email', 'phone']),
                 TextColumn::make('item_name')->label('Item')->limit(40)->wrap(),
-                TextColumn::make('amount')->money('BDT')->sortable(),
+                TextColumn::make('amount')->money('BDT')->sortable()
+                    ->description(fn (Order $record) => (float) $record->refunded_amount > 0 ? 'refunded '.money($record->refunded_amount) : null),
                 TextColumn::make('payment_method')->badge()->color('gray'),
                 TextColumn::make('payment_status')->badge()->color(fn ($state) => match ($state) { 'paid' => 'success', 'pending' => 'warning', 'refunded' => 'gray', default => 'danger' }),
                 TextColumn::make('status')->badge()->color(fn ($state) => match ($state) { 'completed' => 'success', 'processing' => 'warning', default => 'gray' }),
@@ -144,12 +145,24 @@ class OrderResource extends Resource
                     }
                 }),
             Actions\Action::make('refund')->label('Refund / cancel')->icon('heroicon-o-receipt-refund')->color('danger')
-                ->visible(fn (Order $record) => $record->isPaid())
-                ->schema([Select::make('why')->options(['refunded' => 'Refunded', 'cancelled' => 'Cancelled'])->default('refunded')->required()])
-                ->modalDescription('Marks the order refunded and tells the License Dashboard to suspend the license it issued. Return the money in EPS / bKash yourself.')
+                ->visible(fn (Order $record) => $record->isPaid() && (float) $record->refunded_amount < (float) $record->amount)
+                ->fillForm(fn (Order $record) => ['why' => 'refunded', 'amount' => (float) $record->amount - (float) $record->refunded_amount, 'suspend' => true])
+                ->schema([
+                    \Filament\Schemas\Components\Grid::make(2)->schema([
+                        Select::make('why')->label('What happened')->options(['refunded' => 'Money returned', 'cancelled' => 'Cancelled, nothing returned'])->required()->live(),
+                        TextInput::make('amount')->label('Amount returned (৳)')->numeric()->minValue(1)
+                            ->maxValue(fn (Order $record) => (float) $record->amount - (float) $record->refunded_amount)
+                            ->visible(fn (\Filament\Schemas\Components\Utilities\Get $get) => $get('why') === 'refunded')->required(fn (\Filament\Schemas\Components\Utilities\Get $get) => $get('why') === 'refunded')
+                            ->helperText('Less than the full amount = a part refund; the order stays paid.'),
+                    ]),
+                    TextInput::make('reason')->label('Reason (only you see it)')->maxLength(250)
+                        ->datalist(['Customer changed their mind', 'Software did not fit their need', 'Paid twice', 'Project cancelled']),
+                    \Filament\Forms\Components\Toggle::make('suspend')->label('Suspend the license on the License Server'),
+                ])
+                ->modalDescription('Records the refund in reports. Return the money in EPS / bKash yourself.')
                 ->action(function (Order $record, array $data) {
-                    app(OrderFulfillment::class)->reverse($record, $data['why']);
-                    Notification::make()->title('Order '.$data['why'])->success()->send();
+                    app(OrderFulfillment::class)->reverse($record, $data['why'], $data['why'] === 'refunded' ? (float) $data['amount'] : null, $data['reason'] ?? null, (bool) ($data['suspend'] ?? false));
+                    Notification::make()->title($data['why'] === 'refunded' ? 'Refund of '.money($data['amount']).' recorded' : 'Order cancelled')->success()->send();
                 }),
         ];
     }

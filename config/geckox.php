@@ -169,6 +169,14 @@ return [
             // geckox = the older signed shop integration (same protocol as its WooCommerce plugin)
             // generic = any REST API, configured with a JSON template below
             'driver' => 'store',
+            // Renewal reminder e-mails before a fixed-period license or subscription ends (SMS days are in the SMS settings).
+            'renew_email' => true,
+            'renew_days' => '14,3',
+            'renew_subject' => ['en' => 'Your {product} license ends on {date}', 'bn' => 'আপনার {product} লাইসেন্সের মেয়াদ {date} তারিখে শেষ হবে'],
+            'renew_text' => [
+                'en' => "Your {product} license ({license}) ends on {date}. Renew before then so the software keeps working without a break. The new period is added to the current end date, so you lose no days by renewing early.",
+                'bn' => "আপনার {product} লাইসেন্সের ({license}) মেয়াদ {date} তারিখে শেষ হবে। সফটওয়্যার যাতে বিরতি ছাড়াই চলে, তার আগেই রিনিউ করুন। নতুন মেয়াদ বর্তমান শেষ তারিখের পর থেকে যোগ হয়, তাই আগে রিনিউ করলেও কোনো দিন নষ্ট হয় না।",
+            ],
             'base_url' => 'https://license.geckox.net',
             'shop_path' => '/api/v1/integrations/woocommerce',
             'shop_secret' => null,

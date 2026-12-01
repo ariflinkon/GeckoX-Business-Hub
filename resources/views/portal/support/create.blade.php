@@ -29,7 +29,7 @@
     </div>
     <div>
         <label class="label" for="s-file">{{ __('portal.support.file') }}</label>
-        <input id="s-file" type="file" name="file" class="block w-full text-sm" accept=".jpg,.jpeg,.png,.webp,.pdf,.txt,.log,.zip">
+        <input id="s-file" type="file" name="file" class="block w-full text-sm file:mr-3 file:cursor-pointer file:rounded-full file:border-0 file:bg-ink file:px-4 file:py-2 file:text-sm file:font-semibold file:text-white" accept=".jpg,.jpeg,.png,.webp,.pdf,.txt,.log,.zip">
         <p class="mt-1 text-xs text-muted">{{ __('portal.support.file_hint') }}</p>
         @error('file')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
     </div>

@@ -82,7 +82,7 @@ class PortalController extends Controller
         return view('portal.license', [
             'user' => $user,
             'license' => $license,
-            'renewPlans' => $this->renewPlans($license),
+            'renewPlans' => $license->renewPlans(),
             'orders' => Order::where('user_id', $user->id)->where(fn ($q) => $q->where('renew_license_id', $license->license_id)->orWhere('id', $license->order_id))->latest()->get(),
         ]);
     }
@@ -194,21 +194,6 @@ class PortalController extends Controller
         $user = $request->user();
 
         return Order::where(fn ($q) => $q->where('user_id', $user->id)->orWhere('email', $user->email))->latest();
-    }
-
-    /** Website plans that can renew this license (same product and the same panel plan for subscriptions). */
-    protected function renewPlans(License $license)
-    {
-        if (! $license->renewable()) {
-            return collect();
-        }
-
-        return Plan::query()->where('is_active', true)->where('is_trial', false)->where('price_bdt', '>', 0)
-            ->whereHas('product', fn ($q) => $q->where('license_product_code', $license->product_code))
-            ->when($license->isSubscription(),
-                fn ($q) => $q->where('license_plan', $license->plan_code),
-                fn ($q) => $q->where('license_plan_code', 'like', 'term:%'))
-            ->orderBy('sort')->get();
     }
 
     protected function message(Throwable $e): string

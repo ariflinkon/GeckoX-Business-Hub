@@ -16,6 +16,11 @@ class EditTicket extends EditRecord
 {
     protected static string $resource = TicketResource::class;
 
+    public function getTitle(): string
+    {
+        return $this->record->subject;
+    }
+
     public function getSubheading(): ?string
     {
         $u = $this->record->user;

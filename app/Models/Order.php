@@ -16,6 +16,8 @@ class Order extends Model
         'paid_at' => 'datetime',
         'license_expires_at' => 'datetime',
         'amount' => 'decimal:2',
+        'refunded_amount' => 'decimal:2',
+        'refunded_at' => 'datetime',
         'subtotal' => 'decimal:2',
         'discount' => 'decimal:2',
         'balance_due' => 'decimal:2',

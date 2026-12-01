@@ -30,31 +30,11 @@ Artisan::command('geckox:sms-maintain', function (SmsGateway $sms) {
     $this->info("SMS: {$r['released']} put back in the queue, {$r['expired']} expired");
 })->purpose('Re-queue SMS a phone did not report on and expire old ones');
 
-Artisan::command('geckox:license-reminders', function (SmsGateway $sms) {
-    // One SMS per license, at the reminder points set in Admin (default 7 and 1 days before the end).
-    $days = array_map('intval', array_filter(explode(',', (string) setting('sms.reminder_days', '7,1'))));
-    $n = 0;
-    foreach ($days as $d) {
-        License::with('user')->where('status', 'active')->whereIn('type', ['term', 'subscription'])
-            ->whereBetween('expires_at', [now()->addDays($d)->startOfDay(), now()->addDays($d)->endOfDay()])
-            ->each(function (License $l) use ($sms, $d, &$n) {
-                $key = 'sms-reminder:'.$l->license_id.':'.$l->expires_at->timestamp.':'.$d;
-                if (! $l->user?->phone || cache()->has($key)) {
-                    return;
-                }
-                $sent = $sms->template('license_expiring', $l->user->phone, [
-                    'product' => $l->product_name ?: $l->product_code,
-                    'date' => $l->expires_at->format('d M Y'),
-                    'link' => route('portal.license', $l->license_id).'#renew',
-                ], ['user' => $l->user, 'related' => $l]);
-                if ($sent) {
-                    cache()->put($key, 1, now()->addDays(40));
-                    $n++;
-                }
-            });
-    }
-    $this->info("$n reminders queued");
-})->purpose('Queue renewal reminder SMS before licenses end');
+Artisan::command('geckox:license-reminders', function (\App\Services\Renewals $renewals) {
+    // At the reminder points set in Admin: e-mail (License settings) and SMS / WhatsApp (SMS settings).
+    $r = $renewals->run();
+    $this->info("{$r['emails']} e-mails, {$r['texts']} texts");
+})->purpose('Renewal reminders before licenses end');
 
 Artisan::command('geckox:cart-recovery', function (\App\Services\CartRecovery $carts) {
     $r = $carts->run();

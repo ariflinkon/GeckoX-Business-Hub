@@ -55,6 +55,21 @@ class License extends Model
         return in_array($this->type, ['term', 'subscription'], true) && ! in_array($this->status, ['revoked'], true);
     }
 
+    /** Website plans that can renew this license (same product and the same panel plan for subscriptions). */
+    public function renewPlans(): \Illuminate\Support\Collection
+    {
+        if (! $this->renewable()) {
+            return collect();
+        }
+
+        return Plan::query()->where('is_active', true)->where('is_trial', false)->where('price_bdt', '>', 0)
+            ->whereHas('product', fn ($q) => $q->where('license_product_code', $this->product_code))
+            ->when($this->isSubscription(),
+                fn ($q) => $q->where('license_plan', $this->plan_code),
+                fn ($q) => $q->where('license_plan_code', 'like', 'term:%'))
+            ->orderBy('sort')->get();
+    }
+
     public function daysLeft(): ?int
     {
         return $this->expires_at ? (int) floor(now()->diffInDays($this->expires_at, false)) : null;

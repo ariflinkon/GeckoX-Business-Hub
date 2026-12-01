@@ -193,11 +193,24 @@ class OrderFulfillment
         return $n;
     }
 
-    /** Refund or cancel: mark the order and tell the License Dashboard so it suspends the license. */
-    public function reverse(Order $order, string $why = 'refunded'): void
+    /**
+     * Refund or cancel. A full refund (or a cancel) closes the order; a part refund keeps it paid and only records the money returned.
+     * The License Dashboard suspends the license unless $suspend is false. The money itself is returned in EPS / bKash by hand.
+     */
+    public function reverse(Order $order, string $why = 'refunded', ?float $amount = null, ?string $reason = null, bool $suspend = true): void
     {
-        $order->update(['payment_status' => $why === 'cancelled' ? 'cancelled' : 'refunded', 'status' => 'cancelled']);
-        if ($this->licenses->enabled() && ($order->license_key || $order->license_ref)) {
+        $paid = (float) $order->amount;
+        $amount = $amount === null ? $paid - (float) $order->refunded_amount : max(0, $amount);
+        $total = min($paid, round((float) $order->refunded_amount + $amount, 2));
+        $full = $why === 'cancelled' || $total >= $paid;
+
+        $order->update(array_filter([
+            'refunded_amount' => $why === 'refunded' ? $total : $order->refunded_amount,
+            'refunded_at' => $why === 'refunded' ? now() : null,
+            'refund_reason' => $reason ?: null,
+        ], fn ($v) => $v !== null) + ($full ? ['payment_status' => $why === 'cancelled' ? 'cancelled' : 'refunded', 'status' => 'cancelled'] : []));
+
+        if ($suspend && $this->licenses->enabled() && ($order->license_key || $order->license_ref)) {
             try {
                 $this->usesStore()
                     ? $this->store->reverse($this->licenses->orderRef($order), $why)
