@@ -40,10 +40,10 @@
                 </div>
             </div>
 
-            @if($quote->intro)<div class="max-w-none whitespace-pre-line pb-8 text-[15px] leading-7 text-ink">{{ $quote->intro }}</div>@endif
+            @if($quote->intro)<div class="max-w-none whitespace-pre-line pb-8 text-sm leading-7 text-ink">{{ $quote->intro }}</div>@endif
 
             <div class="overflow-x-auto">
-                <table class="w-full min-w-[520px] text-left text-[15px]">
+                <table class="w-full min-w-[520px] text-left text-sm">
                     <thead>
                         <tr class="border-b border-line text-xs uppercase tracking-wider text-muted">
                             <th class="py-3 pr-4 font-semibold">{{ __('site.quote.item') }}</th>
@@ -65,7 +65,7 @@
                 </table>
             </div>
 
-            <div class="ml-auto mt-6 max-w-sm text-[15px]">
+            <div class="ml-auto mt-6 max-w-sm text-sm">
                 <div class="flex justify-between py-1.5"><span class="text-muted">{{ __('site.quote.subtotal') }}</span><span class="tabular-nums">{{ money($quote->subtotal) }}</span></div>
                 @if((float) $quote->discount > 0)<div class="flex justify-between py-1.5"><span class="text-muted">{{ __('site.quote.discount') }}</span><span class="tabular-nums">−{{ money($quote->discount) }}</span></div>@endif
                 @if((float) $quote->tax > 0)<div class="flex justify-between py-1.5"><span class="text-muted">{{ __('site.quote.vat', ['rate' => bn_digits(rtrim(rtrim((string) $quote->tax_percent, '0'), '.'))]) }}</span><span class="tabular-nums">{{ money($quote->tax) }}</span></div>@endif

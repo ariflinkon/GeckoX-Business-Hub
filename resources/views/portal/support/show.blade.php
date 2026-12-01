@@ -15,7 +15,7 @@
                     <span class="font-semibold">{{ $m->is_staff ? __('portal.support.team') : __('portal.support.you') }}</span>
                     <time class="text-xs text-muted" datetime="{{ $m->created_at?->toIso8601String() }}">{{ bn_digits($m->created_at?->translatedFormat('d M Y, g:i a') ?? '') }}</time>
                 </p>
-                <div class="mt-3 whitespace-pre-line break-words text-[15px] leading-7">{{ $m->body }}</div>
+                <div class="mt-3 whitespace-pre-line break-words text-sm leading-7">{{ $m->body }}</div>
                 @if($m->attachment)
                     <a href="{{ $m->attachmentUrl() }}" class="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline"><x-site.icon name="paper-clip" class="h-4 w-4" />{{ $m->attachment_name ?: __('portal.support.attachment') }}</a>
                 @endif

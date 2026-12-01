@@ -21,7 +21,7 @@
                     <div class="reveal" style="--d:{{ $loop->index * 80 }}ms">
                         <div class="flex items-end justify-between gap-4 border-b-2 pb-4 {{ $dark ? 'border-paper' : 'border-ink' }}">
                             <p class="flex items-center gap-2.5 font-display text-xl font-semibold"><span class="h-2.5 w-2.5 rounded-full bg-{{ $division }}"></span>{{ division_name($division) }}</p>
-                            <a href="{{ url('/'.$division.'/pricing') }}" class="group text-[14px] font-semibold text-primary">{{ __('site.home.all_prices') }} <span class="inline-block transition group-hover:translate-x-0.5" aria-hidden="true">→</span></a>
+                            <a href="{{ url('/'.$division.'/pricing') }}" class="group text-sm font-semibold text-primary">{{ __('site.home.all_prices') }} <span class="inline-block transition group-hover:translate-x-0.5" aria-hidden="true">→</span></a>
                         </div>
                         <ul>
                             @foreach($list as $svc)
@@ -29,11 +29,11 @@
                                     <a href="{{ $svc->url() }}" class="group flex items-center gap-4 border-b py-[18px] {{ $dark ? 'border-white/10' : 'border-line' }}">
                                         <x-site.icon :name="$svc->icon ?: 'arrow-right'" class="h-5 w-5 shrink-0 text-primary" />
                                         <span class="min-w-0 flex-1">
-                                            <span class="block truncate text-[16px] font-semibold transition group-hover:text-primary">{{ $svc->tr('title') }}</span>
-                                            @if($svc->starting_price)<span class="mt-0.5 block text-[13px] sm:hidden {{ $dark ? 'text-paper/55' : 'text-muted' }}">{{ __('site.home.from') }} <span class="font-semibold {{ $dark ? 'text-paper' : 'text-ink' }}">{{ money($svc->starting_price) }}</span></span>@endif
+                                            <span class="block truncate text-base font-semibold transition group-hover:text-primary">{{ $svc->tr('title') }}</span>
+                                            @if($svc->starting_price)<span class="mt-0.5 block text-xs sm:hidden {{ $dark ? 'text-paper/55' : 'text-muted' }}">{{ __('site.home.from') }} <span class="font-semibold {{ $dark ? 'text-paper' : 'text-ink' }}">{{ money($svc->starting_price) }}</span></span>@endif
                                         </span>
                                         @if($svc->starting_price)
-                                            <span class="hidden shrink-0 text-[14px] sm:block"><span class="{{ $dark ? 'text-paper/55' : 'text-muted' }}">{{ __('site.home.from') }}</span> <span class="font-semibold">{{ money($svc->starting_price) }}</span></span>
+                                            <span class="hidden shrink-0 text-sm sm:block"><span class="{{ $dark ? 'text-paper/55' : 'text-muted' }}">{{ __('site.home.from') }}</span> <span class="font-semibold">{{ money($svc->starting_price) }}</span></span>
                                         @endif
                                         <span class="{{ $dark ? 'text-paper/40' : 'text-muted' }} transition group-hover:translate-x-0.5 group-hover:text-primary" aria-hidden="true">→</span>
                                     </a>
@@ -64,7 +64,7 @@
                             <span class="gx-arrow text-ink/40 transition group-hover:text-ink" aria-hidden="true">→</span>
                         </div>
                         <h3 class="mt-6 font-display text-xl font-semibold text-ink transition group-hover:text-primary">{{ $s->tr('title') }}</h3>
-                        <p class="mt-2.5 text-[15px] leading-relaxed text-muted">{{ $s->tr('excerpt') }}</p>
+                        <p class="mt-2.5 text-sm leading-relaxed text-muted">{{ $s->tr('excerpt') }}</p>
                         @if($s->starting_price)
                             <p class="mt-auto pt-5 text-sm"><span class="text-muted">{{ __('site.common.starting_at') }}</span> <strong class="text-ink">{{ money($s->starting_price) }}</strong></p>
                         @endif

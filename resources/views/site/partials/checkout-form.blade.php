@@ -23,7 +23,7 @@
         @endif
 
         @if($renewLicense)
-            <div class="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-[10px] bg-surface px-5 py-4 text-[15px]">
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-[10px] bg-surface px-5 py-4 text-sm">
                 <strong>{{ __('site.checkout.renewing', ['id' => $renewLicense->license_id]) }}</strong>
                 @if($renewLicense->expires_at)<span class="text-muted">{{ __('site.checkout.renew_expires', ['date' => $renewLicense->expires_at->format('d M Y')]) }}</span>@endif
             </div>
@@ -33,7 +33,7 @@
             <legend class="sr-only">{{ __('site.checkout.account_step') }}</legend>
             <h2 class="flex items-center gap-3 font-display text-xl font-semibold"><span class="gx-step-no">01</span>{{ __('site.checkout.account_step') }}</h2>
             @auth
-                <div class="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-[10px] bg-surface px-4 py-3 text-[15px]">
+                <div class="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-[10px] bg-surface px-4 py-3 text-sm">
                     <span><strong>{{ __('site.checkout.signed_in_as', ['name' => $user->name]) }}</strong> <span class="text-muted">· {{ $user->email }}</span></span>
                     <button type="submit" form="logout-form" class="text-sm font-medium text-muted underline-offset-4 hover:text-ink hover:underline">{{ __('site.checkout.not_you') }}</button>
                 </div>
@@ -45,7 +45,7 @@
                 @php $mode = old('account_mode', request('account') === 'login' ? 'login' : 'register'); @endphp
                 <p class="mt-2 text-sm text-muted">{{ __('site.checkout.account_why') }}</p>
                 @include('partials.social-buttons', ['return' => '/'.ltrim(request()->getRequestUri(), '/'), 'class' => 'mt-5'])
-                <div class="mt-5 grid grid-cols-2 gap-1 rounded-lg border border-line bg-paper p-1 text-[15px] font-semibold" role="radiogroup">
+                <div class="mt-5 grid grid-cols-2 gap-1 rounded-lg border border-line bg-paper p-1 text-sm font-semibold" role="radiogroup">
                     <label class="cursor-pointer rounded-md px-3 py-2.5 text-center text-muted transition has-checked:bg-primary has-checked:text-primary-ink">
                         <input type="radio" name="account_mode" value="register" class="sr-only" data-account-mode @checked($mode === 'register')>{{ __('site.checkout.tab_new') }}
                     </label>
@@ -117,10 +117,10 @@
     <aside class="overflow-hidden rounded-[12px] bg-surface shadow-[0_0_0_1px_var(--gx-line)] lg:sticky lg:top-28">
         <div class="band-pine relative isolate overflow-hidden p-6 md:px-8 md:pt-7">
             <svg aria-hidden="true" class="pointer-events-none absolute -right-16 -top-16 -z-10 h-56 w-56 opacity-60" viewBox="0 0 200 200" fill="none" stroke="currentColor"><circle cx="100" cy="100" r="40" class="text-spark/25"/><circle cx="100" cy="100" r="70" class="text-spark/15"/><circle cx="100" cy="100" r="98" class="text-spark/10"/></svg>
-            <h2 class="text-[13px] font-semibold text-spark">{{ __('site.checkout.summary') }}</h2>
+            <h2 class="text-xs font-semibold text-spark">{{ __('site.checkout.summary') }}</h2>
             <div class="mt-4 flex items-start gap-4">
                 @if($product->logo)<img src="{{ media($product->logo) }}" alt="" class="h-12 w-12 rounded-md bg-white object-contain p-1">@endif
-                <div><p class="text-[17px] font-semibold">{{ $product->tr('name') }}</p><p class="text-sm text-muted">{{ $plan->tr('name') }} · {{ __('site.period_name.'.$plan->billing_period) }}@if($renewal) · {{ __('site.order.renew') }}@endif</p></div>
+                <div><p class="text-lg font-semibold">{{ $product->tr('name') }}</p><p class="text-sm text-muted">{{ $plan->tr('name') }} · {{ __('site.period_name.'.$plan->billing_period) }}@if($renewal) · {{ __('site.order.renew') }}@endif</p></div>
             </div>
             <div class="mt-6 flex items-end justify-between gap-3 border-t border-line pt-5">
                 <span class="text-sm text-muted">{{ __('site.checkout.total') }}</span>
@@ -136,7 +136,7 @@
                 @foreach(collect($plan->features)->where('included', '!==', false)->take(5) as $f)<li class="flex gap-2"><span class="text-primary">✓</span>{{ t($f['text'] ?? null) }}</li>@endforeach
             </ul>
         @endif
-        <dl class="space-y-2 border-t border-line pt-5 text-[15px] first:border-0 first:pt-0">
+        <dl class="space-y-2 border-t border-line pt-5 text-sm first:border-0 first:pt-0">
             <div class="flex justify-between"><dt class="text-muted">{{ __('site.checkout.billing') }}</dt><dd>{{ __('site.period_name.'.$plan->billing_period) }}</dd></div>
             @if($plan->delivery_days)<div class="flex justify-between"><dt class="text-muted">{{ __('site.checkout.delivery') }}</dt><dd>{{ __('site.checkout.delivery_days', ['days' => bn_digits((string) $plan->delivery_days)]) }}</dd></div>@endif
             @if($discount > 0)
@@ -159,7 +159,7 @@
         @endif
         @if($plan->deposit_percent && $total > 0)
             @php $now = round($total * $plan->deposit_percent / 100); @endphp
-            <fieldset class="mt-5 space-y-2 border-t border-line pt-5 text-[15px]">
+            <fieldset class="mt-5 space-y-2 border-t border-line pt-5 text-sm">
                 <legend class="label">{{ __('site.checkout.how_pay') }}</legend>
                 <label class="flex items-center justify-between gap-3 rounded-xl border border-line px-3.5 py-3 has-checked:border-primary has-checked:bg-paper">
                     <span class="flex items-center gap-3"><input type="radio" name="pay_deposit" value="1" class="h-4 w-4 accent-[var(--gx-primary)]" @checked(old('pay_deposit', '1') === '1')>{{ __('site.checkout.pay_deposit', ['percent' => bn_digits((string) $plan->deposit_percent)]) }}</span>

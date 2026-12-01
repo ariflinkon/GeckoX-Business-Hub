@@ -20,11 +20,11 @@
                     <div class="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3">
                         @if($service->package?->is_active && $service->package->activePlans->isNotEmpty())
                             <a href="#packages" class="btn btn-dark !px-5">{{ __('site.pages.see_packages') }} <span aria-hidden="true">↓</span></a>
-                            <a href="{{ url('/get-a-quote').'?service='.urlencode($service->slug) }}" class="inline-flex items-center gap-1.5 text-[15px] font-semibold text-ink"><span class="link-u">{{ __('site.pages.get_quote') }}</span> <span class="gx-arrow" aria-hidden="true">→</span></a>
+                            <a href="{{ url('/get-a-quote').'?service='.urlencode($service->slug) }}" class="inline-flex items-center gap-1.5 text-sm font-semibold text-ink"><span class="link-u">{{ __('site.pages.get_quote') }}</span> <span class="gx-arrow" aria-hidden="true">→</span></a>
                         @else
                             <a href="{{ url('/get-a-quote').'?service='.urlencode($service->slug) }}" class="btn btn-dark !px-5">{{ __('site.pages.get_quote') }} <span class="gx-arrow" aria-hidden="true">→</span></a>
                         @endif
-                        @if($wa = setting('general.whatsapp'))<a href="https://wa.me/{{ preg_replace('/\D/', '', $wa) }}?text={{ urlencode($service->tr('title')) }}" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 text-[15px] font-semibold text-ink"><x-site.icon name="chat-bubble-left-right" class="h-4 w-4" /><span class="link-u">{{ __('site.common.whatsapp') }}</span></a>@endif
+                        @if($wa = setting('general.whatsapp'))<a href="https://wa.me/{{ preg_replace('/\D/', '', $wa) }}?text={{ urlencode($service->tr('title')) }}" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 text-sm font-semibold text-ink"><x-site.icon name="chat-bubble-left-right" class="h-4 w-4" /><span class="link-u">{{ __('site.common.whatsapp') }}</span></a>@endif
                     </div>
                 </div>
             </div>
@@ -41,7 +41,7 @@
                         <h2 class="mt-3 font-display text-3xl md:text-4xl font-semibold tracking-tight">{{ __('site.pages.packages_for', ['service' => $service->tr('title')]) }}</h2>
                         @if($tg = $package->tr('tagline'))<p class="mt-3 max-w-2xl text-muted">{{ $tg }}</p>@endif
                     </div>
-                    <a href="{{ url('/get-a-quote').'?service='.urlencode($service->slug) }}" class="link-u text-[15px] font-semibold">{{ __('site.pages.need_custom') }} →</a>
+                    <a href="{{ url('/get-a-quote').'?service='.urlencode($service->slug) }}" class="link-u text-sm font-semibold">{{ __('site.pages.need_custom') }} →</a>
                 </div>
                 @include('site.partials.plans', ['product' => $package])
             </div>
@@ -58,7 +58,7 @@
                         @foreach($service->features as $f)
                             <div class="reveal border-t border-line py-5" style="--d:{{ ($loop->index % 2) * 80 }}ms">
                                 <p class="flex gap-2.5 font-semibold text-ink"><x-site.icon name="check-circle" class="mt-0.5 h-5 w-5 shrink-0 text-primary" />{{ t($f['title'] ?? null) }}</p>
-                                @if($tx = t($f['text'] ?? null))<p class="mt-1.5 pl-[30px] text-[14.5px] leading-relaxed text-muted">{{ $tx }}</p>@endif
+                                @if($tx = t($f['text'] ?? null))<p class="mt-1.5 pl-[30px] text-sm leading-relaxed text-muted">{{ $tx }}</p>@endif
                             </div>
                         @endforeach
                     </div>
@@ -67,17 +67,17 @@
             <aside class="space-y-12 lg:sticky lg:top-28 lg:self-start">
                 @if(!empty($service->deliverables))
                     <div class="border-t-2 border-ink pt-5">
-                        <p class="text-[15px] font-semibold text-ink">{{ __('site.pages.deliverables') }}</p>
-                        <ul class="mt-4 space-y-2.5 text-[15px]">
+                        <p class="text-sm font-semibold text-ink">{{ __('site.pages.deliverables') }}</p>
+                        <ul class="mt-4 space-y-2.5 text-sm">
                             @foreach($service->deliverables as $dl)<li class="flex gap-2.5 text-muted"><span class="mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full bg-primary"></span>{{ t($dl['text'] ?? null) }}</li>@endforeach
                         </ul>
                     </div>
                 @endif
                 @if($others->isNotEmpty())
                     <div class="border-t-2 border-ink pt-5">
-                        <p class="text-[15px] font-semibold text-ink">{{ __('site.pages.other_services', ['division' => division_name($div)]) }}</p>
+                        <p class="text-sm font-semibold text-ink">{{ __('site.pages.other_services', ['division' => division_name($div)]) }}</p>
                         <ul class="mt-4 divide-y divide-line">
-                            @foreach($others as $o)<li><a href="{{ $o->url() }}" class="group flex items-center justify-between py-3 text-[15px] text-ink/80 hover:text-ink">{{ $o->tr('title') }} <span class="text-muted transition group-hover:translate-x-1" aria-hidden="true">→</span></a></li>@endforeach
+                            @foreach($others as $o)<li><a href="{{ $o->url() }}" class="group flex items-center justify-between py-3 text-sm text-ink/80 hover:text-ink">{{ $o->tr('title') }} <span class="text-muted transition group-hover:translate-x-1" aria-hidden="true">→</span></a></li>@endforeach
                         </ul>
                     </div>
                 @endif

@@ -19,7 +19,7 @@
                 <ul class="border-t-2 border-ink">
                     @foreach($pts as $p)
                         <li class="reveal flex items-start gap-5 border-b border-line py-5" style="--d:{{ $loop->index * 70 }}ms">
-                            <span class="mt-0.5 text-[13px] font-semibold text-muted">{{ bn_digits(str_pad($loop->iteration, 2, '0', STR_PAD_LEFT)) }}</span>
+                            <span class="mt-0.5 text-xs font-semibold text-muted">{{ bn_digits(str_pad($loop->iteration, 2, '0', STR_PAD_LEFT)) }}</span>
                             <span class="font-display text-[1.2rem] font-semibold leading-snug text-ink">{{ $p }}</span>
                         </li>
                     @endforeach

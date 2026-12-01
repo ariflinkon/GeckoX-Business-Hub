@@ -8,9 +8,9 @@
             <span class="mt-2 block pl-7 text-sm text-muted">{{ __('site.checkout.eps_note') }}</span>
             <img src="{{ asset('images/payments/eps-checkout.webp') }}" alt="EPS · bKash · Nagad · Rocket · VISA · Mastercard · AMEX · banks" width="900" height="155" loading="lazy" decoding="async" class="mt-3 ml-7 h-auto w-[calc(100%-1.75rem)] max-w-[30rem] rounded-md bg-white">
             {{-- Why it is safe to pay here: the admin's note (Settings → Checkout form) and three plain facts --}}
-            <span class="gx-trust mt-4 ml-7 block rounded-lg p-4 text-[13.5px] leading-relaxed">
+            <span class="gx-trust mt-4 ml-7 block rounded-lg p-4 text-xs leading-relaxed">
                 <span class="flex items-start gap-2.5"><x-site.icon name="shield-check" class="mt-0.5 h-5 w-5 shrink-0 text-primary" /><span>{{ t(setting('checkout.eps_trust')) }}</span></span>
-                <span class="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 border-t border-line pt-3 text-[12.5px] font-medium text-ink/80">
+                <span class="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 border-t border-line pt-3 text-xs font-medium text-ink/80">
                     <span class="inline-flex items-center gap-1.5"><x-site.icon name="lock-closed" class="h-4 w-4 text-primary" />{{ __('site.checkout.trust_encrypted') }}</span>
                     <span class="inline-flex items-center gap-1.5"><x-site.icon name="building-library" class="h-4 w-4 text-primary" />{{ __('site.checkout.trust_receipt') }}</span>
                     <span class="inline-flex items-center gap-1.5"><x-site.icon name="arrow-path" class="h-4 w-4 text-primary" />{{ __('site.checkout.trust_refund') }}</span>

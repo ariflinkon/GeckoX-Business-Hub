@@ -44,7 +44,7 @@ class PageCache
     {
         $query = collect($request->query())->except(static::IGNORED)->sortKeys()->all();
 
-        return 'gxpage:'.static::version().':'.sha1($request->getHost().'|'.$request->path().'|'.http_build_query($query).'|'.app()->getLocale().'|'.current_currency());
+        return 'gxpage:'.static::version().':'.static::build().':'.sha1($request->getHost().'|'.$request->path().'|'.http_build_query($query).'|'.app()->getLocale().'|'.current_currency());
     }
 
     public static function get(Request $request): ?string
@@ -76,6 +76,18 @@ class PageCache
     protected static function version(): int
     {
         return (int) static::store()->get('gxpage:version', 1);
+    }
+
+    /**
+     * Changes with every front-end build, so after a deploy no saved page points at CSS/JS files the new
+     * build removed (optimize:clear does not empty this file cache).
+     */
+    protected static function build(): string
+    {
+        static $build = null;
+        $manifest = public_path('build/manifest.json');
+
+        return $build ??= substr(md5((string) (is_file($manifest) ? md5_file($manifest) : '')), 0, 8);
     }
 
     protected static function store()

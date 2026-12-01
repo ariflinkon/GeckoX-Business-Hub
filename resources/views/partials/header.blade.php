@@ -24,7 +24,7 @@
     $onProducts = request()->is('products', 'products/*');
 @endphp
 @if($msg = t(setting('general.announcement')))
-    <div class="band-pine text-[13px]">
+    <div class="band-pine text-xs">
         <div class="container-x py-2 flex items-center justify-center gap-3 text-center">
             <span class="inline-block h-1.5 w-1.5 rounded-full bg-spark"></span>
             @if($u = setting('general.announcement_url'))<a href="{{ $u }}" class="link-u">{{ $msg }} →</a>@else<span>{{ $msg }}</span>@endif
@@ -40,9 +40,9 @@
                 @if($item->children->isNotEmpty())
                     @php(['groups' => $groups, 'aside' => $aside] = $mega($item))
                     <div class="group/mm flex items-center" data-mega>
-                        <button type="button" class="gx-nav flex items-center gap-1 px-3.5 py-2 text-[15px] font-semibold text-ink transition group-hover/mm:text-primary group-focus-within/mm:text-primary {{ $active($item) ? 'is-active text-primary' : '' }}" aria-haspopup="true" aria-expanded="false">
+                        <button type="button" class="gx-nav flex items-center gap-1 px-3.5 py-2 text-sm font-semibold text-ink transition group-hover/mm:text-primary group-focus-within/mm:text-primary {{ $active($item) ? 'is-active text-primary' : '' }}" aria-haspopup="true" aria-expanded="false">
                             {{ $item->tr('label') }}
-                            <svg class="h-3.5 w-3.5 opacity-60 transition group-hover/mm:rotate-180" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M5.3 7.3a1 1 0 0 1 1.4 0L10 10.6l3.3-3.3a1 1 0 1 1 1.4 1.4l-4 4a1 1 0 0 1-1.4 0l-4-4a1 1 0 0 1 0-1.4Z"/></svg>
+                            <svg class="h-4 w-4 opacity-60 transition group-hover/mm:rotate-180" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M5.3 7.3a1 1 0 0 1 1.4 0L10 10.6l3.3-3.3a1 1 0 1 1 1.4 1.4l-4 4a1 1 0 0 1-1.4 0l-4-4a1 1 0 0 1 0-1.4Z"/></svg>
                         </button>
 
                         {{-- Mega panel: what this section is (left), its links in groups, one recent project (right), and a help line --}}
@@ -54,21 +54,21 @@
                                 <div class="container-x grid gap-8 py-7" style="grid-template-columns: 230px repeat({{ max(1, $groups->count()) }}, minmax(0, 1fr)) {{ $case ? '220px' : '' }}">
                                     <div class="gx-mega-intro">
                                         <p class="font-display text-[26px] font-semibold leading-tight text-ink" style="letter-spacing:-.02em">{{ $item->tr('label') }}</p>
-                                        @if($lead && ($desc = $lead->tr('description')))<p class="mt-3 text-[14px] leading-relaxed text-muted">{{ $desc }}</p>@endif
+                                        @if($lead && ($desc = $lead->tr('description')))<p class="mt-3 text-sm leading-relaxed text-muted">{{ $desc }}</p>@endif
                                         @if($lead)
-                                            <a href="{{ $lead->href() }}" class="group/lead mt-5 inline-flex items-center gap-1.5 text-[14px] font-semibold text-primary">{{ $lead->tr('label') }} <span class="transition group-hover/lead:translate-x-0.5" aria-hidden="true">→</span></a>
+                                            <a href="{{ $lead->href() }}" class="group/lead mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-primary">{{ $lead->tr('label') }} <span class="transition group-hover/lead:translate-x-0.5" aria-hidden="true">→</span></a>
                                         @endif
                                         @if($aside->count() > 1)
                                             <ul class="mt-5 space-y-2.5 border-t border-line pt-5">
                                                 @foreach($aside->slice(1) as $child)
-                                                    <li><a href="{{ $child->href() }}" @if($child->new_tab) target="_blank" rel="noopener" @endif class="text-[14px] text-ink/75 transition hover:text-ink">{{ $child->tr('label') }}</a></li>
+                                                    <li><a href="{{ $child->href() }}" @if($child->new_tab) target="_blank" rel="noopener" @endif class="text-sm text-ink/75 transition hover:text-ink">{{ $child->tr('label') }}</a></li>
                                                 @endforeach
                                             </ul>
                                         @endif
                                     </div>
                                     @foreach($groups as $groupName => $links)
                                         <div class="gx-mega-col" style="--col: {{ $loop->index }}">
-                                            <p class="mb-2 flex items-center gap-2 px-2.5 text-[13px] font-semibold text-ink"><span class="gx-mega-dot" aria-hidden="true"></span>{{ $groupName }}</p>
+                                            <p class="mb-2 flex items-center gap-2 px-2.5 text-xs font-semibold text-ink"><span class="gx-mega-dot" aria-hidden="true"></span>{{ $groupName }}</p>
                                             <ul class="space-y-0.5">
                                                 @foreach($links as $child)
                                                     <li>@include('partials.mega-link', ['link' => $child])</li>
@@ -78,23 +78,23 @@
                                     @endforeach
                                     @if($case)
                                         <a href="{{ $case['url'] }}" class="group/case block">
-                                            <p class="text-[13px] font-semibold text-muted">{{ __('site.nav.from_work') }}</p>
+                                            <p class="text-xs font-semibold text-muted">{{ __('site.nav.from_work') }}</p>
                                             <span class="band-pine mt-3 flex aspect-[4/3] flex-col justify-between overflow-hidden rounded-xl p-5">
                                                 @if($case['cover'])
                                                     <img src="{{ $case['cover'] }}" alt="" loading="lazy" class="-m-5 h-[calc(100%+2.5rem)] w-[calc(100%+2.5rem)] max-w-none object-cover">
                                                 @else
-                                                    <span class="text-[12.5px] text-muted">{{ $case['industry'] }}</span>
+                                                    <span class="text-xs text-muted">{{ $case['industry'] }}</span>
                                                     <span class="font-display text-[1.6rem] font-semibold leading-none text-spark" style="letter-spacing:-.03em">{{ $case['client'] }}</span>
                                                 @endif
                                             </span>
-                                            <span class="mt-3 block text-[14.5px] font-semibold leading-snug text-ink decoration-1 underline-offset-4 group-hover/case:underline">{{ $case['title'] }}</span>
-                                            @if($case['value'])<span class="mt-1 block text-[13px] text-muted"><span class="font-semibold text-primary">{{ bn_digits($case['value']) }}</span> {{ $case['label'] }}</span>@endif
+                                            <span class="mt-3 block text-sm font-semibold leading-snug text-ink decoration-1 underline-offset-4 group-hover/case:underline">{{ $case['title'] }}</span>
+                                            @if($case['value'])<span class="mt-1 block text-xs text-muted"><span class="font-semibold text-primary">{{ bn_digits($case['value']) }}</span> {{ $case['label'] }}</span>@endif
                                         </a>
                                     @endif
                                 </div>
                                 </div>
                                 <div class="border-t border-line bg-surface">
-                                    <div class="container-x flex items-center justify-between gap-6 py-3.5 text-[13.5px]">
+                                    <div class="container-x flex items-center justify-between gap-6 py-3.5 text-xs">
                                         <span class="text-muted">{{ __('site.nav.mega_help') }}</span>
                                         <span class="flex items-center gap-6">
                                             @if($p = setting('general.phone'))<a href="tel:{{ preg_replace('/[^\d+]/', '', (string) $p) }}" class="inline-flex items-center gap-1.5 text-ink/80 hover:text-ink"><x-site.icon name="phone" class="h-4 w-4" />{{ bn_digits($p) }}</a>@endif
@@ -107,7 +107,7 @@
                     </div>
                 @else
                     <a href="{{ $item->href() }}" @if($item->new_tab) target="_blank" rel="noopener" @endif
-                       class="gx-nav my-auto px-3.5 py-2 text-[15px] font-semibold text-ink transition hover:text-primary {{ $active($item) ? 'is-active text-primary' : '' }}">{{ $item->tr('label') }}</a>
+                       class="gx-nav my-auto px-3.5 py-2 text-sm font-semibold text-ink transition hover:text-primary {{ $active($item) ? 'is-active text-primary' : '' }}">{{ $item->tr('label') }}</a>
                 @endif
             @endforeach
         </nav>
@@ -120,20 +120,20 @@
                 </button>
             @endif
             <details class="relative hidden lg:block" data-pop>
-                <summary class="gx-icon-btn w-auto gap-1.5 px-3 text-[13.5px] font-semibold" aria-label="{{ __('site.nav.settings') }}" title="{{ __('site.nav.settings') }}">
+                <summary class="gx-icon-btn w-auto gap-1.5 px-3 text-xs font-semibold" aria-label="{{ __('site.nav.settings') }}" title="{{ __('site.nav.settings') }}">
                     <x-site.icon name="globe-alt" class="h-[18px] w-[18px]" />{{ app()->getLocale() === 'bn' ? 'বাং' : 'EN' }}
-                    <x-site.icon name="chevron-down" class="h-3.5 w-3.5 opacity-60" />
+                    <x-site.icon name="chevron-down" class="h-4 w-4 opacity-60" />
                 </summary>
                 <div class="gx-pop absolute right-0 top-full mt-3 w-72 rounded-[10px] border border-line bg-paper p-2 shadow-[0_24px_48px_-20px_rgba(0,0,0,.28)]">
-                    <p class="px-3 pb-1.5 pt-2 text-[12.5px] font-medium text-muted">{{ __('site.nav.language') }}</p>
+                    <p class="px-3 pb-1.5 pt-2 text-xs font-medium text-muted">{{ __('site.nav.language') }}</p>
                     <div class="grid grid-cols-2 gap-1 px-1">
                         @foreach(config('geckox.locales') as $code => $l)
                             <a href="{{ localized_url($code) }}" hreflang="{{ $code }}" lang="{{ $code }}" @if(app()->getLocale() === $code) aria-current="true" @endif
-                               class="rounded-md px-3 py-2 text-center text-[14px] font-medium transition {{ app()->getLocale() === $code ? 'bg-ink text-paper' : 'text-ink/80 hover:bg-surface' }}">{{ $l['native'] === 'বাংলা' ? 'বাংলা' : 'English' }}</a>
+                               class="rounded-md px-3 py-2 text-center text-sm font-medium transition {{ app()->getLocale() === $code ? 'bg-ink text-paper' : 'text-ink/80 hover:bg-surface' }}">{{ $l['native'] === 'বাংলা' ? 'বাংলা' : 'English' }}</a>
                         @endforeach
                     </div>
-                    <p class="px-3 pb-1.5 pt-4 text-[12.5px] font-medium text-muted">{{ __('site.nav.appearance') }}</p>
-                    <button type="button" data-theme-toggle aria-pressed="false" class="mx-1 flex w-[calc(100%-.5rem)] items-center justify-between rounded-md px-3 py-2 text-[14px] font-medium text-ink/80 transition hover:bg-surface">
+                    <p class="px-3 pb-1.5 pt-4 text-xs font-medium text-muted">{{ __('site.nav.appearance') }}</p>
+                    <button type="button" data-theme-toggle aria-pressed="false" class="mx-1 flex w-[calc(100%-.5rem)] items-center justify-between rounded-md px-3 py-2 text-sm font-medium text-ink/80 transition hover:bg-surface">
                         <span class="flex items-center gap-2.5"><x-site.icon name="moon" class="theme-icon-light h-[18px] w-[18px]" /><x-site.icon name="sun" class="theme-icon-dark h-[18px] w-[18px]" /><span class="theme-icon-light">{{ __('site.nav.dark_mode') }}</span><span class="theme-icon-dark">{{ __('site.nav.light_mode') }}</span></span>
                         <span class="gx-switch" aria-hidden="true"></span>
                     </button>
@@ -142,9 +142,9 @@
 
             {{-- Customer account: only buyers need it, so the words say what it is for --}}
             <details class="relative" data-pop>
-                <summary class="gx-icon-btn gap-1.5 px-2.5 lg:px-3 text-[13.5px] font-semibold" aria-label="{{ auth()->check() ? __('site.nav.account') : __('site.nav.customer_login') }}" title="{{ __('site.nav.customer_login') }}">
+                <summary class="gx-icon-btn gap-1.5 px-2.5 lg:px-3 text-xs font-semibold" aria-label="{{ auth()->check() ? __('site.nav.account') : __('site.nav.customer_login') }}" title="{{ __('site.nav.customer_login') }}">
                     @auth
-                        <span class="grid h-7 w-7 place-items-center rounded-full bg-ink text-[12px] font-bold text-paper">{{ mb_strtoupper(mb_substr(auth()->user()->name, 0, 1)) }}</span>
+                        <span class="grid h-7 w-7 place-items-center rounded-full bg-ink text-xs font-bold text-paper">{{ mb_strtoupper(mb_substr(auth()->user()->name, 0, 1)) }}</span>
                     @else
                         <x-site.icon name="user-circle" class="h-[21px] w-[21px]" />
                         <span class="hidden whitespace-nowrap xl:inline">{{ __('site.nav.customer_login') }}</span>
@@ -153,29 +153,29 @@
                 <div class="gx-pop absolute right-0 top-full mt-3 w-[19rem] rounded-[10px] border border-line bg-paper p-2 shadow-[0_24px_48px_-20px_rgba(0,0,0,.28)]">
                     @auth
                         <div class="px-3 pb-2 pt-2.5">
-                            <p class="truncate text-[14.5px] font-semibold text-ink">{{ auth()->user()->name }}</p>
-                            <p class="truncate text-[12.5px] text-muted">{{ auth()->user()->email }}</p>
+                            <p class="truncate text-sm font-semibold text-ink">{{ auth()->user()->name }}</p>
+                            <p class="truncate text-xs text-muted">{{ auth()->user()->email }}</p>
                         </div>
                         <div class="border-t border-line pt-1.5">
                             @foreach([['account.dashboard', 'squares-2x2', 'site.nav.acc_home'], ['portal.licenses', 'key', 'site.nav.acc_licenses'], ['portal.orders', 'receipt-percent', 'site.nav.acc_orders'], ['portal.support', 'lifebuoy', 'site.nav.acc_support']] as [$r, $ic, $lb])
                                 @if(\Illuminate\Support\Facades\Route::has($r))
-                                    <a href="{{ route($r) }}" class="flex items-center gap-2.5 rounded-md px-3 py-2 text-[14px] font-medium text-ink/85 transition hover:bg-surface hover:text-ink"><x-site.icon :name="$ic" class="h-[18px] w-[18px] text-muted" />{{ __($lb) }}</a>
+                                    <a href="{{ route($r) }}" class="flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium text-ink/85 transition hover:bg-surface hover:text-ink"><x-site.icon :name="$ic" class="h-[18px] w-[18px] text-muted" />{{ __($lb) }}</a>
                                 @endif
                             @endforeach
                             <form method="post" action="{{ route('logout') }}" class="mt-1 border-t border-line pt-1.5">@csrf
-                                <button class="flex w-full items-center gap-2.5 rounded-md px-3 py-2 text-left text-[14px] font-medium text-muted transition hover:bg-surface hover:text-ink"><x-site.icon name="arrow-right-start-on-rectangle" class="h-[18px] w-[18px]" />{{ __('site.nav.sign_out') }}</button>
+                                <button class="flex w-full items-center gap-2.5 rounded-md px-3 py-2 text-left text-sm font-medium text-muted transition hover:bg-surface hover:text-ink"><x-site.icon name="arrow-right-start-on-rectangle" class="h-[18px] w-[18px]" />{{ __('site.nav.sign_out') }}</button>
                             </form>
                         </div>
                     @else
                         <div class="px-3 pb-3 pt-2.5">
-                            <p class="text-[15px] font-semibold text-ink">{{ __('site.nav.account_title') }}</p>
-                            <p class="mt-1 text-[13px] leading-relaxed text-muted">{{ __('site.nav.account_text') }}</p>
+                            <p class="text-sm font-semibold text-ink">{{ __('site.nav.account_title') }}</p>
+                            <p class="mt-1 text-xs leading-relaxed text-muted">{{ __('site.nav.account_text') }}</p>
                         </div>
                         <div class="grid gap-1.5 px-1 pb-1">
                             <a href="{{ route('login') }}" class="btn btn-dark btn-sm w-full">{{ __('site.nav.sign_in') }}</a>
                             <a href="{{ route('register') }}" class="btn btn-ghost btn-sm w-full">{{ __('site.nav.sign_up') }}</a>
                         </div>
-                        <p class="px-3 pb-2 pt-2 text-[12px] leading-snug text-muted">{{ __('site.nav.account_new') }}</p>
+                        <p class="px-3 pb-2 pt-2 text-xs leading-snug text-muted">{{ __('site.nav.account_new') }}</p>
                     @endauth
                 </div>
             </details>
@@ -205,7 +205,7 @@
                 @if($onProducts)
                 <form action="{{ route('search') }}" method="get" role="search" class="mnav-item mt-2 flex items-center gap-2.5 rounded-md border border-line bg-surface px-4 focus-within:border-ink" style="--i:0">
                     <x-site.icon name="magnifying-glass" class="h-4 w-4 text-muted" />
-                    <input type="search" name="q" placeholder="{{ __('site.search.placeholder') }}" aria-label="{{ __('site.search.title') }}" class="min-w-0 flex-1 bg-transparent py-3 text-[15px] text-ink placeholder:text-muted focus:outline-none">
+                    <input type="search" name="q" placeholder="{{ __('site.search.placeholder') }}" aria-label="{{ __('site.search.title') }}" class="min-w-0 flex-1 bg-transparent py-3 text-sm text-ink placeholder:text-muted focus:outline-none">
                 </form>
                 @endif
 
@@ -217,10 +217,10 @@
                             @else
                                 <a href="{{ $item->href() }}" @if($item->new_tab) target="_blank" rel="noopener" @endif class="group flex w-full items-center gap-4 py-[18px]">
                             @endif
-                                <span class="w-6 font-mono text-[11px] tabular-nums text-muted/70">{{ str_pad((string) ($i + 1), 2, '0', STR_PAD_LEFT) }}</span>
+                                <span class="w-6 font-mono text-xs tabular-nums text-muted/70">{{ str_pad((string) ($i + 1), 2, '0', STR_PAD_LEFT) }}</span>
                                 <span class="flex-1 font-display text-[26px] font-semibold leading-none tracking-tight {{ $active($item) ? 'text-primary' : '' }}">{{ $item->tr('label') }}</span>
                                 @if($item->children->isNotEmpty())
-                                    <span class="font-mono text-[11px] text-muted">{{ bn_digits($item->children->count()) }}</span>
+                                    <span class="font-mono text-xs text-muted">{{ bn_digits($item->children->count()) }}</span>
                                     <svg class="h-4 w-4 text-muted transition group-hover:translate-x-0.5 group-hover:text-primary" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M7.3 5.3a1 1 0 0 1 1.4 0l4 4a1 1 0 0 1 0 1.4l-4 4a1 1 0 1 1-1.4-1.4L10.6 10 7.3 6.7a1 1 0 0 1 0-1.4Z"/></svg>
                                 @else
                                     <svg class="h-4 w-4 -rotate-45 text-muted/70 transition group-hover:text-primary" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M3 10a1 1 0 0 1 1-1h9.6l-3.3-3.3a1 1 0 1 1 1.4-1.4l5 5a1 1 0 0 1 0 1.4l-5 5a1 1 0 0 1-1.4-1.4l3.3-3.3H4a1 1 0 0 1-1-1Z"/></svg>
@@ -230,10 +230,10 @@
                     @endforeach
                 </ul>
 
-                <div class="mnav-item mt-6 flex items-center justify-between text-[13px] text-muted" style="--i:{{ $menu->count() + 1 }}">
+                <div class="mnav-item mt-6 flex items-center justify-between text-xs text-muted" style="--i:{{ $menu->count() + 1 }}">
                     <a href="{{ auth()->check() ? route('account.dashboard') : route('login') }}" class="inline-flex items-center gap-2 font-semibold text-ink transition hover:text-primary"><x-site.icon name="user-circle" class="h-4 w-4" /> {{ auth()->check() ? __('site.nav.account') : __('site.nav.customer_login') }}</a>
                     <span class="flex items-center gap-2">
-                        <button type="button" data-theme-toggle aria-pressed="false" class="inline-flex h-8 w-8 items-center justify-center rounded-full border border-line text-ink/80" aria-label="{{ __('site.nav.theme') }}"><x-site.icon name="moon" class="theme-icon-light h-4 w-4" /><x-site.icon name="sun" class="theme-icon-dark h-4 w-4" /></button>
+                        <button type="button" data-theme-toggle aria-pressed="false" class="inline-flex h-10 w-10 items-center justify-center rounded-full border border-line text-ink/80" aria-label="{{ __('site.nav.theme') }}"><x-site.icon name="moon" class="theme-icon-light h-5 w-5 shrink-0" /><x-site.icon name="sun" class="theme-icon-dark h-5 w-5 shrink-0" /></button>
                         @include('partials.lang-switch')
                     </span>
                 </div>
@@ -245,28 +245,28 @@
             @php(['groups' => $groups, 'aside' => $aside] = $mega($item))
             <div id="mnav-{{ $item->id }}" class="mnav-panel absolute inset-0 overflow-y-auto overscroll-contain" aria-hidden="true">
                 <div class="container-x pb-8">
-                    <button type="button" data-drill-back class="mt-1 inline-flex items-center gap-1.5 rounded-full py-2 pr-3 text-[13px] text-muted transition hover:text-ink">
+                    <button type="button" data-drill-back class="mt-1 inline-flex items-center gap-1.5 rounded-full py-2 pr-3 text-xs text-muted transition hover:text-ink">
                         <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M12.7 5.3a1 1 0 0 1 0 1.4L9.4 10l3.3 3.3a1 1 0 1 1-1.4 1.4l-4-4a1 1 0 0 1 0-1.4l4-4a1 1 0 0 1 1.4 0Z"/></svg>
                         {{ __('site.nav.back') }}
                     </button>
                     <p class="mt-3 font-display text-[34px] font-semibold leading-none tracking-tight">{{ $item->tr('label') }}</p>
                     @if($lead = $aside->first())
-                        <a href="{{ $lead->href() }}" class="mt-3 inline-flex items-center gap-1.5 text-[14px] font-semibold text-primary">{{ $lead->tr('label') }} <span aria-hidden="true">→</span></a>
+                        <a href="{{ $lead->href() }}" class="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-primary">{{ $lead->tr('label') }} <span aria-hidden="true">→</span></a>
                     @endif
 
                     @foreach($groups as $groupName => $links)
                         <section class="mt-8">
-                            <p class="flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[.16em] text-muted">{{ $groupName }}<span class="h-px flex-1 bg-line"></span></p>
+                            <p class="flex items-center gap-3 text-xs font-semibold uppercase tracking-[.16em] text-muted">{{ $groupName }}<span class="h-px flex-1 bg-line"></span></p>
                             <ul class="mt-1">
                                 @foreach($links as $child)
                                     <li class="border-b border-line last:border-0">
                                         <a href="{{ $child->href() }}" @if($child->new_tab) target="_blank" rel="noopener" @endif class="group flex items-center gap-3.5 py-3.5">
                                             <x-site.icon :name="$child->icon ?: 'arrow-right'" class="h-[18px] w-[18px] shrink-0 text-muted transition group-hover:text-primary" />
                                             <span class="min-w-0 flex-1">
-                                                <span class="block text-[16px] font-medium leading-snug text-ink group-hover:text-primary">{{ $child->tr('label') }}</span>
-                                                @if($m = $child->tr('meta'))<span class="mt-0.5 block text-[12px] text-muted">{{ $m }}</span>@endif
+                                                <span class="block text-base font-medium leading-snug text-ink group-hover:text-primary">{{ $child->tr('label') }}</span>
+                                                @if($m = $child->tr('meta'))<span class="mt-0.5 block text-xs text-muted">{{ $m }}</span>@endif
                                             </span>
-                                            @if($b = $child->tr('badge'))<span class="rounded-full bg-accent px-1.5 py-px text-[10px] font-bold uppercase text-dark">{{ $b }}</span>@endif
+                                            @if($b = $child->tr('badge'))<span class="rounded-full bg-accent px-1.5 py-px text-xs font-bold uppercase text-dark">{{ $b }}</span>@endif
                                         </a>
                                     </li>
                                 @endforeach
@@ -277,7 +277,7 @@
                     @if($aside->count() > 1)
                         <div class="mt-8 grid gap-2">
                             @foreach($aside->slice(1) as $child)
-                                <a href="{{ $child->href() }}" class="flex items-center justify-between rounded-md border border-line bg-surface px-4 py-3.5 text-[15px] font-medium transition hover:border-ink/40">
+                                <a href="{{ $child->href() }}" class="flex items-center justify-between rounded-md border border-line bg-surface px-4 py-3.5 text-sm font-medium transition hover:border-ink/40">
                                     <span class="flex items-center gap-3"><x-site.icon :name="$child->icon ?: 'arrow-right'" class="h-[18px] w-[18px] text-primary" /> {{ $child->tr('label') }}</span>
                                     <span class="text-muted" aria-hidden="true">→</span>
                                 </a>
@@ -311,11 +311,11 @@
             <button type="button" data-search-close class="rounded-md border border-line px-2 py-1 text-xs text-muted hover:text-ink">{{ __('site.search.close') }}</button>
         </form>
         <div class="max-h-[60vh] flex-1 overflow-y-auto p-2" data-search-results data-none="{{ __('site.search.none', ['q' => '__Q__']) }}">
-            <p class="px-3 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-[.12em] text-muted">{{ __('site.search.popular') }}</p>
+            <p class="px-3 pb-1 pt-2 text-xs font-semibold uppercase tracking-[.12em] text-muted">{{ __('site.search.popular') }}</p>
             @foreach($menu->flatMap->children->filter(fn ($c) => $c->tr('group') !== '')->take(6) as $child)
                 <a href="{{ $child->href() }}" class="flex items-center gap-3 rounded-xl px-3 py-2.5 hover:bg-paper">
                     <span class="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary"><x-site.icon :name="$child->icon ?: 'arrow-right'" class="h-4 w-4" /></span>
-                    <span class="text-[14.5px] font-medium">{{ $child->tr('label') }}</span>
+                    <span class="text-sm font-medium">{{ $child->tr('label') }}</span>
                 </a>
             @endforeach
         </div>

@@ -12,7 +12,7 @@
                 <p class="flex items-center gap-2.5 text-sm font-semibold text-muted"><span class="h-2 w-2 rounded-full bg-ink/25"></span>{{ t($d['before_label'] ?? null) ?: (is_bn() ? 'এখন' : 'Today') }}</p>
                 <ul class="mt-5">
                     @foreach($problems as $p)
-                        <li class="flex items-start gap-3 border-t border-line py-3.5 text-[15.5px] text-muted first:border-t-0">
+                        <li class="flex items-start gap-3 border-t border-line py-3.5 text-base text-muted first:border-t-0">
                             <svg class="mt-[3px] h-4 w-4 shrink-0" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m4.5 4.5 7 7m0-7-7 7"/></svg>{{ $p }}
                         </li>
                     @endforeach
@@ -22,7 +22,7 @@
                 <p class="flex items-center gap-2.5 text-sm font-semibold text-spark"><span class="h-2 w-2 rounded-full bg-spark"></span>{{ t($d['after_label'] ?? null) ?: ($product?->tr('name') ?? '') }}</p>
                 <ul class="mt-5">
                     @foreach($solutions as $p)
-                        <li class="flex items-start gap-3 border-t border-line py-3.5 text-[15.5px] text-ink first:border-t-0">
+                        <li class="flex items-start gap-3 border-t border-line py-3.5 text-base text-ink first:border-t-0">
                             <svg class="mt-[3px] h-4 w-4 shrink-0 text-spark" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 8.5 3 3 6-7"/></svg>{{ $p }}
                         </li>
                     @endforeach

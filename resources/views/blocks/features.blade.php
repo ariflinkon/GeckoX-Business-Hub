@@ -10,7 +10,7 @@
                 <div class="reveal border-t border-line pt-7" style="--d:{{ ($i % $cols) * 70 }}ms">
                     <x-site.icon :name="$it['icon'] ?? null" class="h-7 w-7 text-primary" />
                     <h3 class="mt-5 font-display text-[1.2rem] font-semibold leading-snug text-ink">{{ t($it['title'] ?? null) }}</h3>
-                    <p class="mt-2 text-[15.5px] leading-relaxed text-muted">{{ t($it['text'] ?? null) }}</p>
+                    <p class="mt-2 text-base leading-relaxed text-muted">{{ t($it['text'] ?? null) }}</p>
                 </div>
             @endforeach
         </div>

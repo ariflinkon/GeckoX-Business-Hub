@@ -45,20 +45,20 @@
                 @endphp
                 <div class="gx-pcard reveal {{ $plan->is_popular ? 'is-popular band-pine' : '' }}" data-tone="{{ $tones[$loop->index % 4] }}" style="--d:{{ $loop->index * 70 }}ms">
                     <div class="flex min-h-7 items-center justify-between gap-3">
-                        <h3 class="text-[15.5px] font-semibold text-ink">{{ $toggle || $tiered ? $plan->tr('name') : ($plan->tr('name') ?: __('site.period_name.'.$plan->billing_period)) }}</h3>
+                        <h3 class="text-base font-semibold text-ink">{{ $toggle || $tiered ? $plan->tr('name') : ($plan->tr('name') ?: __('site.period_name.'.$plan->billing_period)) }}</h3>
                         @if($plan->is_popular)
-                            <span class="rounded-[5px] bg-spark px-2 py-1 text-[11.5px] font-semibold leading-none text-dark">{{ __('site.common.popular') }}</span>
+                            <span class="rounded-[5px] bg-spark px-2 py-1 text-xs font-semibold leading-none text-dark">{{ __('site.common.popular') }}</span>
                         @elseif($saving >= 5)
                             <span class="gx-save">{{ __('site.common.save', ['percent' => bn_digits((string) $saving)]) }}</span>
                         @endif
                     </div>
-                    @if($s = $plan->tr('summary'))<p class="mt-1.5 min-h-10 text-[13.5px] leading-snug text-muted">{{ $s }}</p>@endif
+                    @if($s = $plan->tr('summary'))<p class="mt-1.5 min-h-10 text-xs leading-snug text-muted">{{ $s }}</p>@endif
 
                     <div class="mt-6 flex flex-wrap items-baseline gap-x-2 gap-y-1">
                         <span class="font-display text-[2.5rem] font-semibold leading-none text-ink" style="letter-spacing:-.04em">{{ $price['amount'] > 0 ? money($price['amount'], $price['currency']) : __('site.checkout.free') }}</span>
-                        @if($price['amount'] > 0)<span class="text-[13.5px] text-muted">{{ $plan->periodLabel() }}</span>@endif
+                        @if($price['amount'] > 0)<span class="text-xs text-muted">{{ $plan->periodLabel() }}</span>@endif
                     </div>
-                    <p class="mt-2 min-h-5 text-[13px] text-muted">
+                    <p class="mt-2 min-h-5 text-xs text-muted">
                         @if($old)
                             <s>{{ money($old, $price['currency']) }}</s> <span class="ml-1 font-semibold text-primary">{{ __('site.common.save', ['percent' => bn_digits((string) round(100 - $price['amount'] / $old * 100))]) }}</span>
                         @elseif($plan->delivery_days)
@@ -71,8 +71,8 @@
                     <a href="{{ !empty($buyHere) ? ($buyBase ?? $product->url()).'?plan='.$plan->id.'#buy' : route('checkout.show', $plan) }}" data-gx-event="AddToCart" data-gx-data="{{ json_encode(\App\Support\TrackEvents::plan($plan)) }}" class="btn mt-6 w-full {{ $plan->is_popular ? 'btn-accent' : 'btn-dark' }}">{{ $plan->tr('cta_label') ?: __('site.common.get_started') }} <span class="gx-arrow" aria-hidden="true">→</span></a>
 
                     @if(!empty($plan->features))
-                        <p class="mt-7 text-[12.5px] font-semibold text-muted">{{ __('site.plans.included') }}</p>
-                        <ul class="mt-2 text-[14.5px]">
+                        <p class="mt-7 text-xs font-semibold text-muted">{{ __('site.plans.included') }}</p>
+                        <ul class="mt-2 text-sm">
                             @foreach($plan->features as $f)
                                 <li class="flex items-start gap-2.5 py-[7px] {{ ($on = $f['included'] ?? true) ? 'text-ink' : 'text-muted line-through decoration-1 opacity-60' }}">
                                     <span class="gx-check {{ $on ? '' : 'is-off' }}" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">@if($on)<path d="m4 8.5 2.5 2.5L12 5.5"/>@else<path d="M4.5 8h7"/>@endif</svg></span>
@@ -85,7 +85,7 @@
             @endforeach
         </div>
     @endforeach
-    <p class="mt-7 text-center text-[13px] text-muted">
+    <p class="mt-7 text-center text-xs text-muted">
         {{ $currency === 'USD' ? __('site.plans.usd_note') : __('site.checkout.currency_note', ['currency' => 'BDT (৳)']) }}
         @if($product->sellsLicense()){{ __('site.checkout.license') }}@endif
     </p>

@@ -4,7 +4,7 @@
     <section class="py-14 md:py-20">
         <div class="container-x grid gap-12 lg:grid-cols-[1.5fr_1fr]">
             <div>
-                <p class="mb-8 flex flex-wrap gap-x-3 gap-y-1 text-[15px] text-muted">
+                <p class="mb-8 flex flex-wrap gap-x-3 gap-y-1 text-sm text-muted">
                     @foreach(array_filter([$job->department, $job->location, str_replace('_', ' ', $job->employment_type), $job->deadline ? __('site.common.deadline', ['date' => bn_digits($job->deadline->translatedFormat('d M Y'))]) : null]) as $m)
                         <span>@if(! $loop->first)<span class="mr-3 text-line" aria-hidden="true">/</span>@endif{{ $m }}</span>
                     @endforeach

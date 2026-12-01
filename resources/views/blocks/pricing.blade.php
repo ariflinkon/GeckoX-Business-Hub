@@ -49,7 +49,7 @@
                                 <h3 class="mt-2 font-display text-[1.9rem] font-semibold leading-tight text-ink md:text-[2.3rem]" style="letter-spacing:-.035em">{{ $p->tr('name') }}</h3>
                                 @if($tg = $p->tr('tagline'))<p class="mt-2 max-w-2xl text-muted">{{ $tg }}</p>@endif
                             </div>
-                            @if($svc)<a href="{{ $svc->url() }}" class="inline-flex shrink-0 items-center gap-1.5 text-[15px] font-semibold text-ink"><span class="link-u">{{ __('site.common.learn_more') }}</span> <span class="gx-arrow" aria-hidden="true">→</span></a>@endif
+                            @if($svc)<a href="{{ $svc->url() }}" class="inline-flex shrink-0 items-center gap-1.5 text-sm font-semibold text-ink"><span class="link-u">{{ __('site.common.learn_more') }}</span> <span class="gx-arrow" aria-hidden="true">→</span></a>@endif
                         </div>
                         @include('site.partials.plans', ['product' => $p])
                     </div>

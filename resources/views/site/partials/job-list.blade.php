@@ -1,5 +1,5 @@
 @if($jobs->isEmpty())
-    <p class="mt-10 border-t-2 border-ink pt-8 text-[17px] text-muted">{{ __('site.pages.no_openings', ['email' => setting('general.email')]) }}</p>
+    <p class="mt-10 border-t-2 border-ink pt-8 text-lg text-muted">{{ __('site.pages.no_openings', ['email' => setting('general.email')]) }}</p>
 @else
     <div class="mt-10 border-t-2 border-ink">
         @foreach($jobs as $job)

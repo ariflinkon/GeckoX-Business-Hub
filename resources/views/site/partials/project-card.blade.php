@@ -9,14 +9,14 @@
             <img src="{{ media($p->cover) }}" alt="{{ $p->tr('title') }}" loading="lazy" class="h-full w-full object-cover transition duration-700 group-hover:scale-[1.03]">
         @else
             <div class="flex h-full flex-col justify-between p-6 sm:p-7">
-                <span class="text-[13px] font-semibold opacity-75">{{ $p->tr('industry') ?: division_name($p->division) }}</span>
+                <span class="text-xs font-semibold opacity-75">{{ $p->tr('industry') ?: division_name($p->division) }}</span>
                 <span class="font-display font-bold leading-[1.02] {{ $name }} {{ ($big ?? false) ? 'text-[2.4rem] sm:text-[3.6rem]' : 'text-[2rem] sm:text-[2.4rem]' }}" style="letter-spacing:-.035em">{{ $p->client ?: $p->tr('title') }}</span>
             </div>
         @endif
     </div>
     <div class="mt-5 flex items-start justify-between gap-6">
         <div class="min-w-0">
-            <p class="text-[13.5px] text-muted">{{ division_name($p->division) }}@if($p->client && $p->cover) · {{ $p->client }}@endif</p>
+            <p class="text-xs text-muted">{{ division_name($p->division) }}@if($p->client && $p->cover) · {{ $p->client }}@endif</p>
             <h3 class="mt-1 font-display text-xl font-semibold leading-snug tracking-tight decoration-1 underline-offset-4 group-hover:underline sm:text-[1.4rem]">{{ $p->tr('title') }}</h3>
         </div>
         @if(!empty($p->results[0]['value']))
