@@ -64,6 +64,7 @@ Artisan::command('geckox:cart-recovery', function (\App\Services\CartRecovery $c
 // Hostinger: one cron line runs this every minute (see DEPLOY.md → Cron).
 Schedule::command('geckox:sms-maintain')->everyMinute()->withoutOverlapping();
 Schedule::command('geckox:retry-licenses')->everyTenMinutes()->withoutOverlapping();
+Schedule::command('geckox:marketing')->everyMinute()->withoutOverlapping();
 Schedule::command('geckox:cart-recovery')->everyFiveMinutes()->withoutOverlapping();
 Schedule::command('model:prune', ['--model' => [\App\Models\TrackingEvent::class]])->daily()->withoutOverlapping();
 Schedule::command('geckox:sync-catalog')->hourly()->withoutOverlapping()
@@ -78,3 +79,12 @@ Artisan::command('geckox:fonts', function () {
 
     return $error ? 1 : 0;
 })->purpose('Copy the fonts picked in Admin → Appearance to this site');
+
+Artisan::command('geckox:marketing', function (\App\Services\Marketing\Campaigns $campaigns) {
+    $r = $campaigns->tick();
+    $this->info("Campaigns started {$r['started']}, automation messages {$r['automated']}, e-mails sent {$r['emails']}, SMS/WhatsApp handed over {$r['texts']}, e-mails waiting {$r['waiting']}.");
+})->purpose('Send marketing campaigns and automations (every minute)');
+
+Artisan::command('geckox:contacts', function (\App\Services\Marketing\Contacts $contacts) {
+    $this->info('New contacts: '.$contacts->backfill());
+})->purpose('Build the contact list from accounts, orders, subscribers, enquiries and carts (safe to run again)');

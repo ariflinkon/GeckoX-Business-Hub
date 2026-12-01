@@ -67,7 +67,7 @@ class SmsDeviceController extends Controller
         $device->forceFill(array_filter($data, fn ($v) => $v !== null))->save();
 
         return response()->json(['ok' => true, 'device' => $this->deviceOut($device), 'config' => $this->config($device),
-            'queued' => SmsMessage::where('status', 'queued')->count()]);
+            'queued' => SmsMessage::where('status', 'queued')->where('channel', $device->channel ?: 'sms')->count()]);
     }
 
     /** POST /api/sms/v1/messages/claim — take the next messages to send. */
@@ -80,7 +80,7 @@ class SmsDeviceController extends Controller
         return response()->json([
             'ok' => true,
             'messages' => $messages->map(fn (SmsMessage $m) => [
-                'id' => $m->uuid, 'to' => '+'.$m->to, 'body' => $m->body, 'parts' => $m->parts, 'purpose' => $m->purpose,
+                'id' => $m->uuid, 'channel' => $m->channel, 'to' => '+'.$m->to, 'body' => $m->body, 'parts' => $m->parts, 'purpose' => $m->purpose,
                 'expires_at' => $m->expires_at?->timestamp,
             ])->values(),
             'next_poll_seconds' => $messages->isEmpty() ? (int) setting('sms.poll_seconds', 20) : 2,
@@ -136,13 +136,13 @@ class SmsDeviceController extends Controller
 
     protected function deviceOut(SmsDevice $d): array
     {
-        return ['id' => $d->id, 'name' => $d->name, 'per_minute' => $d->per_minute, 'per_day' => $d->per_day, 'allow_marketing' => $d->allow_marketing];
+        return ['id' => $d->id, 'name' => $d->name, 'channel' => $d->channel, 'per_minute' => $d->per_minute, 'per_day' => $d->per_day, 'allow_marketing' => $d->allow_marketing];
     }
 
     protected function config(SmsDevice $d): array
     {
         return [
-            'enabled' => $this->sms->enabled() && $d->is_active,
+            'enabled' => $this->sms->enabled($d->channel ?: 'sms') && $d->is_active,
             'poll_seconds' => (int) setting('sms.poll_seconds', 20),
             'heartbeat_seconds' => (int) setting('sms.heartbeat_seconds', 300),
             'send_gap_ms' => (int) setting('sms.send_gap_ms', 3000),

@@ -1,0 +1,119 @@
+<?php
+
+namespace App\Filament\Resources\Automations;
+
+use App\Filament\Support\Fields;
+use App\Models\Automation;
+use App\Models\Product;
+use App\Services\Marketing\Campaigns;
+use BackedEnum;
+use Filament\Actions\Action;
+use Filament\Actions\EditAction;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
+use Filament\Forms\Components\ToggleButtons;
+use Filament\Notifications\Notification;
+use Filament\Resources\Resource;
+use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Schema;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ToggleColumn;
+use Filament\Tables\Table;
+use UnitEnum;
+
+/** Messages that go out by themselves: welcome, after a purchase, win back. */
+class AutomationResource extends Resource
+{
+    protected static ?string $model = Automation::class;
+
+    protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-bolt';
+
+    protected static string|UnitEnum|null $navigationGroup = 'Marketing';
+
+    protected static ?int $navigationSort = 3;
+
+    protected static ?string $recordTitleAttribute = 'name';
+
+    public static function form(Schema $schema): Schema
+    {
+        return $schema->components([
+            Section::make()->schema([
+                Grid::make(3)->schema([
+                    TextInput::make('name')->required()->maxLength(120),
+                    Select::make('trigger')->label('When')->options(Automation::TRIGGERS)->required()->live(),
+                    TextInput::make('delay_days')->label(fn (Get $get) => $get('trigger') === 'win_back' ? 'Days without a purchase' : 'Days after')->numeric()->minValue(0)->default(0)->required()
+                        ->helperText(fn (Get $get) => match ($get('trigger')) {
+                            'welcome' => '0 = right after they join.',
+                            'after_purchase' => 'E.g. 3 for setup tips, 25 for a "how is it going" note.',
+                            'win_back' => 'E.g. 120. Sent once per quiet spell; a new purchase starts a new one.',
+                            default => null,
+                        }),
+                ]),
+                Grid::make(3)->schema([
+                    ToggleButtons::make('channel')->options(Campaigns::CHANNELS)->default('email')->inline()->required()->live(),
+                    Select::make('product_id')->label('Only for this product')->placeholder('Any product')->visible(fn (Get $get) => $get('trigger') === 'after_purchase')
+                        ->options(fn () => Product::orderBy('sort')->get()->mapWithKeys(fn ($p) => [$p->id => $p->tr('name', 'en')])),
+                    Toggle::make('is_active')->label('On')->inline(false)
+                        ->helperText('Only people who join, buy or go quiet after you switch it on get it; nobody from before.'),
+                ]),
+            ]),
+            Section::make('E-mail')->visible(fn (Get $get) => $get('channel') === 'email')
+                ->description('Placeholders: {name} (first name), {full_name}, {email}. An unsubscribe link is added at the bottom.')->schema([
+                    Fields::text('subject', 'Subject', true),
+                    Fields::rich('body', 'Message'),
+                ]),
+            Section::make('Text')->visible(fn (Get $get) => in_array($get('channel'), ['sms', 'whatsapp'], true))->schema([
+                Fields::textarea('sms_text', 'Message', true, 4),
+            ]),
+        ]);
+    }
+
+    public static function table(Table $table): Table
+    {
+        return $table
+            ->columns([
+                TextColumn::make('name')->searchable()->description(fn (Automation $a) => Automation::TRIGGERS[$a->trigger] ?? $a->trigger),
+                TextColumn::make('delay_days')->label('Timing')->formatStateUsing(fn (int $state, Automation $a) => match ($a->trigger) {
+                    'win_back' => "after {$state} quiet days",
+                    default => $state ? "{$state} days after" : 'right away',
+                }),
+                TextColumn::make('channel')->badge()->formatStateUsing(fn (string $state) => Campaigns::CHANNELS[$state] ?? $state)
+                    ->color(fn (string $state) => match ($state) {
+                        'email' => 'info', 'whatsapp' => 'success', default => 'gray'
+                    }),
+                TextColumn::make('sent')->label('Sent')->alignEnd()->state(fn (Automation $a) => number_format($a->messages()->where('status', 'sent')->count())),
+                TextColumn::make('opened')->label('Opened')->alignEnd()->state(function (Automation $a) {
+                    $sent = $a->messages()->where('status', 'sent')->count();
+
+                    return $a->channel === 'email' && $sent ? round($a->messages()->whereNotNull('opened_at')->count() * 100 / $sent).'%' : '—';
+                }),
+                ToggleColumn::make('is_active')->label('On'),
+            ])
+            ->recordActions([EditAction::make(), self::testAction()])
+            ->emptyStateHeading('No automations');
+    }
+
+    public static function testAction(): Action
+    {
+        return Action::make('test')->label('Send test')->icon('heroicon-o-beaker')->color('gray')
+            ->schema(fn (Automation $record) => [TextInput::make('to')->label($record->channel === 'email' ? 'E-mail' : 'Phone number')->required()
+                ->default(fn () => $record->channel === 'email' ? auth()->user()?->email : auth()->user()?->phone)])
+            ->action(function (Automation $record, array $data, Campaigns $campaigns) {
+                $r = $campaigns->test($record, $data['to']);
+                $r['ok'] ? Notification::make()->title('Test sent to '.$data['to'])->success()->send()
+                    : Notification::make()->title('Test not sent')->body($r['error'] ?? '')->danger()->send();
+            });
+    }
+
+    public static function getPages(): array
+    {
+        return [
+            'index' => Pages\ListAutomations::route('/'),
+            'create' => Pages\CreateAutomation::route('/create'),
+            'edit' => Pages\EditAutomation::route('/{record}/edit'),
+        ];
+    }
+}

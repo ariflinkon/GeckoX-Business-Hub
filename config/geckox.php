@@ -118,19 +118,19 @@ return [
             'lost_after_days' => 7,
             'steps' => [
                 [
-                    'after_minutes' => 60, 'email' => true, 'sms' => false, 'coupon' => null,
+                    'after_minutes' => 60, 'email' => true, 'sms' => false, 'whatsapp' => false, 'coupon' => null,
                     'subject' => ['en' => 'Your {product} order is saved', 'bn' => '{product}-এর অর্ডারটি সেভ করা আছে'],
                     'text' => ['en' => "Hi {name}, you started an order for {product} ({plan}) but did not finish it. Everything you typed is saved, so it takes one click to continue.\n\nIf something stopped you, such as the payment or a question about the plan, just reply to this e-mail.", 'bn' => "{name}, আপনি {product} ({plan})-এর অর্ডার শুরু করেছিলেন কিন্তু শেষ করেননি। যা লিখেছিলেন সব সেভ আছে, এক ক্লিকেই আবার শুরু করতে পারবেন।\n\nপেমেন্ট বা প্ল্যান নিয়ে কোনো সমস্যা হলে এই ইমেইলের উত্তর দিন।"],
                     'sms_text' => ['en' => '{product}: your order is saved. Finish it here: {link}', 'bn' => '{product}: আপনার অর্ডার সেভ আছে। এখানে শেষ করুন: {link}'],
                 ],
                 [
-                    'after_minutes' => 1440, 'email' => true, 'sms' => true, 'coupon' => null,
+                    'after_minutes' => 1440, 'email' => true, 'sms' => true, 'whatsapp' => false, 'coupon' => null,
                     'subject' => ['en' => 'Questions about {product}?', 'bn' => '{product} নিয়ে কোনো প্রশ্ন আছে?'],
                     'text' => ['en' => "Hi {name}, if you are not sure which plan fits, call or WhatsApp us and a real person will help, in Bangla or English.\n\nYour order for {product} ({plan}, {amount}) is still saved.", 'bn' => "{name}, কোন প্ল্যানটা আপনার জন্য ঠিক তা নিয়ে দ্বিধা থাকলে ফোন বা WhatsApp করুন, একজন মানুষ বাংলা বা ইংরেজিতে সাহায্য করবেন।\n\n{product} ({plan}, {amount})-এর অর্ডারটি এখনো সেভ আছে।"],
                     'sms_text' => ['en' => 'Questions about {product}? Call or WhatsApp us. Your order: {link}', 'bn' => '{product} নিয়ে প্রশ্ন থাকলে ফোন বা WhatsApp করুন। আপনার অর্ডার: {link}'],
                 ],
                 [
-                    'after_minutes' => 4320, 'email' => true, 'sms' => false, 'coupon' => null,
+                    'after_minutes' => 4320, 'email' => true, 'sms' => false, 'whatsapp' => false, 'coupon' => null,
                     'subject' => ['en' => 'Last reminder about your {product} order', 'bn' => '{product}-এর অর্ডার নিয়ে শেষ রিমাইন্ডার'],
                     'text' => ['en' => "Hi {name}, this is our last note about your {product} order. We keep it saved for a few more days; after that you can always start a new one.", 'bn' => "{name}, {product}-এর অর্ডার নিয়ে এটাই আমাদের শেষ বার্তা। আরও কয়েক দিন অর্ডারটি সেভ থাকবে; এরপরও চাইলে নতুন করে অর্ডার করতে পারবেন।"],
                     'sms_text' => ['en' => '', 'bn' => ''],
@@ -196,6 +196,24 @@ return [
             'bing_verification' => null,
             'noindex' => false,
         ],
+        // Marketing e-mail (Admin → Settings → Marketing e-mail). API keys are saved encrypted (*_key_enc).
+        'marketing' => [
+            'provider' => 'smtp',            // smtp | brevo | sendlayer
+            'fallback' => null,              // used when the main service is at its limit
+            'from_email' => null,            // empty = MAIL_FROM_ADDRESS in .env
+            'from_name' => null,
+            'reply_to' => null,
+            // Hostinger mailboxes allow 1,000–3,000 e-mails a day; leave room for order e-mails.
+            'smtp_per_minute' => 10,
+            'smtp_per_day' => 700,
+            'brevo_per_minute' => 0,
+            'brevo_per_day' => 300,          // Brevo free plan
+            'sendlayer_per_minute' => 0,
+            'sendlayer_per_day' => 0,
+            'track_opens' => true,
+            'track_clicks' => true,
+            'checkout_opt_in' => true,       // show "send me offers" on the order form (unticked)
+        ],
         'mail' => [
             'admin_email' => 'hello@geckox.net',
             'notify_leads' => true,
@@ -224,6 +242,9 @@ return [
             'pairing_minutes' => 15,
             'default_per_minute' => 6,
             'default_per_day' => 200,
+            'whatsapp_enabled' => false,
+            'whatsapp_per_minute' => 3,
+            'whatsapp_per_day' => 100,
             'quiet_from' => '21:00',         // no marketing SMS between these times
             'quiet_to' => '09:00',
             'stop_keywords' => 'stop,unsubscribe,বন্ধ',
@@ -231,11 +252,11 @@ return [
             'reminder_days' => '7,1',        // renewal reminder SMS this many days before a license ends
             'marketing_footer' => ['en' => 'Reply STOP to opt out', 'bn' => 'বন্ধ করতে STOP লিখে পাঠান'],
             'templates' => [
-                'order_paid' => ['enabled' => false, 'text' => [
+                'order_paid' => ['enabled' => false, 'sms' => true, 'whatsapp' => false, 'text' => [
                     'en' => 'Hi {name}, payment for {product} (order {order}) is received. Your license: {portal}',
                     'bn' => '{name}, {product}-এর পেমেন্ট পেয়েছি (অর্ডার {order})। লাইসেন্স দেখুন: {portal}',
                 ]],
-                'license_expiring' => ['enabled' => false, 'text' => [
+                'license_expiring' => ['enabled' => false, 'sms' => true, 'whatsapp' => false, 'text' => [
                     'en' => '{product} license ends on {date}. Renew: {link}',
                     'bn' => '{product}-এর লাইসেন্সের মেয়াদ শেষ {date}। নবায়ন করুন: {link}',
                 ]],

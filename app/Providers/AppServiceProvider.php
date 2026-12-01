@@ -30,6 +30,8 @@ class AppServiceProvider extends ServiceProvider
         Redirect::saved(fn () => Cache::forget(HandleRedirects::CACHE_KEY));
         Redirect::deleted(fn () => Cache::forget(HandleRedirects::CACHE_KEY));
 
+        \App\Services\Marketing\Contacts::listen();
+
         // Any change to what visitors see rebuilds the cached pages (orders, leads and users do not).
         foreach ([\App\Models\Campaign::class, \App\Models\CareerOpening::class, \App\Models\Category::class, \App\Models\Client::class, \App\Models\Coupon::class,
             \App\Models\Faq::class, \App\Models\MenuItem::class, \App\Models\Page::class, \App\Models\Plan::class, \App\Models\Post::class, \App\Models\Product::class,

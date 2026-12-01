@@ -24,9 +24,11 @@ use Illuminate\Support\Str;
  */
 class SmsGateway
 {
-    public function enabled(): bool
+    public const CHANNELS = ['sms' => 'SMS', 'whatsapp' => 'WhatsApp'];
+
+    public function enabled(string $channel = 'sms'): bool
     {
-        return (bool) setting('sms.enabled', false);
+        return (bool) setting($channel === 'whatsapp' ? 'sms.whatsapp_enabled' : 'sms.enabled', false);
     }
 
     /** Bangladesh numbers become 8801XXXXXXXXX; other numbers keep their digits (country code included). */
@@ -62,8 +64,9 @@ class SmsGateway
     {
         $phone = self::normalize($to);
         $purpose = array_key_exists($purpose, SmsMessage::PRIORITY) ? $purpose : 'marketing';
+        $channel = ($options['channel'] ?? 'sms') === 'whatsapp' ? 'whatsapp' : 'sms';
         $body = trim($body);
-        if (! $phone || $body === '' || (! $this->enabled() && empty($options['force']))) {
+        if (! $phone || $body === '' || (! $this->enabled($channel) && empty($options['force']))) {
             return null;
         }
         if ($purpose === 'marketing') {
@@ -81,8 +84,9 @@ class SmsGateway
 
         return SmsMessage::create([
             'uuid' => (string) Str::uuid(),
+            'channel' => $channel,
             'to' => $phone,
-            'body' => mb_substr($body, 0, 1530),
+            'body' => mb_substr($body, 0, $channel === 'whatsapp' ? 4000 : 1530),
             'purpose' => $purpose,
             'priority' => $options['priority'] ?? SmsMessage::PRIORITY[$purpose],
             'status' => 'queued',
@@ -108,7 +112,12 @@ class SmsGateway
         }
         $body = strtr($text, collect($vars)->mapWithKeys(fn ($v, $k) => ['{'.$k.'}' => (string) $v])->all());
 
-        return $this->queue($to, $body, $options['purpose'] ?? 'transactional', $options);
+        $purpose = $options['purpose'] ?? 'transactional';
+        // The same notice can also go out on WhatsApp (own WhatsApp server), set per template.
+        $wa = setting("sms.templates.$name.whatsapp", false) ? $this->queue($to, $body, $purpose, ['channel' => 'whatsapp'] + $options) : null;
+        $sms = setting("sms.templates.$name.sms", true) ? $this->queue($to, $body, $purpose, ['channel' => 'sms'] + $options) : null;
+
+        return $sms ?? $wa;
     }
 
     // ------------------------------------------------------------------ phone side
@@ -121,7 +130,8 @@ class SmsGateway
      */
     public function claim(SmsDevice $device, int $max = 10): Collection
     {
-        if (! $this->enabled() || ! $device->is_active) {
+        $channel = $device->channel ?: 'sms';
+        if (! $this->enabled($channel) || ! $device->is_active) {
             return collect();
         }
         $now = now();
@@ -141,6 +151,7 @@ class SmsGateway
 
         $ids = SmsMessage::query()
             ->where('status', 'queued')
+            ->where('channel', $channel)
             ->whereIn('purpose', $purposes)
             ->where(fn ($q) => $q->whereNull('sms_device_id')->orWhere('sms_device_id', $device->id))
             ->where(fn ($q) => $q->whereNull('send_after')->orWhere('send_after', '<=', $now))
@@ -230,7 +241,8 @@ class SmsGateway
     public function failOrRetry(SmsMessage $msg, string $error): void
     {
         $max = max(1, (int) setting('sms.max_attempts', 3));
-        if ($msg->attempts < $max) {
+        // A number that is not on WhatsApp will not be on it a minute later either.
+        if ($msg->attempts < $max && $error !== 'NOT_ON_WHATSAPP') {
             $msg->forceFill([
                 'status' => 'queued', 'sms_device_id' => null, 'claim_token' => null, 'error' => mb_substr($error, 0, 250),
                 'send_after' => now()->addMinutes(2 ** max(0, $msg->attempts)),   // 2, 4, 8… minutes

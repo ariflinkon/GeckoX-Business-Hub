@@ -116,7 +116,7 @@ class CartRecovery
         return $out;
     }
 
-    /** @return array{0:int,1:int} e-mails and SMS sent */
+    /** @return array{0:int,1:int} e-mails, and SMS + WhatsApp messages queued */
     public function remind(CheckoutCart $cart, array $step): array
     {
         if (! $cart->plan?->product) {
@@ -132,9 +132,11 @@ class CartRecovery
                 report($e);
             }
         }
-        if (! empty($step['sms']) && $cart->phone) {
-            $text = strtr((string) t($step['sms_text'] ?? null, $cart->locale), $vars);
-            $texted = $this->sms->queue($cart->phone, $text, 'marketing', ['related' => $cart, 'user' => $cart->user]) ? 1 : 0;
+        $text = strtr((string) t($step['sms_text'] ?? null, $cart->locale), $vars);
+        foreach (['sms', 'whatsapp'] as $channel) {
+            if (! empty($step[$channel]) && $cart->phone && $this->sms->queue($cart->phone, $text, 'marketing', ['related' => $cart, 'user' => $cart->user, 'channel' => $channel])) {
+                $texted++;
+            }
         }
 
         return [$mailed, $texted];

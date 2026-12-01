@@ -161,6 +161,12 @@
             <input type="checkbox" name="agree" value="1" required class="mt-0.5 h-4 w-4 accent-[var(--gx-primary)]" @checked(old('agree'))>
             <span>{!! __('site.checkout.agree', ['terms' => '<a class="link-u font-medium" target="_blank" href="'.url('/terms').'">'.__('site.checkout.terms').'</a>', 'refund' => '<a class="link-u font-medium" target="_blank" href="'.url('/refund-policy').'">'.__('site.checkout.refund').'</a>']) !!}</span>
         </label>
+        @if(setting('marketing.checkout_opt_in', true))
+            <label class="mt-3 flex gap-3 text-sm text-muted">
+                <input type="checkbox" name="marketing_opt_in" value="1" class="mt-0.5 h-4 w-4 accent-[var(--gx-primary)]" @checked(old('marketing_opt_in'))>
+                <span>{{ __('site.marketing.opt_in') }}</span>
+            </label>
+        @endif
         <button type="submit" data-loading="{{ __('site.form.sending') }}" class="btn btn-dark mt-6 w-full !py-4 text-base">{{ $total <= 0 ? __('site.checkout.place') : ($plan->deposit_percent ? __('site.checkout.continue_pay') : __('site.checkout.pay', ['amount' => money($total)])) }}</button>
         <p class="mt-4 flex items-start gap-2 text-xs text-muted"><svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>{{ __('site.checkout.secure') }} {{ __('site.checkout.license') }}</p>
     </aside>

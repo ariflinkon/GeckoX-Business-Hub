@@ -113,6 +113,15 @@ return [
         'order_subject' => 'Your GeckoX order :number', 'thanks' => 'Thank you, :name!',
         'order_paid' => 'Your payment for :item is confirmed.', 'help' => 'Need help? Reply to this email or write to :email.',
     ],
+    'marketing' => [
+        'unsubscribe_title' => 'Stop our e-mails?',
+        'unsubscribe_text' => 'We will stop sending offers and news to :email. Order receipts and licence e-mails still arrive.',
+        'unsubscribe_button' => 'Yes, unsubscribe me',
+        'unsubscribed' => 'You are unsubscribed',
+        'unsubscribed_text' => 'You will not get our offers and news any more. Order receipts and licence e-mails still arrive.',
+        'bad_link' => 'This link is not valid any more',
+        'opt_in' => 'Send me offers and product news by e-mail (you can stop any time)',
+    ],
     'recovery' => [
         'stopped' => 'Reminders stopped.',
         'stopped_text' => 'We will not send more reminders about this order. You can still finish it any time from our website.',

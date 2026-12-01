@@ -35,16 +35,17 @@ class RecoverySettings extends SettingsPage
                 ]),
             ]),
             Repeater::make('steps')->label('Reminder steps')->schema([
-                Grid::make(4)->schema([
+                Grid::make(5)->schema([
                     TextInput::make('after_minutes')->label('Send after (minutes without activity)')->numeric()->minValue(15)->required()
                         ->helperText('60 = 1 hour · 1440 = 1 day · 4320 = 3 days'),
                     Toggle::make('email')->label('E-mail')->inline(false),
                     Toggle::make('sms')->label('SMS')->inline(false),
+                    Toggle::make('whatsapp')->label('WhatsApp')->inline(false)->helperText('Uses the SMS text.'),
                     TextInput::make('coupon')->label('Coupon (optional)')->helperText('Applied automatically when they open the link. Create it in Coupons.'),
                 ]),
                 Fields::text('subject', 'E-mail subject'),
                 Fields::textarea('text', 'E-mail text', false, 4),
-                Fields::text('sms_text', 'SMS text'),
+                Fields::text('sms_text', 'SMS / WhatsApp text'),
             ])->itemLabel(fn (array $state) => isset($state['after_minutes']) ? 'After '.self::human((int) $state['after_minutes']) : null)
                 ->collapsible()->reorderable()->maxItems(5)->defaultItems(0)
                 ->helperText('Placeholders: {name} {product} {plan} {amount} {link} {coupon}. The e-mail adds the order summary, a "Complete my order" button and a stop link.'),

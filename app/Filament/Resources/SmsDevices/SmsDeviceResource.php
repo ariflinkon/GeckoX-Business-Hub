@@ -24,25 +24,33 @@ class SmsDeviceResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-device-phone-mobile';
 
-    protected static string|UnitEnum|null $navigationGroup = 'Sales & Marketing';
+    protected static string|UnitEnum|null $navigationGroup = 'Marketing';
 
     protected static ?int $navigationSort = 20;
 
     protected static ?string $modelLabel = 'SMS phone';
 
-    protected static ?string $navigationLabel = 'SMS phones';
+    protected static ?string $navigationLabel = 'SMS phones & WhatsApp';
 
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            Grid::make(2)->schema([
+            Grid::make(3)->schema([
                 TextInput::make('name')->required()->placeholder('Office phone · GP SIM'),
-                TextInput::make('phone_number')->label('SIM number (info)'),
+                \Filament\Forms\Components\Select::make('channel')->label('Sends')->options(['sms' => 'SMS (Android phone with a SIM)', 'whatsapp' => 'WhatsApp (your own WhatsApp server)'])
+                    ->default('sms')->required()->live()
+                    ->afterStateUpdated(function ($state, $set) {
+                        $wa = $state === 'whatsapp';
+                        $set('per_minute', (int) setting($wa ? 'sms.whatsapp_per_minute' : 'sms.default_per_minute', $wa ? 3 : 6));
+                        $set('per_day', (int) setting($wa ? 'sms.whatsapp_per_day' : 'sms.default_per_day', $wa ? 100 : 200));
+                    })
+                    ->helperText('A WhatsApp server pairs with the same code and API as a phone and only takes WhatsApp messages.'),
+                TextInput::make('phone_number')->label('Number (info)'),
             ]),
             Grid::make(4)->schema([
-                TextInput::make('per_minute')->label('SMS per minute')->numeric()->minValue(1)->default(fn () => (int) setting('sms.default_per_minute', 6))->required(),
-                TextInput::make('per_day')->label('SMS per day')->numeric()->minValue(1)->default(fn () => (int) setting('sms.default_per_day', 200))->required(),
-                Toggle::make('allow_marketing')->label('Also send marketing SMS')->default(true)->inline(false),
+                TextInput::make('per_minute')->label('Messages per minute')->numeric()->minValue(1)->default(fn () => (int) setting('sms.default_per_minute', 6))->required(),
+                TextInput::make('per_day')->label('Messages per day')->numeric()->minValue(1)->default(fn () => (int) setting('sms.default_per_day', 200))->required(),
+                Toggle::make('allow_marketing')->label('Also send marketing')->default(true)->inline(false),
                 Toggle::make('is_active')->label('Active')->default(true)->inline(false),
             ]),
         ]);
@@ -52,6 +60,7 @@ class SmsDeviceResource extends Resource
     {
         return $table
             ->columns([
+                TextColumn::make('channel')->label('Sends')->badge()->formatStateUsing(fn (?string $state) => $state === 'whatsapp' ? 'WhatsApp' : 'SMS')->color(fn (?string $state) => $state === 'whatsapp' ? 'success' : 'gray'),
                 TextColumn::make('name')->description(fn (SmsDevice $d) => trim(($d->operator ?: '').' '.($d->phone_number ?: '')) ?: null)->searchable(),
                 TextColumn::make('online')->label('Status')->badge()
                     ->state(fn (SmsDevice $d) => ! $d->isPaired() ? 'Not paired' : (! $d->is_active ? 'Off' : ($d->isOnline() ? 'Online' : 'Offline')))
@@ -90,7 +99,7 @@ class SmsDeviceResource extends Resource
                     $code = $d->startPairing();
                     \Illuminate\Support\Facades\Cache::put($key, $code, $d->pairing_expires_at);
                 }
-                $payload = json_encode(['type' => 'geckox-sms', 'v' => 1, 'server' => url('/'), 'code' => $code], JSON_UNESCAPED_SLASHES);
+                $payload = json_encode(['type' => $d->channel === 'whatsapp' ? 'geckox-whatsapp' : 'geckox-sms', 'v' => 1, 'server' => url('/'), 'code' => $code], JSON_UNESCAPED_SLASHES);
                 $svg = (new QRCode(new QROptions(['outputType' => \chillerlan\QRCode\Output\QROutputInterface::MARKUP_SVG, 'outputBase64' => false, 'eccLevel' => \chillerlan\QRCode\Common\EccLevel::M, 'addQuietzone' => true])))->render($payload);
                 $svg = preg_replace('/^<\?xml[^>]*>\s*/', '', $svg);
 

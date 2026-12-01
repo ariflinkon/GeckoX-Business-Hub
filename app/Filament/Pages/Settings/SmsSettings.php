@@ -30,8 +30,12 @@ class SmsSettings extends SettingsPage
         $vars = 'Placeholders: {name} {order} {amount} {product} {portal} · expiry: {product} {date} {link}';
 
         return [
-            Section::make('Gateway')->description('Promotional SMS sent by your own Android phones (GeckoX SMS app). Add and pair phones in Sales & Marketing → SMS phones. SMS are never used for sign-up or sign-in.')->schema([
-                Toggle::make('enabled')->label('Send SMS'),
+            Section::make('Gateway')->description('Promotional SMS sent by your own Android phones (GeckoX SMS app). Add and pair phones in Marketing → SMS phones & WhatsApp. SMS are never used for sign-up or sign-in.')->schema([
+                Grid::make(2)->schema([
+                    Toggle::make('enabled')->label('Send SMS'),
+                    Toggle::make('whatsapp_enabled')->label('Send WhatsApp messages')
+                        ->helperText('Through your own WhatsApp server, paired in SMS phones as a "WhatsApp server". Same queue, limits, quiet hours and STOP list. See docs/whatsapp-gateway-api.md.'),
+                ]),
                 Grid::make(4)->schema([
                     TextInput::make('poll_seconds')->label('Phone checks for new SMS every (seconds)')->numeric()->minValue(5)->maxValue(300),
                     TextInput::make('claim_batch')->label('SMS per check')->numeric()->minValue(1)->maxValue(50),
@@ -47,6 +51,9 @@ class SmsSettings extends SettingsPage
                     TextInput::make('default_per_minute')->label('New phone: SMS per minute')->numeric()->minValue(1)
                         ->helperText('Operators block SIMs that send too fast. 4–8 per minute is safe for most BD SIMs.'),
                     TextInput::make('default_per_day')->label('New phone: SMS per day')->numeric()->minValue(1),
+                    TextInput::make('whatsapp_per_minute')->label('New WhatsApp server: messages per minute')->numeric()->minValue(1)
+                        ->helperText('WhatsApp bans numbers that send bulk messages fast. Start low.'),
+                    TextInput::make('whatsapp_per_day')->label('New WhatsApp server: messages per day')->numeric()->minValue(1),
                     TextInput::make('pairing_minutes')->label('Pairing code valid for (min)')->numeric()->minValue(1),
                 ]),
             ]),
@@ -61,12 +68,20 @@ class SmsSettings extends SettingsPage
                 ]),
                 Fields::text('marketing_footer', 'Added under every marketing SMS'),
             ]),
-            Section::make('Automatic SMS (off unless you switch them on)')->description($vars)->schema([
-                Toggle::make('templates.order_paid.enabled')->label('After payment'),
+            Section::make('Automatic SMS and WhatsApp (off unless you switch them on)')->description($vars)->schema([
+                Grid::make(3)->schema([
+                    Toggle::make('templates.order_paid.enabled')->label('After payment'),
+                    Toggle::make('templates.order_paid.sms')->label('by SMS')->default(true),
+                    Toggle::make('templates.order_paid.whatsapp')->label('by WhatsApp'),
+                ]),
                 Fields::textarea('templates.order_paid.text', 'Payment received', false, 2),
                 Grid::make(2)->schema([
                     Toggle::make('templates.license_expiring.enabled')->label('Before a license ends')->inline(false),
                     TextInput::make('reminder_days')->label('Days before the end (comma separated)')->placeholder('7,1'),
+                ]),
+                Grid::make(2)->schema([
+                    Toggle::make('templates.license_expiring.sms')->label('by SMS')->default(true),
+                    Toggle::make('templates.license_expiring.whatsapp')->label('by WhatsApp'),
                 ]),
                 Fields::textarea('templates.license_expiring.text', 'License ending soon', false, 2),
             ]),

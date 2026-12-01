@@ -26,7 +26,7 @@ class TrackingSettings extends SettingsPage
     protected function fields(): array
     {
         return [
-            Section::make('Meta (Facebook & Instagram)')->description('PageView, ViewContent, InitiateCheckout, AddPaymentInfo, Lead and Purchase fire automatically. With an access token, Lead and Purchase are also sent server-side (Conversions API) with the same event ID, so they are counted once. Every server-side call is listed in Sales & Marketing → Conversion log.')->schema([
+            Section::make('Meta (Facebook & Instagram)')->description('PageView, ViewContent, InitiateCheckout, AddPaymentInfo, Lead and Purchase fire automatically. With an access token, Lead and Purchase are also sent server-side (Conversions API) with the same event ID, so they are counted once. Every server-side call is listed in Marketing → Conversion log.')->schema([
                 Grid::make(3)->schema([
                     TextInput::make('meta_pixel_id')->label('Pixel / Dataset ID'),
                     TextInput::make('meta_capi_token')->label('Conversions API access token')->password()->revealable(),

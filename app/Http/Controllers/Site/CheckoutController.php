@@ -221,6 +221,9 @@ class CheckoutController extends Controller
             'ip' => $request->ip(),
         ]);
         app(CartRecovery::class)->converted($order, $request->input('cart_token') ?: $request->session()->get('cart_token'));
+        if ($request->boolean('marketing_opt_in')) {
+            app(\App\Services\Marketing\Contacts::class)->touch(['email' => $order->email, 'phone' => $order->phone, 'name' => $order->customer_name, 'locale' => $order->locale, 'user_id' => $order->user_id, 'opt_in' => true]);
+        }
 
         $coupon?->increment('used_count');
 

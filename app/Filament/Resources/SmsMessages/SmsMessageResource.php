@@ -24,13 +24,13 @@ class SmsMessageResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-chat-bubble-bottom-center-text';
 
-    protected static string|UnitEnum|null $navigationGroup = 'Sales & Marketing';
+    protected static string|UnitEnum|null $navigationGroup = 'Marketing';
 
     protected static ?int $navigationSort = 21;
 
     protected static ?string $modelLabel = 'SMS';
 
-    protected static ?string $pluralModelLabel = 'SMS outbox';
+    protected static ?string $pluralModelLabel = 'SMS & WhatsApp outbox';
 
     public static function canCreate(): bool
     {
@@ -48,6 +48,7 @@ class SmsMessageResource extends Resource
     {
         return $table
             ->columns([
+                TextColumn::make('channel')->label('Via')->badge()->formatStateUsing(fn (?string $state) => $state === 'whatsapp' ? 'WhatsApp' : 'SMS')->color(fn (?string $state) => $state === 'whatsapp' ? 'success' : 'gray'),
                 TextColumn::make('to')->searchable()->fontFamily('mono')->description(fn (SmsMessage $m) => $m->user?->name),
                 TextColumn::make('body')->limit(70)->wrap()->searchable()->tooltip(fn (SmsMessage $m) => $m->body),
                 TextColumn::make('purpose')->badge()->color(fn (string $state) => $state === 'marketing' ? 'warning' : 'gray'),
@@ -62,6 +63,7 @@ class SmsMessageResource extends Resource
             ])
             ->filters([
                 SelectFilter::make('status')->options(['queued' => 'Queued', 'sending' => 'Sending', 'sent' => 'Sent', 'delivered' => 'Delivered', 'failed' => 'Failed', 'cancelled' => 'Cancelled']),
+                SelectFilter::make('channel')->label('Via')->options(\App\Services\SmsGateway::CHANNELS),
                 SelectFilter::make('purpose')->options(['marketing' => 'Marketing', 'transactional' => 'Service notice']),
                 SelectFilter::make('sms_device_id')->label('Phone')->relationship('device', 'name'),
             ])

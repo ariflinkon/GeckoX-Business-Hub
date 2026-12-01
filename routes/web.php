@@ -41,6 +41,10 @@ Route::middleware('site')->group(function () {
     Route::post('checkout/{plan}/save', [CheckoutController::class, 'capture'])->middleware('throttle:30,1')->name('checkout.capture');
     Route::get('checkout/continue/{token}', [CheckoutController::class, 'recover'])->middleware('throttle:30,1')->name('cart.recover');
     Route::match(['get', 'post'], 'checkout/continue/{token}/stop', [CheckoutController::class, 'stopReminders'])->middleware('throttle:30,1')->name('cart.stop');
+    // Marketing e-mails: open pixel, tracked links, unsubscribe (one-click POST from mail apps too).
+    Route::get('m/o/{token}.gif', [\App\Http\Controllers\Site\MarketingController::class, 'open'])->name('marketing.open');
+    Route::get('m/c/{token}', [\App\Http\Controllers\Site\MarketingController::class, 'click'])->middleware('throttle:60,1')->name('marketing.click');
+    Route::match(['get', 'post'], 'm/u/{token}', [\App\Http\Controllers\Site\MarketingController::class, 'unsubscribe'])->middleware('throttle:30,1')->name('marketing.unsubscribe');
     Route::get('orders/{order}', [CheckoutController::class, 'order'])->name('orders.show');
     Route::get('orders/{order}/invoice', [CheckoutController::class, 'invoice'])->name('orders.invoice');
     Route::match(['get', 'post'], 'payment/eps/{status}', [CheckoutController::class, 'epsCallback'])

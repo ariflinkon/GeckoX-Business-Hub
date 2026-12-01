@@ -47,7 +47,8 @@ class AdminPanelProvider extends PanelProvider
             ->navigationGroups([
                 NavigationGroup::make('Website'),
                 NavigationGroup::make('Catalog'),
-                NavigationGroup::make('Sales & Marketing'),
+                NavigationGroup::make('Sales'),
+                NavigationGroup::make('Marketing'),
                 NavigationGroup::make('People'),
                 NavigationGroup::make('Settings')->collapsed(),
             ])
