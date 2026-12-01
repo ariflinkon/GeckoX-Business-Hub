@@ -94,7 +94,11 @@ class BroadcastResource extends Resource
         if ($b->channel === 'email') {
             $items[] = ['Opened', number_format($s['opened']).' ('.$pct($s['opened']).')'];
             $items[] = ['Clicked', number_format($s['clicked']).' ('.$pct($s['clicked']).')'];
+            $items[] = ['Clicked after opening', $s['opened'] ? round($s['clicked'] * 100 / $s['opened']).'%' : '—'];
             $items[] = ['Unsubscribed', number_format($s['unsubscribed'])];
+        } else {
+            $items[] = ['Delivered', number_format($s['delivered']).' ('.$pct($s['delivered']).')'];
+            $items[] = ['Clicked a link', number_format($s['clicked']).' ('.$pct($s['clicked']).')'];
         }
         if ($s['failed']) {
             $items[] = ['Failed', number_format($s['failed'])];
@@ -118,16 +122,16 @@ class BroadcastResource extends Resource
                         'sent' => 'success', 'sending' => 'warning', 'scheduled' => 'info', 'cancelled' => 'danger', default => 'gray'
                     }),
                 TextColumn::make('recipients')->numeric()->alignEnd(),
-                TextColumn::make('opens')->label('Opened')->alignEnd()->state(function (Broadcast $b) {
-                    if ($b->channel !== 'email' || $b->editable()) {
+                TextColumn::make('opens')->label('Opened / delivered')->alignEnd()->state(function (Broadcast $b) {
+                    if ($b->editable()) {
                         return '—';
                     }
                     $s = $b->stats();
 
-                    return $s['sent'] ? round($s['opened'] * 100 / $s['sent']).'%' : '—';
+                    return $s['sent'] ? round(($b->channel === 'email' ? $s['opened'] : $s['delivered']) * 100 / $s['sent']).'%' : '—';
                 }),
                 TextColumn::make('clicks')->label('Clicked')->alignEnd()->state(function (Broadcast $b) {
-                    if ($b->channel !== 'email' || $b->editable()) {
+                    if ($b->editable()) {
                         return '—';
                     }
                     $s = $b->stats();
@@ -143,7 +147,7 @@ class BroadcastResource extends Resource
             ->recordActions([EditAction::make()->label(fn (Broadcast $b) => $b->editable() ? 'Edit' : 'View'), ...self::actions()])
             ->defaultSort('id', 'desc')
             ->emptyStateHeading('No campaigns yet')
-            ->emptyStateDescription('Write an e-mail, SMS or WhatsApp message once and send it to a segment. Opens and clicks are counted for e-mail.');
+            ->emptyStateDescription('Write an e-mail, SMS or WhatsApp message once and send it to a segment. E-mail opens and clicks are counted per person; links in SMS and WhatsApp become short tracked links, so their clicks are counted too.');
     }
 
     /** Test, send, schedule, cancel and copy: on the list and on the edit page. */
@@ -202,6 +206,11 @@ class BroadcastResource extends Resource
                     $livewire->redirect(self::getUrl('edit', ['record' => $copy]));
                 }),
         ];
+    }
+
+    public static function getRelations(): array
+    {
+        return [\App\Filament\Resources\Broadcasts\RelationManagers\RecipientsRelationManager::class];
     }
 
     public static function getPages(): array

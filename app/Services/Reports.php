@@ -99,6 +99,35 @@ class Reports
         })->map(fn ($g, $name) => ['name' => $name, 'orders' => $g->count(), 'revenue' => (float) $g->sum('amount')])->sortByDesc('revenue')->values()->all();
     }
 
+    /**
+     * Campaign and automation messages sent in the period, per channel: sent, delivered (texts), opened (e-mail),
+     * clicked and unsubscribed, plus the campaigns with the most clicks.
+     */
+    public function marketing(CarbonImmutable $from, CarbonImmutable $to): array
+    {
+        $sms = (new \App\Models\MarketingMessage)->getMorphClass();
+        $rows = \App\Models\MarketingMessage::query()->where('status', 'sent')->whereBetween('sent_at', [$from, $to])
+            ->selectRaw('channel, count(*) as sent, sum(opened_at is not null) as opened, sum(clicked_at is not null) as clicked, sum(unsubscribed_at is not null) as unsubscribed')
+            ->groupBy('channel')->get()->keyBy('channel');
+        $delivered = \App\Models\SmsMessage::query()->where('related_type', $sms)->whereNotNull('delivered_at')
+            ->whereIn('related_id', \App\Models\MarketingMessage::query()->select('id')->where('status', 'sent')->whereBetween('sent_at', [$from, $to]))
+            ->selectRaw('channel, count(*) as n')->groupBy('channel')->pluck('n', 'channel');
+
+        $channels = [];
+        foreach (\App\Services\Marketing\Campaigns::CHANNELS as $key => $name) {
+            $r = $rows->get($key);
+            $sent = (int) ($r->sent ?? 0);
+            $channels[] = ['key' => $key, 'name' => $name, 'sent' => $sent, 'delivered' => (int) ($delivered[$key] ?? 0),
+                'opened' => (int) ($r->opened ?? 0), 'clicked' => (int) ($r->clicked ?? 0), 'unsubscribed' => (int) ($r->unsubscribed ?? 0)];
+        }
+        $top = \App\Models\Broadcast::query()->whereBetween('started_at', [$from, $to])
+            ->withCount(['messages as sent' => fn ($q) => $q->where('status', 'sent'), 'messages as opened' => fn ($q) => $q->whereNotNull('opened_at'), 'messages as clicked' => fn ($q) => $q->whereNotNull('clicked_at')])
+            ->orderByDesc('clicked')->limit(5)->get()
+            ->map(fn ($b) => ['name' => $b->name, 'channel' => $b->channel, 'sent' => (int) $b->sent, 'opened' => (int) $b->opened, 'clicked' => (int) $b->clicked, 'url' => \App\Filament\Resources\Broadcasts\BroadcastResource::getUrl('edit', ['record' => $b])])->all();
+
+        return ['channels' => $channels, 'top' => $top];
+    }
+
     public function byMethod(Collection $orders): array
     {
         return $orders->groupBy(fn (Order $o) => $o->payment_method === 'manual' ? ($o->manual_method ?: 'manual') : strtoupper((string) $o->payment_method))

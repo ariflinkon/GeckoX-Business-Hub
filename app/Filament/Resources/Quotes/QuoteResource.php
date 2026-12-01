@@ -39,6 +39,8 @@ class QuoteResource extends Resource
 
     protected static string|UnitEnum|null $navigationGroup = 'Sales';
 
+    protected static ?string $navigationParentItem = 'Service orders';
+
     protected static ?int $navigationSort = 3;
 
     protected static ?string $navigationLabel = 'Quotations';
@@ -182,7 +184,7 @@ class QuoteResource extends Resource
 
     public static function getNavigationBadge(): ?string
     {
-        $n = Quote::where('status', 'viewed')->count();
+        $n = \App\Support\AdminCache::remember('badge:'.static::class, fn () => Quote::where('status', 'viewed')->count());
 
         return $n ? (string) $n : null;
     }

@@ -38,6 +38,8 @@ class JobApplicationResource extends Resource
 
     protected static string|UnitEnum|null $navigationGroup = 'People';
 
+    protected static ?string $navigationParentItem = 'Job Openings';
+
     protected static ?int $navigationSort = 3;
 
     protected static ?string $modelLabel = 'Job application';

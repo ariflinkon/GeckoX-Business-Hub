@@ -78,7 +78,7 @@ class TicketResource extends Resource
 
     public static function getNavigationBadge(): ?string
     {
-        $n = Ticket::where('status', 'open')->count();
+        $n = \App\Support\AdminCache::remember('badge:'.static::class, fn () => Ticket::where('status', 'open')->count());
 
         return $n ? (string) $n : null;
     }

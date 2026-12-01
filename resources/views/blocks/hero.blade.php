@@ -8,7 +8,8 @@
     // The last line of the heading carries the promise, so it gets the brand highlighter.
     $lines = preg_split('/\R/u', trim((string) t($d['heading'] ?? null)));
 @endphp
-<section class="relative overflow-hidden">
+<section class="relative isolate overflow-hidden">
+    @include('blocks.partials.hero-rings')
     <div class="container-x grid gap-14 pb-14 pt-12 md:pb-20 md:pt-16 lg:grid-cols-[1.2fr_1fr] lg:items-center lg:gap-12 lg:pt-20">
         <div class="reveal">
             @if($e = t($d['eyebrow'] ?? null))
@@ -24,7 +25,7 @@
             @endif
             <div class="gx-rise mt-9 flex flex-wrap items-center gap-x-7 gap-y-4" style="--d:420ms">
                 @if($l = t($d['primary_label'] ?? null))
-                    <a href="{{ url($d['primary_url'] ?? '/get-a-quote') }}" class="btn btn-dark !rounded-full !px-6 !py-3.5 text-[15.5px]">{{ $l }} <span class="gx-arrow" aria-hidden="true">→</span></a>
+                    <a href="{{ url($d['primary_url'] ?? '/get-a-quote') }}" class="btn btn-dark !px-6 !py-3.5 text-[15.5px]">{{ $l }} <span class="gx-arrow" aria-hidden="true">→</span></a>
                 @endif
                 @if($l = t($d['secondary_label'] ?? null))
                     <a href="{{ url($d['secondary_url'] ?? '/pricing') }}" class="group inline-flex items-center gap-1.5 text-[15.5px] font-semibold text-ink"><span class="link-u">{{ $l }}</span> <span class="gx-arrow" aria-hidden="true">→</span></a>
@@ -34,7 +35,7 @@
 
         <div class="reveal" style="--d:200ms">
             @if(!empty($d['image']))
-                <img src="{{ media($d['image']) }}" alt="" class="w-full rounded-[28px] object-cover" fetchpriority="high">
+                <img src="{{ media($d['image']) }}" alt="" class="w-full rounded-[12px] object-cover" fetchpriority="high">
             @else
                 @include('blocks.partials.hero-visual')
             @endif
@@ -71,7 +72,8 @@
     $wide = $division || !empty($d['image']);
     $lines = preg_split('/\R/u', trim((string) t($d['heading'] ?? null)));
 @endphp
-<section class="border-b border-line">
+<section class="relative isolate overflow-hidden border-b border-line">
+    @include('blocks.partials.hero-rings')
     <div class="container-x grid gap-12 py-14 md:py-20 {{ $wide ? 'lg:grid-cols-[1.1fr_1fr] lg:items-center lg:gap-16' : '' }}">
         <div class="reveal {{ $wide ? '' : 'max-w-3xl' }}">
             @if($division)
@@ -87,7 +89,7 @@
             @if($s = t($d['subheading'] ?? null))<p class="gx-rise mt-6 max-w-xl text-[17px] leading-relaxed text-muted md:text-[1.15rem]" style="--d:260ms">{{ $s }}</p>@endif
             <div class="gx-rise mt-8 flex flex-wrap items-center gap-x-7 gap-y-4" style="--d:340ms">
                 @if($l = t($d['primary_label'] ?? null))
-                    <a href="{{ url($d['primary_url'] ?? '/get-a-quote') }}" class="btn btn-dark !rounded-full !px-6 !py-3.5">{{ $l }} <span class="gx-arrow" aria-hidden="true">→</span></a>
+                    <a href="{{ url($d['primary_url'] ?? '/get-a-quote') }}" class="btn btn-dark !px-6 !py-3.5">{{ $l }} <span class="gx-arrow" aria-hidden="true">→</span></a>
                 @endif
                 @if($l = t($d['secondary_label'] ?? null))
                     <a href="{{ url($d['secondary_url'] ?? '/pricing') }}" class="inline-flex items-center gap-1.5 text-[15px] font-semibold text-ink"><span class="link-u">{{ $l }}</span> <span class="gx-arrow" aria-hidden="true">→</span></a>
@@ -100,7 +102,7 @@
             @endif
         </div>
         @if(!empty($d['image']))
-            <div class="reveal" style="--d:160ms"><img src="{{ media($d['image']) }}" alt="" class="aspect-[4/3.4] w-full rounded-[24px] object-cover"></div>
+            <div class="reveal" style="--d:160ms"><img src="{{ media($d['image']) }}" alt="" class="aspect-[4/3.4] w-full rounded-[12px] object-cover"></div>
         @elseif($menu->isNotEmpty())
             <div class="reveal" style="--d:160ms">
                 <p class="flex items-center justify-between border-b-2 border-ink pb-3 text-[14px] font-semibold text-ink">

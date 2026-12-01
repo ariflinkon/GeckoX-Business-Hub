@@ -49,7 +49,7 @@
     </div>
 
     {{-- Order alert --}}
-    <div class="float-y absolute -left-6 -bottom-8 hidden w-[244px] rounded-2xl border border-line bg-paper p-4 shadow-[0_24px_48px_-20px_rgba(0,0,0,.3)] sm:block lg:-left-14">
+    <div class="float-y absolute -left-6 -bottom-8 hidden w-[244px] rounded-[10px] border border-line bg-paper p-4 shadow-[0_24px_48px_-20px_rgba(0,0,0,.3)] sm:block lg:-left-14">
         <div class="flex items-center gap-2.5">
             <span class="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-ink text-paper"><x-site.icon name="shopping-bag" class="h-4 w-4" /></span>
             <span class="min-w-0 flex-1">

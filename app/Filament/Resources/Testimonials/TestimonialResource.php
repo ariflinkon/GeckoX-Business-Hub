@@ -38,6 +38,8 @@ class TestimonialResource extends Resource
 
     protected static string|UnitEnum|null $navigationGroup = 'Website';
 
+    protected static ?string $navigationParentItem = 'Case Studies';
+
     protected static ?int $navigationSort = 7;
 
     protected static ?string $modelLabel = 'Testimonial';

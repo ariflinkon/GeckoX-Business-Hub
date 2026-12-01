@@ -10,7 +10,7 @@ class Product extends Model
 {
     use HasTranslations;
 
-    protected array $translatable = ['name', 'tagline', 'description', 'seo'];
+    protected array $translatable = ['name', 'tagline', 'description', 'seo', 'download_note'];
 
     protected $guarded = ['id'];
 
@@ -21,6 +21,7 @@ class Product extends Model
         'is_active' => 'boolean',
         'license_snapshot' => 'array',
         'landing' => 'array',
+        'download_note' => 'array',
         'license_synced_at' => 'datetime',
     ];
 
@@ -43,6 +44,12 @@ class Product extends Model
     public function scopeActive($q) { return $q->where('is_active', true)->orderBy('sort'); }
 
     public function url(): string { return route('products.show', $this->slug); }
+
+    /** Sold with a key from the license server (otherwise delivered by download only). */
+    public function sellsLicense(): bool
+    {
+        return $this->type === 'saas' && $this->delivery !== 'download';
+    }
 
     public function startingPlan(): ?Plan { return $this->activePlans->sortBy('price_bdt')->first(); }
 }

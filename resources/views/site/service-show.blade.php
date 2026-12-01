@@ -1,4 +1,4 @@
-@extends('layouts.site', ['title' => t($service->seo['title'] ?? null) ?: $service->tr('title'), 'description' => t($service->seo['description'] ?? null) ?: $service->tr('excerpt'), 'ogImage' => $service->image])
+@extends('layouts.site', ['title' => t($service->seo['title'] ?? null) ?: $service->tr('title'), 'description' => t($service->seo['description'] ?? null) ?: $service->tr('excerpt'), 'ogImage' => $service->image, 'keywords' => $service->seo['keywords'] ?? null])
 @section('content')
     @php($div = $service->division)
     {{-- Plain hero (no coloured background): what it is on the left, the starting price and next step on the right --}}
@@ -19,10 +19,10 @@
                     @endif
                     <div class="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3">
                         @if($service->package?->is_active && $service->package->activePlans->isNotEmpty())
-                            <a href="#packages" class="btn btn-dark !rounded-full !px-5">{{ __('site.pages.see_packages') }} <span aria-hidden="true">↓</span></a>
+                            <a href="#packages" class="btn btn-dark !px-5">{{ __('site.pages.see_packages') }} <span aria-hidden="true">↓</span></a>
                             <a href="{{ url('/get-a-quote').'?service='.urlencode($service->slug) }}" class="inline-flex items-center gap-1.5 text-[15px] font-semibold text-ink"><span class="link-u">{{ __('site.pages.get_quote') }}</span> <span class="gx-arrow" aria-hidden="true">→</span></a>
                         @else
-                            <a href="{{ url('/get-a-quote').'?service='.urlencode($service->slug) }}" class="btn btn-dark !rounded-full !px-5">{{ __('site.pages.get_quote') }} <span class="gx-arrow" aria-hidden="true">→</span></a>
+                            <a href="{{ url('/get-a-quote').'?service='.urlencode($service->slug) }}" class="btn btn-dark !px-5">{{ __('site.pages.get_quote') }} <span class="gx-arrow" aria-hidden="true">→</span></a>
                         @endif
                         @if($wa = setting('general.whatsapp'))<a href="https://wa.me/{{ preg_replace('/\D/', '', $wa) }}?text={{ urlencode($service->tr('title')) }}" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 text-[15px] font-semibold text-ink"><x-site.icon name="chat-bubble-left-right" class="h-4 w-4" /><span class="link-u">{{ __('site.common.whatsapp') }}</span></a>@endif
                     </div>

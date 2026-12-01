@@ -39,7 +39,7 @@
                 @endif
             </div>
             <div class="lg:sticky lg:top-28 lg:self-start">
-                <div class="rounded-[24px] bg-ink p-6 text-paper md:p-8">
+                <div class="rounded-[12px] bg-ink p-6 text-paper md:p-8">
                     <p class="text-sm text-paper/60">{{ __('site.estimator.estimate') }}</p>
                     <p class="mt-2 font-display text-3xl font-semibold text-spark md:text-[2.6rem]" data-est-out>—</p>
                     <p class="mt-3 text-sm text-paper/60">{{ __('site.estimator.disclaimer') }}</p>

@@ -9,6 +9,8 @@ class WelcomeBanner extends Widget
 {
     protected string $view = 'filament.widgets.welcome-banner';
 
+    protected static bool $isLazy = false;
+
     protected static ?int $sort = -10;
 
     protected int|string|array $columnSpan = 'full';

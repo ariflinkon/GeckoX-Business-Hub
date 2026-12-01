@@ -35,7 +35,9 @@ class SearchController extends Controller
                 ->header('Cache-Control', 'private, max-age=60');
         }
 
-        return view('site.search', ['q' => $q, 'results' => $results->take(40)->values()]);
+        $trackEvents = mb_strlen($q) >= 2 ? [['event' => 'Search', 'data' => ['search_string' => $q, 'content_type' => 'product', 'num_items' => $results->count()]]] : [];
+
+        return view('site.search', ['q' => $q, 'results' => $results->take(40)->values(), 'trackEvents' => $trackEvents]);
     }
 
     public static function index(): array

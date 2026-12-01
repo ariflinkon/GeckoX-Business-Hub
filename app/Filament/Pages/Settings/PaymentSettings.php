@@ -73,8 +73,13 @@ class PaymentSettings extends SettingsPage
                 Fields::textarea('quote_terms', 'Terms', false, 6),
             ]),
             Section::make('Currency')->schema([
-                Toggle::make('usd_enabled')->label('Show USD prices to visitors outside Bangladesh (when a plan has a USD price)')
-                    ->helperText('Checkout always charges in BDT through EPS / manual payment.'),
+                Toggle::make('usd_enabled')->label('Show prices in US dollars to visitors outside Bangladesh')
+                    ->helperText('Visitors in Bangladesh always see Taka. The country comes from the visitor\'s internet address; anyone can switch with the ৳ / $ buttons. Checkout charges in Taka through EPS, which accepts international cards.'),
+                \Filament\Schemas\Components\Grid::make(2)->schema([
+                    \Filament\Forms\Components\TextInput::make('usd_rate')->label('Exchange rate (৳ for $1)')->numeric()->minValue(0)->step('0.01')->prefix('৳')
+                        ->helperText('Used for plans without their own $ price. A plan\'s own $ price always wins. 0 = those plans show in Taka.'),
+                    \Filament\Forms\Components\Select::make('usd_round')->label('Round converted prices')->options(['whole' => 'Up to whole dollars ($39)', '99' => 'To .99 ($38.99)'])->native(false),
+                ]),
             ]),
         ];
     }

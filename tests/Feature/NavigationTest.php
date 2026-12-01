@@ -27,7 +27,10 @@ class NavigationTest extends TestCase
             ->assertSee('Advertising')
             ->assertSee('Websites')
             ->assertSee('New')
-            ->assertSee('id="site-search"', false);
+            ->assertDontSee('id="site-search"', false);
+
+        // Search sits only on the product pages.
+        $this->get('/products?lang=en')->assertOk()->assertSee('id="site-search"', false);
     }
 
     public function test_mobile_menu_has_drill_down_panels_and_pinned_actions(): void
@@ -63,13 +66,13 @@ class NavigationTest extends TestCase
     public function test_products_menu_fills_itself_from_the_catalog_by_category(): void
     {
         $this->get('/?lang=en')->assertOk()
-            ->assertSee('Cloud software')->assertSee('Excel-based tools')
+            ->assertSee('Cloud software')->assertSee('Excel-based software')
             ->assertSee('Grocery &amp; Super Shop Pro', false)->assertSee('Cloud or self-hosted');
 
-        // A new product shows up at once under its category; an empty category stays out of the menu.
+        // All four categories always have a column; an empty one says its first product is on the way.
         $mobile = ProductCategory::where('slug', 'mobile')->firstOrFail();
         $mobile->update(['name' => ['en' => 'Phone apps', 'bn' => 'ফোন অ্যাপ']]); // renames reach the menu too
-        $this->get('/?lang=en')->assertDontSee('Phone apps');
+        $this->get('/?lang=en')->assertSee('Phone apps')->assertSee('First product on the way');
         Product::create(['division' => 'technology', 'type' => 'saas', 'name' => ['en' => 'Shop Khata App', 'bn' => 'শপ খাতা অ্যাপ'], 'slug' => 'shop-khata',
             'product_category_id' => $mobile->id, 'is_active' => true]);
         $this->get('/?lang=bn')->assertOk()->assertSee('ফোন অ্যাপ')->assertSee('শপ খাতা অ্যাপ')->assertSee(url('/products/shop-khata'), false);

@@ -254,8 +254,10 @@ class SmsGateway
 
     public function quietHours(?Carbon $now = null): bool
     {
-        $from = (string) setting('sms.quiet_from', '21:00');
-        $to = (string) setting('sms.quiet_to', '09:00');
+        // 21:00–09:00 until the admin saves their own; a cleared field means no quiet hours.
+        $sms = app(\App\Support\Settings::class)->group('sms');
+        $from = substr((string) (array_key_exists('quiet_from', $sms) ? $sms['quiet_from'] : '21:00'), 0, 5);
+        $to = substr((string) (array_key_exists('quiet_to', $sms) ? $sms['quiet_to'] : '09:00'), 0, 5);
         if ($from === '' || $to === '' || $from === $to) {
             return false;
         }

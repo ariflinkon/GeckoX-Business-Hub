@@ -34,6 +34,23 @@ class MarketingController extends Controller
         return redirect()->away($url);
     }
 
+    /**
+     * Short tracked link in an SMS or WhatsApp text: 12 characters of the message token plus the link's position.
+     * The address comes from the campaign's own text, so the route cannot send anyone elsewhere.
+     */
+    public function short(string $code)
+    {
+        $m = MarketingMessage::with(['contact', 'broadcast', 'automation'])->where('token', 'like', substr($code, 0, 12).'%')->whereIn('channel', ['sms', 'whatsapp'])->first();
+        $source = $m?->broadcast ?? $m?->automation;
+        $url = $source ? (Campaigns::links((string) t($source->sms_text, $m->contact?->locale))[(int) substr($code, 12)] ?? null) : null;
+        if (! $url) {
+            return redirect('/');
+        }
+        $m->forceFill(['clicked_at' => $m->clicked_at ?? now()])->save();
+
+        return redirect()->away($url);
+    }
+
     public function unsubscribe(Request $request, string $token, Contacts $contacts)
     {
         $m = MarketingMessage::with('contact')->where('token', $token)->first();

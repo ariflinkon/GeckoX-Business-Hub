@@ -38,6 +38,8 @@ class MenuItemResource extends Resource
 
     protected static string|UnitEnum|null $navigationGroup = 'Website';
 
+    protected static ?string $navigationParentItem = 'Website pages';
+
     protected static ?int $navigationSort = 2;
 
     protected static ?string $modelLabel = 'Menu link';

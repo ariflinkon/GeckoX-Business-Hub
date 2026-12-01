@@ -17,7 +17,7 @@
                         </ul>
                     @endif
                     <div class="mt-auto pt-9">
-                        <a href="{{ url($d[$div.'_url'] ?? '/'.$div) }}" class="btn btn-dark !rounded-full !px-5">{{ t($d[$div.'_button'] ?? null) ?: __('site.common.learn_more') }} <span class="gx-arrow" aria-hidden="true">→</span></a>
+                        <a href="{{ url($d[$div.'_url'] ?? '/'.$div) }}" class="btn btn-dark !px-5">{{ t($d[$div.'_button'] ?? null) ?: __('site.common.learn_more') }} <span class="gx-arrow" aria-hidden="true">→</span></a>
                     </div>
                 </article>
             @endforeach

@@ -1,5 +1,5 @@
-<a href="{{ $link->href() }}" @if($link->new_tab) target="_blank" rel="noopener" @endif class="group/l flex items-start gap-3 rounded-lg p-2.5 transition hover:bg-paper">
-    <span class="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-line bg-surface text-ink/70 transition group-hover/l:border-ink/25 group-hover/l:text-ink">
+<a href="{{ $link->href() }}" @if($link->new_tab) target="_blank" rel="noopener" @endif class="group/l flex items-start gap-3 rounded-md p-2.5 transition hover:bg-surface">
+    <span class="gx-tile grid h-9 w-9 shrink-0 place-items-center rounded-md border transition">
         @if($link->image)<img src="{{ media($link->image) }}" alt="" loading="lazy" class="h-6 w-6 rounded object-contain">@else<x-site.icon :name="$link->icon ?: 'arrow-right'" class="h-[18px] w-[18px]" />@endif
     </span>
     <span class="min-w-0 pt-0.5">

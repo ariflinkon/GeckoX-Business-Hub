@@ -90,6 +90,27 @@
             </table>
         </div>
         <div class="gx-box">
+            <h3>Marketing messages <small>campaigns and automations sent in this period</small></h3>
+            @php($pc = fn ($n, $of) => $of ? round($n * 100 / $of).'%' : '—')
+            <table class="gx-rows">
+                <tr><td><small>Channel</small></td><td class="n"><small>Sent</small></td><td class="n"><small>Opened / delivered</small></td><td class="n"><small>Clicked</small></td><td class="n"><small>Unsubscribed</small></td></tr>
+                @foreach($marketing['channels'] as $ch)
+                    <tr><td>{{ $ch['name'] }}</td><td class="n">{{ number_format($ch['sent']) }}</td>
+                        <td class="n"><b>{{ $ch['key'] === 'email' ? $pc($ch['opened'], $ch['sent']) : $pc($ch['delivered'], $ch['sent']) }}</b> {{ number_format($ch['key'] === 'email' ? $ch['opened'] : $ch['delivered']) }}</td>
+                        <td class="n"><b>{{ $pc($ch['clicked'], $ch['sent']) }}</b> {{ number_format($ch['clicked']) }}</td>
+                        <td class="n">{{ $ch['key'] === 'email' ? number_format($ch['unsubscribed']) : '—' }}</td></tr>
+                @endforeach
+            </table>
+            @if($marketing['top'])
+                <h3 style="margin-top:1.4rem">Campaigns with the most clicks</h3>
+                <table class="gx-rows">
+                    @foreach($marketing['top'] as $b)
+                        <tr><td><a href="{{ $b['url'] }}" style="text-decoration:underline">{{ $b['name'] }}</a> <small>{{ $b['channel'] }}</small></td><td class="n">{{ number_format($b['sent']) }} sent</td><td class="n">{{ $b['channel'] === 'email' ? $pc($b['opened'], $b['sent']).' opened' : '' }}</td><td class="n"><b>{{ $pc($b['clicked'], $b['sent']) }} clicked</b></td></tr>
+                    @endforeach
+                </table>
+            @endif
+        </div>
+        <div class="gx-box">
             <h3>Payment methods <small>paid orders</small></h3>
             @if(empty($methods))<p class="gx-empty">No paid orders in this period.</p>@else
             <table class="gx-rows">

@@ -20,7 +20,7 @@ class PageBlocks
         return [
             self::hero(), self::divisions(), self::services(), self::products(), self::pricing(), self::stats(),
             self::features(), self::compare(), self::mediaText(), self::steps(), self::projects(), self::testimonials(), self::logos(),
-            self::faq(), self::cta(), self::leadForm(), self::estimator(), self::contact(), self::richText(), self::posts(), self::team(),
+            self::faq(), self::cta(), self::offer(), self::leadForm(), self::estimator(), self::contact(), self::richText(), self::posts(), self::team(),
             self::careers(), self::marquee(), self::html(),
         ];
     }
@@ -257,6 +257,30 @@ class PageBlocks
             self::button('primary', 'Main button'),
             self::button('secondary', 'Second button'),
             Select::make('style')->options(['dark' => 'Dark', 'primary' => 'Brand colour', 'accent' => 'Accent colour'])->default('dark')->native(false),
+        ]);
+    }
+
+    /** A product and its plans with the order form, so an ad can land straight on a page that sells. */
+    public static function offer(): Block
+    {
+        $plans = fn (\Filament\Schemas\Components\Utilities\Get $get) => \App\Models\Plan::query()->where('product_id', (int) $get('product_id'))->where('is_active', true)
+            ->orderBy('sort')->get()->mapWithKeys(fn ($p) => [$p->id => $p->tr('name', 'en').' · '.__('site.period_name.'.$p->billing_period, [], 'en').' · ৳'.number_format((float) $p->price_bdt)])->all();
+
+        return Block::make('offer')->label('Product + order form (for ad landing pages)')->icon('heroicon-o-shopping-cart')->schema([
+            Grid::make(2)->schema([
+                Select::make('product_id')->label('Product or service package')->required()->searchable()->live()
+                    ->options(fn () => Product::query()->where('is_active', true)->orderBy('type')->orderBy('sort')->get()
+                        ->groupBy(fn ($p) => $p->type === 'package' ? 'Service packages' : 'Software products')
+                        ->map(fn ($g) => $g->mapWithKeys(fn ($p) => [$p->id => $p->tr('name', 'en')]))->all()),
+                Select::make('plan_ids')->label('Plans / packages to offer')->multiple()->options($plans)
+                    ->helperText('Leave empty to offer every active plan. Pick one to sell just that package.'),
+                Select::make('plan_id')->label('Selected when the page opens')->options($plans)->placeholder('The most chosen plan')
+                    ->helperText('Visitors can still switch. A link with ?plan=ID picks one too.'),
+                Toggle::make('show_plans')->label('Show the plan cards above the form')->default(true)->inline(false),
+            ]),
+            ...self::heading(),
+            Fields::text('form_heading', 'Order form heading'),
+            self::layout(),
         ]);
     }
 

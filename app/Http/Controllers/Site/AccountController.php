@@ -24,6 +24,9 @@ class AccountController extends Controller
             return back()->withInput($request->only('email'))->withErrors(['email' => __('auth.failed')]);
         }
         $request->session()->regenerate();
+        if (! Auth::user()->isStaff()) {
+            \App\Support\TrackEvents::signedIn('email');
+        }
 
         return redirect()->intended(Auth::user()->isStaff() ? admin_url() : route('account.dashboard'));
     }
@@ -43,9 +46,28 @@ class AccountController extends Controller
         ]);
         $user = User::create($data + ['role' => 'customer']);
         Auth::login($user);
+        \App\Support\TrackEvents::registered($user, 'email');
         $request->session()->regenerate();
 
         return redirect()->route('account.dashboard');
+    }
+
+    /**
+     * One-click sign-in from an order e-mail. The link is signed, lasts a few days and stops working once the
+     * password changes. Staff accounts never sign in this way: they use the normal login.
+     */
+    public function magic(Request $request, User $user)
+    {
+        $to = in_array($request->query('to'), User::MAGIC_TARGETS, true) ? $request->query('to') : 'account.dashboard';
+        if (! $request->hasValidSignature() || ! hash_equals($user->magicHash(), (string) $request->query('h')) || $user->isStaff()) {
+            return redirect()->route('login')->with('status', __('site.mail.magic_expired'));
+        }
+        if (Auth::id() !== $user->id) {
+            Auth::login($user, true);
+            $request->session()->regenerate();
+        }
+
+        return redirect()->route($to);
     }
 
     public function logout(Request $request)

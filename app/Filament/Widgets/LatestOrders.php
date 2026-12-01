@@ -10,6 +10,8 @@ use Filament\Widgets\TableWidget;
 
 class LatestOrders extends TableWidget
 {
+    protected static bool $isLazy = false;
+
     protected static ?int $sort = 6;
 
     protected int|string|array $columnSpan = 'full';
@@ -24,7 +26,7 @@ class LatestOrders extends TableWidget
         return $table->heading('Latest orders')
             ->query(Order::query()->latest()->limit(8))
             ->paginated(false)
-            ->recordUrl(fn (Order $r) => OrderResource::getUrl('edit', ['record' => $r]))
+            ->recordUrl(fn (Order $r) => $r->adminUrl())
             ->columns([
                 TextColumn::make('number')->weight('bold'),
                 TextColumn::make('customer_name')->description(fn ($record) => $record->phone),

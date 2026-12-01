@@ -15,7 +15,7 @@ class ListOrders extends ListRecords
         return [
             'all' => Tab::make('All'),
             'verify' => Tab::make('To verify')->modifyQueryUsing(fn ($query) => $query->where('payment_method', 'manual')->where('payment_status', 'pending')),
-            'license' => Tab::make('Waiting for license')->modifyQueryUsing(fn ($query) => $query->where('payment_status', 'paid')->where('status', 'processing')),
+            'license' => Tab::make(static::$resource::KIND === 'service' ? 'In progress' : 'Waiting for license')->modifyQueryUsing(fn ($query) => $query->where('payment_status', 'paid')->where('status', 'processing')),
             'paid' => Tab::make('Paid')->modifyQueryUsing(fn ($query) => $query->where('payment_status', 'paid')),
         ];
     }

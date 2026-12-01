@@ -36,6 +36,18 @@ class OrderResource extends Resource
 
     protected static ?string $recordTitleAttribute = 'number';
 
+    protected static ?string $navigationLabel = 'Product orders';
+
+    protected static ?string $modelLabel = 'Product order';
+
+    /** Software sales. Service packages and quotation payments are in Sales → Service orders. */
+    public const KIND = 'product';
+
+    public static function getEloquentQuery(): \Illuminate\Database\Eloquent\Builder
+    {
+        return parent::getEloquentQuery()->where('kind', static::KIND);
+    }
+
     public static function canViewAny(): bool
     {
         return (bool) auth()->user()?->isAdmin();
@@ -43,15 +55,15 @@ class OrderResource extends Resource
 
     public static function getNavigationBadge(): ?string
     {
-        $n = Order::where('payment_method', 'manual')->where('payment_status', 'pending')->count()
-            + Order::where('payment_status', 'paid')->where('status', 'processing')->count();
+        $n = \App\Support\AdminCache::remember('badge:'.static::class, fn () => Order::where('kind', static::KIND)->where(fn ($q) => $q->where(fn ($q) => $q->where('payment_method', 'manual')->where('payment_status', 'pending'))
+            ->orWhere(fn ($q) => $q->where('payment_status', 'paid')->where('status', 'processing')))->count());
 
         return $n ? (string) $n : null;
     }
 
     public static function getNavigationBadgeTooltip(): ?string
     {
-        return 'Manual payments to verify, or paid orders waiting for a license';
+        return static::KIND === 'service' ? 'Manual payments to verify, or paid orders still in progress' : 'Manual payments to verify, or paid orders waiting for a license';
     }
 
     public static function form(Schema $schema): Schema
@@ -59,7 +71,9 @@ class OrderResource extends Resource
         return $schema->components([
             Section::make('Customer')->schema([
                 Grid::make(3)->schema([TextInput::make('customer_name')->required(), TextInput::make('email')->email()->required(), TextInput::make('phone')]),
-                Grid::make(3)->schema([TextInput::make('company'), TextInput::make('domain'), TextInput::make('country')->maxLength(2)]),
+                Grid::make(3)->schema([TextInput::make('company')->label('Business name'), TextInput::make('domain')->label('Website / domain'), TextInput::make('country')->maxLength(2)]),
+                KeyValue::make('extra')->label('More details from the checkout form')->keyLabel('Field')->valueLabel('Answer')
+                    ->visible(fn (?Order $record) => ! empty($record?->extra))->disabled(),
             ])->columnSpanFull(),
             Section::make('Order')->schema([
                 Grid::make(4)->schema([
@@ -76,7 +90,7 @@ class OrderResource extends Resource
                 ]),
                 Grid::make(3)->schema([TextInput::make('manual_method'), TextInput::make('manual_sender'), TextInput::make('manual_trx')->label('Customer’s transaction ID')]),
             ])->columnSpanFull(),
-            Section::make('License')->schema([
+            Section::make('License')->visible(static::KIND === 'product')->schema([
                 Grid::make(3)->schema([TextInput::make('license_key'), TextInput::make('license_ref')->label('Dashboard license ID'), TextInput::make('license_status')]),
                 Textarea::make('license_error')->rows(2)->disabled(),
             ])->columnSpanFull(),
@@ -99,7 +113,8 @@ class OrderResource extends Resource
                 TextColumn::make('payment_method')->badge()->color('gray'),
                 TextColumn::make('payment_status')->badge()->color(fn ($state) => match ($state) { 'paid' => 'success', 'pending' => 'warning', 'refunded' => 'gray', default => 'danger' }),
                 TextColumn::make('status')->badge()->color(fn ($state) => match ($state) { 'completed' => 'success', 'processing' => 'warning', default => 'gray' }),
-                TextColumn::make('license_key')->label('License')->limit(18)->copyable()->placeholder('—'),
+                TextColumn::make('license_key')->label('License')->limit(18)->copyable()->placeholder('—')->visible(static::KIND === 'product'),
+                TextColumn::make('quote.number')->label('Quotation')->placeholder('—')->visible(static::KIND === 'service'),
                 TextColumn::make('created_at')->dateTime('d M Y, H:i')->sortable(),
             ])
             ->defaultSort('created_at', 'desc')
@@ -115,10 +130,10 @@ class OrderResource extends Resource
     public static function orderActions(): array
     {
         return [
-            Actions\Action::make('markPaid')->label('Mark paid & issue license')->icon('heroicon-o-check-badge')->color('success')
+            Actions\Action::make('markPaid')->label(fn (Order $record) => $record->isService() || ! $record->plan?->requires_license ? 'Mark paid' : 'Mark paid & issue license')->icon('heroicon-o-check-badge')->color('success')
                 ->visible(fn (Order $record) => ! $record->isPaid() && $record->payment_status !== 'refunded')
                 ->requiresConfirmation()
-                ->modalDescription(fn (Order $record) => 'Confirm you received ৳'.$record->amount.($record->manual_trx ? ' (transaction '.$record->manual_trx.')' : '').'. The license is issued and emailed right away.')
+                ->modalDescription(fn (Order $record) => 'Confirm you received ৳'.$record->amount.($record->manual_trx ? ' (transaction '.$record->manual_trx.')' : '').'. '.($record->isService() ? 'The customer gets the payment confirmation by e-mail.' : 'The license and download link are e-mailed right away.'))
                 ->action(function (Order $record) {
                     $record = app(OrderFulfillment::class)->markPaid($record);
                     $record->license_error

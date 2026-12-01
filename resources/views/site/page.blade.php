@@ -6,10 +6,12 @@
     'layout' => $page->layout,
     'customHead' => $page->custom_head,
     'customCss' => $page->custom_css,
+    'trackEvents' => $trackEvents ?? [],
+    'keywords' => $page->seo['keywords'] ?? null,
 ])
 @section('content')
     @forelse($page->blocks ?? [] as $i => $block)
-        @includeIf('blocks.'.$block['type'], ['d' => $block['data'] ?? [], 'i' => $i])
+        @includeIf('blocks.'.$block['type'], ['d' => $block['data'] ?? [], 'i' => $i, 'offer' => $offers[$i] ?? null])
     @empty
         @include('site.partials.page-head', ['heading' => $page->tr('title')])
     @endforelse

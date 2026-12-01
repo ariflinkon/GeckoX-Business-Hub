@@ -16,7 +16,7 @@
     @endif
     <section class="py-12 md:py-16">
         <div class="container-x">
-            @if($project->cover)<img src="{{ media($project->cover) }}" alt="{{ $project->tr('title') }}" class="reveal max-h-[620px] w-full rounded-[24px] object-cover">@endif
+            @if($project->cover)<img src="{{ media($project->cover) }}" alt="{{ $project->tr('title') }}" class="reveal max-h-[620px] w-full rounded-[12px] object-cover">@endif
             <div class="mt-12 grid gap-12 lg:grid-cols-[1fr_2fr]">
                 <aside class="lg:sticky lg:top-28 lg:self-start">
                     <dl class="border-t-2 border-ink">
@@ -30,7 +30,7 @@
             </div>
             @if(!empty($project->gallery))
                 <div class="mt-14 grid gap-4 md:grid-cols-2">
-                    @foreach($project->gallery as $img)<img src="{{ media($img) }}" alt="" loading="lazy" class="w-full rounded-[20px]">@endforeach
+                    @foreach($project->gallery as $img)<img src="{{ media($img) }}" alt="" loading="lazy" class="w-full rounded-[10px]">@endforeach
                 </div>
             @endif
         </div>

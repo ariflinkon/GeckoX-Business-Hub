@@ -43,6 +43,7 @@ Route::middleware('site')->group(function () {
     Route::match(['get', 'post'], 'checkout/continue/{token}/stop', [CheckoutController::class, 'stopReminders'])->middleware('throttle:30,1')->name('cart.stop');
     // Marketing e-mails: open pixel, tracked links, unsubscribe (one-click POST from mail apps too).
     Route::get('m/o/{token}.gif', [\App\Http\Controllers\Site\MarketingController::class, 'open'])->name('marketing.open');
+    Route::get('m/s/{code}', [\App\Http\Controllers\Site\MarketingController::class, 'short'])->where('code', '[A-Za-z0-9]{13}')->middleware('throttle:60,1')->name('marketing.short');
     Route::get('m/c/{token}', [\App\Http\Controllers\Site\MarketingController::class, 'click'])->middleware('throttle:60,1')->name('marketing.click');
     Route::match(['get', 'post'], 'm/u/{token}', [\App\Http\Controllers\Site\MarketingController::class, 'unsubscribe'])->middleware('throttle:30,1')->name('marketing.unsubscribe');
     Route::get('q/{token}', [\App\Http\Controllers\Site\QuoteController::class, 'show'])->middleware('throttle:60,1')->name('quotes.show');
@@ -59,6 +60,8 @@ Route::middleware('site')->group(function () {
 
         return back();
     })->name('currency');
+
+    Route::get('account/sign-in/{user}', [AccountController::class, 'magic'])->whereNumber('user')->middleware('throttle:10,1')->name('account.magic');
 
     Route::middleware('guest')->group(function () {
         Route::get('login', [AccountController::class, 'login'])->name('login');

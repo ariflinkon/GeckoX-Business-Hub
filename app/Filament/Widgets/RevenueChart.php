@@ -21,7 +21,14 @@ class RevenueChart extends ChartWidget
         return ['7' => 'Last 7 days', '30' => 'Last 30 days', '90' => 'Last 90 days'];
     }
 
+    protected static bool $isLazy = false;
+
     protected function getData(): array
+    {
+        return \App\Support\AdminCache::remember('dash:revenue:'.(int) $this->filter, fn () => $this->build());
+    }
+
+    protected function build(): array
     {
         $days = (int) ($this->filter ?: 30);
         $from = now()->subDays($days - 1)->startOfDay();

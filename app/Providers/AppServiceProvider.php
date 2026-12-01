@@ -24,6 +24,10 @@ class AppServiceProvider extends ServiceProvider
     {
         Paginator::defaultView('pagination::tailwind');
 
+        foreach (\App\Support\AdminCache::WATCH as $model) {
+            $model::saved(fn () => \App\Support\AdminCache::bump());
+            $model::deleted(fn () => \App\Support\AdminCache::bump());
+        }
         MenuItem::saved(fn () => Menu::flush());
         MenuItem::deleted(fn () => Menu::flush());
         Setting::saved(fn () => app(Settings::class)->flush());

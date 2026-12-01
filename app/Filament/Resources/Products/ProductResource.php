@@ -38,13 +38,26 @@ class ProductResource extends Resource
 
     protected static string|UnitEnum|null $navigationGroup = 'Catalog';
 
-    protected static ?int $navigationSort = 2;
+    protected static ?int $navigationSort = 1;
 
-    protected static ?string $navigationLabel = 'Products & packages';
+    protected static ?string $navigationLabel = 'Products';
 
     protected static ?string $modelLabel = 'Product';
 
     protected static ?string $recordTitleAttribute = 'slug';
+
+    /** Software only (Cloud, Excel, Desktop, Mobile). Service packages live in Catalog → Packages. */
+    public const TYPE = 'saas';
+
+    public static function getEloquentQuery(): \Illuminate\Database\Eloquent\Builder
+    {
+        return parent::getEloquentQuery()->where('type', static::TYPE);
+    }
+
+    public static function software(): bool
+    {
+        return static::TYPE === 'saas';
+    }
 
     public static function form(Schema $schema): Schema
     {
@@ -53,23 +66,27 @@ class ProductResource extends Resource
                 Tab::make('Product')->schema([
                     Grid::make(3)->schema([
                         Fields::division(),
-                        Select::make('type')->options(['saas' => 'Software / SaaS (issues a license)', 'package' => 'Service package'])->default('saas')->required()->native(false),
+                        \Filament\Forms\Components\Hidden::make('type')->default(static::TYPE),
                         Fields::slug('name.en'),
                     ]),
                     Fields::text('name', 'Product name', true),
                     Fields::textarea('tagline', 'One-line pitch (also shown in the Products menu)', false, 2),
                     Grid::make(2)->schema([
-                        Select::make('product_category_id')->label('Category (Products menu column)')->relationship('category', 'slug')
-                            ->getOptionLabelFromRecordUsing(fn ($record) => $record->tr('name', 'en'))->preload()->native(false)
-                            ->placeholder('No category')->helperText('Manage the list in Catalog → Product categories.'),
+                        Select::make('product_category_id')->label('Category')->relationship('category', 'slug', fn ($query) => $query->orderBy('sort'))
+                            ->getOptionLabelFromRecordUsing(fn ($record) => $record->tr('name', 'en'))->preload()->native(false)->required()
+                            ->helperText('Cloud, Excel, Desktop or Mobile app. Each is a column in the Products menu.'),
                         Select::make('hosting')->label('Where it runs')->options(Product::HOSTING)->placeholder('Not a cloud product')->native(false)
                             ->helperText('For cloud software: on GeckoX cloud, on the customer\'s own server, or either.'),
-                    ]),
+                    ])->visible(static::software()),
+                    static::deliveryFields(),
                     Fields::rich('description', 'Long description'),
                     Grid::make(2)->schema([Fields::image('logo', 'Logo / icon', 'products'), Fields::image('cover', 'Cover / screenshot', 'products')]),
                     Grid::make(2)->schema([TextInput::make('demo_url')->url()->label('Live demo URL'), TextInput::make('docs_url')->url()->label('Documentation URL')]),
                 ]),
                 Tab::make('Plans & pricing')->badge(fn ($record) => $record?->plans()->count())->schema([
+                    \Filament\Forms\Components\Placeholder::make('plans_help')->hiddenLabel()->content(static::software()
+                        ? 'One plan per period shows one card per period (e.g. Excel: Monthly · 6 months · Yearly · Lifetime). Several plans with the same period (e.g. Starter · Business · Enterprise, all Monthly) show as tiers, with a period switch above them.'
+                        : 'Each plan is one card on the service page and in the Pricing section.'),
                     Repeater::make('plans')->relationship()->orderColumn('sort')->schema([
                         Fields::text('name', 'Plan name', true),
                         Fields::text('summary', 'Who it is for'),
@@ -84,7 +101,9 @@ class ProductResource extends Resource
                                 ->helperText('e.g. 50: the buyer can pay half now and the rest on delivery. Empty = full payment only.'),
                             TextInput::make('delivery_days')->label('Delivery time (working days)')->numeric()->minValue(1),
                         ]),
-                        Section::make('License server')->compact()->schema([
+                        TextInput::make('download_url')->label('Download link for this plan (optional)')->url()->maxLength(500)
+                            ->helperText('Overrides the product\'s download link, e.g. a different file for the Lifetime plan.')->visible(static::software()),
+                        Section::make('License server')->compact()->visible(static::software())->schema([
                             Grid::make(3)->schema([
                                 Toggle::make('requires_license')->label('Issue a license after payment')->default(true)->inline(false),
                                 Toggle::make('is_trial')->label('Free trial plan')->inline(false),
@@ -115,7 +134,7 @@ class ProductResource extends Resource
                         ]),
                     ])->collapsible()->collapsed()->cloneable()->itemLabel(fn (array $state) => trim(($state['name']['en'] ?? 'Plan').' · ৳'.($state['price_bdt'] ?? 0).' · '.($state['billing_period'] ?? '')))->addActionLabel('Add plan')->defaultItems(0),
                 ]),
-                Tab::make('License server')->schema([
+                Tab::make('License server')->visible(static::software())->schema([
                     Grid::make(3)->schema([
                         TextInput::make('license_product_code')->label('Product code on the license server')
                             ->helperText('Exactly as in the License Panel (e.g. PSEM, INVENTPRO, geckox-grocery). Products synced from the server fill this in.')
@@ -147,6 +166,7 @@ class ProductResource extends Resource
                 Tab::make('SEO')->schema([
                     Fields::text('seo.title', 'Meta title'),
                     Fields::textarea('seo.description', 'Meta description', false, 2),
+                    Fields::keywords('name.en'),
                 ]),
             ])->columnSpanFull(),
             Grid::make(3)->schema([Toggle::make('is_active')->label('Visible')->default(true), Toggle::make('is_featured')->label('Featured'), TextInput::make('sort')->numeric()->default(0)]),
@@ -159,17 +179,16 @@ class ProductResource extends Resource
             ->columns([
                 ImageColumn::make('logo')->disk('public_uploads')->square()->label(''),
                 TextColumn::make('name')->formatStateUsing(fn ($record) => $record->tr('name', 'en'))->description(fn ($record) => $record->tr('tagline', 'en'))->wrap(),
-                TextColumn::make('type')->badge(),
                 TextColumn::make('category.name')->label('Category')->formatStateUsing(fn ($record) => $record->category?->tr('name', 'en'))->placeholder('—'),
-                TextColumn::make('license_product_code')->label('License code')->placeholder('—')
+                TextColumn::make('license_product_code')->label('License code')->visible(static::software())->placeholder('—')
                     ->description(fn ($record) => $record->source === 'license' ? 'synced' : null),
                 TextColumn::make('plans_count')->counts('plans')->label('Plans'),
                 IconColumn::make('is_active')->boolean()->label('Visible'),
             ])
             ->filters([
-                SelectFilter::make('type')->options(['saas' => 'Software', 'package' => 'Package']),
-                SelectFilter::make('product_category_id')->label('Category')->relationship('category', 'slug'),
-                SelectFilter::make('source')->options(['local' => 'Made on the website', 'license' => 'From the license server']),
+                SelectFilter::make('product_category_id')->label('Category')->relationship('category', 'slug')
+                    ->getOptionLabelFromRecordUsing(fn ($record) => $record->tr('name', 'en'))->visible(static::software()),
+                SelectFilter::make('source')->visible(static::software())->options(['local' => 'Made on the website', 'license' => 'From the license server']),
             ])
             ->recordActions([
                 Actions\EditAction::make(),
@@ -179,6 +198,22 @@ class ProductResource extends Resource
                     Actions\DeleteBulkAction::make(),
                 ]),
             ])->reorderable('sort')->defaultSort('sort');
+    }
+
+    /** How the customer gets the product after paying: license key, download link, or both. */
+    public static function deliveryFields(): Section
+    {
+        return Section::make('Delivery after payment')->compact()->visible(static::software())
+            ->description('Sent in the order confirmation e-mail with one-click buttons, and kept in the customer\'s account.')->schema([
+                Grid::make(2)->schema([
+                    Select::make('delivery')->label('What the customer gets')->native(false)->default('license_download')->required()
+                        ->options(['license_download' => 'License key + download link', 'license' => 'License key only (cloud / web app)', 'download' => 'Download only, no license'])
+                        ->helperText('"Download only" sells the product without the license server.'),
+                    TextInput::make('download_url')->label('Download link')->url()->maxLength(500)->placeholder('https://drive.google.com/…')
+                        ->helperText('Google Drive: set sharing to "Anyone with the link". The customer downloads with one click from the e-mail.'),
+                ]),
+                Fields::textarea('download_note', 'Install note in the e-mail (optional)', false, 2),
+            ]);
     }
 
     public static function getPages(): array

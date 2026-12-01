@@ -71,7 +71,7 @@ class Campaigns
             ->orderByRaw('automation_id is null')->orderBy('id')->limit(500)->get()
             ->each(function (MarketingMessage $m) use (&$texts) {
                 $source = $m->broadcast ?? $m->automation;
-                $text = $source ? $this->fill((string) t($source->sms_text, $m->contact->locale), $m) : '';
+                $text = $source ? $this->shorten($this->fill((string) t($source->sms_text, $m->contact->locale), $m), $m) : '';
                 $queued = $m->contact->phone && $text !== '' ? $this->sms->queue($m->contact->phone, $text, 'marketing', ['channel' => $m->channel, 'related' => $m, 'user' => $m->contact->user_id]) : null;
                 $m->forceFill($queued
                     ? ['status' => 'sent', 'provider' => $m->channel, 'provider_id' => $queued->uuid, 'sent_at' => now()]
@@ -138,6 +138,28 @@ class Campaigns
         $text .= "\n\n".($locale === 'bn' ? 'আর ইমেইল চান না? ' : 'Unsubscribe: ').$m->unsubscribeUrl();
 
         return [$subject, $html, $text];
+    }
+
+    /** Web addresses in an SMS / WhatsApp text, in order (up to 10). */
+    public static function links(string $text): array
+    {
+        // ASCII only: a Bangla full stop (।) or word right after the address is not part of it.
+        preg_match_all('#https?://[^\s<>"\x80-\xFF]+#i', $text, $found);
+
+        return array_slice(array_map(fn ($u) => rtrim($u, '.,;:!?)'), $found[0]), 0, 10);
+    }
+
+    /** Swap each address in a text message for a short tracked link, so clicks are counted per person. */
+    public function shorten(string $text, MarketingMessage $m): string
+    {
+        if (! setting('marketing.track_clicks', true) || ! $m->exists) {
+            return $text;
+        }
+        foreach (self::links($text) as $i => $url) {
+            $text = preg_replace('#'.preg_quote($url, '#').'#', route('marketing.short', substr($m->token, 0, 12).$i), $text, 1);
+        }
+
+        return $text;
     }
 
     public static function clickUrl(MarketingMessage $m, string $url): string

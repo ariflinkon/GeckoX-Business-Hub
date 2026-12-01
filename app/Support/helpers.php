@@ -59,7 +59,20 @@ if (! function_exists('current_currency')) {
             return 'BDT';
         }
 
-        return session('currency') ?: (is_bn() ? 'BDT' : (request()->attributes->get('country') === 'BD' ? 'BDT' : 'USD'));
+        // 1. the visitor's own choice (৳ / $ switch)  2. their country: Bangladesh → Taka, anywhere else → dollars
+        // 3. country unknown: Bangla pages in Taka, English pages in dollars
+        if ($chosen = session('currency')) {
+            return $chosen;
+        }
+        $country = request()->attributes->get('country');
+        if (request()->attributes->get('bot')) {
+            return 'BDT';                       // search engines index the Bangladesh prices
+        }
+        if ($country) {
+            return $country === 'BD' ? 'BDT' : 'USD';
+        }
+
+        return is_bn() ? 'BDT' : 'USD';
     }
 }
 

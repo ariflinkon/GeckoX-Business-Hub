@@ -26,6 +26,8 @@ class SmsMessageResource extends Resource
 
     protected static string|UnitEnum|null $navigationGroup = 'Marketing';
 
+    protected static ?string $navigationParentItem = 'SMS phones & WhatsApp';
+
     protected static ?int $navigationSort = 21;
 
     protected static ?string $modelLabel = 'SMS';
@@ -39,7 +41,7 @@ class SmsMessageResource extends Resource
 
     public static function getNavigationBadge(): ?string
     {
-        $n = SmsMessage::where('status', 'queued')->count();
+        $n = \App\Support\AdminCache::remember('badge:'.static::class, fn () => SmsMessage::where('status', 'queued')->count());
 
         return $n ? (string) $n : null;
     }
