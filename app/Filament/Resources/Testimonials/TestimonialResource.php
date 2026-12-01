@@ -62,7 +62,7 @@ class TestimonialResource extends Resource
             ->columns([
                 ImageColumn::make('avatar')->disk('public_uploads')->circular()->label(''),
                 TextColumn::make('name')->description(fn ($record) => $record->company)->searchable(),
-                TextColumn::make('quote')->formatStateUsing(fn ($record) => \Illuminate\Support\Str::limit($record->tr('quote', 'en'), 80))->wrap(),
+                TextColumn::make('quote')->state(fn ($record) => \Illuminate\Support\Str::limit($record->tr('quote', 'en'), 80))->wrap(),
                 IconColumn::make('is_active')->boolean()->label('Visible'),
             ])
             ->filters([

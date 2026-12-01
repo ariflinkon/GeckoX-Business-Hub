@@ -60,8 +60,8 @@ class TeamMemberResource extends Resource
         return $table
             ->columns([
                 ImageColumn::make('photo')->disk('public_uploads')->circular()->label(''),
-                TextColumn::make('name')->formatStateUsing(fn ($record) => $record->tr('name', 'en')),
-                TextColumn::make('role')->formatStateUsing(fn ($record) => $record->tr('role', 'en')),
+                TextColumn::make('name')->state(fn ($record) => $record->tr('name', 'en')),
+                TextColumn::make('role')->state(fn ($record) => $record->tr('role', 'en')),
                 IconColumn::make('is_active')->boolean()->label('Visible'),
             ])
             ->filters([

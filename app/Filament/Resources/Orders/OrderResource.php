@@ -107,7 +107,8 @@ class OrderResource extends Resource
             ->columns([
                 TextColumn::make('number')->searchable()->copyable()->weight('bold'),
                 TextColumn::make('customer_name')->description(fn ($record) => $record->email)->searchable(['customer_name', 'email', 'phone']),
-                TextColumn::make('item_name')->label('Item')->limit(40)->wrap(),
+                TextColumn::make('item_name')->label('Item')->wrap()->lineClamp(2)->tooltip(fn ($record) => $record->item_name)
+                    ->extraHeaderAttributes(['style' => 'min-width: 17rem']),
                 TextColumn::make('amount')->money('BDT')->sortable()
                     ->description(fn (Order $record) => (float) $record->refunded_amount > 0 ? 'refunded '.money($record->refunded_amount) : null),
                 TextColumn::make('payment_method')->badge()->color('gray'),

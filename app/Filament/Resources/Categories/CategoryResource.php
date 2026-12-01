@@ -58,7 +58,7 @@ class CategoryResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('name')->formatStateUsing(fn ($record) => $record->tr('name', 'en'))->description(fn ($record) => $record->tr('name', 'bn')),
+                TextColumn::make('name')->state(fn ($record) => $record->tr('name', 'en'))->description(fn ($record) => $record->tr('name', 'bn')),
                 TextColumn::make('slug'),
                 TextColumn::make('posts_count')->counts('posts')->label('Posts'),
             ])

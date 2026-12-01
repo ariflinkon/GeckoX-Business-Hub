@@ -60,7 +60,7 @@ class FaqResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('question')->formatStateUsing(fn ($record) => $record->tr('question', 'en'))->wrap(),
+                TextColumn::make('question')->state(fn ($record) => $record->tr('question', 'en'))->wrap(),
                 TextColumn::make('group')->badge(),
                 IconColumn::make('is_active')->boolean()->label('Visible'),
             ])
