@@ -4,10 +4,12 @@ namespace App\Http\Controllers\Site;
 
 use App\Http\Controllers\Controller;
 use App\Mail\AdminNotification;
+use App\Models\CheckoutCart;
 use App\Models\Coupon;
 use App\Models\Order;
 use App\Models\Plan;
 use App\Models\User;
+use App\Services\CartRecovery;
 use App\Services\EpsGateway;
 use App\Services\OrderFulfillment;
 use App\Services\Tracking;
@@ -43,11 +45,55 @@ class CheckoutController extends Controller
         return view('site.checkout', $this->prepare($request, $plan, $eps));
     }
 
+    /** The order form saves itself (e-mail / phone typed) so an unfinished order can be followed up. */
+    public function capture(Request $request, Plan $plan, CartRecovery $carts)
+    {
+        $this->available($plan);
+        $data = $request->validate([
+            'email' => 'nullable|string|max:190', 'phone' => 'nullable|string|max:30', 'name' => 'nullable|string|max:120',
+            'coupon' => 'nullable|string|max:40', 'token' => 'nullable|string|max:40',
+        ]);
+        $cart = $carts->capture($request, $plan, $data);
+
+        return response()->json(['token' => $cart?->token]);
+    }
+
+    /** Link in a reminder: back to the order form, filled in, with the reminder's coupon if it had one. */
+    public function recover(Request $request, string $token)
+    {
+        $cart = CheckoutCart::with('plan.product')->where('token', $token)->firstOrFail();
+        if ($cart->status === 'converted' && $cart->order) {
+            return redirect()->to($cart->order->statusUrl());
+        }
+        abort_unless($cart->plan?->is_active && $cart->plan->product?->is_active, 404);
+        $cart->forceFill(['clicked_at' => $cart->clicked_at ?? now(), 'status' => $cart->status === 'lost' ? 'open' : $cart->status, 'last_activity_at' => now()])->save();
+        $request->session()->put('cart_token', $cart->token);
+        app()->setLocale($cart->locale);
+
+        $coupon = $request->query('c') ?: $cart->coupon_code;
+
+        return redirect()->to(route('checkout.show', $cart->plan).($coupon ? '?coupon='.urlencode($coupon) : ''))
+            ->withInput(array_filter(['customer_name' => $cart->name, 'email' => $cart->email, 'phone' => $cart->phone, 'login_email' => $cart->email]));
+    }
+
+    public function stopReminders(string $token)
+    {
+        $cart = CheckoutCart::where('token', $token)->firstOrFail();
+        if ($cart->status === 'open') {
+            $cart->forceFill(['status' => 'stopped'])->save();
+        }
+
+        return request()->isMethod('post') ? response()->noContent() : view('site.message', ['heading' => __('site.recovery.stopped'), 'text' => __('site.recovery.stopped_text')]);
+    }
+
     /** Everything the order form needs for one plan; also used by a product's sales page. */
     public function prepare(Request $request, Plan $plan, EpsGateway $eps): array
     {
         $plan->loadMissing('product');
         $methods = $this->methods($plan, $eps);
+        if ($request->user() && $request->isMethod('get')) {
+            app(CartRecovery::class)->capture($request, $plan, ['coupon' => $request->query('coupon')]);
+        }
         $renewLicense = $this->renewLicense($request, $plan);
         $renewal = $renewLicense !== null || ($request->boolean('renew') && auth()->check());
         $trackEvents = [['event' => 'InitiateCheckout', 'data' => ['content_ids' => [(string) $plan->id], 'content_name' => $plan->product->tr('name', 'en').' — '.$plan->tr('name', 'en'), 'value' => (float) $plan->price_bdt, 'currency' => 'BDT']]];
@@ -173,6 +219,7 @@ class CheckoutController extends Controller
             'utm' => session('utm'),
             'ip' => $request->ip(),
         ]);
+        app(CartRecovery::class)->converted($order, $request->input('cart_token') ?: $request->session()->get('cart_token'));
 
         $coupon?->increment('used_count');
 

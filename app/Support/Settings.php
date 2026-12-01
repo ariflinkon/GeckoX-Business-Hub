@@ -40,7 +40,19 @@ class Settings
             $stored = [];
         }
 
-        return $this->cache = array_replace_recursive(config('geckox.defaults', []), $stored);
+        return $this->cache = self::merge(config('geckox.defaults', []), $stored);
+    }
+
+    /** Like array_replace_recursive, except that a saved list (e.g. reminder steps) replaces the default list whole. */
+    public static function merge(array $defaults, array $stored): array
+    {
+        foreach ($stored as $key => $value) {
+            $defaults[$key] = is_array($value) && ! array_is_list($value) && is_array($defaults[$key] ?? null) && ! array_is_list($defaults[$key])
+                ? self::merge($defaults[$key], $value)
+                : $value;
+        }
+
+        return $defaults;
     }
 
     public function get(string $key, mixed $default = null): mixed

@@ -8,8 +8,10 @@
 @if(empty($methods))
     <div class="mt-10 border-t-2 border-ink pt-7"><p class="text-lg text-ink">{{ __('site.checkout.unavailable') }}</p><a href="{{ url('/contact') }}" class="btn btn-dark !rounded-full mt-6">{{ __('site.common.contact_us') }}</a></div>
 @else
-<form method="post" action="{{ route('checkout.store', $plan) }}" class="mt-10 grid gap-8 lg:grid-cols-[1.4fr_1fr] lg:items-start" data-track>
+<form method="post" action="{{ route('checkout.store', $plan) }}" class="mt-10 grid gap-8 lg:grid-cols-[1.4fr_1fr] lg:items-start" data-track
+      data-capture="{{ route('checkout.capture', $plan) }}" data-event="AddPaymentInfo" data-event-data="{{ json_encode(['value' => (float) $total, 'currency' => 'BDT', 'content_ids' => [(string) $plan->id], 'content_type' => 'product']) }}">
     @csrf
+    <input type="hidden" name="cart_token" value="" data-cart-token>
     <input type="hidden" name="renew" value="{{ $renewal ? 1 : 0 }}">
     @if($renewLicense)<input type="hidden" name="renew_license" value="{{ $renewLicense->license_id }}">@endif
     <div class="space-y-6">

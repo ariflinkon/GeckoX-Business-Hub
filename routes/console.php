@@ -56,9 +56,15 @@ Artisan::command('geckox:license-reminders', function (SmsGateway $sms) {
     $this->info("$n reminders queued");
 })->purpose('Queue renewal reminder SMS before licenses end');
 
+Artisan::command('geckox:cart-recovery', function (\App\Services\CartRecovery $carts) {
+    $r = $carts->run();
+    $this->info("Cart recovery: {$r['emails']} e-mails, {$r['sms']} SMS, {$r['bought']} bought elsewhere, {$r['lost']} marked lost");
+})->purpose('Send the reminder steps for unfinished checkouts');
+
 // Hostinger: one cron line runs this every minute (see DEPLOY.md → Cron).
 Schedule::command('geckox:sms-maintain')->everyMinute()->withoutOverlapping();
 Schedule::command('geckox:retry-licenses')->everyTenMinutes()->withoutOverlapping();
+Schedule::command('geckox:cart-recovery')->everyFiveMinutes()->withoutOverlapping();
 Schedule::command('geckox:sync-catalog')->hourly()->withoutOverlapping()
     ->when(fn () => (bool) setting('license.auto_sync_catalog', true) && setting('license.driver', 'store') === 'store');
 Schedule::command('geckox:license-reminders')->dailyAt('10:00')->timezone((string) setting('general.timezone', 'Asia/Dhaka'))->withoutOverlapping();

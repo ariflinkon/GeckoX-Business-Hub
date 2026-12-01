@@ -19,8 +19,8 @@ return [
         // Self-hosted on save (App\Services\FontKit), so the choice costs no third-party request.
         'display_en' => ['Outfit', 'Geist', 'Plus Jakarta Sans', 'Manrope', 'Inter', 'Bricolage Grotesque', 'Space Grotesk', 'Sora', 'DM Sans', 'Instrument Sans'],
         'body_en' => ['Outfit', 'Geist', 'Inter', 'Plus Jakarta Sans', 'Manrope', 'DM Sans', 'Instrument Sans', 'Public Sans', 'Figtree'],
-        'display_bn' => ['Anek Bangla', 'Noto Sans Bengali', 'Noto Serif Bengali', 'Baloo Da 2', 'Tiro Bangla', 'Galada', 'Mina', 'Hind Siliguri'],
-        'body_bn' => ['Noto Sans Bengali', 'Anek Bangla', 'Noto Serif Bengali', 'Baloo Da 2', 'Tiro Bangla', 'Hind Siliguri'],
+        'display_bn' => ['Anek Bangla', 'Noto Sans Bengali', 'Noto Serif Bengali', 'Baloo Da 2', 'Tiro Bangla', 'Galada', 'Mina'],
+        'body_bn' => ['Noto Sans Bengali', 'Anek Bangla', 'Noto Serif Bengali', 'Baloo Da 2', 'Tiro Bangla'],
     ],
 
     'defaults' => [
@@ -111,6 +111,30 @@ return [
             'tiktok_events_token' => null,
             'head_code' => null,
             'body_code' => null,
+        ],
+        'recovery' => [
+            'enabled' => false,
+            'lost_after_days' => 7,
+            'steps' => [
+                [
+                    'after_minutes' => 60, 'email' => true, 'sms' => false, 'coupon' => null,
+                    'subject' => ['en' => 'Your {product} order is saved', 'bn' => '{product}-এর অর্ডারটি সেভ করা আছে'],
+                    'text' => ['en' => "Hi {name}, you started an order for {product} ({plan}) but did not finish it. Everything you typed is saved, so it takes one click to continue.\n\nIf something stopped you, such as the payment or a question about the plan, just reply to this e-mail.", 'bn' => "{name}, আপনি {product} ({plan})-এর অর্ডার শুরু করেছিলেন কিন্তু শেষ করেননি। যা লিখেছিলেন সব সেভ আছে, এক ক্লিকেই আবার শুরু করতে পারবেন।\n\nপেমেন্ট বা প্ল্যান নিয়ে কোনো সমস্যা হলে এই ইমেইলের উত্তর দিন।"],
+                    'sms_text' => ['en' => '{product}: your order is saved. Finish it here: {link}', 'bn' => '{product}: আপনার অর্ডার সেভ আছে। এখানে শেষ করুন: {link}'],
+                ],
+                [
+                    'after_minutes' => 1440, 'email' => true, 'sms' => true, 'coupon' => null,
+                    'subject' => ['en' => 'Questions about {product}?', 'bn' => '{product} নিয়ে কোনো প্রশ্ন আছে?'],
+                    'text' => ['en' => "Hi {name}, if you are not sure which plan fits, call or WhatsApp us and a real person will help, in Bangla or English.\n\nYour order for {product} ({plan}, {amount}) is still saved.", 'bn' => "{name}, কোন প্ল্যানটা আপনার জন্য ঠিক তা নিয়ে দ্বিধা থাকলে ফোন বা WhatsApp করুন, একজন মানুষ বাংলা বা ইংরেজিতে সাহায্য করবেন।\n\n{product} ({plan}, {amount})-এর অর্ডারটি এখনো সেভ আছে।"],
+                    'sms_text' => ['en' => 'Questions about {product}? Call or WhatsApp us. Your order: {link}', 'bn' => '{product} নিয়ে প্রশ্ন থাকলে ফোন বা WhatsApp করুন। আপনার অর্ডার: {link}'],
+                ],
+                [
+                    'after_minutes' => 4320, 'email' => true, 'sms' => false, 'coupon' => null,
+                    'subject' => ['en' => 'Last reminder about your {product} order', 'bn' => '{product}-এর অর্ডার নিয়ে শেষ রিমাইন্ডার'],
+                    'text' => ['en' => "Hi {name}, this is our last note about your {product} order. We keep it saved for a few more days; after that you can always start a new one.", 'bn' => "{name}, {product}-এর অর্ডার নিয়ে এটাই আমাদের শেষ বার্তা। আরও কয়েক দিন অর্ডারটি সেভ থাকবে; এরপরও চাইলে নতুন করে অর্ডার করতে পারবেন।"],
+                    'sms_text' => ['en' => '', 'bn' => ''],
+                ],
+            ],
         ],
         'payment' => [
             'eps_enabled' => false,

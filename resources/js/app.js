@@ -61,7 +61,36 @@ document.querySelectorAll('form[data-track]').forEach((form) => {
     form.addEventListener('submit', () => {
         const btn = form.querySelector('[type=submit]');
         if (btn && btn.dataset.loading) { btn.disabled = true; btn.textContent = btn.dataset.loading; }
+        if (form.dataset.event && window.gxTrack) {
+            try { window.gxTrack(form.dataset.event, JSON.parse(form.dataset.eventData || '{}')); } catch (e) {}
+        }
     });
+});
+
+// Order form saves itself once it has an e-mail or phone, so an unfinished order can be followed up (Admin → Abandoned checkouts).
+document.querySelectorAll('form[data-capture]').forEach((form) => {
+    const token = form.querySelector('[data-cart-token]');
+    const csrf = document.querySelector('meta[name=csrf-token]')?.content;
+    const val = (n) => (form.querySelector(`[name="${n}"]:not([disabled])`)?.value || '').trim();
+    let timer, last = '';
+    const save = () => {
+        const email = val('email') || val('login_email');
+        const phone = val('phone');
+        if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) && phone.replace(/\D/g, '').length < 10) return;
+        const body = { email, phone, name: val('customer_name'), coupon: val('coupon'), token: token?.value || null };
+        const sig = JSON.stringify(body);
+        if (sig === last) return;
+        last = sig;
+        fetch(form.dataset.capture, { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf || '' }, body: sig })
+            .then((r) => (r.ok ? r.json() : null)).then((d) => { if (d?.token && token) token.value = d.token; }).catch(() => {});
+    };
+    form.addEventListener('input', (e) => {
+        if (!['email', 'login_email', 'phone', 'customer_name'].includes(e.target.name)) return;
+        clearTimeout(timer);
+        timer = setTimeout(save, 1200);
+    });
+    form.addEventListener('change', save);
+    if (val('email') || val('phone')) save(); // filled in from a reminder link
 });
 
 // Coupon "Apply": reload the checkout with ?coupon= so the summary shows the discount (no personal data in the URL).

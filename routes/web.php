@@ -38,6 +38,9 @@ Route::middleware('site')->group(function () {
 
     Route::get('checkout/{plan}', [CheckoutController::class, 'show'])->name('checkout.show');
     Route::post('checkout/{plan}', [CheckoutController::class, 'store'])->middleware('throttle:10,1')->name('checkout.store');
+    Route::post('checkout/{plan}/save', [CheckoutController::class, 'capture'])->middleware('throttle:30,1')->name('checkout.capture');
+    Route::get('checkout/continue/{token}', [CheckoutController::class, 'recover'])->middleware('throttle:30,1')->name('cart.recover');
+    Route::match(['get', 'post'], 'checkout/continue/{token}/stop', [CheckoutController::class, 'stopReminders'])->middleware('throttle:30,1')->name('cart.stop');
     Route::get('orders/{order}', [CheckoutController::class, 'order'])->name('orders.show');
     Route::get('orders/{order}/invoice', [CheckoutController::class, 'invoice'])->name('orders.invoice');
     Route::match(['get', 'post'], 'payment/eps/{status}', [CheckoutController::class, 'epsCallback'])

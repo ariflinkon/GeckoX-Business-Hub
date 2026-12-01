@@ -27,7 +27,7 @@ ttq.load(@json($tr['tiktok_pixel_id']));ttq.page();}(window,document,'ttq');</sc
 window.gxTrack=function(name,data,id){data=data||{};
  try{if(window.fbq){id?fbq('track',name,data,{eventID:id}):fbq('track',name,data);}}catch(e){}
  try{if(window.ttq){var m={Purchase:'CompletePayment',Lead:'SubmitForm',InitiateCheckout:'InitiateCheckout',ViewContent:'ViewContent',Contact:'Contact'};ttq.track(m[name]||name,data,id?{event_id:id}:undefined);}}catch(e){}
- try{if(window.gtag){var g={Purchase:'purchase',Lead:'generate_lead',InitiateCheckout:'begin_checkout',ViewContent:'view_item',Contact:'contact'};gtag('event',g[name]||name,{value:data.value,currency:data.currency,transaction_id:id});
+ try{if(window.gtag){var g={Purchase:'purchase',Lead:'generate_lead',InitiateCheckout:'begin_checkout',AddPaymentInfo:'add_payment_info',ViewContent:'view_item',Contact:'contact'};gtag('event',g[name]||name,{value:data.value,currency:data.currency,transaction_id:id});
   @if(!empty($tr['google_ads_id']) && !empty($tr['google_ads_purchase_label']))if(name==='Purchase')gtag('event','conversion',{send_to:@json($tr['google_ads_id'].'/'.$tr['google_ads_purchase_label']),value:data.value,currency:data.currency,transaction_id:id});@endif
   @if(!empty($tr['google_ads_id']) && !empty($tr['google_ads_lead_label']))if(name==='Lead')gtag('event','conversion',{send_to:@json($tr['google_ads_id'].'/'.$tr['google_ads_lead_label'])});@endif
  }}catch(e){}

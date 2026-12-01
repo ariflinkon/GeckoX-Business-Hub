@@ -113,6 +113,10 @@ return [
         'order_subject' => 'Your GeckoX order :number', 'thanks' => 'Thank you, :name!',
         'order_paid' => 'Your payment for :item is confirmed.', 'help' => 'Need help? Reply to this email or write to :email.',
     ],
+    'recovery' => [
+        'stopped' => 'Reminders stopped.',
+        'stopped_text' => 'We will not send more reminders about this order. You can still finish it any time from our website.',
+    ],
     'errors' => [
         '404' => 'This page does not exist.', '404_text' => 'The link may be old, or the page has moved.', 'home' => 'Go to homepage',
         'payment' => 'We could not start the payment. Please try again or choose another method.',
