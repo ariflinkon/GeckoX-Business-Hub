@@ -113,7 +113,7 @@ class PageBlocks
             ...self::heading(),
             Grid::make(4)->schema([
                 self::divisionFilter(),
-                Select::make('style')->options(['grid' => 'Cards', 'list' => 'Numbered list', 'columns' => 'Price list, divisions side by side'])->default('grid')->native(false),
+                Select::make('style')->options(['grid' => 'Cards', 'list' => 'Numbered list', 'columns' => 'Price list, divisions side by side', 'capabilities' => 'Capabilities grid (both divisions in turn)'])->default('grid')->native(false),
                 TextInput::make('limit')->numeric()->default(6),
                 Toggle::make('show_all_link')->label('"View all" link')->default(true)->inline(false),
             ]),
@@ -129,6 +129,7 @@ class PageBlocks
             ...self::heading(),
             Grid::make(4)->schema([
                 Select::make('type')->options(['all' => 'All', 'saas' => 'Software (SaaS)', 'package' => 'Service packages'])->default('all')->native(false),
+                Select::make('style')->options(['cards' => 'Cards', 'list' => 'Two-column list, centred heading'])->default('cards')->native(false),
                 TextInput::make('limit')->numeric()->default(6),
                 Toggle::make('featured_only')->label('Featured only')->inline(false),
                 Toggle::make('show_all_link')->label('"View all" link')->default(true)->inline(false),
@@ -227,8 +228,13 @@ class PageBlocks
                 Fields::text('title', 'Step title', true),
                 Fields::textarea('text', 'Step text', false, 2),
                 Fields::text('meta', 'Tag (e.g. "Day 1–3")'),
+                TextInput::make('icon')->label('Icon (Heroicons name, optional)')->placeholder('rocket-launch'),
             ])->collapsible()->itemLabel(fn (array $state) => $state['title']['en'] ?? null),
             self::button('button', 'Button'),
+            Grid::make(2)->schema([
+                Select::make('style')->options(['timeline' => 'Timeline across', 'split' => 'Heading left, steps right'])->default('timeline')->native(false),
+            ]),
+            Fields::image('image', 'Picture under the heading (heading-left style)', 'blocks'),
             self::layout(),
         ]);
     }
@@ -236,7 +242,8 @@ class PageBlocks
     public static function projects(): Block
     {
         return Block::make('projects')->label('Case studies / work')->icon('heroicon-o-trophy')->schema([
-            ...self::heading(), Grid::make(2)->schema([self::divisionFilter(), TextInput::make('limit')->numeric()->default(4)]), self::layout(),
+            ...self::heading(), Grid::make(3)->schema([self::divisionFilter(), TextInput::make('limit')->numeric()->default(4),
+                Select::make('style')->options(['cards' => 'Cards', 'tabs' => 'One at a time, clients as tabs'])->default('cards')->native(false)]), self::layout(),
         ]);
     }
 

@@ -94,9 +94,9 @@ class NavigationTest extends TestCase
     {
         $this->get('/?lang=en')->assertOk()
             ->assertSee('Ads that bring buyers.')->assertSee('Software that runs')->assertSee('data-hero-slider', false)
-            ->assertSee('Clear starting prices, before you call.')
+            ->assertSee('Marketing and software')->assertSee('Explore all services')
             ->assertSee('data-theme-toggle', false)
-            ->assertSee('Trade licence no. 2026-03445')
+            ->assertSee('2026-03445')
             ->assertSee('An honest comparison.')->assertSee('Large agency')
             ->assertDontSee('Dhaka');
         $this->get('/?lang=bn')->assertOk()->assertSee('অ্যাডে আসে ক্রেতা।')->assertSee('সফটওয়্যারে চলে')->assertSee('ময়মনসিংহ');

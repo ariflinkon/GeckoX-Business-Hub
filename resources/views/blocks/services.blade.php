@@ -5,16 +5,58 @@
     if (!empty($d['quote_only'])) $q->whereNull('product_id');
     $limit = (int) ($d['limit'] ?? 9) ?: 9;
     // Price-list columns take the limit per division; other styles take it overall.
-    $items = ($d['style'] ?? null) === 'columns'
-        ? $q->get()->groupBy('division')->flatMap(fn ($g) => $g->take($limit))
-        : $q->limit($limit)->get();
+    $items = match ($d['style'] ?? null) {
+        'columns' => $q->get()->groupBy('division')->flatMap(fn ($g) => $g->take($limit)),
+        // Capabilities: both divisions in turn (Studio, Technology, Studio...), so the grid shows the whole company.
+        'capabilities' => (function () use ($q, $limit) {
+            $groups = $q->get()->groupBy('division')->values();
+            $out = collect();
+            for ($i = 0; $out->count() < $limit && $i < 50; $i++) {
+                foreach ($groups as $g) {
+                    if ($g->has($i) && $out->count() < $limit) $out->push($g[$i]);
+                }
+            }
+            return $out;
+        })(),
+        default => $q->limit($limit)->get(),
+    };
     $dark = ($d['background'] ?? '') === 'dark';
 @endphp
 @if($items->isNotEmpty())
 <x-site.section :d="$d">
     <div class="container-x">
+        @if(($d['style'] ?? 'grid') === 'capabilities')
+            {{-- After Brain Station 23's "core capabilities": a large heading with the link opposite, then three open columns
+                 of icon, title, short text and starting price. A service with a picture takes its turn as a picture cell. --}}
+            <div class="reveal flex flex-wrap items-end justify-between gap-6">
+                <div class="max-w-2xl">
+                    @if($e = t($d['eyebrow'] ?? null))<p class="eyebrow">{{ $e }}</p>@endif
+                    <h2 class="mt-3 font-display text-3xl font-semibold leading-[1.1] tracking-tight sm:text-4xl lg:text-[2.6rem]" style="letter-spacing:-.025em">{!! nl2br(e(t($d['heading'] ?? null))) !!}</h2>
+                    @if($sub = t($d['subheading'] ?? null))<p class="mt-4 max-w-xl text-[16.5px] leading-relaxed text-muted">{{ $sub }}</p>@endif
+                </div>
+                @if(!empty($d['show_all_link']))<a href="{{ route('services.index') }}" class="group inline-flex items-center gap-1.5 text-sm font-semibold text-primary">{{ __('site.home.all_services') }} <span class="transition group-hover:translate-x-0.5" aria-hidden="true">→</span></a>@endif
+            </div>
+            <div class="mt-14 grid gap-x-10 gap-y-14 sm:grid-cols-2 lg:grid-cols-3 lg:gap-y-16">
+                @foreach($items as $s)
+                    @if($s->image)
+                        <a href="{{ $s->url() }}" class="reveal block overflow-hidden rounded-[12px]" style="--d:{{ ($loop->index % 3) * 80 }}ms"><img src="{{ media($s->image) }}" alt="{{ $s->tr('title') }}" class="aspect-[16/10] h-full w-full object-cover transition duration-500 hover:scale-[1.03]" loading="lazy"></a>
+                    @endif
+                    <a href="{{ $s->url() }}" class="reveal group flex flex-col" style="--d:{{ ($loop->index % 3) * 80 }}ms">
+                        <x-site.icon :name="$s->icon ?: 'arrow-right'" class="h-8 w-8 text-primary" />
+                        <h3 class="mt-6 font-display text-[1.6rem] font-semibold leading-tight tracking-tight text-ink transition group-hover:text-primary">{{ $s->tr('title') }}</h3>
+                        <p class="mt-3 text-[15px] leading-relaxed text-muted">{{ $s->tr('excerpt') }}</p>
+                        <p class="mt-auto flex items-center justify-between gap-4 pt-5 text-sm">
+                            <span>@if($s->starting_price)<span class="text-muted">{{ __('site.common.starting_at') }}</span> <strong class="text-ink">{{ money($s->starting_price) }}</strong>@endif</span>
+                            <span class="text-ink/40 transition group-hover:translate-x-0.5 group-hover:text-primary" aria-hidden="true">→</span>
+                        </p>
+                    </a>
+                @endforeach
+            </div>
+        @else
         <x-site.section-head :d="$d" :href="!empty($d['show_all_link']) ? route('services.index').(!empty($d['division']) && $d['division'] !== 'all' ? '#'.$d['division'] : '') : null" />
-        @if(($d['style'] ?? 'grid') === 'columns')
+        @endif
+        @if(($d['style'] ?? 'grid') === 'capabilities')
+        @elseif(($d['style'] ?? 'grid') === 'columns')
             {{-- Both divisions side by side, each a short price list: what we do and where the price starts. --}}
             <div class="mt-12 grid gap-x-16 gap-y-12 lg:grid-cols-2">
                 @foreach($items->groupBy('division') as $division => $list)

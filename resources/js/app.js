@@ -324,3 +324,13 @@ document.querySelectorAll('[data-hero-slider]').forEach((root) => {
     });
     root.classList.add('is-live');
 });
+
+// Tabs (case studies on the homepage): one panel at a time
+document.querySelectorAll('[data-tabs]').forEach((root) => {
+    const tabs = [...root.querySelectorAll('[data-tab]')];
+    const panels = [...root.querySelectorAll('[data-panel]')];
+    tabs.forEach((t) => t.addEventListener('click', () => {
+        tabs.forEach((x) => x.setAttribute('aria-selected', String(x === t)));
+        panels.forEach((p) => { p.hidden = p.dataset.panel !== t.dataset.tab; });
+    }));
+});

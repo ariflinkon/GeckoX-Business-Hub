@@ -5,7 +5,7 @@
 @php($moving = $clients->count() >= 5)
 <x-site.section :d="$d" pad="pt-12 pb-2 md:pt-16 md:pb-4">
     <div class="container-x">
-        @if($h = t($d['heading'] ?? null))<p class="reveal text-center text-sm font-medium text-muted">{{ $h }}</p>@endif
+        @if($h = t($d['heading'] ?? null))<h2 class="reveal mx-auto max-w-md text-center font-display text-xl font-semibold leading-snug text-ink">{!! nl2br(e($h)) !!}</h2>@endif
     </div>
     <div class="reveal mt-8 {{ $moving ? 'gx-marquee-mask overflow-hidden' : 'container-x' }}">
         <ul class="{{ $moving ? 'gx-marquee flex w-max items-center' : 'flex flex-wrap items-center justify-center gap-x-14 gap-y-8' }}" @if($moving) style="--gx-speed: {{ max(24, $clients->count() * 6) }}s" @endif>

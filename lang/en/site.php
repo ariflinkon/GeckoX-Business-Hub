@@ -92,10 +92,10 @@ return [
         'stock' => 'Stock & sales', 'today' => 'Today', 'sales' => 'Sales', 'in_stock' => 'In stock', 'expiring' => 'Expiring in 30 days',
         'item' => 'Item', 'qty' => 'Qty', 'status' => 'Status', 'st_ok' => 'OK', 'st_low' => 'Low', 'st_exp' => 'Expires soon',
         'items' => ['Paracetamol 500 mg', 'Omeprazole 20 mg', 'Vitamin C 250 mg', 'Cetirizine 10 mg'],
-        'invoice' => 'Invoice', 'offline' => 'Works offline, syncs later', 'reorder' => 'Reorder list ready',
+        'synced' => 'Synced', 'invoice' => 'Invoice', 'offline' => 'Works offline, syncs later', 'reorder' => 'Reorder list ready',
         'slides' => 'Highlights', 'slide' => 'Slide :n of :count', 'pause' => 'Pause', 'play' => 'Play',
     ],
-    'home' => ['all_work' => 'See all work', 'doors' => 'Where would you like to start?', 'services' => ':count services', 'products' => ':count products', 'from' => 'From', 'see_plans' => 'See plans', 'software' => 'Software', 'services_prices' => 'Services & starting prices', 'all_prices' => 'All prices'],
+    'home' => ['all_services' => 'Explore all services', 'learn_more' => 'Learn more', 'step' => 'Step :n', 'view_case' => 'View case study', 'all_projects' => 'See all case studies', 'all_work' => 'See all work', 'doors' => 'Where would you like to start?', 'services' => ':count services', 'products' => ':count products', 'from' => 'From', 'see_plans' => 'See plans', 'software' => 'Software', 'services_prices' => 'Services & starting prices', 'all_prices' => 'All prices'],
     'product_facts' => [
         'category' => 'Category', 'runs' => 'Runs on', 'licence' => 'Licence', 'delivery' => 'Delivery', 'payment' => 'Payment', 'support' => 'Support',
         'kind_device' => 'Activated on your computer or phone', 'kind_subscription' => 'Plan subscription',

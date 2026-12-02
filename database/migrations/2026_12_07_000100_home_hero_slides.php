@@ -5,8 +5,11 @@ use App\Support\Content\HomeContent;
 use Illuminate\Database\Migrations\Migration;
 
 /**
- * Homepage hero (ajl, 2026-12-02): no small line above the headline, and two slides (Studio, Technology)
- * that move right to left. Runs once; hero slides already added in Admin are kept.
+ * Homepage after Brain Station 23's layout (ajl, 2026-12-02): two hero slides (Studio, Technology) with no small
+ * line above the headline; services as a capabilities grid; products as a two-column list on deep green; the
+ * process with the heading on the left; case studies one at a time with the clients as tabs, after the process.
+ * Runs once on the live page. Text written in Admin is kept; only the layout settings, the new hero slides
+ * and the order change.
  */
 return new class extends Migration
 {
@@ -16,16 +19,42 @@ return new class extends Migration
         if (! $home) {
             return;
         }
-        $blocks = (array) $home->blocks;
-        foreach ($blocks as $k => $block) {
-            if (($block['type'] ?? null) === 'hero' && ($block['data']['style'] ?? null) === 'home') {
-                unset($blocks[$k]['data']['eyebrow']);
-                if (empty($block['data']['slides'])) {
-                    $blocks[$k]['data']['slides'] = HomeContent::heroSlides();
-                }
-                break;
+        $fresh = collect(HomeContent::blocks())->keyBy('type');
+        $blocks = collect((array) $home->blocks)->map(function (array $b) use ($fresh) {
+            $data = (array) ($b['data'] ?? []);
+            switch ($b['type'] ?? null) {
+                case 'hero':
+                    if (($data['style'] ?? null) === 'home') {
+                        unset($data['eyebrow']);
+                        if (empty($data['slides'])) {
+                            $data['slides'] = HomeContent::heroSlides();
+                        }
+                    }
+                    break;
+                case 'logos':
+                    $data['heading'] = $fresh['logos']['data']['heading'];
+                    break;
+                case 'services':
+                    unset($data['eyebrow']);
+                    $data = array_merge($data, ['heading' => $fresh['services']['data']['heading'], 'style' => 'capabilities', 'limit' => 6]);
+                    break;
+                case 'products':
+                    $data = array_merge($data, ['style' => 'list', 'limit' => 6]);
+                    break;
+                case 'steps':
+                    $data['style'] = 'split';
+                    break;
+                case 'projects':
+                    $data = array_merge($data, ['style' => 'tabs', 'limit' => 4]);
+                    unset($data['background']);
+                    break;
             }
-        }
-        $home->update(['blocks' => array_values($blocks)]);
+            $b['data'] = $data;
+
+            return $b;
+        });
+        $order = ['hero', 'logos', 'services', 'products', 'compare', 'steps', 'projects', 'testimonials'];
+        $sorted = $blocks->sortBy(fn ($b, $i) => [array_search($b['type'] ?? '', $order, true) === false ? 99 : array_search($b['type'], $order, true), $i])->values();
+        $home->update(['blocks' => $sorted->all()]);
     }
 };
