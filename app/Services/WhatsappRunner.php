@@ -33,7 +33,8 @@ class WhatsappRunner
         $candidates = array_filter([
             setting('sms.whatsapp_node_path'),
             storage_path('app/node/bin/node'),
-            ...glob('/opt/alt/alt-nodejs2[0-9]/root/usr/bin/node') ?: [],
+            // CloudLinux hosting (Hostinger): the LTS line Baileys is tested on first.
+            '/opt/alt/alt-nodejs22/root/usr/bin/node', '/opt/alt/alt-nodejs24/root/usr/bin/node', '/opt/alt/alt-nodejs20/root/usr/bin/node',
             ...glob((getenv('HOME') ?: '/nonexistent').'/.nvm/versions/node/v2[0-9]*/bin/node') ?: [],
             '/usr/local/bin/node',
             '/usr/bin/node',
