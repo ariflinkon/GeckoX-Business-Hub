@@ -10,7 +10,7 @@ class WhatsappDeviceResource extends SmsDeviceResource
 {
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-chat-bubble-left-right';
 
-    protected static ?int $navigationSort = 22;
+    protected static ?int $navigationSort = 23;
 
     protected static ?string $modelLabel = 'WhatsApp server';
 

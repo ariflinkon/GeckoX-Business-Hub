@@ -2,18 +2,16 @@
 
 namespace App\Filament\Resources\Products;
 
-use App\Models\Product;
 use App\Filament\Support\Fields;
+use App\Filament\Support\ProductBlocks;
+use App\Models\Product;
+use App\Support\Slugs;
 use BackedEnum;
 use Filament\Actions;
-use Filament\Forms\Components\DatePicker;
-use Filament\Forms\Components\DateTimePicker;
-use Filament\Forms\Components\FileUpload;
-use Filament\Forms\Components\KeyValue;
+use Filament\Forms\Components\Hidden;
+use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
-use Filament\Forms\Components\TagsInput;
-use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Resources\Resource;
@@ -21,13 +19,14 @@ use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
-use Filament\Tables;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 use UnitEnum;
 
 class ProductResource extends Resource
@@ -49,7 +48,7 @@ class ProductResource extends Resource
     /** Software only (Cloud, Excel, Desktop, Mobile). Service packages live in Catalog → Packages. */
     public const TYPE = 'saas';
 
-    public static function getEloquentQuery(): \Illuminate\Database\Eloquent\Builder
+    public static function getEloquentQuery(): Builder
     {
         return parent::getEloquentQuery()->where('type', static::TYPE);
     }
@@ -66,8 +65,9 @@ class ProductResource extends Resource
                 Tab::make('Product')->schema([
                     Grid::make(3)->schema([
                         Fields::division(),
-                        \Filament\Forms\Components\Hidden::make('type')->default(static::TYPE),
-                        Fields::slug('name.en'),
+                        Hidden::make('type')->default(static::TYPE),
+                        Fields::slug('name.en')->rule(Slugs::forProduct())
+                            ->prefix(fn () => preg_replace('#^https?://#', '', url('/')).'/'),
                     ]),
                     Fields::text('name', 'Product name', true),
                     Fields::textarea('tagline', 'One-line pitch (also shown in the Products menu)', false, 2),
@@ -84,7 +84,7 @@ class ProductResource extends Resource
                     Grid::make(2)->schema([TextInput::make('demo_url')->url()->label('Live demo URL'), TextInput::make('docs_url')->url()->label('Documentation URL')]),
                 ]),
                 Tab::make('Plans & pricing')->badge(fn ($record) => $record?->plans()->count())->schema([
-                    \Filament\Forms\Components\Placeholder::make('plans_help')->hiddenLabel()->content(static::software()
+                    Placeholder::make('plans_help')->hiddenLabel()->content(static::software()
                         ? 'One plan per period shows one card per period (e.g. Excel: Monthly · 6 months · Yearly · Lifetime). Several plans with the same period (e.g. Starter · Business · Enterprise, all Monthly) show as tiers, with a period switch above them.'
                         : 'Each plan is one card on the service page and in the Pricing section.'),
                     Repeater::make('plans')->relationship()->orderColumn('sort')->schema([
@@ -142,7 +142,7 @@ class ProductResource extends Resource
                         Select::make('license_kind')->label('License kind')->options(['device' => 'Device license (Excel / desktop / Android)', 'subscription' => 'Subscription (cloud / self-hosted)'])->native(false),
                         Select::make('source')->options(['local' => 'Made on the website', 'license' => 'Synced from the license server'])->default('local')->disabled()->dehydrated(false),
                     ]),
-                    \Filament\Forms\Components\Placeholder::make('license_synced_at')->label('Last sync')
+                    Placeholder::make('license_synced_at')->label('Last sync')
                         ->content(fn ($record) => $record?->license_synced_at?->diffForHumans() ?? 'Never'),
                 ]),
                 Tab::make('Features & FAQ')->schema([
@@ -156,12 +156,12 @@ class ProductResource extends Resource
                 Tab::make('Sales page')->icon('heroicon-o-presentation-chart-line')->badge(fn ($record) => count($record?->landing ?? []) ?: null)->schema([
                     \Filament\Forms\Components\Builder::make('landing')->label('Sections under the product\'s top banner')
                         ->helperText('Leave empty for the standard layout (features, plans, FAQ). Add an "Order form" so visitors can buy without leaving the page.')
-                        ->blocks(\App\Filament\Support\ProductBlocks::all())
+                        ->blocks(ProductBlocks::all())
                         ->blockNumbers(false)->collapsible()->collapsed()->cloneable()->reorderableWithButtons()
                         ->addActionLabel('Add a section')->columnSpanFull()
                         ->hintAction(Actions\Action::make('starter')->label('Start from the standard sales page')->icon('heroicon-o-sparkles')
                             ->requiresConfirmation()->modalDescription('Replaces the sections below with the standard order: problem → features → screenshots → reviews → plans → order form → promise → FAQ. Nothing is saved until you press Save.')
-                            ->action(fn (\Filament\Schemas\Components\Utilities\Set $set) => $set('landing', \App\Filament\Support\ProductBlocks::starter()))),
+                            ->action(fn (Set $set) => $set('landing', ProductBlocks::starter()))),
                 ]),
                 Tab::make('SEO')->schema([
                     Fields::text('seo.title', 'Meta title'),

@@ -10,9 +10,9 @@ class WhatsappMessageResource extends SmsMessageResource
 {
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-inbox-arrow-down';
 
-    protected static ?string $navigationParentItem = 'WhatsApp servers';
+    protected static ?string $navigationParentItem = 'SMS & WhatsApp';
 
-    protected static ?int $navigationSort = 23;
+    protected static ?int $navigationSort = 24;
 
     protected static ?string $modelLabel = 'WhatsApp message';
 

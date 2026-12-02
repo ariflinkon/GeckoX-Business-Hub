@@ -4,10 +4,15 @@ namespace Tests\Feature;
 
 use App\Models\Coupon;
 use App\Models\Order;
+use App\Models\Page;
 use App\Models\Plan;
+use App\Models\Product;
 use App\Models\User;
 use App\Services\LicenseClient;
+use App\Support\Slugs;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Facades\Validator;
 use Tests\TestCase;
 
 class SiteTest extends TestCase
@@ -24,6 +29,28 @@ class SiteTest extends TestCase
             }
         }
         $this->get('/does-not-exist')->assertNotFound();
+    }
+
+    public function test_product_pages_live_at_the_top_level_and_old_links_redirect(): void
+    {
+        $product = Product::create(['type' => 'saas', 'slug' => 'zz-stock-book', 'name' => ['en' => 'Stock Book'], 'is_active' => true]);
+
+        $this->assertSame(url('/zz-stock-book'), $product->url());
+        $this->get('/zz-stock-book')->assertOk()->assertSee('Stock Book');
+        $this->get('/products/zz-stock-book?plan=3')->assertStatus(301)->assertRedirect(url('/zz-stock-book').'?plan=3');
+        $this->get('/products')->assertOk()->assertSee(url('/zz-stock-book'), false)->assertDontSee(url('/products/zz-stock-book'), false);
+        $this->get('/sitemap.xml')->assertSee(url('/zz-stock-book'), false);
+        $product->update(['is_active' => false]);
+        $this->get('/zz-stock-book')->assertNotFound();
+
+        // A product cannot take a built-in address or a page's address, and a page cannot take a product's.
+        $check = fn ($rule, $slug) => Validator::make(['slug' => $slug], ['slug' => [$rule]])->fails();
+        $this->assertTrue($check(Slugs::forProduct(), 'blog'));
+        $this->assertTrue($check(Slugs::forProduct(), 'checkout'));
+        $this->assertTrue($check(Slugs::forProduct(), Page::where('is_home', false)->value('slug')));
+        $this->assertFalse($check(Slugs::forProduct(), 'zz-new-app'));
+        $this->assertTrue($check(Slugs::forPage(), 'zz-stock-book'));
+        $this->assertFalse($check(Slugs::forPage(), 'zz-new-page'));
     }
 
     public function test_bangladesh_visitors_get_bangla(): void
@@ -124,7 +151,7 @@ class SiteTest extends TestCase
     public function test_first_admin_is_created_through_the_signed_setup_link(): void
     {
         $this->get('/setup')->assertForbidden();
-        $url = \Illuminate\Support\Facades\URL::temporarySignedRoute('setup', now()->addHour());
+        $url = URL::temporarySignedRoute('setup', now()->addHour());
         $this->get($url)->assertOk();
         $this->post($url, ['name' => 'Owner', 'email' => 'owner@example.test', 'password' => 'long-enough-pass', 'password_confirmation' => 'long-enough-pass'])->assertRedirect('/panel');
         $this->assertSame('admin', User::where('email', 'owner@example.test')->value('role'));

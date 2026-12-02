@@ -30,11 +30,11 @@ class SmsSettings extends SettingsPage
         $vars = 'Placeholders: {name} {order} {amount} {product} {portal} · expiry: {product} {date} {link}';
 
         return [
-            Section::make('Gateway')->description('SMS go out from your own Android phones (GeckoX SMS app): add and pair them in Marketing → SMS phones. WhatsApp messages go out from your own WhatsApp server: add and pair it in Marketing → WhatsApp servers. Neither is used for sign-up or sign-in.')->schema([
+            Section::make('Gateway')->description('SMS go out from your own Android phones (GeckoX SMS app): add and pair them in Marketing → SMS & WhatsApp → SMS phones. WhatsApp messages go out from your own WhatsApp server: add and pair it in Marketing → SMS & WhatsApp → WhatsApp servers. Delivery, seen and click reports are on Marketing → SMS & WhatsApp. Neither is used for sign-up or sign-in.')->schema([
                 Grid::make(2)->schema([
                     Toggle::make('enabled')->label('Send SMS'),
                     Toggle::make('whatsapp_enabled')->label('Send WhatsApp messages')
-                        ->helperText('Through your own WhatsApp server (Marketing → WhatsApp servers). Same limits, quiet hours and STOP list as SMS. See docs/whatsapp-gateway-api.md.'),
+                        ->helperText('Through your own WhatsApp server (Marketing → SMS & WhatsApp → WhatsApp servers). Same limits, quiet hours and STOP list as SMS. See docs/whatsapp-gateway-api.md.'),
                 ]),
                 Grid::make(4)->schema([
                     TextInput::make('poll_seconds')->label('Phone checks for new SMS every (seconds)')->numeric()->minValue(5)->maxValue(300),

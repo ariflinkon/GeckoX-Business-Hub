@@ -31,7 +31,9 @@ class SmsDeviceResource extends Resource
 
     protected static string|UnitEnum|null $navigationGroup = 'Marketing';
 
-    protected static ?int $navigationSort = 20;
+    protected static ?int $navigationSort = 21;
+
+    protected static ?string $navigationParentItem = 'SMS & WhatsApp';
 
     protected static ?string $modelLabel = 'SMS phone';
 

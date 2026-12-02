@@ -2,12 +2,17 @@
 
 namespace Tests\Feature;
 
+use App\Filament\Pages\MessageReports;
 use App\Filament\Resources\SmsDevices\Pages\ListSmsDevices;
 use App\Filament\Resources\WhatsappDevices\Pages\CreateWhatsappDevice;
 use App\Filament\Resources\WhatsappMessages\Pages\ListWhatsappMessages;
+use App\Models\Contact;
+use App\Models\MarketingMessage;
+use App\Models\Order;
 use App\Models\SmsDevice;
 use App\Models\SmsMessage;
 use App\Models\User;
+use App\Services\OrderFulfillment;
 use App\Services\SmsGateway;
 use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -143,6 +148,77 @@ class SmsGatewayTest extends TestCase
         Livewire::actingAs($admin)->test(ListWhatsappMessages::class)
             ->callAction('send', ['to' => '01711000003', 'body' => 'Typed in admin', 'purpose' => 'transactional']);
         $this->assertSame('whatsapp', SmsMessage::where('body', 'Typed in admin')->value('channel'));
+    }
+
+    public function test_whatsapp_server_reports_seen_and_the_report_shows_seen_and_clicks(): void
+    {
+        $s = app(Settings::class);
+        $s->setGroup('sms', ['whatsapp_enabled' => true] + $s->group('sms'));
+        [$server, $token] = $this->pairedPhone(['name' => 'WA', 'channel' => 'whatsapp']);
+        $contact = Contact::create(['name' => 'Rahim', 'phone' => '01711000005']);
+        $mm = MarketingMessage::create(['contact_id' => $contact->id, 'channel' => 'whatsapp', 'token' => str_repeat('a', 32), 'status' => 'sent']);
+        $msg = app(SmsGateway::class)->queue('01711000005', 'Eid offer', 'marketing', ['channel' => 'whatsapp', 'related' => $mm, 'force' => true]);
+        $claimed = $this->withToken($token)->postJson('/api/sms/v1/messages/claim')->assertOk()->json('messages');
+        $this->assertSame($msg->uuid, $claimed[0]['id']);
+        $this->withToken($token)->postJson('/api/sms/v1/messages/report', ['reports' => [['id' => $msg->uuid, 'status' => 'read']]])
+            ->assertOk()->assertJsonPath('accepted.0', $msg->uuid);
+        $msg->refresh();
+        $this->assertNotNull($msg->read_at);
+        $this->assertNotNull($msg->delivered_at);
+        $this->assertNotNull($mm->refresh()->opened_at);
+        $mm->forceFill(['clicked_at' => now()])->save();
+
+        $admin = User::factory()->create(['role' => 'admin']);
+        $this->actingAs($admin)->get('/panel/sms-whatsapp-reports?channel=whatsapp')->assertOk()->assertSee('Seen')->assertSee('8801711000005')->assertSee('Rahim');
+        $this->actingAs($admin)->get('/panel/sms-whatsapp-reports')->assertOk()->assertSee('SMS has no read receipts');
+        Livewire::actingAs($admin)->test(MessageReports::class, ['channel' => 'whatsapp'])
+            ->assertCanSeeTableRecords([$msg])
+            ->filterTable('clicked', true)->assertCanSeeTableRecords([$msg])
+            ->filterTable('clicked', false)->assertCanNotSeeTableRecords([$msg]);
+        $page = new MessageReports;
+        $page->channel = 'whatsapp';
+        $this->assertSame(['seen' => 1, 'clicked' => 1, 'numbers' => 1], array_intersect_key($page->stats(), ['seen' => 0, 'clicked' => 0, 'numbers' => 0]));
+    }
+
+    public function test_a_paid_order_after_a_message_shows_as_bought_and_every_filter_narrows_the_report(): void
+    {
+        $s = app(Settings::class);
+        $s->setGroup('sms', ['whatsapp_enabled' => true] + $s->group('sms'));
+        $gw = app(SmsGateway::class);
+        $sms = $gw->queue('01711000007', 'Sale today', 'marketing', ['force' => true]);
+        $wa = $gw->queue('01711000008', 'Sale today', 'marketing', ['channel' => 'whatsapp', 'force' => true]);
+        $old = $gw->queue('01711000007', 'Old offer', 'marketing', ['force' => true]);
+        $sms->forceFill(['status' => 'delivered', 'sent_at' => now()->subDay(), 'delivered_at' => now()->subDay()])->save();
+        $wa->forceFill(['status' => 'sent', 'sent_at' => now()->subDay()])->save();
+        $old->forceFill(['status' => 'delivered', 'sent_at' => now()->subDays(20), 'created_at' => now()->subDays(20)])->save();
+
+        $order = Order::create(['number' => Order::generateNumber(), 'item_name' => 'POS', 'customer_name' => 'Karim', 'email' => 'k@example.com',
+            'phone' => '+880 1711-000007', 'amount' => 1500, 'payment_status' => 'pending']);
+        app(OrderFulfillment::class)->markPaid($order);
+
+        $this->assertSame($order->id, $sms->refresh()->order_id);
+        $this->assertNotNull($sms->purchased_at);
+        $this->assertNull($old->refresh()->order_id); // sent long before the order: not credited
+        $this->assertNull($wa->refresh()->order_id); // another number
+
+        $admin = User::factory()->create(['role' => 'admin']);
+        Livewire::actingAs($admin)->test(MessageReports::class)
+            ->assertCanSeeTableRecords([$sms, $wa, $old])
+            ->filterTable('bought', true)->assertCanSeeTableRecords([$sms])->assertCanNotSeeTableRecords([$wa, $old])
+            ->set('tableFilters.bought.value', null)
+            ->filterTable('state', ['sent'])->assertCanSeeTableRecords([$wa])->assertCanNotSeeTableRecords([$sms])
+            ->set('tableFilters.state.values', [])
+            ->filterTable('number', ['number' => '01711000008'])->assertCanSeeTableRecords([$wa])->assertCanNotSeeTableRecords([$sms])
+            ->set('tableFilters.number.number', null)
+            ->filterTable('source', ['manual'])->assertCanSeeTableRecords([$sms, $wa])
+            ->set('channel', 'whatsapp')->assertCanSeeTableRecords([$wa])->assertCanNotSeeTableRecords([$sms])
+            ->set('channel', 'all')->set('range', '7d')->assertCanNotSeeTableRecords([$old])
+            ->set('range', 'custom')->set('from', now()->subDays(25)->format('Y-m-d'))->set('to', now()->subDays(15)->format('Y-m-d'))
+            ->assertCanSeeTableRecords([$old])->assertCanNotSeeTableRecords([$sms, $wa]);
+
+        $page = new MessageReports;
+        $this->assertEquals(['bought' => 1, 'numbers' => 2], array_intersect_key($page->stats(), ['bought' => 0, 'numbers' => 0]));
+        $this->actingAs($admin)->get('/panel/sms-whatsapp-reports')->assertOk()->assertSee('Bought')->assertSee($order->number);
     }
 
     public function test_quiet_hours_default_to_night_and_switch_off_when_cleared(): void

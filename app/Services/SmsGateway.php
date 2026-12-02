@@ -2,11 +2,14 @@
 
 namespace App\Services;
 
+use App\Models\MarketingMessage;
+use App\Models\Order;
 use App\Models\SmsDevice;
 use App\Models\SmsInbox;
 use App\Models\SmsMessage;
 use App\Models\SmsOptout;
 use App\Models\User;
+use App\Support\Settings;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -25,6 +28,9 @@ use Illuminate\Support\Str;
 class SmsGateway
 {
     public const CHANNELS = ['sms' => 'SMS', 'whatsapp' => 'WhatsApp'];
+
+    /** A paid order counts as "bought from" a message when it comes within this many days of it. */
+    public const PURCHASE_WINDOW_DAYS = 7;
 
     public function enabled(string $channel = 'sms'): bool
     {
@@ -172,7 +178,7 @@ class SmsGateway
         return SmsMessage::where('claim_token', $token)->orderBy('priority')->orderBy('id')->get();
     }
 
-    /** sent | delivered | failed, reported by the phone that holds the message. Returns false for unknown ids. */
+    /** sent | delivered | read (WhatsApp) | failed, reported by the phone or server that holds the message. Returns false for unknown ids. */
     public function report(SmsDevice $device, string $uuid, string $status, ?string $error = null, ?Carbon $at = null): bool
     {
         $msg = SmsMessage::where('uuid', $uuid)->where('sms_device_id', $device->id)->first();
@@ -189,6 +195,13 @@ class SmsGateway
                 break;
             case 'delivered':
                 $msg->forceFill(['status' => 'delivered', 'sent_at' => $msg->sent_at ?? $at, 'delivered_at' => $at, 'error' => null])->save();
+                break;
+            case 'read':
+                // WhatsApp only (blue ticks): read implies delivered. A campaign message counts as opened.
+                $msg->forceFill(['status' => 'delivered', 'sent_at' => $msg->sent_at ?? $at, 'delivered_at' => $msg->delivered_at ?? $at, 'read_at' => $msg->read_at ?? $at, 'error' => null])->save();
+                if ($msg->related instanceof MarketingMessage && ! $msg->related->opened_at) {
+                    $msg->related->forceFill(['opened_at' => $at])->save();
+                }
                 break;
             case 'failed':
                 $this->failOrRetry($msg, $error ?: 'Failed on the phone');
@@ -255,7 +268,7 @@ class SmsGateway
     public function quietHours(?Carbon $now = null): bool
     {
         // 21:00–09:00 until the admin saves their own; a cleared field means no quiet hours.
-        $sms = app(\App\Support\Settings::class)->group('sms');
+        $sms = app(Settings::class)->group('sms');
         $from = substr((string) (array_key_exists('quiet_from', $sms) ? $sms['quiet_from'] : '21:00'), 0, 5);
         $to = substr((string) (array_key_exists('quiet_to', $sms) ? $sms['quiet_to'] : '09:00'), 0, 5);
         if ($from === '' || $to === '' || $from === $to) {
@@ -270,5 +283,30 @@ class SmsGateway
     protected function keywords(string $key, string $default): array
     {
         return array_values(array_filter(array_map(fn ($w) => mb_strtolower(trim($w)), explode(',', (string) setting($key, $default)))));
+    }
+
+    /**
+     * Credit a paid order to the SMS and WhatsApp messages sent to the buyer (same number or same account) in the last
+     * few days, so the reports can show who bought. Never throws: a report must never break a payment.
+     */
+    public function creditPurchase(Order $order): int
+    {
+        try {
+            $phone = self::normalize($order->phone);
+            if (! $phone && ! $order->user_id) {
+                return 0;
+            }
+            $at = $order->paid_at ?? now();
+
+            return SmsMessage::query()
+                ->whereNull('purchased_at')->whereNotNull('sent_at')
+                ->whereBetween('sent_at', [$at->copy()->subDays(self::PURCHASE_WINDOW_DAYS), $at])
+                ->where(fn ($q) => $q->when($phone, fn ($q) => $q->orWhere('to', $phone))->when($order->user_id, fn ($q) => $q->orWhere('user_id', $order->user_id)))
+                ->update(['purchased_at' => $at, 'order_id' => $order->id]);
+        } catch (\Throwable $e) {
+            report($e);
+
+            return 0;
+        }
     }
 }

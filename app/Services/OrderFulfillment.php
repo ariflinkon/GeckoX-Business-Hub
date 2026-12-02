@@ -2,12 +2,14 @@
 
 namespace App\Services;
 
-use App\Mail\OrderCompleted;
 use App\Mail\AdminNotification;
+use App\Mail\OrderCompleted;
 use App\Models\Order;
 use App\Support\TrackEvents;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
 use Throwable;
 
 /**
@@ -43,7 +45,9 @@ class OrderFulfillment
 
         if ($order->renew_license_id) {
             $months = $plan?->license_months ?: (int) (preg_match('/^term:(\d+)$/', (string) $plan?->license_plan_code, $m) ? $m[1] : 0);
-            $months = $months ?: match ($plan?->billing_period) { 'monthly' => 1, 'quarterly' => 3, 'half_yearly' => 6, default => 12 };
+            $months = $months ?: match ($plan?->billing_period) {
+                'monthly' => 1, 'quarterly' => 3, 'half_yearly' => 6, default => 12
+            };
 
             return $item + ['renew' => $order->renew_license_id, 'months' => $months];
         }
@@ -83,6 +87,7 @@ class OrderFulfillment
         $this->issueLicense($order);
 
         if (! $alreadyPaid) {
+            app(SmsGateway::class)->creditPurchase($order);
             $this->notify($order);
             $who = $this->who($order);
             $this->tracking->send('Purchase', $who, TrackEvents::order($order), 'purchase-'.$order->number, null, $order);
@@ -169,7 +174,7 @@ class OrderFulfillment
                 'license_key' => $key ?: $order->license_key,
                 'license_ref' => $lic['license_id'] ?? $order->license_ref,
                 'license_status' => $lic['status'] ?? $status,
-                'license_expires_at' => ! empty($lic['expires_at']) ? \Illuminate\Support\Carbon::createFromTimestamp((int) $lic['expires_at']) : null,
+                'license_expires_at' => ! empty($lic['expires_at']) ? Carbon::createFromTimestamp((int) $lic['expires_at']) : null,
                 'license_payload' => ['action' => $line['action'] ?? null, 'status' => $status, 'license' => $lic],
                 'license_error' => null,
                 'status' => 'completed',
@@ -253,7 +258,7 @@ class OrderFulfillment
         // SMS through our own phones (template and on/off in Admin → Settings → SMS gateway).
         try {
             app(SmsGateway::class)->template('order_paid', (string) $order->phone, [
-                'name' => \Illuminate\Support\Str::words((string) $order->customer_name, 1, ''),
+                'name' => Str::words((string) $order->customer_name, 1, ''),
                 'order' => $order->number,
                 'amount' => money($order->amount),
                 'product' => $order->plan?->product?->tr('name', $order->locale ?: 'bn') ?? $order->item_name,

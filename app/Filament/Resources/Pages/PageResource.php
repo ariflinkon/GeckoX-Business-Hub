@@ -2,29 +2,21 @@
 
 namespace App\Filament\Resources\Pages;
 
-use App\Models\Page;
 use App\Filament\Support\Fields;
+use App\Filament\Support\PageBlocks;
+use App\Models\Page;
+use App\Support\Slugs;
 use BackedEnum;
 use Filament\Actions;
-use Filament\Forms\Components\DatePicker;
-use Filament\Forms\Components\DateTimePicker;
-use Filament\Forms\Components\FileUpload;
-use Filament\Forms\Components\KeyValue;
-use Filament\Forms\Components\Repeater;
+use Filament\Forms\Components\Builder;
 use Filament\Forms\Components\Select;
-use Filament\Forms\Components\TagsInput;
 use Filament\Forms\Components\Textarea;
-use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Grid;
-use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Schema;
-use Filament\Tables;
-use Filament\Tables\Columns\IconColumn;
-use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
@@ -52,14 +44,14 @@ class PageResource extends Resource
             Tabs::make('page')->tabs([
                 Tab::make('Content')->icon('heroicon-o-squares-plus')->schema([
                     Fields::text('title', 'Page title', true),
-                    \Filament\Forms\Components\Builder::make('blocks')->label('Page sections')
-                        ->blocks(\App\Filament\Support\PageBlocks::all())
+                    Builder::make('blocks')->label('Page sections')
+                        ->blocks(PageBlocks::all())
                         ->blockNumbers(false)->collapsible()->collapsed()->cloneable()->reorderableWithButtons()
                         ->addActionLabel('Add a section')->columnSpanFull(),
                 ]),
                 Tab::make('Settings')->icon('heroicon-o-cog-6-tooth')->schema([
                     Grid::make(3)->schema([
-                        Fields::slug(),
+                        Fields::slug()->rule(Slugs::forPage()),
                         Select::make('layout')->options(['default' => 'Standard (header + footer)', 'landing' => 'Landing page (minimal header, for ads)', 'blank' => 'Blank (no header/footer)'])->default('default')->required()->native(false),
                         Select::make('status')->options(['published' => 'Published', 'draft' => 'Draft (only admins can see it)'])->default('published')->required()->native(false),
                     ]),
@@ -93,7 +85,13 @@ class PageResource extends Resource
             ])
             ->recordActions([
                 Actions\Action::make('view')->icon('heroicon-o-arrow-top-right-on-square')->url(fn ($record) => $record->url(), true),
-                Actions\ReplicateAction::make()->label('Duplicate')->mutateRecordDataUsing(function (array $data) { $data['slug'] .= '-copy-'.rand(100, 999); $data['is_home'] = false; $data['status'] = 'draft'; return $data; }),
+                Actions\ReplicateAction::make()->label('Duplicate')->mutateRecordDataUsing(function (array $data) {
+                    $data['slug'] .= '-copy-'.rand(100, 999);
+                    $data['is_home'] = false;
+                    $data['status'] = 'draft';
+
+                    return $data;
+                }),
                 Actions\EditAction::make(),
             ])
             ->toolbarActions([

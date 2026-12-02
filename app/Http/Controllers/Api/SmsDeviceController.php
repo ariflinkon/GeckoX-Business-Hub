@@ -94,7 +94,7 @@ class SmsDeviceController extends Controller
         $data = $request->validate([
             'reports' => 'required|array|min:1|max:100',
             'reports.*.id' => 'required|string|max:36',
-            'reports.*.status' => 'required|in:sent,delivered,failed',
+            'reports.*.status' => 'required|in:sent,delivered,read,failed',
             'reports.*.error' => 'nullable|string|max:250',
             'reports.*.at' => 'nullable|integer',
         ]);

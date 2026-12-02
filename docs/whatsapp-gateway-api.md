@@ -7,9 +7,9 @@ The WhatsApp server uses **exactly the same API as the SMS app**: read [sms-gate
 ## Setup in the admin
 
 1. **Settings → SMS & WhatsApp**: switch on **Send WhatsApp messages**. Set the default limits for a new WhatsApp server (3 per minute, 100 per day to start).
-2. **Marketing → WhatsApp servers → Add WhatsApp server**: give it a name, save, then press **Pair**.
-3. Sent and waiting messages are in **Marketing → WhatsApp servers → WhatsApp outbox**, which also has **Send a WhatsApp message**.
-4. The pairing QR says `"type": "geckox-whatsapp"`. Your server can read the code from the text under the QR instead; call `POST /api/sms/v1/pair` with it once and keep the `gxsms_…` token.
+2. **Marketing → SMS & WhatsApp → WhatsApp servers → Add WhatsApp server**: give it a name, save, then press **Pair**. It shows a code (no QR): enter it in your server. This code is not scanned with WhatsApp. WhatsApp's own Linked devices QR is the one your server shows, to link your number to the server.
+3. Sent and waiting messages are in **Marketing → SMS & WhatsApp → WhatsApp outbox**, which also has **Send a WhatsApp message**.
+4. Your server calls `POST /api/sms/v1/pair` with the code once and keeps the `gxsms_…` token.
 
 ## Differences from the SMS app
 
@@ -33,7 +33,8 @@ Each claimed message now carries `"channel"`:
 ## Reports
 
 - `sent`: WhatsApp accepted the message (one grey tick).
-- `delivered`: it reached the phone (two ticks). Read receipts are not needed.
+- `delivered`: it reached the phone (two grey ticks).
+- `read`: the person opened it (two blue ticks). Shown as "Seen" in **Marketing → SMS & WhatsApp** reports, and counted as "opened" for a campaign. People who switched read receipts off never send it.
 - `failed` with an `error` such as `not on WhatsApp`: the site tries again up to the admin's limit, then gives up. For a number that is not on WhatsApp, report `failed` with `error: "NOT_ON_WHATSAPP"` so the message is not retried pointlessly.
 
 ## Replies and STOP
