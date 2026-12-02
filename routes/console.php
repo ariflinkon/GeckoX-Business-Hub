@@ -49,9 +49,16 @@ Schedule::command('geckox:cart-recovery')->everyFiveMinutes()->withoutOverlappin
 Schedule::command('model:prune', ['--model' => [\App\Models\TrackingEvent::class]])->daily()->withoutOverlapping();
 Schedule::command('geckox:sync-catalog')->hourly()->withoutOverlapping()
     ->when(fn () => (bool) setting('license.auto_sync_catalog', true) && setting('license.driver', 'store') === 'store');
+Schedule::command('geckox:usd-rate')->dailyAt('06:00')->timezone((string) setting('general.timezone', 'Asia/Dhaka'))->withoutOverlapping()
+    ->when(fn () => (bool) setting('payment.usd_auto', true));
 Schedule::command('geckox:license-reminders')->dailyAt('10:00')->timezone((string) setting('general.timezone', 'Asia/Dhaka'))->withoutOverlapping();
 Schedule::command('queue:work --stop-when-empty --max-time=50 --tries=3')->everyMinute()->withoutOverlapping()
     ->when(fn () => config('queue.default') !== 'sync');
+
+Artisan::command('geckox:usd-rate {--now : Run even if automatic updates are off and accept a big change}', function (\App\Services\UsdRate $usd) {
+    $r = $usd->refresh(manual: (bool) $this->option('now'));
+    $r['ok'] ? $this->info('USD rate: '.$r['message']) : $this->warn('USD rate: '.$r['message']);
+})->purpose('Update the Taka-per-dollar rate from the market (runs daily)');
 
 Artisan::command('geckox:fonts', function () {
     $error = app(\App\Services\FontKit::class)->rebuild();
