@@ -387,4 +387,46 @@ class SmsGatewayTest extends TestCase
         $this->assertTrue($gateway->quietHours($day));
         $this->assertFalse($gateway->quietHours($night));
     }
+
+    public function test_marketing_waits_out_quiet_hours_with_the_reason_shown_and_can_be_sent_now_or_deleted(): void
+    {
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+        $admin = User::factory()->create(['role' => 'admin']);
+        $wa = SmsDevice::create(['name' => 'WA server', 'channel' => 'whatsapp'])->refresh();
+        $s = app(Settings::class);
+        $s->setGroup('sms', ['whatsapp_enabled' => true, 'quiet_from' => '21:00', 'quiet_to' => '09:00'] + $s->group('sms'));
+        $this->travelTo(now()->setTimezone('Asia/Dhaka')->setTime(3, 0));
+        $gateway = app(SmsGateway::class);
+
+        $promo = $gateway->queue('01711000010', 'Night promo', 'marketing', ['force' => true, 'channel' => 'whatsapp']);
+        $notice = $gateway->queue('01711000011', 'Order paid', 'transactional', ['force' => true, 'channel' => 'whatsapp']);
+        $this->assertSame([$notice->id], $gateway->claim($wa)->pluck('id')->all()); // marketing waits for the morning
+        $this->assertStringContainsString('09:00', $gateway->waitReason($promo, ['any' => true, 'marketing' => true]));
+        $this->assertStringContainsString('marketing', $gateway->waitReason($promo, ['any' => true, 'marketing' => false]));
+        $this->assertStringContainsString('No active', $gateway->waitReason($promo, ['any' => false, 'marketing' => false]));
+
+        Livewire::actingAs($admin)->test(Outbox::class)->assertSee('Quiet hours: goes out after 09:00')
+            ->callTableAction('sendNow', $promo);
+        $this->assertSame([$promo->id], $gateway->claim($wa)->pluck('id')->all());
+
+        // Typed in the admin: goes out at once unless the admin switches "Send now" off.
+        Livewire::actingAs($admin)->test(Outbox::class)
+            ->callAction('send', ['channel' => 'whatsapp', 'to' => '01711000012', 'body' => 'Typed promo', 'purpose' => 'marketing', 'now' => true]);
+        $this->assertTrue(SmsMessage::where('body', 'like', 'Typed promo%')->value('skip_quiet_hours'));
+
+        // Mistakes can be deleted, one at a time or several at once, and e-mails too.
+        $oops = $gateway->queue('01711000013', 'Oops', 'marketing', ['force' => true, 'channel' => 'whatsapp']);
+        $oops2 = $gateway->queue('01711000014', 'Oops 2', 'marketing', ['force' => true, 'channel' => 'whatsapp']);
+        $page = Livewire::actingAs($admin)->test(Outbox::class)->callTableAction('delete', $oops);
+        $this->assertModelMissing($oops);
+        $page->selectTableRecords([$oops2->id, $notice->id])->callAction(TestAction::make('delete')->table()->bulk());
+        $this->assertModelMissing($oops2);
+        $this->assertModelMissing($notice);
+        $this->assertModelExists($promo);
+
+        $contact = Contact::create(['email' => 'oops@example.com', 'name' => 'Oops', 'email_opt_in' => true]);
+        $mail = MarketingMessage::create(['contact_id' => $contact->id, 'channel' => 'email', 'token' => str_repeat('b', 32), 'status' => 'queued']);
+        Livewire::actingAs($admin)->test(Outbox::class)->set('channel', 'email')->callTableAction('delete', $mail);
+        $this->assertModelMissing($mail);
+    }
 }

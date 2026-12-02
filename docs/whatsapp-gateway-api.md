@@ -70,7 +70,7 @@ Send incoming WhatsApp messages to `POST /inbox` exactly like SMS (`from`, `body
 WhatsApp blocks numbers that send many messages to people who do not have the number saved or who report it. The site helps by:
 
 - keeping per-minute and per-day limits for each server (start at 3 per minute, 100 per day, raise slowly);
-- sending no marketing during quiet hours;
+- sending no marketing during quiet hours (the Outbox shows when a waiting message goes out; "Send now" sends one at once);
 - never sending marketing to anyone who replied STOP.
 
 On your server, also wait a random 5 to 20 seconds between messages and type the message as a person would (many libraries have a "typing" presence call).

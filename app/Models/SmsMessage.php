@@ -13,6 +13,7 @@ class SmsMessage extends Model
 
     protected $casts = [
         'send_after' => 'datetime',
+        'skip_quiet_hours' => 'boolean',
         'expires_at' => 'datetime',
         'claimed_at' => 'datetime',
         'sent_at' => 'datetime',

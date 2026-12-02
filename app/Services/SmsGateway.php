@@ -101,6 +101,7 @@ class SmsGateway
             'related_id' => $related instanceof Model ? $related->getKey() : null,
             'parts' => SmsMessage::partsFor($body),
             'send_after' => $options['send_after'] ?? null,
+            'skip_quiet_hours' => ! empty($options['now']),
             'expires_at' => $options['expires_at'] ?? now()->addMinutes(max(1, $ttl)),
         ]);
     }
@@ -148,15 +149,14 @@ class SmsGateway
             return collect();
         }
 
-        $purposes = ['transactional'];
-        if ($device->allow_marketing && ! $this->quietHours($now)) {
-            $purposes[] = 'marketing';
-        }
-
+        // Marketing only from a sender that allows it, and outside quiet hours unless the admin pressed "Send now".
+        $quiet = $this->quietHours($now);
         $ids = SmsMessage::query()
             ->where('status', 'queued')
             ->where('channel', $channel)
-            ->whereIn('purpose', $purposes)
+            ->where(fn ($q) => $q->where('purpose', 'transactional')->when($device->allow_marketing, fn ($q) => $q->orWhere(
+                fn ($q) => $q->where('purpose', 'marketing')->when($quiet, fn ($q) => $q->where('skip_quiet_hours', true))
+            )))
             ->where(fn ($q) => $q->whereNull('sms_device_id')->orWhere('sms_device_id', $device->id))
             ->where(fn ($q) => $q->whereNull('send_after')->orWhere('send_after', '<=', $now))
             ->where(fn ($q) => $q->whereNull('expires_at')->orWhere('expires_at', '>', $now))
@@ -275,6 +275,32 @@ class SmsGateway
         $t = ($now ?? now())->copy()->setTimezone(setting('general.timezone', 'Asia/Dhaka'))->format('H:i');
 
         return $from < $to ? ($t >= $from && $t < $to) : ($t >= $from || $t < $to);
+    }
+
+    /**
+     * Why a queued message has not gone out yet, for the Outbox; null when nothing holds it back.
+     *
+     * @param  array<string, bool>  $senders  ['any' => an active sender, 'marketing' => one that also sends marketing]
+     */
+    public function waitReason(SmsMessage $m, array $senders, ?Carbon $now = null): ?string
+    {
+        $name = $m->channel === 'whatsapp' ? 'WhatsApp number' : 'phone';
+        if (empty($senders['any'])) {
+            return "No active $name to send it.";
+        }
+        if ($m->purpose !== 'marketing') {
+            return null;
+        }
+        if (empty($senders['marketing'])) {
+            return "Your $name has \"Also send marketing\" switched off.";
+        }
+        if (! $m->skip_quiet_hours && $this->quietHours($now)) {
+            $to = substr((string) setting('sms.quiet_to', '09:00'), 0, 5) ?: '09:00';
+
+            return "Quiet hours: goes out after $to. Press \"Send now\" to send it at once.";
+        }
+
+        return null;
     }
 
     /** @return list<string> */
