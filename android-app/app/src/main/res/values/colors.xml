@@ -1,0 +1,6 @@
+<resources>
+    <color name="gx_bg">#F7F9F2</color>
+    <color name="gx_primary">#2A4E45</color>
+    <color name="gx_icon_bg">#0A211F</color>
+    <color name="gx_icon_fg">#D8FF85</color>
+</resources>

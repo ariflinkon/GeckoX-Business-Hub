@@ -1,0 +1,74 @@
+name: Android app
+
+# Builds the GeckoX Android app (SMS gateway + orders and reports) as a sideload APK.
+# Download it from the run's "Artifacts" section.
+on:
+  push:
+    paths:
+      - 'android-app/**'
+      - '.github/workflows/android-app.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: android-app
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      # Every APK must be signed with the same key, or Android refuses to install an update over the old app.
+      # Repository secrets GX_KEYSTORE_B64 + GX_KEYSTORE_PASSWORD win when set; otherwise a key is made once and kept in the cache.
+      - name: Signing key (cache)
+        uses: actions/cache@v4
+        with:
+          path: ~/.gx-signing
+          key: gx-signing-v1
+
+      - name: Signing key
+        env:
+          KS_B64: ${{ secrets.GX_KEYSTORE_B64 }}
+          KS_PASS: ${{ secrets.GX_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -n "$KS_B64" ]; then
+            echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/gx.keystore"
+            echo "GX_KEYSTORE=$RUNNER_TEMP/gx.keystore" >> "$GITHUB_ENV"
+            echo "GX_KEYSTORE_PASSWORD=$KS_PASS" >> "$GITHUB_ENV"
+            exit 0
+          fi
+          mkdir -p ~/.gx-signing
+          if [ ! -f ~/.gx-signing/gx.keystore ]; then
+            openssl rand -hex 20 > ~/.gx-signing/pass
+            keytool -genkeypair -keystore ~/.gx-signing/gx.keystore -alias gx -keyalg RSA -keysize 2048 -validity 20000 \
+              -storepass "$(cat ~/.gx-signing/pass)" -keypass "$(cat ~/.gx-signing/pass)" -dname "CN=GeckoX App, O=GeckoX Technology, C=BD"
+          fi
+          echo "::add-mask::$(cat ~/.gx-signing/pass)"
+          echo "GX_KEYSTORE=$HOME/.gx-signing/gx.keystore" >> "$GITHUB_ENV"
+          echo "GX_KEYSTORE_PASSWORD=$(cat ~/.gx-signing/pass)" >> "$GITHUB_ENV"
+
+      - name: Build APK
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon --stacktrace assembleRelease
+          mkdir -p out
+          cp app/build/outputs/apk/release/app-release.apk "out/GeckoX-1.0.${GITHUB_RUN_NUMBER}.apk"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GeckoX-app-1.0.${{ github.run_number }}
+          path: android-app/out/*.apk
+          retention-days: 30

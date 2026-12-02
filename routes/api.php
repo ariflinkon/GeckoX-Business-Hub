@@ -1,7 +1,9 @@
 <?php
 
 use App\Http\Controllers\Api\LicenseWebhookController;
+use App\Http\Controllers\Api\MobileAppController;
 use App\Http\Controllers\Api\SmsDeviceController;
+use App\Http\Middleware\AuthenticateAppToken;
 use App\Http\Middleware\AuthenticateSmsDevice;
 use Illuminate\Support\Facades\Route;
 
@@ -20,5 +22,23 @@ Route::prefix('sms/v1')->group(function () {
         Route::post('messages/report', [SmsDeviceController::class, 'report'])->name('api.sms.report');
         Route::post('inbox', [SmsDeviceController::class, 'inbox'])->name('api.sms.inbox');
         Route::post('whatsapp/link', [SmsDeviceController::class, 'whatsappLink'])->name('api.sms.whatsapp-link');
+    });
+});
+
+// GeckoX mobile app, business side (docs/mobile-app-api.md): an admin connects the phone from Settings → Mobile app.
+Route::prefix('app/v1')->group(function () {
+    Route::post('pair', [MobileAppController::class, 'pair'])->middleware('throttle:10,1')->name('api.app.pair');
+    Route::middleware([AuthenticateAppToken::class, 'throttle:120,1'])->group(function () {
+        Route::get('me', [MobileAppController::class, 'me'])->name('api.app.me');
+        Route::post('disconnect', [MobileAppController::class, 'disconnect'])->name('api.app.disconnect');
+        Route::get('summary', [MobileAppController::class, 'summary'])->name('api.app.summary');
+        Route::get('orders', [MobileAppController::class, 'orders'])->name('api.app.orders');
+        Route::post('orders', [MobileAppController::class, 'createOrder'])->middleware('throttle:20,1')->name('api.app.orders.create');
+        Route::get('orders/{number}', [MobileAppController::class, 'order'])->name('api.app.order');
+        Route::post('orders/{number}/approve', [MobileAppController::class, 'approve'])->middleware('throttle:30,1')->name('api.app.order.approve');
+        Route::post('orders/{number}/reject', [MobileAppController::class, 'reject'])->middleware('throttle:30,1')->name('api.app.order.reject');
+        Route::get('catalog', [MobileAppController::class, 'catalog'])->name('api.app.catalog');
+        Route::get('customers', [MobileAppController::class, 'customers'])->name('api.app.customers');
+        Route::get('campaigns', [MobileAppController::class, 'campaigns'])->name('api.app.campaigns');
     });
 });
