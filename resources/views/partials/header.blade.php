@@ -51,7 +51,9 @@
                         <div class="invisible absolute inset-x-0 top-full -translate-y-1 opacity-0 transition duration-200 group-hover/mm:visible group-hover/mm:translate-y-0 group-hover/mm:opacity-100 group-focus-within/mm:visible group-focus-within/mm:translate-y-0 group-focus-within/mm:opacity-100">
                             <div class="gx-mega border-y border-line bg-paper shadow-[0_24px_40px_-28px_rgba(0,0,0,.3)]" data-tone="{{ $tone($item) }}">
                                 <div class="gx-mega-scroll">
-                                <div class="container-x grid gap-8 py-7" style="grid-template-columns: 230px repeat({{ max(1, $groups->count()) }}, minmax(0, 1fr)) {{ $case ? '220px' : '' }}">
+                                @php($wide = $item->source === 'products')
+                                <div class="container-x grid gap-8 py-7" style="grid-template-columns: {{ $wide ? '' : '230px' }} repeat({{ max(1, $groups->count()) }}, minmax(0, 1fr)) {{ $case ? '220px' : '' }}">
+                                    @unless($wide)
                                     <div class="gx-mega-intro">
                                         <p class="font-display text-[26px] font-semibold leading-tight text-ink" style="letter-spacing:-.02em">{{ $item->tr('label') }}</p>
                                         @if($lead && ($desc = $lead->tr('description')))<p class="mt-3 text-sm leading-relaxed text-muted">{{ $desc }}</p>@endif
@@ -66,6 +68,7 @@
                                             </ul>
                                         @endif
                                     </div>
+                                    @endunless
                                     @foreach($groups as $groupName => $links)
                                         <div class="gx-mega-col" style="--col: {{ $loop->index }}">
                                             <p class="mb-2 flex items-center gap-2 px-2.5 text-xs font-semibold text-ink"><span class="gx-mega-dot" aria-hidden="true"></span>{{ $groupName }}</p>
@@ -93,6 +96,25 @@
                                     @endif
                                 </div>
                                 </div>
+                                @if($wide)
+                                {{-- Products: what this section is, as one solid brand bar across the bottom --}}
+                                <div class="gx-mega-bar band-pine">
+                                    <div class="container-x flex items-center justify-between gap-8 py-5">
+                                        <div class="flex min-w-0 items-center gap-6">
+                                            <p class="shrink-0 font-display text-[22px] font-semibold leading-none" style="letter-spacing:-.02em">{{ $item->tr('label') }}</p>
+                                            @if($lead && ($desc = $lead->tr('description')))<p class="hidden max-w-[46ch] text-sm leading-snug opacity-75 xl:block">{{ $desc }}</p>@endif
+                                        </div>
+                                        <div class="flex shrink-0 items-center gap-6 text-sm">
+                                            @foreach($aside->slice(1) as $child)
+                                                <a href="{{ $child->href() }}" @if($child->new_tab) target="_blank" rel="noopener" @endif class="font-medium opacity-80 transition hover:opacity-100">{{ $child->tr('label') }}</a>
+                                            @endforeach
+                                            @if($lead)
+                                                <a href="{{ $lead->href() }}" class="btn btn-accent btn-sm">{{ $lead->tr('label') }} <span class="gx-arrow" aria-hidden="true">→</span></a>
+                                            @endif
+                                        </div>
+                                    </div>
+                                </div>
+                                @else
                                 <div class="border-t border-line bg-surface">
                                     <div class="container-x flex items-center justify-between gap-6 py-3.5 text-xs">
                                         <span class="text-muted">{{ __('site.nav.mega_help') }}</span>
@@ -102,6 +124,7 @@
                                         </span>
                                     </div>
                                 </div>
+                                @endif
                             </div>
                         </div>
                     </div>
@@ -142,11 +165,11 @@
 
             {{-- Customer account: only buyers need it, so the words say what it is for --}}
             <details class="relative" data-pop>
-                <summary class="gx-icon-btn gap-1.5 px-2.5 lg:px-3 text-xs font-semibold" aria-label="{{ auth()->check() ? __('site.nav.account') : __('site.nav.customer_login') }}" title="{{ __('site.nav.customer_login') }}">
+                <summary class="gx-icon-btn gx-acct gap-1.5 px-2.5 lg:px-3 text-xs font-semibold" aria-label="{{ auth()->check() ? __('site.nav.account') : __('site.nav.customer_login') }}" title="{{ __('site.nav.customer_login') }}">
                     @auth
                         <span class="grid h-7 w-7 place-items-center rounded-full bg-ink text-xs font-bold text-paper">{{ mb_strtoupper(mb_substr(auth()->user()->name, 0, 1)) }}</span>
                     @else
-                        <x-site.icon name="user-circle" class="h-[21px] w-[21px]" />
+                        <x-site.icon name="user" class="h-[21px] w-[21px] lg:hidden" /><x-site.icon name="user-circle" class="hidden h-[21px] w-[21px] lg:block" />
                         <span class="hidden whitespace-nowrap xl:inline">{{ __('site.nav.customer_login') }}</span>
                     @endauth
                 </summary>
@@ -180,8 +203,8 @@
                 </div>
             </details>
             <a href="{{ url('/get-a-quote') }}" class="btn btn-dark btn-sm ml-1.5 hidden !px-4 sm:inline-flex">{{ __('site.nav.cta') }} <span class="gx-arrow" aria-hidden="true">→</span></a>
-            <button class="gx-icon-btn lg:hidden" data-toggle="#mobile-nav" data-lock aria-expanded="false" aria-controls="mobile-nav" aria-label="{{ __('site.nav.menu') }}">
-                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 8h16M4 16h16"/></svg>
+            <button class="gx-menu-btn lg:hidden" data-toggle="#mobile-nav" data-lock aria-expanded="false" aria-controls="mobile-nav" aria-label="{{ __('site.nav.menu') }}">
+                <svg class="h-[22px] w-[22px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
             </button>
         </div>
     </div>
@@ -230,8 +253,8 @@
                     @endforeach
                 </ul>
 
-                <div class="mnav-item mt-6 flex items-center justify-between text-xs text-muted" style="--i:{{ $menu->count() + 1 }}">
-                    <a href="{{ auth()->check() ? route('account.dashboard') : route('login') }}" class="inline-flex items-center gap-2 font-semibold text-ink transition hover:text-primary"><x-site.icon name="user-circle" class="h-4 w-4" /> {{ auth()->check() ? __('site.nav.account') : __('site.nav.customer_login') }}</a>
+                <a href="{{ auth()->check() ? route('account.dashboard') : route('login') }}" class="mnav-item btn btn-ghost mt-7 w-full !justify-start gap-3 !py-3.5 !text-base" style="--i:{{ $menu->count() + 1 }}"><x-site.icon name="user-circle" class="h-5 w-5" /> <span class="flex-1 text-left">{{ auth()->check() ? __('site.nav.account') : __('site.nav.customer_login') }}</span> <span class="gx-arrow" aria-hidden="true">→</span></a>
+                <div class="mnav-item mt-5 flex items-center justify-end text-sm text-muted" style="--i:{{ $menu->count() + 2 }}">
                     <span class="flex items-center gap-2">
                         <button type="button" data-theme-toggle aria-pressed="false" class="inline-flex h-10 w-10 items-center justify-center rounded-full border border-line text-ink/80" aria-label="{{ __('site.nav.theme') }}"><x-site.icon name="moon" class="theme-icon-light h-5 w-5 shrink-0" /><x-site.icon name="sun" class="theme-icon-dark h-5 w-5 shrink-0" /></button>
                         @include('partials.lang-switch')

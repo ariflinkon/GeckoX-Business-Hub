@@ -92,6 +92,7 @@ return [
             'night' => '#0A0B0B',
             'night_ink' => '#F4F6F2',
             'live' => '#22C55E',
+            'hero_bg' => '#2A4E45',          // product and service page tops
             'studio' => '#D8FF85',
             'technology' => '#2A4E45',
             'radius' => 'soft',
