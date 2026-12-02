@@ -16,7 +16,7 @@
     $quote = t($d['secondary_label'] ?? null);
 @endphp
 <section class="gx-hero-home relative isolate overflow-hidden bg-surface" @if($many) data-hero-slider aria-roledescription="carousel" aria-label="{{ __('site.ui.slides') }}" @endif>
-    @include('blocks.partials.hero-rings', ['at' => [61.6, 52]])
+    @include('blocks.partials.hero-flow')
     <div class="overflow-hidden">
         <div class="gx-slides-track flex" @if($many) data-slides-track @endif>
             @foreach($slides as $i => $sl)
@@ -47,8 +47,8 @@
                                 @endif
                             </div>
                         </div>
-                        {{-- Two pictures corner to corner, a fact beside each --}}
-                        <div class="{{ $i ? '' : 'reveal' }} gx-hero-pair" style="--d:200ms">
+                        {{-- One wide picture, a second one overlapping its lower corner, and the two facts beside it --}}
+                        <div class="{{ $i ? '' : 'reveal' }} gx-hero-stack" style="--d:200ms">
                             @foreach([0, 1] as $k)
                                 <figure class="gx-hero-pic {{ $k ? 'gx-hero-pic-2' : 'gx-hero-pic-1' }}">
                                     @if($img = $sl[$k ? 'image_2' : 'image'] ?? null)
@@ -57,10 +57,14 @@
                                         @include('blocks.partials.hero-tile', ['kind' => $div.'-'.($k + 1)])
                                     @endif
                                 </figure>
-                                @if($st = $stats[$k] ?? null)
-                                    <p class="gx-hero-fact {{ $k ? 'gx-hero-fact-2' : 'gx-hero-fact-1' }}"><span class="block font-display text-[1.7rem] font-semibold leading-none tracking-tight text-ink">{{ $st[0] }}</span><span class="mt-2 block text-sm leading-snug text-muted">{{ $st[1] }}</span></p>
-                                @endif
                             @endforeach
+                            @if($stats->isNotEmpty())
+                                <div class="gx-hero-facts">
+                                    @foreach($stats as $st)
+                                        <p class="gx-hero-fact"><span class="block font-display text-[1.6rem] font-semibold leading-none tracking-tight text-ink">{{ $st[0] }}</span><span class="mt-2 block text-sm leading-snug text-muted">{{ $st[1] }}</span></p>
+                                    @endforeach
+                                </div>
+                            @endif
                         </div>
                     </div>
                 </div>

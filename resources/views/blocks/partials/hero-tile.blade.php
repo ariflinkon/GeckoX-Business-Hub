@@ -3,17 +3,17 @@
 @php($n = fn ($v) => bn_digits($v))
 @switch($kind)
     @case('studio-1')
-        {{-- Ad results: a week of orders, on deep green --}}
-        <div class="band-pine flex h-full flex-col justify-between p-5">
+        {{-- Ad results: a week of orders, on deep green. The figures sit on top, so a picture overlapping the lower corner hides only the chart. --}}
+        <div class="band-pine flex h-full flex-col p-5">
             <div class="flex items-center justify-between text-xs">
                 <span class="font-semibold">{{ __('site.ui.report') }}</span>
                 <span class="rounded-full bg-white/10 px-2 py-0.5">Meta</span>
             </div>
-            <svg viewBox="0 0 240 80" class="h-auto w-full" fill="none"><path d="M2 66 C30 60 44 44 70 50 S112 62 136 40 S190 22 238 8" stroke="var(--gx-accent-fixed)" stroke-width="2.5" stroke-linecap="round"/><path d="M2 66 C30 60 44 44 70 50 S112 62 136 40 S190 22 238 8 V80 H2Z" fill="var(--gx-accent-fixed)" fill-opacity=".12"/></svg>
-            <div class="flex items-end justify-between">
+            <div class="mt-3 flex items-end gap-3">
                 <span><span class="block text-[11px] opacity-70">{{ __('site.ui.orders') }}</span><span class="font-display text-2xl font-semibold leading-none">{{ $n('1,284') }}</span></span>
-                <span class="text-xs font-semibold text-[var(--gx-accent-fixed)]">+{{ $n('18') }}%</span>
+                <span class="pb-0.5 text-xs font-semibold text-[var(--gx-accent-fixed)]">+{{ $n('18') }}%</span>
             </div>
+            <svg viewBox="0 0 240 80" preserveAspectRatio="none" class="mt-auto h-[55%] w-full" fill="none"><path d="M2 66 C30 60 44 44 70 50 S112 62 136 40 S190 22 238 8" stroke="var(--gx-accent-fixed)" stroke-width="2.5" stroke-linecap="round" vector-effect="non-scaling-stroke"/><path d="M2 66 C30 60 44 44 70 50 S112 62 136 40 S190 22 238 8 V80 H2Z" fill="var(--gx-accent-fixed)" fill-opacity=".12"/></svg>
         </div>
         @break
     @case('studio-2')
