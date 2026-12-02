@@ -95,6 +95,7 @@ return [
             'studio' => '#D8FF85',
             'technology' => '#2A4E45',
             'radius' => 'soft',
+            'width' => 'wide',
             'font_display_en' => 'Outfit',
             'font_body_en' => 'Outfit',
             'font_display_bn' => 'Anek Bangla',
@@ -146,7 +147,7 @@ return [
                 [
                     'after_minutes' => 4320, 'email' => true, 'sms' => false, 'whatsapp' => false, 'coupon' => null,
                     'subject' => ['en' => 'Last reminder about your {product} order', 'bn' => '{product}-এর অর্ডার নিয়ে শেষ রিমাইন্ডার'],
-                    'text' => ['en' => "Hi {name}, this is our last note about your {product} order. We keep it saved for a few more days; after that you can always start a new one.", 'bn' => "{name}, {product}-এর অর্ডার নিয়ে এটাই আমাদের শেষ বার্তা। আরও কয়েক দিন অর্ডারটি সেভ থাকবে; এরপরও চাইলে নতুন করে অর্ডার করতে পারবেন।"],
+                    'text' => ['en' => 'Hi {name}, this is our last note about your {product} order. We keep it saved for a few more days; after that you can always start a new one.', 'bn' => '{name}, {product}-এর অর্ডার নিয়ে এটাই আমাদের শেষ বার্তা। আরও কয়েক দিন অর্ডারটি সেভ থাকবে; এরপরও চাইলে নতুন করে অর্ডার করতে পারবেন।'],
                     'sms_text' => ['en' => '', 'bn' => ''],
                 ],
             ],
@@ -215,8 +216,8 @@ return [
             'renew_days' => '14,3',
             'renew_subject' => ['en' => 'Your {product} license ends on {date}', 'bn' => 'আপনার {product} লাইসেন্সের মেয়াদ {date} তারিখে শেষ হবে'],
             'renew_text' => [
-                'en' => "Your {product} license ({license}) ends on {date}. Renew before then so the software keeps working without a break. The new period is added to the current end date, so you lose no days by renewing early.",
-                'bn' => "আপনার {product} লাইসেন্সের ({license}) মেয়াদ {date} তারিখে শেষ হবে। সফটওয়্যার যাতে বিরতি ছাড়াই চলে, তার আগেই রিনিউ করুন। নতুন মেয়াদ বর্তমান শেষ তারিখের পর থেকে যোগ হয়, তাই আগে রিনিউ করলেও কোনো দিন নষ্ট হয় না।",
+                'en' => 'Your {product} license ({license}) ends on {date}. Renew before then so the software keeps working without a break. The new period is added to the current end date, so you lose no days by renewing early.',
+                'bn' => 'আপনার {product} লাইসেন্সের ({license}) মেয়াদ {date} তারিখে শেষ হবে। সফটওয়্যার যাতে বিরতি ছাড়াই চলে, তার আগেই রিনিউ করুন। নতুন মেয়াদ বর্তমান শেষ তারিখের পর থেকে যোগ হয়, তাই আগে রিনিউ করলেও কোনো দিন নষ্ট হয় না।',
             ],
             'base_url' => 'https://license.geckox.net',
             'shop_path' => '/api/v1/integrations/woocommerce',

@@ -70,9 +70,11 @@
 }
 
 @layer components {
-    .container-x { width: 100%; max-width: 1280px; margin-inline: auto; padding-inline: 1rem; }
+    /* Page width and side space come from Admin → Appearance → Page width (see partials/theme). */
+    .container-x { width: 100%; max-width: var(--gx-page, 1376px); margin-inline: auto; padding-inline: 1rem; }
     @media (min-width: 640px) { .container-x { padding-inline: 1.5rem; } }
     @media (min-width: 1024px) { .container-x { padding-inline: 2.5rem; } }
+    @media (min-width: 1280px) { .container-x { padding-inline: var(--gx-gutter, 2rem); } }
 
     /* Section label: plain text, set like a running head in print. */
     /* Section label: plain text in the brand colour, set like a running head in print. */

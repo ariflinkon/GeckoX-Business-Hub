@@ -1,6 +1,8 @@
 @php
     $th = app(\App\Support\Settings::class)->group('theme');
     $radius = ['sharp' => '2px', 'soft' => '6px', 'round' => '14px'][$th['radius'] ?? 'soft'] ?? '6px';
+    // Page width and side space on large screens: [max width, side padding].
+    [$page, $gutter] = ['narrow' => ['1280px', '2.5rem'], 'wide' => ['1376px', '2rem'], 'wider' => ['1536px', '2rem']][$th['width'] ?? 'wide'] ?? ['1376px', '2rem'];
     // Fonts are self-hosted once they are built (Admin → Appearance → Save); until then Google Fonts serves them.
     $selfHosted = !empty($th['font_faces']) && ($th['font_families'] ?? []) === \App\Services\FontKit::families($th);
     $q = fn ($f) => "'".str_replace("'", '', (string) $f)."'";
@@ -25,7 +27,7 @@
 :root{
   {!! $light !!}
   --gx-accent:{{ $th['accent'] }};--gx-dark:{{ $th['dark'] }};--gx-deep:{{ $deep }};--gx-studio:{{ $th['studio'] }};--gx-technology:{{ $th['technology'] }};
-  --gx-radius:{{ $radius }};--gx-live:{{ $th['live'] ?? '#22C55E' }};
+  --gx-radius:{{ $radius }};--gx-page:{{ $page }};--gx-gutter:{{ $gutter }};--gx-live:{{ $th['live'] ?? '#22C55E' }};
   /* Brand colours that never change with the light/dark switch */
   --gx-accent-fixed:{{ $th['accent'] }};--gx-primary-fixed:{{ $th['primary'] }};
   /* Deep-green bands: Pine and Leaf */
