@@ -12,7 +12,7 @@
              one button to all products. --}}
         <div class="reveal mx-auto max-w-3xl text-center">
             @if($e = t($d['eyebrow'] ?? null))<p class="eyebrow">{{ $e }}</p>@endif
-            <h2 class="mt-3 font-display text-3xl font-semibold leading-[1.1] tracking-tight sm:text-4xl lg:text-[2.6rem]" style="letter-spacing:-.025em">{!! nl2br(e(t($d['heading'] ?? null))) !!}</h2>
+            <h2 class="mt-3 font-display text-3xl font-semibold leading-[1.1] tracking-tight sm:text-4xl lg:text-[2.6rem]" style="letter-spacing:-.025em">{!! heading_html(t($d['heading'] ?? null)) !!}</h2>
             @if($sub = t($d['subheading'] ?? null))<p class="mx-auto mt-4 max-w-2xl text-[16.5px] leading-relaxed text-muted">{{ $sub }}</p>@endif
         </div>
         <div class="mt-14 grid gap-x-14 md:grid-cols-2">

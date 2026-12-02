@@ -113,7 +113,7 @@ class PageBlocks
             ...self::heading(),
             Grid::make(4)->schema([
                 self::divisionFilter(),
-                Select::make('style')->options(['grid' => 'Cards', 'list' => 'Numbered list', 'columns' => 'Price list, divisions side by side', 'capabilities' => 'Capabilities grid (both divisions in turn)'])->default('grid')->native(false),
+                Select::make('style')->options(['grid' => 'Cards', 'list' => 'Numbered list', 'columns' => 'Price list, divisions side by side', 'capabilities' => 'Capabilities grid (both divisions in turn)', 'tiles' => 'Soft cards with icon tiles and tags (both divisions in turn)'])->default('grid')->native(false),
                 TextInput::make('limit')->numeric()->default(6),
                 Toggle::make('show_all_link')->label('"View all" link')->default(true)->inline(false),
             ]),
@@ -232,7 +232,7 @@ class PageBlocks
             ])->collapsible()->itemLabel(fn (array $state) => $state['title']['en'] ?? null),
             self::button('button', 'Button'),
             Grid::make(2)->schema([
-                Select::make('style')->options(['timeline' => 'Timeline across', 'split' => 'Heading left, steps right'])->default('timeline')->native(false),
+                Select::make('style')->options(['timeline' => 'Timeline across', 'split' => 'Heading left, steps right', 'path' => 'Centred path, steps left and right'])->default('timeline')->native(false),
             ]),
             Fields::image('image', 'Picture under the heading (heading-left style)', 'blocks'),
             self::layout(),

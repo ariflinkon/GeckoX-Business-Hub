@@ -89,7 +89,7 @@ class HomeContent
                     'Every service shows where its price starts. Your exact price is agreed in writing before work begins, and ad spend is always paid straight to the platform.',
                     'প্রতিটি সার্ভিসের শুরুর দাম দেওয়া আছে। আপনার সঠিক দাম কাজ শুরুর আগেই লিখিতভাবে ঠিক হয়, আর অ্যাডের খরচ সবসময় সরাসরি প্ল্যাটফর্মকে দেন।'
                 ),
-                'division' => 'all', 'style' => 'capabilities', 'limit' => 6, 'show_all_link' => true,
+                'division' => 'all', 'style' => 'tiles', 'limit' => 6, 'show_all_link' => true,
             ]),
 
             self::b('products', [
@@ -125,7 +125,7 @@ class HomeContent
             ]),
 
             // The same four steps as on the Studio and Technology pages.
-            array_replace_recursive(self::process(), ['data' => ['background' => 'surface', 'style' => 'split']]),
+            array_replace_recursive(self::process(), ['data' => ['background' => 'surface', 'style' => 'path']]),
 
             // Portfolio: Admin → Projects. The full list is on /work.
             self::b('projects', [

@@ -6,8 +6,8 @@ use Illuminate\Database\Migrations\Migration;
 
 /**
  * Homepage after Brain Station 23's layout (ajl, 2026-12-02): two hero slides (Studio, Technology) with no small
- * line above the headline; services as a capabilities grid; products as a two-column list on deep green; the
- * process with the heading on the left; case studies one at a time with the clients as tabs, after the process.
+ * line above the headline; services as soft cards with icon tiles; products as a two-column list on deep green; the
+ * process as a centred path, steps left and right; case studies one at a time with the clients as tabs, after the process.
  * Runs once on the live page. Text written in Admin is kept; only the layout settings, the new hero slides
  * and the order change.
  */
@@ -36,13 +36,13 @@ return new class extends Migration
                     break;
                 case 'services':
                     unset($data['eyebrow']);
-                    $data = array_merge($data, ['heading' => $fresh['services']['data']['heading'], 'style' => 'capabilities', 'limit' => 6]);
+                    $data = array_merge($data, ['heading' => $fresh['services']['data']['heading'], 'style' => 'tiles', 'limit' => 6]);
                     break;
                 case 'products':
                     $data = array_merge($data, ['style' => 'list', 'limit' => 6]);
                     break;
                 case 'steps':
-                    $data['style'] = 'split';
+                    $data['style'] = 'path';
                     break;
                 case 'projects':
                     $data = array_merge($data, ['style' => 'tabs', 'limit' => 4]);

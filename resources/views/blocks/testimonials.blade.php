@@ -13,7 +13,7 @@
         <div class="grid gap-12 lg:grid-cols-[1fr_2fr] lg:gap-20">
             <div class="reveal">
                 @if($e = t($d['eyebrow'] ?? null))<p class="text-sm font-semibold text-spark">{{ $e }}</p>@endif
-                @if($h = t($d['heading'] ?? null))<h2 class="mt-3 font-display text-3xl font-semibold leading-[1.08] sm:text-4xl lg:text-[2.75rem]" style="letter-spacing:-.025em">{{ $h }}</h2>@endif
+                @if($h = t($d['heading'] ?? null))<h2 class="mt-3 font-display text-3xl font-semibold leading-[1.08] sm:text-4xl lg:text-[2.75rem]" style="letter-spacing:-.025em">{!! heading_html($h) !!}</h2>@endif
             </div>
             <figure class="reveal">
                 <blockquote class="font-display text-[1.45rem] font-medium leading-snug sm:text-[1.9rem] lg:text-[2.1rem]" style="letter-spacing:-.015em">“{{ $lead->tr('quote') }}”</blockquote>

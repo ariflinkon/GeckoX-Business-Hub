@@ -132,3 +132,13 @@ if (! function_exists('admin_url')) {
         return url(trim(config('geckox.admin_path', 'panel'), '/').($path !== '' ? '/'.ltrim($path, '/') : ''));
     }
 }
+
+if (! function_exists('heading_html')) {
+    /** A heading's text, escaped, with line breaks kept and its closing full stop (. or ।) in the brand colour. */
+    function heading_html(?string $text): string
+    {
+        $html = nl2br(e(trim((string) $text)));
+
+        return preg_replace('/([.।])$/u', '<span class="gx-dot">$1</span>', $html);
+    }
+}

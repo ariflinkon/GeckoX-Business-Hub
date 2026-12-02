@@ -402,6 +402,31 @@
     .gx-st-ok { background: color-mix(in oklab, var(--gx-live) 16%, transparent); color: color-mix(in oklab, var(--gx-live) 70%, var(--gx-ink)); }
     .gx-st-low { background: color-mix(in oklab, #E5A00D 18%, transparent); color: color-mix(in oklab, #B7791F 80%, var(--gx-ink)); }
     .gx-st-exp { background: color-mix(in oklab, #E5484D 14%, transparent); color: color-mix(in oklab, #C53030 85%, var(--gx-ink)); }
+    /* A heading's closing full stop in the brand colour (heading_html) */
+    .gx-dot { color: color-mix(in oklab, var(--gx-accent-fixed) 50%, var(--gx-primary-fixed)); }
+    .band-pine .gx-dot, .band-leaf .gx-dot, .band-hero .gx-dot, html[data-theme='dark'] .gx-dot { color: var(--gx-accent-fixed); }
+    /* Service cards (blocks/services, style "tiles"): soft filled card, no border, a deep-green icon tile, outlined tags */
+    .gx-svc-card { background: var(--gx-surface); transition: background-color .25s, transform .25s; }
+    .gx-svc-card:hover { background: color-mix(in oklab, var(--gx-ink) 5%, var(--gx-surface)); transform: translateY(-2px); }
+    .gx-svc-tile { background: var(--gx-band); color: var(--gx-accent-fixed); }
+    .gx-svc-tag { border: 1px solid var(--gx-line); border-radius: 999px; padding: .2rem .7rem; font-size: .8125rem; font-weight: 500; line-height: 1.45; color: color-mix(in oklab, var(--gx-ink) 72%, transparent); }
+    /* Process path (blocks/steps, style "path"): a dashed line down the middle, round icons on it, steps taking turns left and right */
+    .gx-path-step:not(:last-child)::before { content: ''; position: absolute; top: 28px; bottom: -28px; left: 27px; border-left: 2px dashed color-mix(in oklab, var(--gx-ink) 20%, transparent); }
+    .gx-path-step { position: relative; display: grid; grid-template-columns: 56px 1fr; column-gap: 1.25rem; padding-bottom: 2.75rem; }
+    .gx-path-step:last-child { padding-bottom: 0; }
+    .gx-path-node { position: relative; z-index: 1; background: var(--gx-primary); color: var(--gx-primary-ink); box-shadow: 0 0 0 6px var(--gx-paper); }
+    [data-bg='surface'] .gx-path-node { box-shadow: 0 0 0 6px var(--gx-surface); }
+    [data-bg='dark'] .gx-path-node { box-shadow: 0 0 0 6px var(--gx-band); }
+    [data-bg='deep'] .gx-path-node { box-shadow: 0 0 0 6px var(--gx-band-2); }
+    .gx-path-body { padding-top: .45rem; }
+    @media (min-width: 768px) {
+        .gx-path-step:not(:last-child)::before { left: 50%; margin-left: -1px; bottom: -4px; }
+        .gx-path-step { grid-template-columns: 1fr 56px 1fr; column-gap: 3rem; padding-bottom: 1rem; }
+        .gx-path-step .gx-path-node { grid-column: 2; grid-row: 1; }
+        .gx-path-step .gx-path-body { grid-column: 1; grid-row: 1; text-align: right; }
+        .gx-path-step:nth-child(even) .gx-path-body { grid-column: 3; text-align: left; }
+        .gx-path-step + .gx-path-step { margin-top: -1.5rem; }
+    }
 }
 
 /* Plan cards (site/partials/plans): hairline card, a thin tone bar on top, the most chosen plan on deep green */

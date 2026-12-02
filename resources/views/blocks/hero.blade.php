@@ -32,7 +32,7 @@
                         <div class="{{ $i ? '' : 'reveal' }} lg:max-w-[640px]">
                             <{{ $tag }} class="font-display font-semibold text-ink {{ is_bn() ? 'text-[2.3rem] leading-[1.22] sm:text-[3rem] xl:text-[3.3rem]' : 'text-[2.5rem] leading-[1.08] sm:text-[3.1rem] xl:text-[3.4rem]' }}" style="letter-spacing:-.035em">
                                 @foreach($lines as $line)
-                                    <span class="gx-line"><span class="{{ $rise }}" style="--d:{{ 80 + $loop->index * 110 }}ms">{{ $line }}</span></span>
+                                    <span class="gx-line"><span class="{{ $rise }}" style="--d:{{ 80 + $loop->index * 110 }}ms">{!! $loop->last ? heading_html($line) : e($line) !!}</span></span>
                                 @endforeach
                             </{{ $tag }}>
                             @if($s = t($sl['subheading'] ?? null))

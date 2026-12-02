@@ -4,7 +4,7 @@
     <div class="container-x">
         <div class="reveal grid gap-6 py-12 md:grid-cols-[1.4fr_auto] md:items-center md:gap-10 md:py-16 {{ $style === 'dark' ? 'border-y border-line' : '' }}">
             <div>
-                <h2 class="font-display text-[1.9rem] font-semibold leading-[1.08] tracking-tight text-ink md:text-[2.5rem]" style="letter-spacing:-.03em">{!! nl2br(e(t($d['heading'] ?? null))) !!}</h2>
+                <h2 class="font-display text-[1.9rem] font-semibold leading-[1.08] tracking-tight text-ink md:text-[2.5rem]" style="letter-spacing:-.03em">{!! heading_html(t($d['heading'] ?? null)) !!}</h2>
                 @if($s = t($d['text'] ?? null))<p class="mt-3 max-w-xl text-base leading-relaxed text-muted">{{ $s }}</p>@endif
             </div>
             <div class="flex flex-wrap items-center gap-x-6 gap-y-3">

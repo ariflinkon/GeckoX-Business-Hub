@@ -8,7 +8,7 @@
     $items = match ($d['style'] ?? null) {
         'columns' => $q->get()->groupBy('division')->flatMap(fn ($g) => $g->take($limit)),
         // Capabilities: both divisions in turn (Studio, Technology, Studio...), so the grid shows the whole company.
-        'capabilities' => (function () use ($q, $limit) {
+        'capabilities', 'tiles' => (function () use ($q, $limit) {
             $groups = $q->get()->groupBy('division')->values();
             $out = collect();
             for ($i = 0; $out->count() < $limit && $i < 50; $i++) {
@@ -25,17 +25,42 @@
 @if($items->isNotEmpty())
 <x-site.section :d="$d">
     <div class="container-x">
-        @if(($d['style'] ?? 'grid') === 'capabilities')
+        @php($style = $d['style'] ?? 'grid')
+        @if(in_array($style, ['capabilities', 'tiles'], true))
             {{-- After Brain Station 23's "core capabilities": a large heading with the link opposite, then three open columns
                  of icon, title, short text and starting price. A service with a picture takes its turn as a picture cell. --}}
             <div class="reveal flex flex-wrap items-end justify-between gap-6">
                 <div class="max-w-2xl">
                     @if($e = t($d['eyebrow'] ?? null))<p class="eyebrow">{{ $e }}</p>@endif
-                    <h2 class="mt-3 font-display text-3xl font-semibold leading-[1.1] tracking-tight sm:text-4xl lg:text-[2.6rem]" style="letter-spacing:-.025em">{!! nl2br(e(t($d['heading'] ?? null))) !!}</h2>
+                    <h2 class="mt-3 font-display text-3xl font-semibold leading-[1.1] tracking-tight sm:text-4xl lg:text-[2.6rem]" style="letter-spacing:-.025em">{!! heading_html(t($d['heading'] ?? null)) !!}</h2>
                     @if($sub = t($d['subheading'] ?? null))<p class="mt-4 max-w-xl text-[16.5px] leading-relaxed text-muted">{{ $sub }}</p>@endif
                 </div>
-                @if(!empty($d['show_all_link']))<a href="{{ route('services.index') }}" class="group inline-flex items-center gap-1.5 text-sm font-semibold text-primary">{{ __('site.home.all_services') }} <span class="transition group-hover:translate-x-0.5" aria-hidden="true">→</span></a>@endif
+                @if(!empty($d['show_all_link']))<a href="{{ route('services.index') }}" class="group inline-flex items-center gap-1.5 text-[15px] font-semibold text-ink"><span class="link-u">{{ __('site.home.all_services') }}</span> <span class="text-primary transition group-hover:translate-x-0.5" aria-hidden="true">→</span></a>@endif
             </div>
+            @if($style === 'tiles')
+            {{-- Soft cards: a brand icon tile, the title, one short line, what is included as small tags, and the starting price. --}}
+            <div class="mt-12 grid gap-4 sm:grid-cols-2 lg:mt-14 lg:grid-cols-3 lg:gap-5">
+                @foreach($items as $s)
+                    <a href="{{ $s->url() }}" class="reveal gx-svc-card group flex flex-col rounded-[14px] p-7 sm:p-8" style="--d:{{ ($loop->index % 3) * 80 }}ms">
+                        <span class="flex items-start justify-between">
+                            <span class="gx-svc-tile grid h-12 w-12 place-items-center rounded-[10px]"><x-site.icon :name="$s->icon ?: 'arrow-right'" class="h-6 w-6" /></span>
+                            <span class="grid h-9 w-9 place-items-center rounded-full text-ink/45 transition group-hover:bg-ink group-hover:text-paper" aria-hidden="true">→</span>
+                        </span>
+                        <h3 class="mt-7 font-display text-[1.4rem] font-semibold leading-tight tracking-tight text-ink">{{ $s->tr('title') }}</h3>
+                        @if($ex = $s->tr('excerpt'))<p class="mt-2.5 line-clamp-2 text-[15px] leading-relaxed text-muted">{{ $ex }}</p>@endif
+                        <span class="mt-5 flex flex-wrap gap-2">
+                            <span class="gx-svc-tag">{{ division_name($s->division) }}</span>
+                            @foreach(collect($s->features ?? [])->map(fn ($f) => t($f['title'] ?? ($f['text'] ?? null)))->filter()->take(1) as $tag)
+                                <span class="gx-svc-tag">{{ $tag }}</span>
+                            @endforeach
+                        </span>
+                        @if($s->starting_price)
+                            <span class="mt-auto block pt-7 text-sm"><span class="text-muted">{{ __('site.common.starting_at') }}</span> <strong class="text-ink">{{ money($s->starting_price) }}</strong></span>
+                        @endif
+                    </a>
+                @endforeach
+            </div>
+            @else
             <div class="mt-14 grid gap-x-10 gap-y-14 sm:grid-cols-2 lg:grid-cols-3 lg:gap-y-16">
                 @foreach($items as $s)
                     @if($s->image)
@@ -52,10 +77,11 @@
                     </a>
                 @endforeach
             </div>
+            @endif
         @else
         <x-site.section-head :d="$d" :href="!empty($d['show_all_link']) ? route('services.index').(!empty($d['division']) && $d['division'] !== 'all' ? '#'.$d['division'] : '') : null" />
         @endif
-        @if(($d['style'] ?? 'grid') === 'capabilities')
+        @if(in_array($style, ['capabilities', 'tiles'], true))
         @elseif(($d['style'] ?? 'grid') === 'columns')
             {{-- Both divisions side by side, each a short price list: what we do and where the price starts. --}}
             <div class="mt-12 grid gap-x-16 gap-y-12 lg:grid-cols-2">
