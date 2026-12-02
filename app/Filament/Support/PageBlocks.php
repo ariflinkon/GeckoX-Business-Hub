@@ -86,6 +86,8 @@ class PageBlocks
                 ])
                 ->defaultItems(0)->reorderable()->collapsible()->collapsed()->maxItems(4)
                 ->itemLabel(fn (array $state) => $state['heading']['en'] ?? null)->columnSpanFull(),
+            TextInput::make('slide_seconds')->label('Seconds each slide stays')->numeric()->minValue(2)->maxValue(20)->step(0.5)->placeholder('4.5')
+                ->visible(fn ($get) => $get('style') === 'home'),
         ]);
     }
 

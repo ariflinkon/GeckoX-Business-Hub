@@ -30,14 +30,48 @@ document.addEventListener('click', (e) => {
 });
 
 // Billing toggle on pricing blocks: <div data-billing> with buttons [data-period] and items [data-plan-period]
-document.querySelectorAll('[data-billing]').forEach((root) => {
+const initBilling = (root, keep) => {
     const buttons = root.querySelectorAll('[data-period]');
     const apply = (p) => {
+        root.dataset.current = p;
         buttons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.period === p)));
         root.querySelectorAll('[data-plan-period]').forEach((el) => el.toggleAttribute('hidden', el.dataset.planPeriod !== p));
     };
     buttons.forEach((b) => b.addEventListener('click', () => apply(b.dataset.period)));
-    if (buttons[0]) apply(root.dataset.default || buttons[0].dataset.period);
+    if (buttons[0]) apply(keep || root.dataset.default || buttons[0].dataset.period);
+};
+document.querySelectorAll('[data-billing]').forEach((root) => initBilling(root));
+
+// Currency switch (৳ / $): change the prices in place, so the page does not reload and jump to the top.
+// The chosen billing period stays; anything unexpected falls back to a reload that keeps the scroll position.
+try {
+    const saved = JSON.parse(sessionStorage.getItem('gx-scroll') || 'null');
+    sessionStorage.removeItem('gx-scroll');
+    if (saved && saved.p === location.pathname) requestAnimationFrame(() => scrollTo(0, saved.y));
+} catch {}
+document.addEventListener('click', async (e) => {
+    const a = e.target.closest('a[href*="/currency/"]');
+    if (!a || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    if (a.getAttribute('aria-pressed') === 'true') return;
+    const here = [...document.querySelectorAll('[data-currency-scope]')];
+    try {
+        await fetch(a.href, { credentials: 'same-origin', redirect: 'manual' });
+        const res = await fetch(location.href, { credentials: 'same-origin', cache: 'no-store' });
+        const doc = new DOMParser().parseFromString(await res.text(), 'text/html');
+        const fresh = [...doc.querySelectorAll('[data-currency-scope]')];
+        if (!res.ok || !here.length || fresh.length !== here.length) throw new Error('reload');
+        here.forEach((el, k) => {
+            const next = document.importNode(fresh[k], true);
+            next.querySelectorAll('.reveal').forEach((r) => r.classList.add('is-in'));
+            if (next.classList.contains('reveal')) next.classList.add('is-in');
+            el.replaceWith(next);
+            if (next.matches('[data-billing]')) initBilling(next, el.dataset.current);
+        });
+    } catch {
+        try { sessionStorage.setItem('gx-scroll', JSON.stringify({ p: location.pathname, y: scrollY })); } catch {}
+        location.reload();
+    }
 });
 
 // Light / dark switch: remembered on this device; light is the default.

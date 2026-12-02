@@ -15,7 +15,7 @@
     $months = ['quarterly' => 3, 'half_yearly' => 6, 'yearly' => 12];
 @endphp
 {{-- Plan cards: hairline cards with a thin tone bar on top; the most chosen plan sits on deep green. --}}
-<div @if($toggle) data-billing data-default="{{ $default }}" @endif class="mt-10">
+<div data-currency-scope @if($toggle) data-billing data-default="{{ $default }}" @endif class="mt-10">
     <div class="mb-8 flex flex-wrap items-center justify-center gap-3">
         @if($toggle)
             <div class="gx-seg" role="group" aria-label="{{ __('site.checkout.billing') }}">
