@@ -25,7 +25,7 @@ class SmsDevice extends Model
 
     public const LINK_STATES = [
         'connected' => 'Linked', 'qr' => 'Waiting for scan', 'code' => 'Waiting for code', 'starting' => 'Connecting',
-        'idle' => 'Not linked', 'logged_out' => 'Not linked', 'error' => 'Problem', 'no_node' => 'Needs Node.js', 'stopped' => 'Stopped',
+        'idle' => 'Not linked', 'logged_out' => 'Not linked', 'error' => 'Problem', 'no_node' => 'Needs Node.js', 'no_runner' => 'Needs setup', 'stopped' => 'Stopped',
     ];
 
     /** WhatsApp link state as the admin sees it; a server that stopped reporting shows as stopped. */
@@ -34,7 +34,7 @@ class SmsDevice extends Model
         if ($this->channel !== 'whatsapp') {
             return null;
         }
-        if (in_array($this->link_state, ['no_node', 'error'], true)) {
+        if (in_array($this->link_state, ['no_node', 'no_runner', 'error'], true)) {
             return $this->link_state;
         }
         $fresh = $this->link_updated_at?->gt(now()->subMinutes($this->link_state === 'connected' ? 12 : 3));

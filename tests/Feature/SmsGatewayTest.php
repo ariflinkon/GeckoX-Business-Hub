@@ -17,6 +17,8 @@ use App\Services\OrderFulfillment;
 use App\Services\SmsGateway;
 use App\Services\WhatsappRunner;
 use App\Support\Settings;
+use Illuminate\Console\Scheduling\CallbackEvent;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
 use Livewire\Livewire;
@@ -227,19 +229,7 @@ class SmsGatewayTest extends TestCase
     public function test_built_in_whatsapp_server_gets_its_own_token_and_shows_its_qr_in_the_admin(): void
     {
         $device = SmsDevice::create(['name' => 'WA here', 'channel' => 'whatsapp', 'runs_here' => true]);
-        // No real Node process in tests.
-        $runner = new class extends WhatsappRunner
-        {
-            public array $started = [];
-
-            public function start(SmsDevice $device): string
-            {
-                $this->started[] = $device->id;
-
-                return 'started';
-            }
-        };
-        app()->instance(WhatsappRunner::class, $runner);
+        $runner = app(WhatsappRunner::class);
         $runner->provision($device);
         $config = json_decode(file_get_contents($runner->dir($device).'/config.json'), true);
         $this->assertStringStartsWith('gxsms_', $config['token']);
@@ -258,8 +248,20 @@ class SmsGatewayTest extends TestCase
         Livewire::actingAs($admin)->test(ListWhatsappDevices::class)
             ->assertCanSeeTableRecords([$device])->assertSee('Waiting for scan')
             ->mountTableAction('link', $device)->assertMountedActionModalSee('Linked devices')->assertMountedActionModalSeeHtml('<svg');
-        $this->assertSame([$device->id], $runner->started); // opening the window starts a server that is not running
-        $this->assertSame([$device->id => 'started'], $runner->tick()); // and so does the per-minute watchdog
+        $this->assertFileExists($runner->dir($device).'/enabled'); // opening the window lets run.sh start it at once
+        $this->assertSame([$device->id => 'starting'], $runner->tick());
+        // Switched off in the admin: the "enabled" file goes, and the Node process stops by itself.
+        $device->update(['is_active' => false]);
+        $this->assertSame([$device->id => 'off'], $runner->tick());
+        $this->assertFileDoesNotExist($runner->dir($device).'/enabled');
+        $device->update(['is_active' => true]);
+        // No heartbeat for long after it was added: the admin is told to add the cron job.
+        $device->forceFill(['created_at' => now()->subMinutes(10)])->save();
+        $this->assertSame([$device->id => 'no_runner'], $runner->tick());
+        $this->assertSame('no_runner', $device->refresh()->linkState());
+        file_put_contents($runner->dir($device).'/alive', (string) time());
+        file_put_contents($runner->dir($device).'/worker.pid', '1');
+        $this->assertSame([$device->id => 'running'], $runner->tick());
 
         // A pairing code instead of a QR.
         $device->forceFill(['link_phone' => '8801711000001', 'link_command' => 'restart'])->save();
@@ -282,6 +284,19 @@ class SmsGatewayTest extends TestCase
         $device->forceFill(['link_updated_at' => now()->subHour()])->save();
         $this->assertSame('stopped', $device->refresh()->linkState());
         File::deleteDirectory($runner->dir($device));
+    }
+
+    public function test_scheduled_tasks_run_inside_the_scheduler_because_the_host_blocks_new_processes(): void
+    {
+        $events = app(Schedule::class)->events();
+        $this->assertNotEmpty($events);
+        foreach ($events as $event) {
+            $this->assertInstanceOf(CallbackEvent::class, $event, 'Runs as a separate process: '.$event->command);
+        }
+        $names = array_map(fn ($e) => $e->description, $events);
+        foreach (['geckox:marketing', 'geckox:sms-maintain', 'geckox:whatsapp', 'geckox:usd-rate', 'queue:work'] as $name) {
+            $this->assertContains($name, $names);
+        }
     }
 
     public function test_quiet_hours_default_to_night_and_switch_off_when_cleared(): void

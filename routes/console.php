@@ -40,15 +40,11 @@ Artisan::command('geckox:sms-maintain', function (SmsGateway $sms) {
 })->purpose('Re-queue SMS a phone did not report on and expire old ones');
 
 // Built-in WhatsApp server: the per-minute cron keeps it running on the website's own hosting (docs/whatsapp-gateway-api.md).
-Artisan::command('geckox:whatsapp {--install-node : Download Node.js into storage/app/node} {--stop : Stop the built-in servers}', function (WhatsappRunner $runner) {
-    if ($this->option('install-node')) {
-        $this->info('Node.js installed: '.$runner->installNode());
-
-        return;
-    }
+Artisan::command('geckox:whatsapp {--stop : Switch the built-in servers off until the next run}', function (WhatsappRunner $runner) {
     if ($this->option('stop')) {
         foreach (SmsDevice::where('channel', 'whatsapp')->where('runs_here', true)->get() as $d) {
-            $this->line($d->name.': '.($runner->stop($d) ? 'stopped' : 'not running'));
+            $runner->disable($d);
+            $this->line($d->name.': stopping');
         }
 
         return;
@@ -56,7 +52,8 @@ Artisan::command('geckox:whatsapp {--install-node : Download Node.js into storag
     foreach ($runner->tick() as $id => $state) {
         $this->line("WhatsApp server #$id: $state");
     }
-})->purpose('Start, watch and restart the built-in WhatsApp server');
+    $this->line('Keep-alive cron job (hPanel, every minute): '.WhatsappRunner::cronCommand());
+})->purpose('Prepare the built-in WhatsApp servers for whatsapp-server/run.sh and report their state');
 
 Artisan::command('geckox:license-reminders', function (Renewals $renewals) {
     // At the reminder points set in Admin: e-mail (License settings) and SMS / WhatsApp (SMS settings).
@@ -70,18 +67,24 @@ Artisan::command('geckox:cart-recovery', function (CartRecovery $carts) {
 })->purpose('Send the reminder steps for unfinished checkouts');
 
 // Hostinger: one cron line runs this every minute (see DEPLOY.md → Cron).
-Schedule::command('geckox:sms-maintain')->everyMinute()->withoutOverlapping();
-Schedule::command('geckox:retry-licenses')->everyTenMinutes()->withoutOverlapping();
-Schedule::command('geckox:marketing')->everyMinute()->withoutOverlapping();
-Schedule::command('geckox:whatsapp')->everyMinute()->withoutOverlapping(5);
-Schedule::command('geckox:cart-recovery')->everyFiveMinutes()->withoutOverlapping();
-Schedule::command('model:prune', ['--model' => [TrackingEvent::class]])->daily()->withoutOverlapping();
-Schedule::command('geckox:sync-catalog')->hourly()->withoutOverlapping()
+// Hostinger turns off proc_open, so the scheduler cannot start tasks as separate processes (Schedule::command):
+// every task runs inside the schedule:run process instead. The hPanel cron runs `php artisan schedule:run` every minute.
+$task = fn (string $command, array $args = []) => Schedule::call(fn () => Artisan::call($command, $args))->name($command);
+$tz = (string) setting('general.timezone', 'Asia/Dhaka');
+
+$task('geckox:sms-maintain')->everyMinute()->withoutOverlapping();
+$task('geckox:whatsapp')->everyMinute()->withoutOverlapping(5);
+$task('geckox:marketing')->everyMinute()->withoutOverlapping();
+$task('geckox:cart-recovery')->everyFiveMinutes()->withoutOverlapping();
+$task('geckox:retry-licenses')->everyTenMinutes()->withoutOverlapping();
+$task('geckox:sync-catalog')->hourly()->withoutOverlapping()
     ->when(fn () => (bool) setting('license.auto_sync_catalog', true) && setting('license.driver', 'store') === 'store');
-Schedule::command('geckox:usd-rate')->dailyAt('06:00')->timezone((string) setting('general.timezone', 'Asia/Dhaka'))->withoutOverlapping()
+$task('geckox:usd-rate')->dailyAt('06:00')->timezone($tz)->withoutOverlapping()
     ->when(fn () => (bool) setting('payment.usd_auto', true));
-Schedule::command('geckox:license-reminders')->dailyAt('10:00')->timezone((string) setting('general.timezone', 'Asia/Dhaka'))->withoutOverlapping();
-Schedule::command('queue:work --stop-when-empty --max-time=50 --tries=3')->everyMinute()->withoutOverlapping()
+$task('geckox:license-reminders')->dailyAt('10:00')->timezone($tz)->withoutOverlapping();
+$task('model:prune', ['--model' => [TrackingEvent::class]])->daily()->withoutOverlapping();
+// Last, because it works for up to 50 seconds.
+$task('queue:work', ['--stop-when-empty' => true, '--max-time' => 50, '--tries' => 3])->everyMinute()->withoutOverlapping()
     ->when(fn () => config('queue.default') !== 'sync');
 
 Artisan::command('geckox:usd-rate {--now : Run even if automatic updates are off and accept a big change}', function (UsdRate $usd) {

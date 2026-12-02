@@ -21,8 +21,13 @@
         </ol>
     @elseif($state === 'no_node')
         <p style="font-size:.9rem;border-radius:10px;padding:.8rem 1rem;background:rgb(239 68 68 / .1);text-align:left">
-            The hosting has no Node.js 20+, which the WhatsApp server needs. Run <code>php artisan geckox:whatsapp --install-node</code> once on the server, or set the Node.js path in Settings → SMS &amp; WhatsApp.
+            The hosting has no Node.js 20+, which the WhatsApp server needs. Ask the host to enable Node.js 22 (on Hostinger it is in /opt/alt/alt-nodejs22).
         </p>
+    @elseif($state === 'no_runner')
+        <div style="font-size:.88rem;border-radius:10px;padding:.8rem 1rem;background:rgb(234 179 8 / .12);text-align:left;display:grid;gap:.4rem">
+            <p>The WhatsApp server is not running yet. Add one cron job in <strong>hPanel → Advanced → Cron Jobs</strong>, every minute (* * * * *), with this command:</p>
+            <code style="display:block;word-break:break-all;font-size:.8rem">{{ \App\Services\WhatsappRunner::cronCommand() }}</code>
+        </div>
     @elseif($state === 'error')
         <p style="font-size:.9rem;border-radius:10px;padding:.8rem 1rem;background:rgb(239 68 68 / .1);text-align:left">{{ $device->link_error ?: 'The WhatsApp server reported a problem.' }} It tries again by itself.</p>
     @else

@@ -12,11 +12,12 @@ The website ships its own WhatsApp server (`whatsapp-server/`, one bundled file 
 2. **Marketing → SMS & WhatsApp → WhatsApp servers → Add WhatsApp server**, keep **Run it on this website's hosting** on, save.
 3. Press **Link WhatsApp**. Scan the QR with WhatsApp on your phone (**Linked devices → Link a device**), or press **Link with phone number instead** and type the 8-character code in WhatsApp.
 
-How it keeps running on shared hosting: the per-minute cron runs `php artisan geckox:whatsapp`, which starts the Node process when it is not running and restarts it when it stops answering for 3 minutes. The WhatsApp session is saved in `storage/app/whatsapp/<id>/auth` (private: never copy it anywhere), so a restart reconnects without a new scan.
+How it keeps running on shared hosting (Hostinger turns off PHP's process functions, so PHP never starts Node itself):
 
-- Needs Node.js 20+. Found automatically (CloudLinux `/opt/alt/alt-nodejs*`, nvm, `/usr/bin/node`), or set the path in Settings. Without Node: `php artisan geckox:whatsapp --install-node` downloads the official build into `storage/app/node` (checksum checked).
-- `php artisan geckox:whatsapp --stop` stops it (the next cron minute starts it again unless the server is switched off in the admin).
-- Log: `storage/app/whatsapp/<id>/worker.log`.
+- The per-minute schedule (`php artisan schedule:run`, hPanel cron) runs `geckox:whatsapp`, which prepares `storage/app/whatsapp/<id>/` (config with the server's own token, and an `enabled` file while the server is on) and shows problems in the admin.
+- A second hPanel cron job, every minute, runs `/bin/sh /home/<user>/domains/geckox.net/geckox/whatsapp-server/run.sh`. It starts Node.js for each enabled server that is not running, and restarts one that has not written its heartbeat for 3 minutes. On Hostinger it uses `/opt/alt/alt-nodejs22/root/usr/bin/node`.
+- Switching the server off in the admin removes `enabled`; the Node process notices and stops within seconds.
+- The WhatsApp session is saved in `storage/app/whatsapp/<id>/auth` (private: never copy it anywhere), so a restart reconnects without a new scan. Log: `storage/app/whatsapp/<id>/worker.log`.
 
 A server you run yourself elsewhere uses the API below instead (switch **Run it on this website's hosting** off, then **Pair**).
 

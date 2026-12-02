@@ -134,12 +134,9 @@ class SmsDeviceResource extends Resource
             ->visible(fn (SmsDevice $d) => $d->runs_here || $d->isPaired())
             ->mountUsing(function (SmsDevice $d) {
                 $d->forceFill(['link_requested_at' => now()])->save();
-                // Don't wait for the next cron minute when the server is not running yet.
+                // Get its folder ready now, so the WhatsApp cron job can start it within a minute.
                 if ($d->runs_here && $d->is_active) {
-                    rescue(function () use ($d) {
-                        $runner = app(WhatsappRunner::class);
-                        $runner->isRunning($d) || $runner->start($d);
-                    }, report: false);
+                    rescue(fn () => app(WhatsappRunner::class)->enable($d), report: false);
                 }
             })
             ->modalContent(function (SmsDevice $d) {

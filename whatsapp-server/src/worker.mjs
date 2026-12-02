@@ -265,6 +265,10 @@ log('GeckoX WhatsApp server', VERSION, 'starting for', config.server);
 let lastBeat = 0;
 let nextPoll = 0;
 while (!stopping && !revoked) {
+    if (!fs.existsSync(file('enabled'))) {
+        log('switched off in the admin; stopping');
+        break;
+    }
     try {
         if (!sock && (hasSession() || wantLink)) await connect();
 
