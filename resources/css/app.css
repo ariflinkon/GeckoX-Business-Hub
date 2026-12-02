@@ -334,7 +334,7 @@
     .gx-mega[data-tone='products'] { --mega-tint: #F4EFE3; --mega-ink: #6B5426; }
     html[data-theme='dark'] .gx-mega { --mega-tint: color-mix(in oklab, var(--gx-accent-fixed) 7%, var(--gx-paper)); --mega-ink: var(--gx-accent-fixed); }
     .gx-mega-scroll { max-height: calc(100dvh - 72px - 50px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: color-mix(in oklab, var(--gx-ink) 22%, transparent) transparent; }
-    .gx-mega:has(.gx-mega-bar) .gx-mega-scroll { max-height: calc(100dvh - 72px - 84px); }
+    .gx-mega:has(.gx-mega-bar) .gx-mega-scroll { max-height: calc(100dvh - 72px - 44px); }
     .gx-mega-intro { align-self: start; border-radius: 8px; background: var(--mega-tint); padding: 1.5rem 1.5rem 1.6rem; }
     .gx-mega-intro .text-primary { color: var(--mega-ink); }
     html[data-theme='dark'] .gx-mega-intro .text-primary { color: var(--gx-accent-fixed); }

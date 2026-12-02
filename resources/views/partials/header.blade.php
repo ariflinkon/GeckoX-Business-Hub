@@ -97,21 +97,15 @@
                                 </div>
                                 </div>
                                 @if($wide)
-                                {{-- Products: what this section is, as one solid brand bar across the bottom --}}
+                                {{-- Products: one thin brand-colour line across the bottom, with the way to all products --}}
                                 <div class="gx-mega-bar band-hero">
-                                    <div class="container-x flex items-center justify-between gap-8 py-5">
-                                        <div class="flex min-w-0 items-center gap-6">
-                                            <p class="shrink-0 font-display text-[22px] font-semibold leading-none" style="letter-spacing:-.02em">{{ $item->tr('label') }}</p>
-                                            @if($lead && ($desc = $lead->tr('description')))<p class="hidden max-w-[46ch] text-sm leading-snug opacity-75 xl:block">{{ $desc }}</p>@endif
-                                        </div>
-                                        <div class="flex shrink-0 items-center gap-6 text-sm">
-                                            @foreach($aside->slice(1) as $child)
-                                                <a href="{{ $child->href() }}" @if($child->new_tab) target="_blank" rel="noopener" @endif class="font-medium opacity-80 transition hover:opacity-100">{{ $child->tr('label') }}</a>
-                                            @endforeach
-                                            @if($lead)
-                                                <a href="{{ $lead->href() }}" class="btn btn-accent btn-sm">{{ $lead->tr('label') }} <span class="gx-arrow" aria-hidden="true">→</span></a>
-                                            @endif
-                                        </div>
+                                    <div class="container-x flex h-11 items-center gap-7 overflow-hidden whitespace-nowrap text-sm">
+                                        @if($lead)
+                                            <a href="{{ $lead->href() }}" class="group/all inline-flex shrink-0 items-center gap-1.5 font-semibold">{{ $lead->tr('label') }} <span class="transition group-hover/all:translate-x-0.5" aria-hidden="true">→</span></a>
+                                        @endif
+                                        @foreach($aside->slice(1) as $child)
+                                            <a href="{{ $child->href() }}" @if($child->new_tab) target="_blank" rel="noopener" @endif class="font-medium opacity-75 transition hover:opacity-100">{{ $child->tr('label') }}</a>
+                                        @endforeach
                                     </div>
                                 </div>
                                 @else
@@ -287,7 +281,6 @@
                                             <x-site.icon :name="$child->icon ?: 'arrow-right'" class="h-[18px] w-[18px] shrink-0 text-muted transition group-hover:text-primary" />
                                             <span class="min-w-0 flex-1">
                                                 <span class="block text-base font-medium leading-snug text-ink group-hover:text-primary">{{ $child->tr('label') }}</span>
-                                                @if($m = $child->tr('meta'))<span class="mt-0.5 block text-xs text-muted">{{ $m }}</span>@endif
                                             </span>
                                             @if($b = $child->tr('badge'))<span class="rounded-full bg-accent px-1.5 py-px text-xs font-bold uppercase text-dark">{{ $b }}</span>@endif
                                         </a>
