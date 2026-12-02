@@ -4,9 +4,11 @@ namespace App\Filament\Pages;
 
 use App\Models\Order;
 use App\Services\Reports as ReportData;
+use App\Support\Sheets\Sheet;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
+use Filament\Forms\Components\ToggleButtons;
 use Filament\Pages\Page;
 use Livewire\Attributes\Url;
 use UnitEnum;
@@ -40,11 +42,20 @@ class Reports extends Page
     {
         return [
             ActionGroup::make([
-                Action::make('orders')->label('Paid orders in this period')->icon('heroicon-o-arrow-down-tray')->action(fn () => $this->exportOrders()),
-                Action::make('products')->label('Sales by product')->icon('heroicon-o-arrow-down-tray')->action(fn () => $this->exportRows('product')),
-                Action::make('sources')->label('Sales by source')->icon('heroicon-o-arrow-down-tray')->action(fn () => $this->exportRows('source')),
-            ])->label('Export CSV')->icon('heroicon-m-arrow-down-tray')->button()->color('gray'),
+                $this->reportExport('orders', 'Paid orders in this period', fn (string $f) => $this->exportOrders($f)),
+                $this->reportExport('products', 'Sales by product', fn (string $f) => $this->exportRows('product', $f)),
+                $this->reportExport('sources', 'Sales by source', fn (string $f) => $this->exportRows('source', $f)),
+            ])->label('Export')->icon('heroicon-m-arrow-down-tray')->button()->color('gray'),
         ];
+    }
+
+    protected function reportExport(string $name, string $label, \Closure $download): Action
+    {
+        return Action::make($name)->label($label)->icon('heroicon-o-arrow-down-tray')
+            ->modalHeading('Export: '.$label)->modalDescription('For the period you picked: '.(ReportData::RANGES[$this->range] ?? $this->range).'.')
+            ->schema([ToggleButtons::make('format')->label('File type')->options(Sheet::FORMATS)->default('xlsx')->inline()->required()])
+            ->modalSubmitActionLabel('Download')
+            ->action(fn (array $data) => $download($data['format']));
     }
 
     public function getViewData(): array
@@ -61,37 +72,37 @@ class Reports extends Page
         ];
     }
 
-    protected function exportOrders()
+    protected function exportOrders(string $format)
     {
         [$from, $to] = ReportData::period($this->range);
 
-        return response()->streamDownload(function () use ($from, $to) {
-            $out = fopen('php://output', 'w');
-            fputcsv($out, ['order', 'paid_at', 'customer', 'email', 'item', 'amount', 'refunded', 'net', 'method', 'renewal', 'source', 'campaign']);
-            Order::whereIn('payment_status', ['paid', 'refunded'])->whereBetween('paid_at', [$from, $to])->orderBy('paid_at')
-                ->chunk(500, fn ($rows) => $rows->each(fn (Order $o) => fputcsv($out, [
-                    $o->number, $o->paid_at?->format('Y-m-d H:i'), $o->customer_name, $o->email, $o->item_name, $o->amount, $o->refunded_amount,
-                    (float) $o->amount - (float) $o->refunded_amount, $o->manual_method ?: $o->payment_method, $o->is_renewal ? 'yes' : 'no',
-                    $o->utm['source'] ?? $o->utm['utm_source'] ?? '', $o->utm['campaign'] ?? $o->utm['utm_campaign'] ?? '',
-                ])));
-            fclose($out);
-        }, 'orders-'.$from->format('Y-m-d').'-to-'.$to->format('Y-m-d').'.csv');
+        return Sheet::download('orders-'.$from->format('Y-m-d').'-to-'.$to->format('Y-m-d'), $format,
+            ['order', 'paid_at', 'customer', 'email', 'item', 'amount', 'refunded', 'net', 'method', 'renewal', 'source', 'campaign'],
+            function () use ($from, $to) {
+                $rows = Order::whereIn('payment_status', ['paid', 'refunded'])->whereBetween('paid_at', [$from, $to])->orderBy('paid_at')->lazy(500);
+                foreach ($rows as $o) {
+                    yield [
+                        $o->number, $o->paid_at?->format('Y-m-d H:i'), $o->customer_name, $o->email, $o->item_name, (float) $o->amount, (float) $o->refunded_amount,
+                        (float) $o->amount - (float) $o->refunded_amount, $o->manual_method ?: $o->payment_method, $o->is_renewal ? 'yes' : 'no',
+                        $o->utm['source'] ?? $o->utm['utm_source'] ?? '', $o->utm['campaign'] ?? $o->utm['utm_campaign'] ?? '',
+                    ];
+                }
+            }, false);
     }
 
-    protected function exportRows(string $kind)
+    protected function exportRows(string $kind, string $format)
     {
         $r = app(ReportData::class);
         [$from, $to] = ReportData::period($this->range);
         $orders = $r->paidOrders($from, $to);
         $rows = $kind === 'product' ? $r->byProduct($orders) : $r->bySource($orders);
 
-        return response()->streamDownload(function () use ($rows, $kind) {
-            $out = fopen('php://output', 'w');
-            fputcsv($out, $kind === 'product' ? ['product', 'orders', 'revenue', 'refunds'] : ['source', 'orders', 'revenue']);
-            foreach ($rows as $row) {
-                fputcsv($out, array_values($row));
-            }
-            fclose($out);
-        }, $kind.'s-'.$from->format('Y-m-d').'-to-'.$to->format('Y-m-d').'.csv');
+        return Sheet::download($kind.'s-'.$from->format('Y-m-d').'-to-'.$to->format('Y-m-d'), $format,
+            $kind === 'product' ? ['product', 'orders', 'revenue', 'refunds'] : ['source', 'orders', 'revenue'],
+            function () use ($rows) {
+                foreach ($rows as $row) {
+                    yield array_values((array) $row);
+                }
+            }, false);
     }
 }

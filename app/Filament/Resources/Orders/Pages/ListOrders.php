@@ -3,11 +3,19 @@
 namespace App\Filament\Resources\Orders\Pages;
 
 use App\Filament\Resources\Orders\OrderResource;
+use App\Filament\Support\HasSpreadsheets;
 use Filament\Resources\Pages\ListRecords;
 use Filament\Schemas\Components\Tabs\Tab;
 
 class ListOrders extends ListRecords
 {
+    use HasSpreadsheets;
+
+    protected function getHeaderActions(): array
+    {
+        return [$this->spreadsheetActions(), ...parent::getHeaderActions()];
+    }
+
     protected static string $resource = OrderResource::class;
 
     public function getTabs(): array
