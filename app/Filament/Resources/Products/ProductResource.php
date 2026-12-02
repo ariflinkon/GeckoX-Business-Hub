@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Products;
 use App\Filament\Support\Fields;
 use App\Filament\Support\ProductBlocks;
 use App\Models\Product;
+use App\Models\ProductCategory;
 use App\Support\Slugs;
 use BackedEnum;
 use Filament\Actions;
@@ -19,6 +20,7 @@ use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\IconColumn;
@@ -58,6 +60,15 @@ class ProductResource extends Resource
         return static::TYPE === 'saas';
     }
 
+    /** The slug of a category id (cloud, excel, desktop, mobile…), cached for the request. */
+    public static function categorySlug(mixed $id): ?string
+    {
+        static $slugs = null;
+        $slugs ??= ProductCategory::query()->pluck('slug', 'id');
+
+        return $id ? ($slugs[$id] ?? null) : null;
+    }
+
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
@@ -66,17 +77,27 @@ class ProductResource extends Resource
                     Grid::make(3)->schema([
                         Fields::division(),
                         Hidden::make('type')->default(static::TYPE),
-                        Fields::slug('name.en')->rule(Slugs::forProduct())
+                        Fields::slug('name.en')->rule(fn () => Slugs::forProduct())
                             ->prefix(fn () => preg_replace('#^https?://#', '', url('/')).'/'),
                     ]),
                     Fields::text('name', 'Product name', true),
                     Fields::textarea('tagline', 'One-line pitch (also shown in the Products menu)', false, 2),
                     Grid::make(2)->schema([
                         Select::make('product_category_id')->label('Category')->relationship('category', 'slug', fn ($query) => $query->orderBy('sort'))
-                            ->getOptionLabelFromRecordUsing(fn ($record) => $record->tr('name', 'en'))->preload()->native(false)->required()
+                            ->getOptionLabelFromRecordUsing(fn ($record) => $record->tr('name', 'en'))->preload()->native(false)->required()->live()
+                            // a choice that does not fit the new category (e.g. "GeckoX cloud" for a desktop app) is cleared
+                            ->afterStateUpdated(fn (Get $get, Set $set) => array_key_exists((string) $get('hosting'), Product::hostingOptions(static::categorySlug($get('product_category_id')))) ? null : $set('hosting', null))
                             ->helperText('Cloud, Excel, Desktop or Mobile app. Each is a column in the Products menu.'),
-                        Select::make('hosting')->label('Where it runs')->options(Product::HOSTING)->placeholder('Not a cloud product')->native(false)
-                            ->helperText('For cloud software: on GeckoX cloud, on the customer\'s own server, or either.'),
+                        Select::make('hosting')->label('Where it runs')->native(false)
+                            ->options(fn (Get $get) => Product::hostingOptions(static::categorySlug($get('product_category_id'))))
+                            ->placeholder('Not shown')
+                            ->in(fn (Get $get) => array_keys(Product::hostingOptions(static::categorySlug($get('product_category_id')))))
+                            ->helperText(fn (Get $get) => match (static::categorySlug($get('product_category_id'))) {
+                                'desktop' => 'The computers it installs on.',
+                                'mobile' => 'The phones it installs on.',
+                                'excel' => 'The Excel it works with.',
+                                default => 'For cloud software: on GeckoX cloud, on the customer\'s own server, or either.',
+                            }),
                     ])->visible(static::software()),
                     static::deliveryFields(),
                     Fields::rich('description', 'Long description'),

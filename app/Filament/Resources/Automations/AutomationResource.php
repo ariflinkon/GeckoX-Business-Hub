@@ -56,7 +56,10 @@ class AutomationResource extends Resource
                         }),
                 ]),
                 Grid::make(3)->schema([
-                    ToggleButtons::make('channel')->options(Campaigns::CHANNELS)->default('email')->inline()->required()->live(),
+                    ToggleButtons::make('channel')->label('Channel')->options(Campaigns::CHANNELS)->inline()->required()->live()
+                        ->default(fn () => array_key_exists((string) request()->query('channel'), Campaigns::CHANNELS) ? request()->query('channel') : 'email')
+                        ->disabledOn('edit')
+                        ->icons(['email' => 'heroicon-o-envelope', 'sms' => 'heroicon-o-chat-bubble-left', 'whatsapp' => 'heroicon-o-chat-bubble-left-right']),
                     Select::make('product_id')->label('Only for this product')->placeholder('Any product')->visible(fn (Get $get) => $get('trigger') === 'after_purchase')
                         ->options(fn () => Product::orderBy('sort')->get()->mapWithKeys(fn ($p) => [$p->id => $p->tr('name', 'en')])),
                     Toggle::make('is_active')->label('On')->inline(false)

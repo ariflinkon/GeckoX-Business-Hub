@@ -31,23 +31,34 @@
             <input type="date" wire:model.live="to" class="gx-r-in" aria-label="To">
         @endif
     </div>
-    <div class="gx-kpis">
-        <div class="gx-kpi"><span>Sent to</span><b>{{ number_format($stats['numbers']) }}</b><em>different numbers · {{ number_format($stats['total']) }} messages</em></div>
-        <div class="gx-kpi"><span>Delivered</span><b>{{ number_format($stats['delivered']) }}</b><em>{{ $pct($stats['delivered'], $stats['sent']) }} of sent · {{ number_format($stats['waiting']) }} waiting</em></div>
-        @if(! $sms)
-            <div class="gx-kpi"><span>Seen</span><b>{{ number_format($stats['seen']) }}</b><em>{{ $pct($stats['seen'], $stats['delivered']) }} of delivered (blue ticks)</em></div>
-        @else
-            <div class="gx-kpi"><span>Failed</span><b>{{ number_format($stats['failed']) }}</b><em>{{ $pct($stats['failed'], $stats['total']) }} of all</em></div>
-        @endif
-        <div class="gx-kpi"><span>Clicked a link</span><b>{{ number_format($stats['clicked']) }}</b><em>{{ $pct($stats['clicked'], $stats['delivered']) }} of delivered</em></div>
-        <div class="gx-kpi"><span>Bought</span><b>{{ number_format($stats['bought']) }}</b><em>orders within {{ \App\Services\SmsGateway::PURCHASE_WINDOW_DAYS }} days of a message</em></div>
-    </div>
-    <p class="gx-note">
-        @if(! $sms)
-            "Seen" comes from WhatsApp's blue ticks, reported by your WhatsApp server. People who turned read receipts off never show as seen, and SMS has no read receipts at all.
-        @else
-            SMS has no read receipts, so "seen" is not available for SMS. Clicks are counted when a campaign or automation text contains a link.
-        @endif
-    </p>
+    @if($email)
+        <div class="gx-kpis">
+            <div class="gx-kpi"><span>Sent to</span><b>{{ number_format($stats['people']) }}</b><em>people · {{ number_format($stats['sent']) }} sent, {{ number_format($stats['waiting']) }} waiting</em></div>
+            <div class="gx-kpi"><span>Opened</span><b>{{ number_format($stats['opened']) }}</b><em>{{ $pct($stats['opened'], $stats['sent']) }} of sent</em></div>
+            <div class="gx-kpi"><span>Clicked a link</span><b>{{ number_format($stats['clicked']) }}</b><em>{{ $pct($stats['clicked'], $stats['sent']) }} of sent</em></div>
+            <div class="gx-kpi"><span>Bought</span><b>{{ number_format($stats['bought']) }}</b><em>orders within {{ \App\Services\SmsGateway::PURCHASE_WINDOW_DAYS }} days of an e-mail</em></div>
+            <div class="gx-kpi"><span>Unsubscribed</span><b>{{ number_format($stats['unsubscribed']) }}</b><em>{{ number_format($stats['failed']) }} failed</em></div>
+        </div>
+        <p class="gx-note">Opens are counted when the e-mail's images load, so some mail apps hide them. Clicks and purchases are exact.</p>
+    @else
+        <div class="gx-kpis">
+            <div class="gx-kpi"><span>Sent to</span><b>{{ number_format($stats['numbers']) }}</b><em>different numbers · {{ number_format($stats['total']) }} messages</em></div>
+            <div class="gx-kpi"><span>Delivered</span><b>{{ number_format($stats['delivered']) }}</b><em>{{ $pct($stats['delivered'], $stats['sent']) }} of sent · {{ number_format($stats['waiting']) }} waiting</em></div>
+            @if(! $sms)
+                <div class="gx-kpi"><span>Seen</span><b>{{ number_format($stats['seen']) }}</b><em>{{ $pct($stats['seen'], $stats['delivered']) }} of delivered (blue ticks)</em></div>
+            @else
+                <div class="gx-kpi"><span>Failed</span><b>{{ number_format($stats['failed']) }}</b><em>{{ $pct($stats['failed'], $stats['total']) }} of all</em></div>
+            @endif
+            <div class="gx-kpi"><span>Clicked a link</span><b>{{ number_format($stats['clicked']) }}</b><em>{{ $pct($stats['clicked'], $stats['delivered']) }} of delivered</em></div>
+            <div class="gx-kpi"><span>Bought</span><b>{{ number_format($stats['bought']) }}</b><em>orders within {{ \App\Services\SmsGateway::PURCHASE_WINDOW_DAYS }} days of a message</em></div>
+        </div>
+        <p class="gx-note">
+            @if(! $sms)
+                "Seen" comes from WhatsApp's blue ticks, reported by your WhatsApp server. People who turned read receipts off never show as seen.
+            @else
+                SMS has no read receipts, so "seen" is not available for SMS. Clicks are counted when a campaign or automation text contains a link.
+            @endif
+        </p>
+    @endif
     {{ $this->table }}
 </x-filament-panels::page>

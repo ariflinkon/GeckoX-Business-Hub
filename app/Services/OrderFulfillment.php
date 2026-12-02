@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Mail\AdminNotification;
 use App\Mail\OrderCompleted;
+use App\Models\MarketingMessage;
 use App\Models\Order;
 use App\Support\TrackEvents;
 use Illuminate\Support\Carbon;
@@ -88,6 +89,7 @@ class OrderFulfillment
 
         if (! $alreadyPaid) {
             app(SmsGateway::class)->creditPurchase($order);
+            MarketingMessage::creditPurchase($order);
             $this->notify($order);
             $who = $this->who($order);
             $this->tracking->send('Purchase', $who, TrackEvents::order($order), 'purchase-'.$order->number, null, $order);

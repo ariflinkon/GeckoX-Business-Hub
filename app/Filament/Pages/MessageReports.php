@@ -9,8 +9,8 @@ use App\Models\CheckoutCart;
 use App\Models\MarketingMessage;
 use App\Models\SmsDevice;
 use App\Models\SmsMessage;
+use App\Services\Marketing\Sender;
 use App\Services\Reports as ReportData;
-use App\Services\SmsGateway;
 use App\Support\Sheets\Sheet;
 use BackedEnum;
 use Carbon\CarbonImmutable;
@@ -31,9 +31,9 @@ use Livewire\Attributes\Url;
 use UnitEnum;
 
 /**
- * SMS & WhatsApp reports: who each message went to, whether it was delivered, seen (WhatsApp only: SMS has no read
- * receipts), whether its tracked link was clicked and whether the person bought afterwards. Every filter also drives
- * the numbers at the top and the export. Also the parent menu item of the phones, servers and outboxes.
+ * Outreach Hub → Reports: one report per channel (WhatsApp, SMS, e-mail) behind a switch. Each row is one message: who it
+ * went to, whether it was delivered / seen (WhatsApp blue ticks) or opened (e-mail), whether its tracked link was clicked
+ * and whether the person bought afterwards. Every filter also drives the numbers at the top and the export.
  */
 class MessageReports extends Page implements HasTable
 {
@@ -47,20 +47,22 @@ class MessageReports extends Page implements HasTable
 
     protected static ?string $navigationLabel = 'Reports';
 
-    protected static ?string $title = 'SMS & WhatsApp reports';
+    protected static ?string $title = 'Reports';
 
-    protected static ?string $slug = 'sms-whatsapp-reports';
+    protected static ?string $slug = 'outreach-reports';
 
     protected string $view = 'filament.pages.message-reports';
 
-    public const CHANNELS = ['all' => 'All', 'sms' => 'SMS', 'whatsapp' => 'WhatsApp'];
+    public const CHANNELS = ['whatsapp' => 'WhatsApp', 'sms' => 'SMS', 'email' => 'E-mail'];
 
     public const STATUSES = ['waiting' => 'Waiting', 'sent' => 'Sent', 'delivered' => 'Delivered', 'seen' => 'Seen', 'failed' => 'Failed', 'cancelled' => 'Cancelled'];
+
+    public const EMAIL_STATUSES = ['waiting' => 'Waiting', 'sent' => 'Sent', 'opened' => 'Opened', 'failed' => 'Failed', 'skipped' => 'Skipped'];
 
     public const SOURCES = ['campaign' => 'Campaign', 'automation' => 'Automation', 'cart' => 'Cart reminder', 'manual' => 'Sent by hand', 'service' => 'Service notice'];
 
     #[Url]
-    public string $channel = 'all';
+    public string $channel = 'whatsapp';
 
     #[Url]
     public string $range = '30d';
@@ -83,7 +85,7 @@ class MessageReports extends Page implements HasTable
 
     public function updatedChannel(): void
     {
-        $this->channel = array_key_exists($this->channel, self::CHANNELS) ? $this->channel : 'all';
+        $this->channel = array_key_exists($this->channel, self::CHANNELS) ? $this->channel : 'whatsapp';
         $this->resetTable();
     }
 
@@ -118,14 +120,24 @@ class MessageReports extends Page implements HasTable
         };
     }
 
+    public function mount(): void
+    {
+        $this->updatedChannel(); // old links (?channel=all) land on WhatsApp
+    }
+
+    protected function isEmail(): bool
+    {
+        return $this->channel === 'email';
+    }
+
     protected function base(): Builder
     {
         [$from, $to] = $this->period();
+        $q = $this->isEmail() ? MarketingMessage::query()->where('marketing_messages.channel', 'email')
+            : SmsMessage::query()->where('sms_messages.channel', $this->channel === 'sms' ? 'sms' : 'whatsapp');
+        $at = $q->getModel()->getTable().'.created_at';
 
-        return SmsMessage::query()
-            ->when($this->channel !== 'all', fn ($q) => $q->where('channel', $this->channel === 'whatsapp' ? 'whatsapp' : 'sms'))
-            ->when($from, fn ($q) => $q->where('created_at', '>=', $from))
-            ->when($to, fn ($q) => $q->where('created_at', '<=', $to));
+        return $q->when($from, fn ($q) => $q->where($at, '>=', $from))->when($to, fn ($q) => $q->where($at, '<=', $to));
     }
 
     /** Clicks live on what the text was sent for: a campaign message or a cart reminder (their links are tracked). */
@@ -146,6 +158,17 @@ class MessageReports extends Page implements HasTable
     {
         $q = (isset($this->table) ? $this->getFilteredTableQuery() : null) ?? $this->base();
         $q = $q->setEagerLoads([])->reorder();
+        if ($this->isEmail()) {
+            $row = (clone $q)->selectRaw("count(*) as total, sum(marketing_messages.sent_at is not null) as sent,
+                sum(marketing_messages.opened_at is not null) as opened, sum(marketing_messages.clicked_at is not null) as clicked,
+                sum(marketing_messages.unsubscribed_at is not null) as unsubscribed, sum(marketing_messages.status = 'failed') as failed,
+                sum(marketing_messages.status = 'queued') as waiting")->first();
+
+            return array_map('intval', $row?->only(['total', 'sent', 'opened', 'clicked', 'unsubscribed', 'failed', 'waiting']) ?? []) + [
+                'people' => (clone $q)->distinct()->count('marketing_messages.contact_id'),
+                'bought' => (clone $q)->whereNotNull('marketing_messages.order_id')->distinct()->count('marketing_messages.order_id'),
+            ];
+        }
         $row = (clone $q)->selectRaw("count(*) as total,
             sum(sms_messages.sent_at is not null) as sent, sum(sms_messages.delivered_at is not null) as delivered, sum(sms_messages.read_at is not null) as seen,
             sum(sms_messages.status = 'failed') as failed, sum(sms_messages.status in ('queued','sending')) as waiting")->first();
@@ -160,7 +183,84 @@ class MessageReports extends Page implements HasTable
 
     public function table(Table $table): Table
     {
-        $wa = $this->channel === 'whatsapp';
+        return $this->isEmail() ? $this->emailTable($table) : $this->textTable($table);
+    }
+
+    /** E-mail: every campaign and automation e-mail, with opens, clicks, unsubscribes and purchases. */
+    protected function emailTable(Table $table): Table
+    {
+        $time = fn (string $col, string $label) => TextColumn::make($col)->label($label)->dateTime('d M, g:i a')->placeholder('—')->sortable();
+
+        return $table
+            ->query(fn () => $this->base()->with(['contact', 'broadcast', 'automation', 'order']))
+            ->columns([
+                TextColumn::make('contact.email')->label('E-mail')->searchable()->description(fn (MarketingMessage $m) => $m->contact?->name),
+                TextColumn::make('source')->label('Sent for')->state(fn (MarketingMessage $m) => self::emailSource($m))->color('gray'),
+                TextColumn::make('status')->badge()
+                    ->state(fn (MarketingMessage $m) => $m->status === 'queued' ? 'waiting' : ($m->opened_at ? 'opened' : $m->status))
+                    ->color(fn (string $state) => match ($state) {
+                        'opened' => 'info', 'sent' => 'success', 'failed' => 'danger', 'skipped' => 'gray', default => 'warning'
+                    })
+                    ->description(fn (MarketingMessage $m) => in_array($m->status, ['failed', 'skipped'], true) ? $m->error : null),
+                $time('sent_at', 'Sent'),
+                $time('opened_at', 'Opened'),
+                $time('clicked_at', 'Clicked'),
+                $time('unsubscribed_at', 'Unsubscribed')->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('provider')->label('Sent through')->placeholder('—')->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('order.number')->label('Bought')->placeholder('—')->color('success')
+                    ->description(fn (MarketingMessage $m) => $m->order ? $m->order->currency.' '.number_format((float) $m->order->amount).' · '.$m->purchased_at?->format('d M') : null)
+                    ->url(fn (MarketingMessage $m) => $m->order_id ? OrderResource::getUrl('edit', ['record' => $m->order_id]) : null),
+            ])
+            ->filters([
+                SelectFilter::make('state')->label('Status')->multiple()->options(self::EMAIL_STATUSES)
+                    ->query(fn (Builder $query, array $data) => $query->when($data['values'] ?? [], fn ($q, $values) => $q->where(function ($w) use ($values) {
+                        foreach ($values as $v) {
+                            match ($v) {
+                                'waiting' => $w->orWhere('status', 'queued'),
+                                'opened' => $w->orWhereNotNull('opened_at'),
+                                'sent' => $w->orWhere(fn ($x) => $x->where('status', 'sent')->whereNull('opened_at')),
+                                default => $w->orWhere('status', $v),
+                            };
+                        }
+                    }))),
+                TernaryFilter::make('opened')->label('Opened')->trueLabel('Opened')->falseLabel('Not opened')
+                    ->queries(true: fn (Builder $query) => $query->whereNotNull('opened_at'), false: fn (Builder $query) => $query->whereNull('opened_at')),
+                TernaryFilter::make('clicked')->label('Clicked a link')->trueLabel('Clicked')->falseLabel('Did not click')
+                    ->queries(true: fn (Builder $query) => $query->whereNotNull('clicked_at'), false: fn (Builder $query) => $query->whereNull('clicked_at')),
+                TernaryFilter::make('bought')->label('Bought')->trueLabel('Bought')->falseLabel('Did not buy')
+                    ->queries(true: fn (Builder $query) => $query->whereNotNull('order_id'), false: fn (Builder $query) => $query->whereNull('order_id')),
+                TernaryFilter::make('unsubscribed')->label('Unsubscribed')->trueLabel('Unsubscribed')->falseLabel('Still subscribed')
+                    ->queries(true: fn (Builder $query) => $query->whereNotNull('unsubscribed_at'), false: fn (Builder $query) => $query->whereNull('unsubscribed_at')),
+                SelectFilter::make('source')->label('Sent for')->options(['campaign' => 'Campaign', 'automation' => 'Automation'])
+                    ->query(fn (Builder $query, array $data) => match ($data['value'] ?? null) {
+                        'campaign' => $query->whereNotNull('broadcast_id'), 'automation' => $query->whereNotNull('automation_id'), default => $query,
+                    }),
+                SelectFilter::make('campaign')->label('Campaign')->multiple()->searchable()
+                    ->options(fn () => Broadcast::query()->where('channel', 'email')->latest('id')->pluck('name', 'id')->all())
+                    ->query(fn (Builder $query, array $data) => $query->when($data['values'] ?? [], fn ($q, $ids) => $q->whereIn('broadcast_id', $ids))),
+                SelectFilter::make('automation')->label('Automation')->multiple()->searchable()
+                    ->options(fn () => Automation::query()->where('channel', 'email')->orderBy('name')->pluck('name', 'id')->all())
+                    ->query(fn (Builder $query, array $data) => $query->when($data['values'] ?? [], fn ($q, $ids) => $q->whereIn('automation_id', $ids))),
+                SelectFilter::make('provider')->label('Sent through')->options(Sender::PROVIDERS),
+                Filter::make('email')->schema([TextInput::make('email')->label('E-mail')->placeholder('name@…')])
+                    ->query(fn (Builder $query, array $data) => $query->when(trim((string) ($data['email'] ?? '')), fn ($q, $e) => $q->whereHas('contact', fn ($c) => $c->where('email', 'like', '%'.$e.'%'))))
+                    ->indicateUsing(fn (array $data) => filled($data['email'] ?? null) ? 'E-mail: '.$data['email'] : null),
+            ])
+            ->filtersLayout(FiltersLayout::AboveContentCollapsible)
+            ->filtersFormColumns(['md' => 2, 'xl' => 4])
+            ->defaultSort('id', 'desc')
+            ->emptyStateHeading('No e-mails match these filters')
+            ->emptyStateDescription('Campaign and automation e-mails show up here. Order and license e-mails are not counted.');
+    }
+
+    protected static function emailSource(MarketingMessage $m): string
+    {
+        return $m->broadcast?->name ? 'Campaign: '.$m->broadcast->name : ($m->automation?->name ? 'Automation: '.$m->automation->name : '—');
+    }
+
+    /** SMS and WhatsApp. */
+    protected function textTable(Table $table): Table
+    {
         $sms = $this->channel === 'sms';
         $time = fn (string $col, string $label) => TextColumn::make($col)->label($label)->dateTime('d M, g:i a')->placeholder('—')->sortable();
 
@@ -169,9 +269,6 @@ class MessageReports extends Page implements HasTable
             ->columns([
                 TextColumn::make('to')->label('Number')->fontFamily('mono')->searchable()
                     ->description(fn (SmsMessage $m) => self::person($m)),
-                TextColumn::make('channel')->badge()->visible($this->channel === 'all')
-                    ->formatStateUsing(fn (string $state) => SmsGateway::CHANNELS[$state] ?? $state)
-                    ->color(fn (string $state) => $state === 'whatsapp' ? 'success' : 'gray'),
                 TextColumn::make('body')->label('Message')->limit(60)->wrap()->tooltip(fn (SmsMessage $m) => $m->body)->searchable(),
                 TextColumn::make('source')->label('Sent for')->state(fn (SmsMessage $m) => self::source($m))->color('gray'),
                 TextColumn::make('status')->badge()
@@ -220,13 +317,13 @@ class MessageReports extends Page implements HasTable
                         }
                     }))),
                 SelectFilter::make('campaign')->label('Campaign')->multiple()->searchable()
-                    ->options(fn () => Broadcast::query()->whereIn('channel', array_keys(SmsGateway::CHANNELS))->latest('id')->pluck('name', 'id')->all())
+                    ->options(fn () => Broadcast::query()->where('channel', $this->channel)->latest('id')->pluck('name', 'id')->all())
                     ->query(fn (Builder $query, array $data) => $query->when($data['values'] ?? [], fn ($q, $ids) => self::marketing($q, fn ($m) => $m->whereIn('broadcast_id', $ids)))),
                 SelectFilter::make('automation')->label('Automation')->multiple()->searchable()
-                    ->options(fn () => Automation::query()->whereIn('channel', array_keys(SmsGateway::CHANNELS))->orderBy('name')->pluck('name', 'id')->all())
+                    ->options(fn () => Automation::query()->where('channel', $this->channel)->orderBy('name')->pluck('name', 'id')->all())
                     ->query(fn (Builder $query, array $data) => $query->when($data['values'] ?? [], fn ($q, $ids) => self::marketing($q, fn ($m) => $m->whereIn('automation_id', $ids)))),
                 SelectFilter::make('sms_device_id')->label('Sent from')->multiple()
-                    ->options(fn () => SmsDevice::query()->when(! in_array($this->channel, ['all'], true), fn ($q) => $q->where('channel', $this->channel))->orderBy('name')->pluck('name', 'id')->all()),
+                    ->options(fn () => SmsDevice::query()->where('channel', $this->channel)->orderBy('name')->pluck('name', 'id')->all()),
                 SelectFilter::make('purpose')->label('Type')->options(['marketing' => 'Marketing', 'transactional' => 'Service notice']),
                 TernaryFilter::make('customer')->label('Who')->trueLabel('Customers with an account')->falseLabel('Contacts without an account')
                     ->queries(true: fn (Builder $q) => $q->whereNotNull('user_id'), false: fn (Builder $q) => $q->whereNull('user_id')),
@@ -268,8 +365,21 @@ class MessageReports extends Page implements HasTable
                 ->schema([ToggleButtons::make('format')->label('File type')->options(Sheet::FORMATS)->default('xlsx')->inline()->required()])
                 ->action(function (array $data) {
                     [$from, $to] = $this->period();
+                    if ($this->isEmail()) {
+                        $q = ($this->getFilteredTableQuery() ?? $this->base())->with(['contact', 'broadcast', 'automation', 'order'])->reorder('id');
+
+                        return Sheet::download('email-report-'.($from?->format('Y-m-d') ?? 'start').'-to-'.($to ?? now())->format('Y-m-d'), $data['format'],
+                            ['email', 'name', 'sent_for', 'status', 'sent_at', 'opened_at', 'clicked_at', 'unsubscribed_at', 'order', 'bought_at', 'error'],
+                            function () use ($q) {
+                                foreach ($q->lazyById(500) as $m) {
+                                    yield [$m->contact?->email, $m->contact?->name, self::emailSource($m), $m->status, $m->sent_at?->format('Y-m-d H:i'),
+                                        $m->opened_at?->format('Y-m-d H:i'), $m->clicked_at?->format('Y-m-d H:i'), $m->unsubscribed_at?->format('Y-m-d H:i'),
+                                        $m->order?->number, $m->purchased_at?->format('Y-m-d H:i'), $m->error];
+                                }
+                            }, false);
+                    }
                     $q = ($this->getFilteredTableQuery() ?? $this->base())->with(['related', 'user', 'order'])->reorder('id');
-                    $name = ($this->channel === 'all' ? 'sms-whatsapp' : $this->channel).'-report-'.($from?->format('Y-m-d') ?? 'start').'-to-'.($to ?? now())->format('Y-m-d');
+                    $name = $this->channel.'-report-'.($from?->format('Y-m-d') ?? 'start').'-to-'.($to ?? now())->format('Y-m-d');
 
                     return Sheet::download($name, $data['format'],
                         ['channel', 'number', 'name', 'message', 'sent_for', 'status', 'sent_at', 'delivered_at', 'seen_at', 'clicked_at', 'order', 'bought_at', 'error'],
@@ -287,6 +397,6 @@ class MessageReports extends Page implements HasTable
 
     public function getViewData(): array
     {
-        return ['channels' => self::CHANNELS, 'ranges' => self::ranges(), 'stats' => $this->stats(), 'wa' => $this->channel === 'whatsapp', 'sms' => $this->channel === 'sms'];
+        return ['channels' => self::CHANNELS, 'ranges' => self::ranges(), 'stats' => $this->stats(), 'sms' => $this->channel === 'sms', 'email' => $this->isEmail()];
     }
 }

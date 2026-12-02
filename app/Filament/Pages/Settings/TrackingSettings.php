@@ -37,7 +37,7 @@ class TrackingSettings extends SettingsPage
                     ->default(array_keys(TrackEvents::MAP))
                     ->afterStateHydrated(fn ($component, $state) => $component->state(is_array($state) ? $state : array_keys(TrackEvents::MAP))),
             ]),
-            Section::make('Meta (Facebook & Instagram)')->description('With an access token, the server-side events also go through the Conversions API with the same event ID, so they are counted once. Every server-side call is listed in Marketing → Conversion log.')->schema([
+            Section::make('Meta (Facebook & Instagram)')->description('With an access token, the server-side events also go through the Conversions API with the same event ID, so they are counted once. Every server-side call is listed in Ads & tracking → Ad Campaigns → Conversion log.')->schema([
                 Grid::make(3)->schema([
                     TextInput::make('meta_pixel_id')->label('Pixel / Dataset ID'),
                     TextInput::make('meta_capi_token')->label('Conversions API access token')->password()->revealable(),

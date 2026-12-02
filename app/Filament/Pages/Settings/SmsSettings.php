@@ -3,71 +3,173 @@
 namespace App\Filament\Pages\Settings;
 
 use App\Filament\Support\Fields;
+use App\Services\Marketing\Sender;
 use BackedEnum;
+use Filament\Actions\Action;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\TimePicker;
 use Filament\Forms\Components\Toggle;
+use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Tabs;
+use Filament\Schemas\Components\Tabs\Tab;
+use Filament\Schemas\Components\Text;
+use Illuminate\Support\Facades\Crypt;
 
-class SmsSettings extends SettingsPage
+/**
+ * Outreach Hub → Settings: one page with a tab per channel (WhatsApp, SMS, e-mail). The values stay in their own
+ * settings groups: "sms" for SMS and WhatsApp, "marketing" for e-mail.
+ */
+class SmsSettings extends MultiGroupSettingsPage
 {
     protected static string|\UnitEnum|null $navigationGroup = 'Outreach Hub';
 
-    protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-device-phone-mobile';
+    protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-cog-6-tooth';
 
     protected static ?string $navigationLabel = 'Settings';
 
-    protected static ?string $title = 'Outreach settings: SMS & WhatsApp';
+    protected static ?string $title = 'Outreach settings';
 
     protected static ?int $navigationSort = 60;
 
-    public static function group(): string
+    protected static ?string $slug = 'outreach-settings';
+
+    public static function groups(): array
     {
-        return 'sms';
+        return ['sms', 'marketing'];
+    }
+
+    protected function getHeaderActions(): array
+    {
+        return [
+            Action::make('test')->label('Send test e-mail')->icon('heroicon-o-paper-airplane')->color('gray')
+                ->schema([TextInput::make('to')->email()->required()->default(fn () => auth()->user()?->email)])
+                ->action(function (array $data, Sender $sender) {
+                    $provider = $sender->available() ?? (string) setting('marketing.provider', 'smtp');
+                    $r = $sender->send($provider, $data['to'], null, 'Test from '.t(setting('general.site_name')), '<p>This marketing e-mail went out through <b>'.e(Sender::PROVIDERS[$provider] ?? $provider).'</b>.</p>', 'This marketing e-mail went out through '.$provider.'.');
+                    $r['ok'] ? Notification::make()->title('Sent through '.(Sender::PROVIDERS[$provider] ?? $provider))->success()->send()
+                        : Notification::make()->title('Not sent')->body($r['error'])->danger()->send();
+                }),
+        ];
     }
 
     protected function fields(): array
     {
         return [
-            Section::make('SMS & WhatsApp')->description('SMS go out from your own Android phones (GeckoX SMS app) and WhatsApp messages from your own WhatsApp number: both are added in Outreach Hub → SMS & WhatsApp senders. The automatic message texts are in Outreach Hub → Templates. Neither is used for sign-up or sign-in.')->schema([
-                Grid::make(2)->schema([
-                    Toggle::make('enabled')->label('Send SMS'),
-                    Toggle::make('whatsapp_enabled')->label('Send WhatsApp messages')
-                        ->helperText('From your own WhatsApp number (Outreach Hub → SMS & WhatsApp senders). Same limits, quiet hours and STOP list as SMS.'),
-                ]),
-                Grid::make(4)->schema([
-                    TextInput::make('poll_seconds')->label('Phone checks for new SMS every (seconds)')->numeric()->minValue(5)->maxValue(300),
-                    TextInput::make('claim_batch')->label('SMS per check')->numeric()->minValue(1)->maxValue(50),
-                    TextInput::make('send_gap_ms')->label('Gap between two SMS (ms)')->numeric()->minValue(500),
-                    TextInput::make('heartbeat_seconds')->label('Status update every (seconds)')->numeric()->minValue(30),
-                ]),
-                Grid::make(3)->schema([
-                    TextInput::make('claim_timeout_minutes')->label('Re-queue if no report after (min)')->numeric()->minValue(1),
-                    TextInput::make('max_attempts')->label('Tries per SMS')->numeric()->minValue(1)->maxValue(10),
-                    TextInput::make('ttl_hours')->label('Give up after (hours)')->numeric()->minValue(1),
-                ]),
-                Grid::make(3)->schema([
-                    TextInput::make('default_per_minute')->label('New phone: SMS per minute')->numeric()->minValue(1)
-                        ->helperText('Operators block SIMs that send too fast. 4–8 per minute is safe for most BD SIMs.'),
-                    TextInput::make('default_per_day')->label('New phone: SMS per day')->numeric()->minValue(1),
-                    TextInput::make('whatsapp_per_minute')->label('New WhatsApp server: messages per minute')->numeric()->minValue(1)
-                        ->helperText('WhatsApp bans numbers that send bulk messages fast. Start low.'),
-                    TextInput::make('whatsapp_per_day')->label('New WhatsApp server: messages per day')->numeric()->minValue(1),
-                    TextInput::make('pairing_minutes')->label('Pairing code valid for (min)')->numeric()->minValue(1),
-                ]),
-            ]),
-            Section::make('Marketing SMS')->description('Only to people who did not reply STOP. Not sent during quiet hours.')->schema([
-                Grid::make(2)->schema([
-                    TimePicker::make('quiet_from')->label('Quiet hours from')->seconds(false),
-                    TimePicker::make('quiet_to')->label('Quiet hours until')->seconds(false),
-                ]),
-                Grid::make(2)->schema([
-                    TextInput::make('stop_keywords')->label('Opt-out words (comma separated)'),
-                    TextInput::make('start_keywords')->label('Opt-in again words'),
-                ]),
-                Fields::text('marketing_footer', 'Added under every marketing SMS'),
+            Tabs::make('channels')->persistTabInQueryString('channel')->columnSpanFull()->tabs([
+                Tab::make('WhatsApp')->id('whatsapp')->icon('heroicon-o-chat-bubble-left-right')->schema($this->whatsapp()),
+                Tab::make('SMS')->id('sms')->icon('heroicon-o-chat-bubble-left')->schema($this->sms()),
+                Tab::make('E-mail')->id('email')->icon('heroicon-o-envelope')->schema($this->email()),
             ]),
         ];
+    }
+
+    protected function whatsapp(): array
+    {
+        return [
+            Toggle::make('sms.whatsapp_enabled')->label('Send WhatsApp messages')
+                ->helperText('From your own WhatsApp number, added in Outreach Hub → SMS & WhatsApp senders. Not used for sign-up or sign-in.'),
+            Grid::make(2)->schema([
+                TextInput::make('sms.whatsapp_per_minute')->label('New number: messages per minute')->numeric()->minValue(1)
+                    ->helperText('WhatsApp bans numbers that send bulk messages fast. Start low.'),
+                TextInput::make('sms.whatsapp_per_day')->label('New number: messages per day')->numeric()->minValue(1),
+            ]),
+            Text::make('Quiet hours, the STOP list and retries are shared with SMS (SMS tab). Message texts are in Outreach Hub → Templates.'),
+        ];
+    }
+
+    protected function sms(): array
+    {
+        return [
+            Toggle::make('sms.enabled')->label('Send SMS')
+                ->helperText('From your own Android phones (GeckoX SMS app), added in Outreach Hub → SMS & WhatsApp senders. Not used for sign-up or sign-in.'),
+            Section::make('Phones')->schema([
+                Grid::make(3)->schema([
+                    TextInput::make('sms.default_per_minute')->label('New phone: SMS per minute')->numeric()->minValue(1)
+                        ->helperText('Operators block SIMs that send too fast. 4–8 per minute is safe for most BD SIMs.'),
+                    TextInput::make('sms.default_per_day')->label('New phone: SMS per day')->numeric()->minValue(1),
+                    TextInput::make('sms.pairing_minutes')->label('Pairing code valid for (min)')->numeric()->minValue(1),
+                ]),
+                Grid::make(4)->schema([
+                    TextInput::make('sms.poll_seconds')->label('Phone checks for new SMS every (seconds)')->numeric()->minValue(5)->maxValue(300),
+                    TextInput::make('sms.claim_batch')->label('SMS per check')->numeric()->minValue(1)->maxValue(50),
+                    TextInput::make('sms.send_gap_ms')->label('Gap between two SMS (ms)')->numeric()->minValue(500),
+                    TextInput::make('sms.heartbeat_seconds')->label('Status update every (seconds)')->numeric()->minValue(30),
+                ]),
+            ]),
+            Section::make('Retries')->description('Also used for WhatsApp.')->schema([
+                Grid::make(3)->schema([
+                    TextInput::make('sms.claim_timeout_minutes')->label('Re-queue if no report after (min)')->numeric()->minValue(1),
+                    TextInput::make('sms.max_attempts')->label('Tries per message')->numeric()->minValue(1)->maxValue(10),
+                    TextInput::make('sms.ttl_hours')->label('Give up after (hours)')->numeric()->minValue(1),
+                ]),
+            ]),
+            Section::make('Marketing messages')->description('Also used for WhatsApp. Only to people who did not reply STOP; not sent during quiet hours.')->schema([
+                Grid::make(2)->schema([
+                    TimePicker::make('sms.quiet_from')->label('Quiet hours from')->seconds(false),
+                    TimePicker::make('sms.quiet_to')->label('Quiet hours until')->seconds(false),
+                    TextInput::make('sms.stop_keywords')->label('Opt-out words (comma separated)'),
+                    TextInput::make('sms.start_keywords')->label('Opt-in again words'),
+                ]),
+                Fields::text('sms.marketing_footer', 'Added under every marketing SMS'),
+            ]),
+        ];
+    }
+
+    protected function email(): array
+    {
+        $key = function (string $p, string $label, string $help) {
+            $saved = (bool) setting("marketing.{$p}_key_enc");
+
+            return TextInput::make("marketing.{$p}_key")->label($label)->password()->revealable()->helperText($help)
+                ->dehydrated(fn ($state) => filled($state))->placeholder($saved ? 'Saved — leave empty to keep' : 'Paste the API key');
+        };
+        $limits = fn (string $p) => Grid::make(2)->schema([
+            TextInput::make("marketing.{$p}_per_minute")->label('Per minute (0 = no limit)')->numeric()->minValue(0),
+            TextInput::make("marketing.{$p}_per_day")->label('Per day (0 = no limit)')->numeric()->minValue(0),
+        ]);
+
+        return [
+            Section::make('Sending')->description('Campaigns and automations go out a few every minute, never above the limits below. When the main service reaches its limit, the fallback takes over; otherwise the rest waits for the next minute or day. Order and license e-mails do not count here.')->schema([
+                Grid::make(2)->schema([
+                    Select::make('marketing.provider')->label('Main service')->options(Sender::PROVIDERS)->required(),
+                    Select::make('marketing.fallback')->label('Fallback service')->options(Sender::PROVIDERS)->placeholder('None'),
+                ]),
+                Grid::make(3)->schema([
+                    TextInput::make('marketing.from_email')->label('From address')->email()->placeholder(config('mail.from.address'))
+                        ->helperText('Must be your domain, verified in Brevo / SendLayer.'),
+                    TextInput::make('marketing.reply_to')->label('Replies go to')->email(),
+                    Toggle::make('marketing.checkout_opt_in')->label('Show "send me offers" on the order form')->inline(false),
+                ]),
+                Fields::text('marketing.from_name', 'From name'),
+                Grid::make(2)->schema([
+                    Toggle::make('marketing.track_opens')->label('Count opens'),
+                    Toggle::make('marketing.track_clicks')->label('Count link clicks'),
+                ]),
+            ]),
+            Section::make('Own mailbox (SMTP in .env)')->description('Hostinger allows 1,000 to 3,000 e-mails a day per mailbox. Keep the daily limit well below that, so order e-mails always get through.')->schema([$limits('smtp')]),
+            Section::make('Brevo')->collapsed(! setting('marketing.brevo_key_enc'))->schema([
+                $key('brevo', 'API key', 'Brevo → SMTP & API → API keys. Free plan: 300 e-mails a day.'),
+                $limits('brevo'),
+            ]),
+            Section::make('SendLayer')->collapsed(! setting('marketing.sendlayer_key_enc'))->schema([
+                $key('sendlayer', 'API key', 'SendLayer → Settings → API keys.'),
+                $limits('sendlayer'),
+            ]),
+        ];
+    }
+
+    protected function mutateBeforeSave(array $data): array
+    {
+        foreach (['brevo', 'sendlayer'] as $p) {
+            if (filled($data['marketing']["{$p}_key"] ?? null)) {
+                $data['marketing']["{$p}_key_enc"] = Crypt::encryptString(trim((string) $data['marketing']["{$p}_key"]));
+            }
+            unset($data['marketing']["{$p}_key"]);
+        }
+
+        return $data;
     }
 }

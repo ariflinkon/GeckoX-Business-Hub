@@ -66,7 +66,7 @@ class Products extends Dataset
             }) : null,
             Field::choice('division', self::DIVISIONS),
             $software ? Field::choice('delivery', ['license_download' => 'License key + download', 'license' => 'License key only', 'download' => 'Download only']) : null,
-            $software ? Field::choice('hosting', Product::HOSTING) : null,
+            $software ? Field::choice('hosting', Product::allHosting()) : null,
             $software ? Field::choice('license_kind', ['device' => 'Device', 'subscription' => 'Subscription']) : null,
             $software ? Field::text('license_product_code') : null,
             Field::text('logo', max: 500),

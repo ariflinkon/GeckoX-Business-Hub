@@ -107,7 +107,7 @@ return [
         'other' => 'More products', 'see_all' => 'See all :count', 'filter_all' => 'All',
         'soon' => 'First product on the way', 'soon_meta' => 'Ask us for early access',
     ],
-    'hosting' => ['cloud' => 'GeckoX cloud', 'self_hosted' => 'Self-hosted', 'both' => 'Cloud or self-hosted'],
+    'hosting' => ['cloud' => 'GeckoX cloud', 'self_hosted' => 'Self-hosted', 'both' => 'Cloud or self-hosted', 'windows' => 'Windows PC', 'mac' => 'Mac', 'windows_mac' => 'Windows & Mac', 'android' => 'Android', 'ios' => 'iPhone', 'android_ios' => 'Android & iPhone', 'excel_windows' => 'Excel on Windows', 'excel_any' => 'Excel on Windows & Mac'],
     'search' => [
         'title' => 'Search', 'placeholder' => 'Search services, products, articles…', 'button' => 'Search', 'open' => 'Search the site',
         'popular' => 'Popular', 'none' => 'Nothing found for “:q”. Try another word, or ask us directly.', 'results' => ':count results for “:q”',
