@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\SmsDevices\Pages;
 
 use App\Filament\Resources\SmsDevices\SmsDeviceResource;
+use Filament\Actions\CreateAction;
 use Filament\Resources\Pages\ListRecords;
 
 class ListSmsDevices extends ListRecords
@@ -11,7 +12,6 @@ class ListSmsDevices extends ListRecords
 
     protected function getHeaderActions(): array
     {
-        return [\Filament\Actions\CreateAction::make()->label('Add phone')];
+        return [CreateAction::make()->label($this->getResource()::addLabel())];
     }
-
 }

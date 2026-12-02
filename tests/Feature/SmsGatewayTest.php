@@ -2,12 +2,16 @@
 
 namespace Tests\Feature;
 
+use App\Filament\Resources\SmsDevices\Pages\ListSmsDevices;
+use App\Filament\Resources\WhatsappDevices\Pages\CreateWhatsappDevice;
+use App\Filament\Resources\WhatsappMessages\Pages\ListWhatsappMessages;
 use App\Models\SmsDevice;
 use App\Models\SmsMessage;
 use App\Models\User;
 use App\Services\SmsGateway;
 use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Livewire;
 use Tests\TestCase;
 
 class SmsGatewayTest extends TestCase
@@ -110,11 +114,35 @@ class SmsGatewayTest extends TestCase
             $this->actingAs($admin)->get($path)->assertOk();
         }
         $phone = SmsDevice::create(['name' => 'Second']);
-        \Livewire\Livewire::actingAs($admin)->test(\App\Filament\Resources\SmsDevices\Pages\ListSmsDevices::class)
+        Livewire::actingAs($admin)->test(ListSmsDevices::class)
             ->mountTableAction('pair', $phone)->assertHasNoErrors();
         $this->assertNotNull($phone->refresh()->pairing_code_hash);
         $this->assertSame(1, SmsMessage::partsFor(str_repeat('a', 160)));
         $this->assertSame(2, SmsMessage::partsFor(str_repeat('ক', 71)));
+    }
+
+    public function test_sms_and_whatsapp_have_their_own_lists_and_outboxes(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        SmsDevice::create(['name' => 'Office GP']);
+        SmsDevice::create(['name' => 'WA server', 'channel' => 'whatsapp']);
+        $gateway = app(SmsGateway::class);
+        $gateway->queue('01711000001', 'Hello by SMS', 'transactional', ['force' => true]);
+        $gateway->queue('01711000002', 'Hello on WhatsApp', 'transactional', ['force' => true, 'channel' => 'whatsapp']);
+
+        $this->actingAs($admin)->get('/panel/sms-devices')->assertOk()->assertSee('Office GP')->assertDontSee('WA server');
+        $this->actingAs($admin)->get('/panel/whatsapp-servers')->assertOk()->assertSee('WA server')->assertDontSee('Office GP');
+        $this->actingAs($admin)->get('/panel/whatsapp-servers/create')->assertOk();
+        $this->actingAs($admin)->get('/panel/sms-messages')->assertOk()->assertSee('SMS outbox')->assertSee('Hello by SMS')->assertDontSee('Hello on WhatsApp');
+        $this->actingAs($admin)->get('/panel/whatsapp-outbox')->assertOk()->assertSee('WhatsApp outbox')->assertSee('Hello on WhatsApp')->assertDontSee('Hello by SMS');
+
+        // A server added on the WhatsApp page is a WhatsApp server; the send button there queues WhatsApp.
+        Livewire::actingAs($admin)->test(CreateWhatsappDevice::class)
+            ->fillForm(['name' => 'Second WA', 'per_minute' => 3, 'per_day' => 100])->call('create')->assertHasNoFormErrors();
+        $this->assertSame('whatsapp', SmsDevice::where('name', 'Second WA')->value('channel'));
+        Livewire::actingAs($admin)->test(ListWhatsappMessages::class)
+            ->callAction('send', ['to' => '01711000003', 'body' => 'Typed in admin', 'purpose' => 'transactional']);
+        $this->assertSame('whatsapp', SmsMessage::where('body', 'Typed in admin')->value('channel'));
     }
 
     public function test_quiet_hours_default_to_night_and_switch_off_when_cleared(): void

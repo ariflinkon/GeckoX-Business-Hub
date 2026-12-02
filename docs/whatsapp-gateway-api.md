@@ -6,9 +6,10 @@ The WhatsApp server uses **exactly the same API as the SMS app**: read [sms-gate
 
 ## Setup in the admin
 
-1. **Settings → SMS gateway**: switch on **Send WhatsApp messages**. Set the default limits for a new WhatsApp server (3 per minute, 100 per day to start).
-2. **Marketing → SMS phones & WhatsApp → New**: choose **Sends: WhatsApp (your own WhatsApp server)**, save, then press **Pair phone**.
-3. The pairing QR says `"type": "geckox-whatsapp"`. Your server can read the code from the text under the QR instead; call `POST /api/sms/v1/pair` with it once and keep the `gxsms_…` token.
+1. **Settings → SMS & WhatsApp**: switch on **Send WhatsApp messages**. Set the default limits for a new WhatsApp server (3 per minute, 100 per day to start).
+2. **Marketing → WhatsApp servers → Add WhatsApp server**: give it a name, save, then press **Pair**.
+3. Sent and waiting messages are in **Marketing → WhatsApp servers → WhatsApp outbox**, which also has **Send a WhatsApp message**.
+4. The pairing QR says `"type": "geckox-whatsapp"`. Your server can read the code from the text under the QR instead; call `POST /api/sms/v1/pair` with it once and keep the `gxsms_…` token.
 
 ## Differences from the SMS app
 

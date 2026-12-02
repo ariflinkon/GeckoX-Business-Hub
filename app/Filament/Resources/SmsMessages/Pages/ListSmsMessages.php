@@ -14,6 +14,6 @@ class ListSmsMessages extends ListRecords
 
     protected function getHeaderActions(): array
     {
-        return [$this->spreadsheetActions(), SmsMessageResource::sendAction()];
+        return [$this->spreadsheetActions(), static::getResource()::sendAction()];
     }
 }

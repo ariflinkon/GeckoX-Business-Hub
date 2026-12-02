@@ -14,9 +14,9 @@ class SmsSettings extends SettingsPage
 {
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-device-phone-mobile';
 
-    protected static ?string $navigationLabel = 'SMS gateway';
+    protected static ?string $navigationLabel = 'SMS & WhatsApp';
 
-    protected static ?string $title = 'SMS gateway (own phones)';
+    protected static ?string $title = 'SMS & WhatsApp (own phones and own WhatsApp server)';
 
     protected static ?int $navigationSort = 7;
 
@@ -30,11 +30,11 @@ class SmsSettings extends SettingsPage
         $vars = 'Placeholders: {name} {order} {amount} {product} {portal} · expiry: {product} {date} {link}';
 
         return [
-            Section::make('Gateway')->description('Promotional SMS sent by your own Android phones (GeckoX SMS app). Add and pair phones in Marketing → SMS & WhatsApp. SMS are never used for sign-up or sign-in.')->schema([
+            Section::make('Gateway')->description('SMS go out from your own Android phones (GeckoX SMS app): add and pair them in Marketing → SMS phones. WhatsApp messages go out from your own WhatsApp server: add and pair it in Marketing → WhatsApp servers. Neither is used for sign-up or sign-in.')->schema([
                 Grid::make(2)->schema([
                     Toggle::make('enabled')->label('Send SMS'),
                     Toggle::make('whatsapp_enabled')->label('Send WhatsApp messages')
-                        ->helperText('Through your own WhatsApp server, paired in SMS phones as a "WhatsApp server". Same queue, limits, quiet hours and STOP list. See docs/whatsapp-gateway-api.md.'),
+                        ->helperText('Through your own WhatsApp server (Marketing → WhatsApp servers). Same limits, quiet hours and STOP list as SMS. See docs/whatsapp-gateway-api.md.'),
                 ]),
                 Grid::make(4)->schema([
                     TextInput::make('poll_seconds')->label('Phone checks for new SMS every (seconds)')->numeric()->minValue(5)->maxValue(300),
