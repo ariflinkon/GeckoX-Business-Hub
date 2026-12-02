@@ -34,7 +34,7 @@ class Audience
             $q->where(fn ($q) => $q->whereNull('tags')->orWhereJsonDoesntContain('tags', $t));
         }
         if ($products = array_filter((array) ($rules['products'] ?? []))) {
-            $q->whereExists(fn ($o) => $o->selectRaw(1)->from('orders')->where('payment_status', 'paid')->whereIn('product_id', $products)
+            $q->whereExists(fn ($o) => $o->selectRaw(1)->from('orders')->whereNull('orders.deleted_at')->where('payment_status', 'paid')->whereIn('product_id', $products)
                 ->where(fn ($w) => $w->whereColumn('orders.email', 'contacts.email')->orWhere(fn ($w) => $w->whereNotNull('contacts.user_id')->whereColumn('orders.user_id', 'contacts.user_id'))));
         }
         match ($rules['bought'] ?? null) {

@@ -117,6 +117,8 @@ class OrderResource extends Resource
                 TextColumn::make('license_key')->label('License')->limit(18)->copyable()->placeholder('—')->visible(static::KIND === 'product'),
                 TextColumn::make('quote.number')->label('Quotation')->placeholder('—')->visible(static::KIND === 'service'),
                 TextColumn::make('created_at')->dateTime('d M Y, H:i')->sortable(),
+                TextColumn::make('deleted_at')->label('Deleted')->dateTime('d M Y, H:i')->description(fn (Order $record) => $record->delete_reason)
+                    ->visible(fn ($livewire) => ($livewire->activeTab ?? null) === 'deleted'),
             ])
             ->defaultSort('created_at', 'desc')
             ->filters([
@@ -124,7 +126,66 @@ class OrderResource extends Resource
                 SelectFilter::make('payment_method')->options(['eps' => 'EPS', 'manual' => 'Manual', 'free' => 'Free']),
                 SelectFilter::make('status')->options(['pending' => 'Pending', 'processing' => 'Processing', 'completed' => 'Completed', 'cancelled' => 'Cancelled']),
             ])
-            ->recordActions([...self::orderActions(), Actions\EditAction::make()]);
+            ->recordActions([...self::orderActions(), Actions\EditAction::make()->hidden(fn (Order $record) => $record->trashed()), ...self::trashActions()])
+            ->toolbarActions([
+                Actions\BulkActionGroup::make([
+                    Actions\BulkAction::make('deleteSelected')->label('Delete selected')->icon('heroicon-o-trash')->color('danger')->requiresConfirmation()
+                        ->modalHeading('Delete the selected orders?')
+                        ->modalDescription('They move to the Deleted tab, where you can restore them. Licenses already issued are not cancelled.')
+                        ->schema([TextInput::make('reason')->label('Reason (only you see it)')->maxLength(250)->default('Fake order')])
+                        ->action(function (\Illuminate\Support\Collection $records, array $data) {
+                            $n = $records->reject->trashed()->each(fn (Order $o) => static::trash($o, $data['reason'] ?? null))->count();
+                            Notification::make()->title($n.' '.str('order')->plural($n).' deleted')->success()->send();
+                        })->deselectRecordsAfterCompletion(),
+                    Actions\BulkAction::make('restoreSelected')->label('Restore selected')->icon('heroicon-o-arrow-uturn-left')->color('gray')
+                        ->action(function (\Illuminate\Support\Collection $records) {
+                            $records->filter->trashed()->each->restore();
+                            Notification::make()->title('Restored')->success()->send();
+                        })->deselectRecordsAfterCompletion(),
+                ]),
+            ]);
+    }
+
+    /** Delete (to the Deleted tab), restore, and delete forever. Deleting never touches a license already issued. */
+    public static function trashActions(): array
+    {
+        return [
+            Actions\Action::make('trash')->label('Delete')->icon('heroicon-o-trash')->color('danger')
+                ->visible(fn (Order $record) => ! $record->trashed())
+                ->requiresConfirmation()->modalHeading(fn (Order $record) => 'Delete order '.$record->number.'?')
+                ->modalDescription(fn (Order $record) => $record->isPaid()
+                    ? 'This order is paid. It moves to the Deleted tab and stops counting in reports. A license it issued stays active: use "Refund / cancel" first if you want that suspended.'
+                    : 'It moves to the Deleted tab and stops counting in reports. You can restore it from there.')
+                ->schema([TextInput::make('reason')->label('Reason (only you see it)')->maxLength(250)->default('Fake order')
+                    ->datalist(['Fake order', 'Test order', 'Duplicate order', 'Customer asked to remove it'])])
+                ->action(function (Order $record, array $data) {
+                    static::trash($record, $data['reason'] ?? null);
+                    Notification::make()->title('Order '.$record->number.' deleted')->body('It is in the Deleted tab if you need it back.')->success()->send();
+                }),
+            Actions\Action::make('restore')->label('Restore')->icon('heroicon-o-arrow-uturn-left')->color('gray')
+                ->visible(fn (Order $record) => $record->trashed())
+                ->action(function (Order $record) {
+                    $record->restore();
+                    $record->forceFill(['delete_reason' => null])->saveQuietly();
+                    Notification::make()->title('Order '.$record->number.' restored')->success()->send();
+                }),
+            Actions\Action::make('forceDelete')->label('Delete forever')->icon('heroicon-o-x-circle')->color('danger')
+                ->visible(fn (Order $record) => $record->trashed())
+                ->requiresConfirmation()->modalHeading(fn (Order $record) => 'Delete order '.$record->number.' forever?')
+                ->modalDescription('This cannot be undone. Licenses it issued are kept, without the link to this order.')
+                ->action(function (Order $record) {
+                    $number = $record->number;
+                    $record->forceDelete();
+                    Notification::make()->title('Order '.$number.' deleted forever')->success()->send();
+                }),
+        ];
+    }
+
+    public static function trash(Order $order, ?string $reason): void
+    {
+        $order->forceFill(['delete_reason' => filled($reason) ? mb_substr(trim($reason), 0, 250) : null])->saveQuietly();
+        $order->delete();
+        \Illuminate\Support\Facades\Log::info('Order '.$order->number.' deleted by admin '.auth()->id().($reason ? ': '.$reason : ''));
     }
 
     /** Shared between the table rows and the edit page header. */

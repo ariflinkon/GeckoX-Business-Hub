@@ -30,7 +30,7 @@ class SmsDeviceResource extends Resource
 
     protected static ?string $modelLabel = 'SMS phone';
 
-    protected static ?string $navigationLabel = 'SMS phones & WhatsApp';
+    protected static ?string $navigationLabel = 'SMS & WhatsApp';
 
     public static function form(Schema $schema): Schema
     {

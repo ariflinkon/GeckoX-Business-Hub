@@ -30,7 +30,7 @@ class SmsSettings extends SettingsPage
         $vars = 'Placeholders: {name} {order} {amount} {product} {portal} · expiry: {product} {date} {link}';
 
         return [
-            Section::make('Gateway')->description('Promotional SMS sent by your own Android phones (GeckoX SMS app). Add and pair phones in Marketing → SMS phones & WhatsApp. SMS are never used for sign-up or sign-in.')->schema([
+            Section::make('Gateway')->description('Promotional SMS sent by your own Android phones (GeckoX SMS app). Add and pair phones in Marketing → SMS & WhatsApp. SMS are never used for sign-up or sign-in.')->schema([
                 Grid::make(2)->schema([
                     Toggle::make('enabled')->label('Send SMS'),
                     Toggle::make('whatsapp_enabled')->label('Send WhatsApp messages')

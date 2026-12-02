@@ -3,9 +3,12 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Order extends Model
 {
+    use SoftDeletes;   // "Delete" in the admin moves an order to the Deleted tab; "Delete forever" removes it
+
     protected $guarded = ['id'];
 
     protected $casts = [

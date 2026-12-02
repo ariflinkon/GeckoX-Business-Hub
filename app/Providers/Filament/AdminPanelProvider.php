@@ -55,6 +55,7 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->font('Outfit')
             ->renderHook(PanelsRenderHook::HEAD_END, fn () => view('filament.brand-style'))
+            ->sidebarWidth('16rem')            // same 256px as the License Server sidebar, so the content area gets the room
             ->sidebarCollapsibleOnDesktop()
             ->maxContentWidth('full')
             ->navigationGroups([

@@ -32,6 +32,8 @@ class CheckoutCartResource extends Resource
 
     protected static ?string $pluralModelLabel = 'Unfinished checkouts';
 
+    protected static ?string $navigationLabel = 'Abandoned carts';
+
     public static function canCreate(): bool
     {
         return false;
