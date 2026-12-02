@@ -108,6 +108,47 @@ class SmsDeviceController extends Controller
         return response()->json(['ok' => true, 'accepted' => $accepted, 'unknown' => $unknown]);
     }
 
+    /**
+     * POST /api/sms/v1/whatsapp/link — the WhatsApp server's link state (QR to scan, pairing code, linked number).
+     * The answer says whether the admin is waiting to link (want_link), the number to get a pairing code for, and any command.
+     */
+    public function whatsappLink(Request $request)
+    {
+        $device = $this->device($request);
+        if ($device->channel !== 'whatsapp') {
+            return $this->error('NOT_WHATSAPP', 'This device is not a WhatsApp server.', 422);
+        }
+        $data = $request->validate([
+            'state' => 'required|in:idle,starting,qr,code,connected,logged_out,error',
+            'qr' => 'nullable|string|max:1000',
+            'code' => 'nullable|string|max:16',
+            'phone' => 'nullable|string|max:30',
+            'name' => 'nullable|string|max:80',
+            'error' => 'nullable|string|max:250',
+            'app_version' => 'nullable|string|max:20',
+        ]);
+        $command = $device->link_command;
+        $device->forceFill([
+            'link_state' => $data['state'],
+            'link_qr' => $data['state'] === 'qr' ? ($data['qr'] ?? null) : null,
+            'link_code' => $data['state'] === 'code' ? ($data['code'] ?? null) : null,
+            'link_error' => $data['state'] === 'error' ? ($data['error'] ?? null) : null,
+            'link_command' => null,
+            'link_updated_at' => now(),
+            'last_seen_at' => now(),
+            'last_ip' => $request->ip(),
+            'app_version' => $data['app_version'] ?? $device->app_version,
+        ] + ($data['state'] === 'connected' && ! empty($data['phone']) ? ['phone_number' => '+'.ltrim($data['phone'], '+')] : [])
+          + ($data['state'] === 'connected' ? ['link_requested_at' => null, 'link_phone' => null] : []))->save();
+
+        return response()->json([
+            'ok' => true,
+            'want_link' => $device->link_requested_at?->gt(now()->subMinutes(3)) ?? false,
+            'pair_phone' => $device->link_phone,
+            'command' => $command,
+        ]);
+    }
+
     /** POST /api/sms/v1/inbox — SMS the phone received (replies, STOP). */
     public function inbox(Request $request)
     {

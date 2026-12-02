@@ -55,6 +55,9 @@ class SmsSettings extends SettingsPage
                         ->helperText('WhatsApp bans numbers that send bulk messages fast. Start low.'),
                     TextInput::make('whatsapp_per_day')->label('New WhatsApp server: messages per day')->numeric()->minValue(1),
                     TextInput::make('pairing_minutes')->label('Pairing code valid for (min)')->numeric()->minValue(1),
+                    TextInput::make('whatsapp_node_path')->label('Node.js for the built-in WhatsApp server (optional)')->placeholder('found automatically')
+                        ->helperText('Only if the server cannot find Node.js 20+ by itself, e.g. /opt/alt/alt-nodejs22/root/usr/bin/node.')
+                        ->rules(['nullable', 'regex:/^\\/[A-Za-z0-9._\\/-]+$/'])->columnSpan(2),
                 ]),
             ]),
             Section::make('Marketing SMS')->description('Only to people who did not reply STOP. Not sent during quiet hours.')->schema([

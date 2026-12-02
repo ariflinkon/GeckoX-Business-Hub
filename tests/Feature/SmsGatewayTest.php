@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Filament\Pages\MessageReports;
 use App\Filament\Resources\SmsDevices\Pages\ListSmsDevices;
 use App\Filament\Resources\WhatsappDevices\Pages\CreateWhatsappDevice;
+use App\Filament\Resources\WhatsappDevices\Pages\ListWhatsappDevices;
 use App\Filament\Resources\WhatsappMessages\Pages\ListWhatsappMessages;
 use App\Models\Contact;
 use App\Models\MarketingMessage;
@@ -14,8 +15,10 @@ use App\Models\SmsMessage;
 use App\Models\User;
 use App\Services\OrderFulfillment;
 use App\Services\SmsGateway;
+use App\Services\WhatsappRunner;
 use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\File;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -219,6 +222,66 @@ class SmsGatewayTest extends TestCase
         $page = new MessageReports;
         $this->assertEquals(['bought' => 1, 'numbers' => 2], array_intersect_key($page->stats(), ['bought' => 0, 'numbers' => 0]));
         $this->actingAs($admin)->get('/panel/sms-whatsapp-reports')->assertOk()->assertSee('Bought')->assertSee($order->number);
+    }
+
+    public function test_built_in_whatsapp_server_gets_its_own_token_and_shows_its_qr_in_the_admin(): void
+    {
+        $device = SmsDevice::create(['name' => 'WA here', 'channel' => 'whatsapp', 'runs_here' => true]);
+        // No real Node process in tests.
+        $runner = new class extends WhatsappRunner
+        {
+            public array $started = [];
+
+            public function start(SmsDevice $device): string
+            {
+                $this->started[] = $device->id;
+
+                return 'started';
+            }
+        };
+        app()->instance(WhatsappRunner::class, $runner);
+        $runner->provision($device);
+        $config = json_decode(file_get_contents($runner->dir($device).'/config.json'), true);
+        $this->assertStringStartsWith('gxsms_', $config['token']);
+        $this->assertSame(SmsDevice::hashToken($config['token']), $device->refresh()->token_hash);
+        $runner->provision($device); // second time: same token
+        $this->assertSame($config, json_decode(file_get_contents($runner->dir($device).'/config.json'), true));
+
+        // Nobody is linking yet.
+        $this->withToken($config['token'])->postJson('/api/sms/v1/whatsapp/link', ['state' => 'idle'])->assertOk()->assertJsonPath('want_link', false);
+        $this->assertSame('idle', $device->refresh()->linkState());
+
+        // The admin opens "Link WhatsApp": the server is asked for a QR and the window shows it.
+        $admin = User::factory()->create(['role' => 'admin']);
+        $device->forceFill(['link_requested_at' => now()])->save();
+        $this->withToken($config['token'])->postJson('/api/sms/v1/whatsapp/link', ['state' => 'qr', 'qr' => '2@abc,def,ghi'])->assertOk()->assertJsonPath('want_link', true);
+        Livewire::actingAs($admin)->test(ListWhatsappDevices::class)
+            ->assertCanSeeTableRecords([$device])->assertSee('Waiting for scan')
+            ->mountTableAction('link', $device)->assertMountedActionModalSee('Linked devices')->assertMountedActionModalSeeHtml('<svg');
+        $this->assertSame([$device->id], $runner->started); // opening the window starts a server that is not running
+        $this->assertSame([$device->id => 'started'], $runner->tick()); // and so does the per-minute watchdog
+
+        // A pairing code instead of a QR.
+        $device->forceFill(['link_phone' => '8801711000001', 'link_command' => 'restart'])->save();
+        $this->withToken($config['token'])->postJson('/api/sms/v1/whatsapp/link', ['state' => 'qr', 'qr' => 'x'])
+            ->assertJsonPath('pair_phone', '8801711000001')->assertJsonPath('command', 'restart');
+        $this->assertNull($device->refresh()->link_command); // a command is handed out once
+
+        // Linked: the number shows, and "Unlink" sends a logout command.
+        $this->withToken($config['token'])->postJson('/api/sms/v1/whatsapp/link', ['state' => 'connected', 'phone' => '8801711000001'])->assertOk();
+        $device->refresh();
+        $this->assertSame('connected', $device->linkState());
+        $this->assertSame('+8801711000001', $device->phone_number);
+        Livewire::actingAs($admin)->test(ListWhatsappDevices::class)->assertSee('Linked')
+            ->callTableAction('unlink', $device);
+        $this->withToken($config['token'])->postJson('/api/sms/v1/whatsapp/link', ['state' => 'connected', 'phone' => '8801711000001'])->assertJsonPath('command', 'logout');
+
+        // An SMS phone cannot use the WhatsApp endpoint; a server that stops reporting shows as stopped.
+        [, $smsToken] = $this->pairedPhone();
+        $this->withToken($smsToken)->postJson('/api/sms/v1/whatsapp/link', ['state' => 'idle'])->assertStatus(422);
+        $device->forceFill(['link_updated_at' => now()->subHour()])->save();
+        $this->assertSame('stopped', $device->refresh()->linkState());
+        File::deleteDirectory($runner->dir($device));
     }
 
     public function test_quiet_hours_default_to_night_and_switch_off_when_cleared(): void

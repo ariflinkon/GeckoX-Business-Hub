@@ -4,7 +4,27 @@
 
 The WhatsApp server uses **exactly the same API as the SMS app**: read [sms-gateway-api.md](sms-gateway-api.md) for every request and answer. This page lists only what is different.
 
-## Setup in the admin
+## Built-in WhatsApp server (recommended)
+
+The website ships its own WhatsApp server (`whatsapp-server/`, one bundled file `dist/geckox-wa.mjs`, built with `npm run build`). It runs on the website's own hosting:
+
+1. **Settings → SMS & WhatsApp**: switch on **Send WhatsApp messages**.
+2. **Marketing → SMS & WhatsApp → WhatsApp servers → Add WhatsApp server**, keep **Run it on this website's hosting** on, save.
+3. Press **Link WhatsApp**. Scan the QR with WhatsApp on your phone (**Linked devices → Link a device**), or press **Link with phone number instead** and type the 8-character code in WhatsApp.
+
+How it keeps running on shared hosting: the per-minute cron runs `php artisan geckox:whatsapp`, which starts the Node process when it is not running and restarts it when it stops answering for 3 minutes. The WhatsApp session is saved in `storage/app/whatsapp/<id>/auth` (private: never copy it anywhere), so a restart reconnects without a new scan.
+
+- Needs Node.js 20+. Found automatically (CloudLinux `/opt/alt/alt-nodejs*`, nvm, `/usr/bin/node`), or set the path in Settings. Without Node: `php artisan geckox:whatsapp --install-node` downloads the official build into `storage/app/node` (checksum checked).
+- `php artisan geckox:whatsapp --stop` stops it (the next cron minute starts it again unless the server is switched off in the admin).
+- Log: `storage/app/whatsapp/<id>/worker.log`.
+
+A server you run yourself elsewhere uses the API below instead (switch **Run it on this website's hosting** off, then **Pair**).
+
+### `POST /whatsapp/link` (built-in server)
+
+Reports the link state and gets the admin's wishes: `{ "state": "idle|starting|qr|code|connected|logged_out|error", "qr": "…", "code": "…", "phone": "8801…" }` → `{ "ok": true, "want_link": true, "pair_phone": null, "command": null }`. `want_link` is true while the admin's **Link WhatsApp** window is open; `command` is `logout` (admin pressed **Unlink WhatsApp**) or `restart`.
+
+## Setup in the admin (your own server)
 
 1. **Settings → SMS & WhatsApp**: switch on **Send WhatsApp messages**. Set the default limits for a new WhatsApp server (3 per minute, 100 per day to start).
 2. **Marketing → SMS & WhatsApp → WhatsApp servers → Add WhatsApp server**: give it a name, save, then press **Pair**. It shows a code (no QR): enter it in your server. This code is not scanned with WhatsApp. WhatsApp's own Linked devices QR is the one your server shows, to link your number to the server.
