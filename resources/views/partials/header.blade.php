@@ -98,7 +98,7 @@
                                 </div>
                                 @if($wide)
                                 {{-- Products: what this section is, as one solid brand bar across the bottom --}}
-                                <div class="gx-mega-bar band-pine">
+                                <div class="gx-mega-bar band-hero">
                                     <div class="container-x flex items-center justify-between gap-8 py-5">
                                         <div class="flex min-w-0 items-center gap-6">
                                             <p class="shrink-0 font-display text-[22px] font-semibold leading-none" style="letter-spacing:-.02em">{{ $item->tr('label') }}</p>
