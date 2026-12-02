@@ -273,3 +273,64 @@ document.querySelectorAll('[data-pkg-switch]').forEach((root) => {
 
 // Order form on a product's sales page: after a failed submit, bring the form (and its errors) back into view.
 document.querySelector('[data-buy-errors]')?.scrollIntoView({ block: 'start' });
+
+// Homepage hero slides: move right to left on their own. The bar under the active name fills, then the next slide comes in.
+// Hovering or focusing the hero pauses it; with "reduce motion" on, slides change only when a name is clicked.
+document.querySelectorAll('[data-hero-slider]').forEach((root) => {
+    const track = root.querySelector('[data-slides-track]');
+    const slides = [...track.children];
+    const tabs = [...root.querySelectorAll('[data-slide-to]')];
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // A copy of the first slide at the end lets the last slide hand over to the first while still moving right to left.
+    const ghost = slides[0].cloneNode(true);
+    ghost.setAttribute('aria-hidden', 'true');
+    ghost.inert = true;
+    ghost.querySelectorAll('[id]').forEach((el) => el.removeAttribute('id'));
+    ghost.querySelectorAll('h1').forEach((h) => { const p = document.createElement('p'); p.className = h.className; p.style.cssText = h.style.cssText; p.innerHTML = h.innerHTML; h.replaceWith(p); });
+    track.append(ghost);
+    let i = 0;
+    const move = (n, animate = true) => {
+        track.style.transition = animate && !still ? '' : 'none';
+        track.style.transform = `translateX(${-n * 100}%)`;
+    };
+    const show = (n, animate = true) => {
+        i = n;
+        const real = n % slides.length;
+        move(n, animate);
+        slides.forEach((s, k) => { s.inert = k !== real; s.setAttribute('aria-hidden', String(k !== real)); });
+        tabs.forEach((t, k) => {
+            t.setAttribute('aria-selected', String(k === real));
+            const bar = t.querySelector('i');
+            bar.style.animation = 'none';
+            void bar.offsetWidth;   // restart the fill
+            bar.style.animation = '';
+        });
+    };
+    track.addEventListener('transitionend', () => {
+        if (i === slides.length) show(0, false);   // landed on the copy: jump to the real first slide unseen
+    });
+    tabs.forEach((t, k) => {
+        t.addEventListener('click', () => show(k));
+        t.querySelector('i').addEventListener('animationend', () => { if (!still) show(i + 1); });
+    });
+    // Swipe on phones
+    let x0 = null;
+    track.addEventListener('pointerdown', (e) => { x0 = e.clientX; });
+    track.addEventListener('pointerup', (e) => {
+        if (x0 === null) return;
+        const dx = e.clientX - x0;
+        x0 = null;
+        if (Math.abs(dx) > 50) show(dx < 0 ? i % slides.length + 1 : (i % slides.length - 1 + slides.length) % slides.length);
+    });
+    root.classList.add('is-live');
+});
+
+// Tabs (case studies on the homepage): one panel at a time
+document.querySelectorAll('[data-tabs]').forEach((root) => {
+    const tabs = [...root.querySelectorAll('[data-tab]')];
+    const panels = [...root.querySelectorAll('[data-panel]')];
+    tabs.forEach((t) => t.addEventListener('click', () => {
+        tabs.forEach((x) => x.setAttribute('aria-selected', String(x === t)));
+        panels.forEach((p) => { p.hidden = p.dataset.panel !== t.dataset.tab; });
+    }));
+});

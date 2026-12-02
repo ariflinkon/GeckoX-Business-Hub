@@ -5,52 +5,84 @@
 @endphp
 @if($style === 'home')
 @php
-    // The last line of the heading carries the promise, so it gets the brand highlighter.
-    $lines = preg_split('/\R/u', trim((string) t($d['heading'] ?? null)));
+    // Slides (Admin → Pages → Home → Hero → Slides): one per division, moving right to left on their own.
+    // Layout after Brain Station 23's first section: light background with fine circles, text on the left,
+    // two pictures set corner to corner on the right with a fact beside each, and a curved lower edge.
+    $slides = collect($d['slides'] ?? [])->filter(fn ($s) => t($s['heading'] ?? null))->values();
+    if ($slides->isEmpty()) {
+        $slides = collect([array_merge($d, ['button_label' => $d['primary_label'] ?? null, 'button_url' => $d['primary_url'] ?? null, 'stats' => []])]);
+    }
+    $many = $slides->count() > 1;
+    $quote = t($d['secondary_label'] ?? null);
 @endphp
-<section class="relative isolate overflow-hidden">
-    @include('blocks.partials.hero-rings')
-    <div class="container-x grid gap-14 pb-14 pt-12 md:pb-20 md:pt-16 lg:grid-cols-[1.2fr_1fr] lg:items-center lg:gap-12 lg:pt-20">
-        <div class="reveal">
-            @if($e = t($d['eyebrow'] ?? null))
-                <p class="gx-rise inline-flex items-center gap-2.5 text-sm font-medium text-muted" style="--d:0ms"><span class="gx-pulse" aria-hidden="true"></span>{{ $e }}</p>
-            @endif
-            <h1 class="mt-6 font-display font-semibold text-ink {{ is_bn() ? 'text-[2.35rem] leading-[1.22] sm:text-[3.2rem] xl:text-[3.6rem]' : 'text-[2.6rem] leading-[1.04] sm:text-[3.4rem] xl:text-[3.6rem]' }}" style="letter-spacing:-.045em">
-                @foreach($lines as $line)
-                    <span class="gx-line"><span class="gx-rise" style="--d:{{ 80 + $loop->index * 110 }}ms">@if($loop->last && count($lines) > 1)<span class="mark mark-sweep">{{ $line }}</span>@else{{ $line }}@endif</span></span>
-                @endforeach
-            </h1>
-            @if($s = t($d['subheading'] ?? null))
-                <p class="gx-rise mt-7 max-w-xl text-lg leading-relaxed text-muted md:text-[1.15rem]" style="--d:320ms">{{ $s }}</p>
-            @endif
-            <div class="gx-rise mt-9 flex flex-wrap items-center gap-x-7 gap-y-4" style="--d:420ms">
-                @if($l = t($d['primary_label'] ?? null))
-                    <a href="{{ url($d['primary_url'] ?? '/get-a-quote') }}" class="btn btn-dark !px-6 !py-3.5 text-base">{{ $l }} <span class="gx-arrow" aria-hidden="true">→</span></a>
-                @endif
-                @if($l = t($d['secondary_label'] ?? null))
-                    <a href="{{ url($d['secondary_url'] ?? '/pricing') }}" class="group inline-flex items-center gap-1.5 text-base font-semibold text-ink"><span class="link-u">{{ $l }}</span> <span class="gx-arrow" aria-hidden="true">→</span></a>
-                @endif
-            </div>
-        </div>
-
-        <div class="reveal" style="--d:200ms">
-            @if(!empty($d['image']))
-                <img src="{{ media($d['image']) }}" alt="" class="w-full rounded-[12px] object-cover" fetchpriority="high">
-            @else
-                @include('blocks.partials.hero-visual')
-            @endif
+<section class="gx-hero-home relative isolate overflow-hidden bg-surface" @if($many) data-hero-slider aria-roledescription="carousel" aria-label="{{ __('site.ui.slides') }}" @endif>
+    @include('blocks.partials.hero-flow')
+    <div class="overflow-hidden">
+        <div class="gx-slides-track flex" @if($many) data-slides-track @endif>
+            @foreach($slides as $i => $sl)
+                @php
+                    $lines = preg_split('/\R/u', trim((string) t($sl['heading'] ?? null)));
+                    $stats = collect($sl['stats'] ?? [])->map(fn ($x) => array_pad(array_map('trim', explode('|', (string) t($x['text'] ?? null), 2)), 2, ''))->filter(fn ($x) => $x[0] !== '')->take(2)->values();
+                    $div = in_array($sl['division'] ?? null, ['studio', 'technology'], true) ? $sl['division'] : 'studio';
+                    $tag = $i ? 'h2' : 'h1';
+                    $rise = $i ? '' : 'gx-rise';
+                @endphp
+                <div class="gx-slide w-full shrink-0" @if($many) role="group" aria-roledescription="slide" aria-label="{{ __('site.ui.slide', ['n' => bn_digits($i + 1), 'count' => bn_digits($slides->count())]) }}" @if($i) aria-hidden="true" inert @endif @endif>
+                    <div class="container-x grid items-center gap-12 pb-24 pt-12 md:pt-16 lg:min-h-[540px] lg:grid-cols-[1fr_1fr] lg:gap-10 lg:pb-28 lg:pt-14">
+                        <div class="{{ $i ? '' : 'reveal' }} lg:max-w-[640px]">
+                            <{{ $tag }} class="font-display font-semibold text-ink {{ is_bn() ? 'text-[2.3rem] leading-[1.22] sm:text-[3rem] xl:text-[3.3rem]' : 'text-[2.5rem] leading-[1.08] sm:text-[3.1rem] xl:text-[3.4rem]' }}" style="letter-spacing:-.035em">
+                                @foreach($lines as $line)
+                                    <span class="gx-line"><span class="{{ $rise }}" style="--d:{{ 80 + $loop->index * 110 }}ms">{!! $loop->last ? heading_html($line) : e($line) !!}</span></span>
+                                @endforeach
+                            </{{ $tag }}>
+                            @if($s = t($sl['subheading'] ?? null))
+                                <p class="{{ $rise }} mt-5 max-w-xl text-[17px] leading-relaxed text-muted" style="--d:320ms">{{ $s }}</p>
+                            @endif
+                            <div class="{{ $rise }} mt-9 flex flex-wrap items-center gap-x-7 gap-y-4" style="--d:420ms">
+                                @if($l = t($sl['button_label'] ?? null))
+                                    <a href="{{ url($sl['button_url'] ?? '/get-a-quote') }}" class="btn btn-dark !px-6 !py-3.5 text-base">{{ $l }} <span class="gx-arrow" aria-hidden="true">→</span></a>
+                                @endif
+                                @if($quote)
+                                    <a href="{{ url($d['secondary_url'] ?? '/get-a-quote') }}" class="group inline-flex items-center gap-1.5 text-base font-semibold text-ink"><span class="link-u">{{ $quote }}</span> <span class="gx-arrow" aria-hidden="true">→</span></a>
+                                @endif
+                            </div>
+                        </div>
+                        {{-- One wide picture, a second one overlapping its lower corner, and the two facts beside it --}}
+                        <div class="{{ $i ? '' : 'reveal' }} gx-hero-stack" style="--d:200ms">
+                            @foreach([0, 1] as $k)
+                                <figure class="gx-hero-pic {{ $k ? 'gx-hero-pic-2' : 'gx-hero-pic-1' }}">
+                                    @if($img = $sl[$k ? 'image_2' : 'image'] ?? null)
+                                        <img src="{{ media($img) }}" alt="{{ $k ? '' : t($sl['image_alt'] ?? null) }}" class="h-full w-full object-cover" @if($i) loading="lazy" @elseif(!$k) fetchpriority="high" @endif>
+                                    @else
+                                        @include('blocks.partials.hero-tile', ['kind' => $div.'-'.($k + 1)])
+                                    @endif
+                                </figure>
+                            @endforeach
+                            @if($stats->isNotEmpty())
+                                <div class="gx-hero-facts">
+                                    @foreach($stats as $st)
+                                        <p class="gx-hero-fact"><span class="block font-display text-[1.6rem] font-semibold leading-none tracking-tight text-ink">{{ $st[0] }}</span><span class="mt-2 block text-sm leading-snug text-muted">{{ $st[1] }}</span></p>
+                                    @endforeach
+                                </div>
+                            @endif
+                        </div>
+                    </div>
+                </div>
+            @endforeach
         </div>
     </div>
-    {{-- Facts row under the hero: real, checkable facts in place of the big numbers other sites put here --}}
-    @if($points->isNotEmpty())
-        <div class="container-x">
-            <ul class="reveal grid border-t border-line text-sm leading-snug text-ink/80 sm:grid-cols-2 lg:grid-cols-{{ min(4, $points->count()) }}">
-                @foreach($points as $p)
-                    <li class="flex items-center gap-3 text-pretty border-b border-line py-5 sm:pr-6 lg:border-b-0 {{ $loop->first ? '' : 'lg:border-l lg:pl-6' }}"><x-site.icon name="check-circle" class="h-5 w-5 shrink-0 text-primary" />{{ $p }}</li>
-                @endforeach
-            </ul>
+    @if($many)
+        {{-- Which slide is showing: small dots, the active one long and filling until the next slide --}}
+        <div class="gx-slide-dots" role="tablist">
+            @foreach($slides as $i => $sl)
+                <button type="button" role="tab" data-slide-to="{{ $i }}" aria-selected="{{ $i ? 'false' : 'true' }}" class="gx-slide-tab" aria-label="{{ ($sl['division'] ?? null) ? division_name($sl['division']) : bn_digits($i + 1) }}">
+                    <span class="gx-slide-bar" aria-hidden="true"><i></i></span>
+                </button>
+            @endforeach
         </div>
     @endif
+    {{-- Curved lower edge into the next section --}}
+    <svg aria-hidden="true" class="pointer-events-none absolute inset-x-0 bottom-0 h-[44px] w-full md:h-[68px]" viewBox="0 0 1440 68" preserveAspectRatio="none"><path d="M0 68V64C420 6 1020 6 1440 64V68Z" fill="var(--gx-paper)"/></svg>
 </section>
 @elseif($style === 'centered')
 <x-site.section :d="$d" class="grain border-b border-line" pad="pt-20 pb-20 md:pt-28 md:pb-24">

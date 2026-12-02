@@ -6,18 +6,6 @@
         'aside' => $item->children->filter(fn ($c) => $c->tr('group') === '')->values(),
     ];
     $active = fn ($item) => request()->url() === $item->href() || $item->children->contains(fn ($c) => request()->url() === $c->href());
-    // One recent project per division for the menu's "from our work" column (plain arrays, cached for ten minutes).
-    $work = \Illuminate\Support\Facades\Cache::remember('geckox.menu.work.'.app()->getLocale(), 600, function () {
-        try {
-            return \App\Models\Project::active()->get()->groupBy('division')->map(fn ($g) => [
-                'url' => $g->first()->url(), 'title' => $g->first()->tr('title'), 'client' => $g->first()->client,
-                'industry' => $g->first()->tr('industry'), 'cover' => $g->first()->cover ? media($g->first()->cover) : null,
-                'value' => $g->first()->results[0]['value'] ?? null, 'label' => t($g->first()->results[0]['label'] ?? null),
-            ])->all();
-        } catch (\Throwable) {
-            return [];
-        }
-    });
     $division = fn ($item) => collect(['studio', 'technology'])->first(fn ($k) => str_contains((string) $item->url, $k));
     // Each mega panel's intro column gets a soft brand tint: Studio lime, Technology pine, Products sand (its columns get their own tones).
     $tone = fn ($item) => $item->source === 'products' ? 'products' : ($division($item) ?? 'pine');
@@ -45,14 +33,13 @@
                             <svg class="h-4 w-4 opacity-60 transition group-hover/mm:rotate-180" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M5.3 7.3a1 1 0 0 1 1.4 0L10 10.6l3.3-3.3a1 1 0 1 1 1.4 1.4l-4 4a1 1 0 0 1-1.4 0l-4-4a1 1 0 0 1 0-1.4Z"/></svg>
                         </button>
 
-                        {{-- Mega panel: what this section is (left), its links in groups, one recent project (right), and a help line --}}
+                        {{-- Mega panel: what this section is (a full-height tinted column on the left), its links in groups, and a help line --}}
                         @php($lead = $aside->first())
-                        @php($case = ($k = $division($item)) ? ($work[$k] ?? null) : null)
                         <div class="invisible absolute inset-x-0 top-full -translate-y-1 opacity-0 transition duration-200 group-hover/mm:visible group-hover/mm:translate-y-0 group-hover/mm:opacity-100 group-focus-within/mm:visible group-focus-within/mm:translate-y-0 group-focus-within/mm:opacity-100">
                             <div class="gx-mega border-y border-line bg-paper shadow-[0_24px_40px_-28px_rgba(0,0,0,.3)]" data-tone="{{ $tone($item) }}">
                                 <div class="gx-mega-scroll">
                                 @php($wide = $item->source === 'products')
-                                <div class="container-x grid gap-8 py-7" style="grid-template-columns: {{ $wide ? '' : '230px' }} repeat({{ max(1, $groups->count()) }}, minmax(0, 1fr)) {{ $case ? '220px' : '' }}">
+                                <div class="container-x grid gap-8 py-7" style="grid-template-columns: {{ $wide ? '' : '250px' }} repeat({{ max(1, $groups->count()) }}, minmax(0, 1fr))">
                                     @unless($wide)
                                     <div class="gx-mega-intro">
                                         <p class="font-display text-[26px] font-semibold leading-tight text-ink" style="letter-spacing:-.02em">{{ $item->tr('label') }}</p>
@@ -79,39 +66,18 @@
                                             </ul>
                                         </div>
                                     @endforeach
-                                    @if($case)
-                                        <a href="{{ $case['url'] }}" class="group/case block">
-                                            <p class="text-xs font-semibold text-muted">{{ __('site.nav.from_work') }}</p>
-                                            <span class="band-pine mt-3 flex aspect-[4/3] flex-col justify-between overflow-hidden rounded-xl p-5">
-                                                @if($case['cover'])
-                                                    <img src="{{ $case['cover'] }}" alt="" loading="lazy" class="-m-5 h-[calc(100%+2.5rem)] w-[calc(100%+2.5rem)] max-w-none object-cover">
-                                                @else
-                                                    <span class="text-xs text-muted">{{ $case['industry'] }}</span>
-                                                    <span class="font-display text-[1.6rem] font-semibold leading-none text-spark" style="letter-spacing:-.03em">{{ $case['client'] }}</span>
-                                                @endif
-                                            </span>
-                                            <span class="mt-3 block text-sm font-semibold leading-snug text-ink decoration-1 underline-offset-4 group-hover/case:underline">{{ $case['title'] }}</span>
-                                            @if($case['value'])<span class="mt-1 block text-xs text-muted"><span class="font-semibold text-primary">{{ bn_digits($case['value']) }}</span> {{ $case['label'] }}</span>@endif
-                                        </a>
-                                    @endif
                                 </div>
                                 </div>
                                 @if($wide)
-                                {{-- Products: what this section is, as one solid brand bar across the bottom --}}
-                                <div class="gx-mega-bar band-hero">
-                                    <div class="container-x flex items-center justify-between gap-8 py-5">
-                                        <div class="flex min-w-0 items-center gap-6">
-                                            <p class="shrink-0 font-display text-[22px] font-semibold leading-none" style="letter-spacing:-.02em">{{ $item->tr('label') }}</p>
-                                            @if($lead && ($desc = $lead->tr('description')))<p class="hidden max-w-[46ch] text-sm leading-snug opacity-75 xl:block">{{ $desc }}</p>@endif
-                                        </div>
-                                        <div class="flex shrink-0 items-center gap-6 text-sm">
-                                            @foreach($aside->slice(1) as $child)
-                                                <a href="{{ $child->href() }}" @if($child->new_tab) target="_blank" rel="noopener" @endif class="font-medium opacity-80 transition hover:opacity-100">{{ $child->tr('label') }}</a>
-                                            @endforeach
-                                            @if($lead)
-                                                <a href="{{ $lead->href() }}" class="btn btn-accent btn-sm">{{ $lead->tr('label') }} <span class="gx-arrow" aria-hidden="true">→</span></a>
-                                            @endif
-                                        </div>
+                                {{-- Products: a hairline, then one thin light-shade line with the way to all products --}}
+                                <div class="gx-mega-bar">
+                                    <div class="container-x flex h-11 items-center gap-7 overflow-hidden whitespace-nowrap text-sm">
+                                        @if($lead)
+                                            <a href="{{ $lead->href() }}" class="group/all inline-flex shrink-0 items-center gap-1.5 font-semibold">{{ $lead->tr('label') }} <span class="transition group-hover/all:translate-x-0.5" aria-hidden="true">→</span></a>
+                                        @endif
+                                        @foreach($aside->slice(1) as $child)
+                                            <a href="{{ $child->href() }}" @if($child->new_tab) target="_blank" rel="noopener" @endif class="font-medium opacity-75 transition hover:opacity-100">{{ $child->tr('label') }}</a>
+                                        @endforeach
                                     </div>
                                 </div>
                                 @else
@@ -163,14 +129,13 @@
                 </div>
             </details>
 
-            {{-- Customer account: only buyers need it, so the words say what it is for --}}
+            {{-- Customer account: an icon only (its name is in the tooltip and for screen readers) --}}
             <details class="relative" data-pop>
-                <summary class="gx-icon-btn gx-acct gap-1.5 px-2.5 lg:px-3 text-xs font-semibold" aria-label="{{ auth()->check() ? __('site.nav.account') : __('site.nav.customer_login') }}" title="{{ __('site.nav.customer_login') }}">
+                <summary class="gx-icon-btn gx-acct" aria-label="{{ auth()->check() ? __('site.nav.account') : __('site.nav.customer_login') }}" title="{{ __('site.nav.customer_login') }}">
                     @auth
                         <span class="grid h-7 w-7 place-items-center rounded-full bg-ink text-xs font-bold text-paper">{{ mb_strtoupper(mb_substr(auth()->user()->name, 0, 1)) }}</span>
                     @else
-                        <x-site.icon name="user" class="h-[21px] w-[21px] lg:hidden" /><x-site.icon name="user-circle" class="hidden h-[21px] w-[21px] lg:block" />
-                        <span class="hidden whitespace-nowrap xl:inline">{{ __('site.nav.customer_login') }}</span>
+                        <x-site.icon name="user-circle" class="h-6 w-6" />
                     @endauth
                 </summary>
                 <div class="gx-pop absolute right-0 top-full mt-3 w-[19rem] rounded-[10px] border border-line bg-paper p-2 shadow-[0_24px_48px_-20px_rgba(0,0,0,.28)]">
@@ -204,7 +169,7 @@
             </details>
             <a href="{{ url('/get-a-quote') }}" class="btn btn-dark btn-sm ml-1.5 hidden !px-4 sm:inline-flex">{{ __('site.nav.cta') }} <span class="gx-arrow" aria-hidden="true">→</span></a>
             <button class="gx-menu-btn lg:hidden" data-toggle="#mobile-nav" data-lock aria-expanded="false" aria-controls="mobile-nav" aria-label="{{ __('site.nav.menu') }}">
-                <svg class="h-[22px] w-[22px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+                <svg class="h-[26px] w-[26px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
             </button>
         </div>
     </div>
@@ -287,7 +252,6 @@
                                             <x-site.icon :name="$child->icon ?: 'arrow-right'" class="h-[18px] w-[18px] shrink-0 text-muted transition group-hover:text-primary" />
                                             <span class="min-w-0 flex-1">
                                                 <span class="block text-base font-medium leading-snug text-ink group-hover:text-primary">{{ $child->tr('label') }}</span>
-                                                @if($m = $child->tr('meta'))<span class="mt-0.5 block text-xs text-muted">{{ $m }}</span>@endif
                                             </span>
                                             @if($b = $child->tr('badge'))<span class="rounded-full bg-accent px-1.5 py-px text-xs font-bold uppercase text-dark">{{ $b }}</span>@endif
                                         </a>

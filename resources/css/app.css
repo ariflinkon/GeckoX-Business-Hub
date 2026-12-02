@@ -233,13 +233,12 @@
     .gx-icon-btn { display: inline-flex; height: 2.5rem; min-width: 2.5rem; align-items: center; justify-content: center; border-radius: 8px; color: color-mix(in oklab, var(--gx-ink) 78%, transparent); cursor: pointer; list-style: none; transition: background-color .2s, color .2s; }
     .gx-icon-btn:hover, details[open] > .gx-icon-btn { background: color-mix(in oklab, var(--gx-ink) 6%, transparent); color: var(--gx-ink); }
     .gx-icon-btn::-webkit-details-marker { display: none; }
-    /* Phones and tablets: the account and menu buttons must read at a glance (44px targets, full-strength ink) */
-    .gx-menu-btn { display: inline-flex; height: 2.75rem; width: 2.75rem; margin-left: .25rem; align-items: center; justify-content: center; border-radius: 10px; background: var(--gx-ink); color: var(--gx-paper); transition: background-color .2s; }
-    .gx-menu-btn:hover { background: color-mix(in oklab, var(--gx-ink) 82%, var(--gx-paper)); }
-    @media (max-width: 1023px) {
-        .gx-acct { height: 2.75rem; min-width: 2.75rem; border-radius: 10px; color: var(--gx-ink); box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--gx-ink) 30%, transparent); }
-        .gx-acct svg { stroke-width: 2; }
-    }
+    /* Account and menu: plain icons, no border or fill, in full-strength ink at 24-26px (44px tap targets on phones) */
+    .gx-acct { color: var(--gx-ink); }
+    .gx-acct svg { stroke-width: 1.8; }
+    .gx-menu-btn { display: inline-flex; height: 2.75rem; width: 2.75rem; align-items: center; justify-content: center; border-radius: 10px; color: var(--gx-ink); transition: background-color .2s; }
+    .gx-menu-btn:hover { background: color-mix(in oklab, var(--gx-ink) 6%, transparent); }
+    @media (max-width: 1023px) { .gx-acct { height: 2.75rem; min-width: 2.75rem; } .gx-acct svg { stroke-width: 2; } }
     details[data-pop] > .gx-pop { animation: gx-pop .22s cubic-bezier(.22,.9,.24,1); transform-origin: top right; }
     @keyframes gx-pop { from { opacity: 0; transform: translateY(-6px) scale(.98); } }
     .gx-switch { position: relative; width: 2.1rem; height: 1.2rem; border-radius: 999px; background: var(--gx-line); transition: background-color .2s; }
@@ -334,15 +333,21 @@
     .gx-mega[data-tone='products'] { --mega-tint: #F4EFE3; --mega-ink: #6B5426; }
     html[data-theme='dark'] .gx-mega { --mega-tint: color-mix(in oklab, var(--gx-accent-fixed) 7%, var(--gx-paper)); --mega-ink: var(--gx-accent-fixed); }
     .gx-mega-scroll { max-height: calc(100dvh - 72px - 50px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: color-mix(in oklab, var(--gx-ink) 22%, transparent) transparent; }
-    .gx-mega:has(.gx-mega-bar) .gx-mega-scroll { max-height: calc(100dvh - 72px - 84px); }
-    .gx-mega-intro { align-self: start; border-radius: 8px; background: var(--mega-tint); padding: 1.5rem 1.5rem 1.6rem; }
+    .gx-mega:has(.gx-mega-bar) .gx-mega-scroll { max-height: calc(100dvh - 72px - 44px); }
+    .gx-mega-intro { align-self: stretch; margin-block: -1.75rem; padding: 2rem 2.25rem 2rem 0; border-image: conic-gradient(var(--mega-tint) 0 0) fill 0 / / 0 0 0 100vw; }
+    /* Products: a hairline, then a light brand-shade strip with the way to all products */
+    .gx-mega-bar { border-top: 1px solid var(--gx-line); background: color-mix(in oklab, var(--gx-primary-fixed) 7%, var(--gx-paper)); color: var(--gx-ink); }
+    .gx-mega-bar a:first-child { color: var(--gx-primary); }
+    html[data-theme='dark'] .gx-mega-bar { background: color-mix(in oklab, var(--gx-accent-fixed) 6%, var(--gx-paper)); }
     .gx-mega-intro .text-primary { color: var(--mega-ink); }
     html[data-theme='dark'] .gx-mega-intro .text-primary { color: var(--gx-accent-fixed); }
     .gx-mega-intro ul { border-color: color-mix(in oklab, var(--mega-ink) 18%, transparent); }
     .gx-mega-dot { width: 7px; height: 7px; border-radius: 2px; background: var(--mega-ink); }
     .gx-tile { background: var(--gx-surface); border-color: var(--gx-line); color: color-mix(in oklab, var(--gx-ink) 70%, transparent); }
-    .gx-mega .gx-tile { background: var(--mega-tint); border-color: transparent; color: var(--mega-ink); }
-    .gx-mega a:hover .gx-tile { box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--mega-ink) 35%, transparent); }
+    /* Menu icons: no box behind them, just the icon in a deep brand colour */
+    .gx-mega .gx-tile { background: none !important; border-color: transparent; color: var(--gx-primary-fixed) !important; }
+    html[data-theme='dark'] .gx-mega .gx-tile { color: var(--gx-accent-fixed) !important; }
+    
     /* Products: each category column in its own tone (lime, pine, sand, lake) */
     .gx-mega[data-tone='products'] .gx-mega-col { --t-bg: #E8F6CF; --t-ink: #3D5A1A; }
     .gx-mega[data-tone='products'] .gx-mega-col[style*='--col: 1'] { --t-bg: #DFECE7; --t-ink: #2A4E45; }
@@ -353,19 +358,89 @@
     .gx-mega[data-tone='products'] .gx-mega-col .gx-mega-dot { background: var(--t-ink); }
 }
 
-/* Hero rings (blocks/partials/hero-rings): thin orbit lines behind the first screen, fading out toward the text */
+/* Hero rings (blocks/partials/hero-rings): about fifty still, hair-thin circles, fading out at the edge */
 @layer components {
-    .gx-rings { -webkit-mask-image: linear-gradient(90deg, transparent 22%, #000 62%); mask-image: linear-gradient(90deg, transparent 22%, #000 62%); }
-    @media (max-width: 1023px) { .gx-rings { -webkit-mask-image: linear-gradient(180deg, #000 25%, transparent 92%); mask-image: linear-gradient(180deg, #000 25%, transparent 92%); } }
-    .gx-rings-lines circle { stroke: color-mix(in oklab, var(--gx-ink) 9%, transparent); stroke-width: 1; }
-    .band-hero .gx-rings-lines circle, .band-pine .gx-rings-lines circle { stroke: color-mix(in oklab, var(--gx-ink) 13%, transparent); }
-    /* Phones: quieter lines so they don't float over the headline */
-    @media (max-width: 1023px) { .gx-rings-lines circle { stroke: color-mix(in oklab, var(--gx-ink) 6%, transparent); } }
-    .gx-planet { fill: color-mix(in oklab, var(--gx-primary) 70%, transparent); }
-    .gx-sun { fill: color-mix(in oklab, var(--gx-primary) 22%, transparent); }
-    .gx-orbit { transform-box: view-box; transform-origin: 1010px 450px; animation: gx-orbit 90s linear infinite; }
-    @keyframes gx-orbit { to { transform: rotate(360deg); } }
-    @media (prefers-reduced-motion: reduce) { .gx-orbit { animation: none; } }
+    .gx-rings-svg { position: absolute; width: 1100px; height: 1100px; max-width: none; transform: translate(-50%, -50%);
+        -webkit-mask-image: radial-gradient(circle, #000 55%, transparent 72%); mask-image: radial-gradient(circle, #000 55%, transparent 72%); }
+    .gx-rings-lines circle { stroke: color-mix(in oklab, var(--gx-ink) 7%, transparent); stroke-width: 1; }
+    .band-hero .gx-rings-lines circle, .band-pine .gx-rings-lines circle { stroke: color-mix(in oklab, var(--gx-ink) 9%, transparent); }
+    @media (max-width: 1023px) { .gx-rings-svg { width: 760px; height: 760px; } .gx-rings-lines circle { stroke: color-mix(in oklab, var(--gx-ink) 5%, transparent); } }
+}
+
+/* Homepage hero slides (blocks/hero, style "home"): slide right to left; the active dot stretches and fills until the next one */
+@layer components {
+    .gx-slides-track { transition: transform .9s cubic-bezier(.65,0,.25,1); touch-action: pan-y; }
+    .gx-slide-dots { position: absolute; left: 50%; bottom: 76px; z-index: 2; display: flex; gap: 8px; transform: translateX(-50%); }
+    @media (max-width: 767px) { .gx-slide-dots { bottom: 52px; } }
+    .gx-slide-tab { display: grid; place-items: center; height: 24px; padding: 0 2px; }
+    .gx-slide-bar { display: block; width: 8px; height: 8px; border-radius: 999px; background: color-mix(in oklab, var(--gx-ink) 22%, transparent); overflow: hidden; transition: width .4s; }
+    .gx-slide-tab:hover .gx-slide-bar { background: color-mix(in oklab, var(--gx-ink) 40%, transparent); }
+    .gx-slide-tab[aria-selected='true'] .gx-slide-bar { width: 36px; }
+    .gx-slide-bar i { display: block; height: 100%; width: 0; background: var(--gx-ink); border-radius: inherit; }
+    .gx-slide-tab[aria-selected='true'] .gx-slide-bar i { width: 100%; }
+    [data-hero-slider].is-live .gx-slide-tab[aria-selected='true'] .gx-slide-bar i { animation: gx-fill 7s linear both; }
+    [data-hero-slider]:hover .gx-slide-bar i, [data-hero-slider]:focus-within .gx-slide-bar i { animation-play-state: paused !important; }
+    @keyframes gx-fill { from { width: 0; } to { width: 100%; } }
+    @media (prefers-reduced-motion: reduce) { [data-hero-slider].is-live .gx-slide-tab[aria-selected='true'] .gx-slide-bar i { animation: none; } }
+    /* Home hero, right side: one wide picture, a smaller one overlapping its lower-left corner, the two facts beside it */
+    .gx-hero-stack { display: grid; grid-template-columns: 44% 1fr; column-gap: 1.75rem; align-items: start; }
+    .gx-hero-pic { overflow: hidden; border-radius: 14px; box-shadow: 0 1px 2px rgb(11 15 8 / .06), 0 24px 44px -26px rgb(11 15 8 / .35); }
+    .gx-hero-pic-1 { grid-column: 1 / -1; grid-row: 1; aspect-ratio: 16 / 9; }
+    .gx-hero-pic-2 { position: relative; z-index: 2; grid-column: 1; grid-row: 2; aspect-ratio: 4 / 3; margin-top: -22%; box-shadow: 0 0 0 6px var(--gx-surface), 0 28px 48px -24px rgb(11 15 8 / .4); }
+    .gx-hero-facts { grid-column: 2; grid-row: 2; display: grid; gap: 1.1rem; padding-top: 1.4rem; }
+    .gx-hero-fact { border-left: 2px solid var(--gx-primary); padding-left: .9rem; }
+    @media (min-width: 1024px) { .gx-hero-stack { width: 100%; max-width: 600px; margin-left: auto; } .gx-hero-pic-2 { margin-left: -2.5rem; } }
+    /* Phones: the wide picture, then the two facts side by side */
+    @media (max-width: 639px) {
+        .gx-hero-pic-2 { display: none; }
+        .gx-hero-facts { grid-column: 1 / -1; grid-template-columns: 1fr 1fr; padding-top: 1.25rem; }
+    }
+    /* Home hero background: flowing lines (blocks/partials/hero-flow). Each strip is two copies wide and slides half its width. */
+    .gx-flow { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none;
+        -webkit-mask-image: linear-gradient(90deg, rgb(0 0 0 / .12) 20%, #000 60%); mask-image: linear-gradient(90deg, rgb(0 0 0 / .12) 20%, #000 60%); }
+    .gx-flow-strip { position: absolute; top: 0; bottom: 0; left: 0; width: 200%; will-change: transform; animation: gx-flow 70s linear infinite; }
+    .gx-flow-b { animation-duration: 110s; }
+    .gx-flow-strip svg { width: 100%; height: 100%; }
+    .gx-flow path { stroke: color-mix(in oklab, var(--gx-primary) 26%, transparent); stroke-width: 1; }
+    .gx-flow-b path { stroke: color-mix(in oklab, var(--gx-primary) 18%, transparent); }
+    @keyframes gx-flow { to { transform: translateX(-50%); } }
+    @media (prefers-reduced-motion: reduce) { .gx-flow-strip { animation: none; } }
+    /* Phones and tablets: the hero is tall, so the lines keep their shape in a band behind the picture instead of stretching */
+    @media (max-width: 1023px) { .gx-flow { top: auto; height: 520px; -webkit-mask-image: linear-gradient(180deg, transparent, #000 45%); mask-image: linear-gradient(180deg, transparent, #000 45%); } }
+    /* Case-study tabs (blocks/projects, style "tabs") */
+    .gx-case-tab { flex-shrink: 0; border-radius: 10px; background: var(--gx-surface); padding: .9rem 1.25rem; font-size: var(--text-sm); font-weight: 600; color: var(--gx-muted); box-shadow: inset 0 -2px 0 transparent; transition: color .2s, box-shadow .2s; }
+    .gx-case-tab:hover { color: var(--gx-ink); }
+    .gx-case-tab[aria-selected='true'] { color: var(--gx-ink); box-shadow: inset 0 -2px 0 var(--gx-primary); }
+    /* Status pills in the example software screen */
+    .gx-st { display: inline-block; border-radius: 999px; padding: .15rem .55rem; font-weight: 600; }
+    .gx-st-ok { background: color-mix(in oklab, var(--gx-live) 16%, transparent); color: color-mix(in oklab, var(--gx-live) 70%, var(--gx-ink)); }
+    .gx-st-low { background: color-mix(in oklab, #E5A00D 18%, transparent); color: color-mix(in oklab, #B7791F 80%, var(--gx-ink)); }
+    .gx-st-exp { background: color-mix(in oklab, #E5484D 14%, transparent); color: color-mix(in oklab, #C53030 85%, var(--gx-ink)); }
+    /* A heading's closing full stop in the brand colour (heading_html) */
+    .gx-dot { color: color-mix(in oklab, var(--gx-accent-fixed) 50%, var(--gx-primary-fixed)); }
+    .band-pine .gx-dot, .band-leaf .gx-dot, .band-hero .gx-dot, html[data-theme='dark'] .gx-dot { color: var(--gx-accent-fixed); }
+    /* Service cards (blocks/services, style "tiles"): soft filled card, no border, a deep-green icon tile, outlined tags */
+    .gx-svc-card { background: var(--gx-surface); transition: background-color .25s, transform .25s; }
+    .gx-svc-card:hover { background: color-mix(in oklab, var(--gx-ink) 5%, var(--gx-surface)); transform: translateY(-2px); }
+    .gx-svc-tile { background: var(--gx-band); color: var(--gx-accent-fixed); }
+    .gx-svc-tag { border: 1px solid var(--gx-line); border-radius: 999px; padding: .2rem .7rem; font-size: .8125rem; font-weight: 500; line-height: 1.45; color: color-mix(in oklab, var(--gx-ink) 72%, transparent); }
+    /* Process path (blocks/steps, style "path"): a dashed line down the middle, round icons on it, steps taking turns left and right */
+    .gx-path-step:not(:last-child)::before { content: ''; position: absolute; top: 28px; bottom: -28px; left: 27px; border-left: 2px dashed color-mix(in oklab, var(--gx-ink) 20%, transparent); }
+    .gx-path-step { position: relative; display: grid; grid-template-columns: 56px 1fr; column-gap: 1.25rem; padding-bottom: 2.75rem; }
+    .gx-path-step:last-child { padding-bottom: 0; }
+    .gx-path-node { position: relative; z-index: 1; background: var(--gx-primary); color: var(--gx-primary-ink); box-shadow: 0 0 0 6px var(--gx-paper); }
+    [data-bg='surface'] .gx-path-node { box-shadow: 0 0 0 6px var(--gx-surface); }
+    [data-bg='dark'] .gx-path-node { box-shadow: 0 0 0 6px var(--gx-band); }
+    [data-bg='deep'] .gx-path-node { box-shadow: 0 0 0 6px var(--gx-band-2); }
+    .gx-path-body { padding-top: .45rem; }
+    @media (min-width: 768px) {
+        .gx-path-step:not(:last-child)::before { left: 50%; margin-left: -1px; bottom: -4px; }
+        .gx-path-step { grid-template-columns: 1fr 56px 1fr; column-gap: 3rem; padding-bottom: 1rem; }
+        .gx-path-step .gx-path-node { grid-column: 2; grid-row: 1; }
+        .gx-path-step .gx-path-body { grid-column: 1; grid-row: 1; text-align: right; }
+        .gx-path-step:nth-child(even) .gx-path-body { grid-column: 3; text-align: left; }
+        .gx-path-step + .gx-path-step { margin-top: -1.5rem; }
+    }
 }
 
 /* Plan cards (site/partials/plans): hairline card, a thin tone bar on top, the most chosen plan on deep green */

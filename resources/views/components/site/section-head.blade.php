@@ -11,7 +11,7 @@
 <div {{ $attributes->merge(['class' => 'reveal grid gap-6 lg:grid-cols-[1.15fr_1fr] lg:items-end lg:gap-16']) }}>
     <div>
         @if($eyebrow)<p class="eyebrow">{{ $eyebrow }}</p>@endif
-        @if($heading)<h2 class="mt-3 font-display text-3xl font-semibold leading-[1.06] tracking-tight sm:text-4xl lg:text-[2.75rem]" style="letter-spacing:-.025em">{!! nl2br(e($heading)) !!}</h2>@endif
+        @if($heading)<h2 class="mt-3 font-display text-3xl font-semibold leading-[1.06] tracking-tight sm:text-4xl lg:text-[2.75rem]" style="letter-spacing:-.025em">{!! heading_html($heading) !!}</h2>@endif
     </div>
     @if($sub || $href)
         <div class="lg:pb-1.5">
