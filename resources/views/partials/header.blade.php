@@ -129,14 +129,13 @@
                 </div>
             </details>
 
-            {{-- Customer account: only buyers need it, so the words say what it is for --}}
+            {{-- Customer account: an icon only (its name is in the tooltip and for screen readers) --}}
             <details class="relative" data-pop>
-                <summary class="gx-icon-btn gx-acct gap-1.5 px-2.5 lg:px-3 text-xs font-semibold" aria-label="{{ auth()->check() ? __('site.nav.account') : __('site.nav.customer_login') }}" title="{{ __('site.nav.customer_login') }}">
+                <summary class="gx-icon-btn gx-acct" aria-label="{{ auth()->check() ? __('site.nav.account') : __('site.nav.customer_login') }}" title="{{ __('site.nav.customer_login') }}">
                     @auth
                         <span class="grid h-7 w-7 place-items-center rounded-full bg-ink text-xs font-bold text-paper">{{ mb_strtoupper(mb_substr(auth()->user()->name, 0, 1)) }}</span>
                     @else
-                        <x-site.icon name="user" class="h-[21px] w-[21px] lg:hidden" /><x-site.icon name="user-circle" class="hidden h-[21px] w-[21px] lg:block" />
-                        <span class="hidden whitespace-nowrap xl:inline">{{ __('site.nav.customer_login') }}</span>
+                        <x-site.icon name="user-circle" class="h-6 w-6" />
                     @endauth
                 </summary>
                 <div class="gx-pop absolute right-0 top-full mt-3 w-[19rem] rounded-[10px] border border-line bg-paper p-2 shadow-[0_24px_48px_-20px_rgba(0,0,0,.28)]">
@@ -170,7 +169,7 @@
             </details>
             <a href="{{ url('/get-a-quote') }}" class="btn btn-dark btn-sm ml-1.5 hidden !px-4 sm:inline-flex">{{ __('site.nav.cta') }} <span class="gx-arrow" aria-hidden="true">→</span></a>
             <button class="gx-menu-btn lg:hidden" data-toggle="#mobile-nav" data-lock aria-expanded="false" aria-controls="mobile-nav" aria-label="{{ __('site.nav.menu') }}">
-                <svg class="h-[22px] w-[22px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+                <svg class="h-[26px] w-[26px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
             </button>
         </div>
     </div>

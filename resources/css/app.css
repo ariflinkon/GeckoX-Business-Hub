@@ -233,13 +233,12 @@
     .gx-icon-btn { display: inline-flex; height: 2.5rem; min-width: 2.5rem; align-items: center; justify-content: center; border-radius: 8px; color: color-mix(in oklab, var(--gx-ink) 78%, transparent); cursor: pointer; list-style: none; transition: background-color .2s, color .2s; }
     .gx-icon-btn:hover, details[open] > .gx-icon-btn { background: color-mix(in oklab, var(--gx-ink) 6%, transparent); color: var(--gx-ink); }
     .gx-icon-btn::-webkit-details-marker { display: none; }
-    /* Phones and tablets: the account and menu buttons must read at a glance (44px targets, full-strength ink) */
-    .gx-menu-btn { display: inline-flex; height: 2.75rem; width: 2.75rem; margin-left: .25rem; align-items: center; justify-content: center; border-radius: 10px; background: var(--gx-ink); color: var(--gx-paper); transition: background-color .2s; }
-    .gx-menu-btn:hover { background: color-mix(in oklab, var(--gx-ink) 82%, var(--gx-paper)); }
-    @media (max-width: 1023px) {
-        .gx-acct { height: 2.75rem; min-width: 2.75rem; border-radius: 10px; color: var(--gx-ink); box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--gx-ink) 30%, transparent); }
-        .gx-acct svg { stroke-width: 2; }
-    }
+    /* Account and menu: plain icons, no border or fill, in full-strength ink at 24-26px (44px tap targets on phones) */
+    .gx-acct { color: var(--gx-ink); }
+    .gx-acct svg { stroke-width: 1.8; }
+    .gx-menu-btn { display: inline-flex; height: 2.75rem; width: 2.75rem; align-items: center; justify-content: center; border-radius: 10px; color: var(--gx-ink); transition: background-color .2s; }
+    .gx-menu-btn:hover { background: color-mix(in oklab, var(--gx-ink) 6%, transparent); }
+    @media (max-width: 1023px) { .gx-acct { height: 2.75rem; min-width: 2.75rem; } .gx-acct svg { stroke-width: 2; } }
     details[data-pop] > .gx-pop { animation: gx-pop .22s cubic-bezier(.22,.9,.24,1); transform-origin: top right; }
     @keyframes gx-pop { from { opacity: 0; transform: translateY(-6px) scale(.98); } }
     .gx-switch { position: relative; width: 2.1rem; height: 1.2rem; border-radius: 999px; background: var(--gx-line); transition: background-color .2s; }
