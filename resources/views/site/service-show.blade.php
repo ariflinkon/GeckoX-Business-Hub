@@ -1,14 +1,13 @@
 @extends('layouts.site', ['title' => t($service->seo['title'] ?? null) ?: $service->tr('title'), 'description' => t($service->seo['description'] ?? null) ?: $service->tr('excerpt'), 'ogImage' => $service->image, 'keywords' => $service->seo['keywords'] ?? null])
 @section('content')
     @php($div = $service->division)
-    {{-- Plain hero (no coloured background): what it is on the left, the starting price and next step on the right --}}
-    <section class="border-b border-line">
-        <div class="container-x py-12 md:py-20">
-            <nav class="reveal mb-8 flex flex-wrap gap-2 text-sm text-muted"><a href="{{ route('services.index') }}" class="hover:text-ink">{{ __('site.pages.services') }}</a><span>/</span><a href="{{ url('/'.$div) }}" class="hover:text-ink">{{ division_name($div) }}</a></nav>
+    {{-- Solid brand-colour top (Admin → Appearance → "Product & service page top"): what it is on the left, the starting price and next step on the right --}}
+    <section class="band-hero relative isolate overflow-hidden">
+        @include('blocks.partials.hero-rings')
+        <div class="container-x py-14 md:py-20">
             <div class="grid gap-10 lg:grid-cols-[1.45fr_1fr] lg:items-end lg:gap-16">
                 <div class="reveal">
-                    <span class="grid h-12 w-12 place-items-center rounded-full bg-ink text-paper"><x-site.icon :name="$service->icon" class="h-[22px] w-[22px]" /></span>
-                    <h1 class="mt-6 font-display text-[2.4rem] font-semibold leading-[1.04] text-ink sm:text-5xl lg:text-[3.6rem]" style="letter-spacing:-.04em">{{ $service->tr('title') }}</h1>
+                    <h1 class="font-display text-[2.4rem] font-semibold leading-[1.04] text-ink sm:text-5xl lg:text-[3.6rem]" style="letter-spacing:-.04em">{{ $service->tr('title') }}</h1>
                     <p class="mt-5 max-w-2xl text-lg leading-relaxed text-muted md:text-[1.2rem]">{{ $service->tr('excerpt') }}</p>
                 </div>
                 <div class="reveal border-t border-line pt-6 lg:border-l lg:border-t-0 lg:pl-10 lg:pt-0" style="--d:120ms">
@@ -19,10 +18,10 @@
                     @endif
                     <div class="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3">
                         @if($service->package?->is_active && $service->package->activePlans->isNotEmpty())
-                            <a href="#packages" class="btn btn-dark !px-5">{{ __('site.pages.see_packages') }} <span aria-hidden="true">↓</span></a>
+                            <a href="#packages" class="btn btn-accent !px-5">{{ __('site.pages.see_packages') }} <span aria-hidden="true">↓</span></a>
                             <a href="{{ url('/get-a-quote').'?service='.urlencode($service->slug) }}" class="inline-flex items-center gap-1.5 text-sm font-semibold text-ink"><span class="link-u">{{ __('site.pages.get_quote') }}</span> <span class="gx-arrow" aria-hidden="true">→</span></a>
                         @else
-                            <a href="{{ url('/get-a-quote').'?service='.urlencode($service->slug) }}" class="btn btn-dark !px-5">{{ __('site.pages.get_quote') }} <span class="gx-arrow" aria-hidden="true">→</span></a>
+                            <a href="{{ url('/get-a-quote').'?service='.urlencode($service->slug) }}" class="btn btn-accent !px-5">{{ __('site.pages.get_quote') }} <span class="gx-arrow" aria-hidden="true">→</span></a>
                         @endif
                         @if($wa = setting('general.whatsapp'))<a href="https://wa.me/{{ preg_replace('/\D/', '', $wa) }}?text={{ urlencode($service->tr('title')) }}" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 text-sm font-semibold text-ink"><x-site.icon name="chat-bubble-left-right" class="h-4 w-4" /><span class="link-u">{{ __('site.common.whatsapp') }}</span></a>@endif
                     </div>

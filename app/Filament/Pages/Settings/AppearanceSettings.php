@@ -2,6 +2,8 @@
 
 namespace App\Filament\Pages\Settings;
 
+use App\Services\FontKit;
+use App\Support\Settings;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\ColorPicker;
@@ -65,6 +67,7 @@ class AppearanceSettings extends SettingsPage
                 ]),
                 Grid::make(3)->schema([
                     ColorPicker::make('live')->label('"Live" dot (online status)')->required()->rules($hex),
+                    ColorPicker::make('hero_bg')->label('Product & service page top')->helperText('The solid colour behind the title on every product and service page.')->required()->rules($hex),
                 ]),
             ]),
             Section::make('Division colours')->schema([
@@ -81,6 +84,9 @@ class AppearanceSettings extends SettingsPage
                     Select::make('font_body_bn')->label('Body text · বাংলা')->options($opts('body_bn'))->required()->native(false),
                 ]),
                 Select::make('radius')->label('Corner style')->options(['sharp' => 'Sharp', 'soft' => 'Soft (default)', 'round' => 'Round'])->native(false),
+                Select::make('width')->label('Page width')->native(false)
+                    ->options(['narrow' => 'Narrow: more space at the sides', 'wide' => 'Wide (default): less space at the sides', 'wider' => 'Extra wide: for big screens'])
+                    ->helperText('How much room the content takes on laptops and desktops. Phones and tablets keep their current edges.'),
             ]),
             Section::make('Custom CSS')->collapsed()->schema([
                 Textarea::make('custom_css')->rows(8)->helperText('Advanced: extra CSS loaded on every page.'),
@@ -106,9 +112,9 @@ class AppearanceSettings extends SettingsPage
     public function save(): void
     {
         parent::save();
-        $theme = app(\App\Support\Settings::class)->group('theme');
-        if (empty($theme['font_faces']) || ($theme['font_families'] ?? []) !== \App\Services\FontKit::families($theme)) {
-            if ($error = app(\App\Services\FontKit::class)->rebuild($theme)) {
+        $theme = app(Settings::class)->group('theme');
+        if (empty($theme['font_faces']) || ($theme['font_families'] ?? []) !== FontKit::families($theme)) {
+            if ($error = app(FontKit::class)->rebuild($theme)) {
                 Notification::make()->title('Fonts are loading from Google for now')
                     ->body('They could not be copied to this site: '.$error.' Save again to retry.')->warning()->send();
             }

@@ -1,6 +1,8 @@
 @php
     $th = app(\App\Support\Settings::class)->group('theme');
     $radius = ['sharp' => '2px', 'soft' => '6px', 'round' => '14px'][$th['radius'] ?? 'soft'] ?? '6px';
+    // Page width and side space on large screens: [max width, side padding].
+    [$page, $gutter] = ['narrow' => ['1280px', '2.5rem'], 'wide' => ['1376px', '2rem'], 'wider' => ['1536px', '2rem']][$th['width'] ?? 'wide'] ?? ['1376px', '2rem'];
     // Fonts are self-hosted once they are built (Admin → Appearance → Save); until then Google Fonts serves them.
     $selfHosted = !empty($th['font_faces']) && ($th['font_families'] ?? []) === \App\Services\FontKit::families($th);
     $q = fn ($f) => "'".str_replace("'", '', (string) $f)."'";
@@ -10,6 +12,10 @@
     $night = $th['night'] ?? '#0A0B0B';
     $nightInk = $th['night_ink'] ?? '#F4F6F2';
     $darkT = "--gx-paper:{$night};--gx-surface:color-mix(in oklab,{$night} 92%,{$nightInk});--gx-ink:{$nightInk};--gx-muted:color-mix(in oklab,{$nightInk} 62%,{$night});--gx-line:color-mix(in oklab,#fff 11%,transparent);--gx-primary:{$th['accent']};--gx-primary-ink:{$th['dark']};";
+    // Product and service page tops: one solid brand colour (Admin → Appearance). Text turns dark when the colour is light.
+    $hero = preg_match('/^#[0-9a-f]{6}$/i', (string) ($th['hero_bg'] ?? '')) ? $th['hero_bg'] : $deep;
+    [$hr, $hg, $hb] = array_map(fn ($c) => hexdec($c) / 255, str_split(substr((string) $hero, 1, 6), 2) + ['00', '00', '00']);
+    $heroLight = (0.2126 * $hr + 0.7152 * $hg + 0.0722 * $hb) > 0.55;
     $band = "--gx-paper:{$th['paper']};--gx-surface:color-mix(in oklab,{$th['paper']} 7%,transparent);--gx-ink:{$th['paper']};--gx-muted:color-mix(in oklab,{$th['paper']} 72%,transparent);--gx-line:color-mix(in oklab,{$th['paper']} 16%,transparent);--gx-primary:{$th['accent']};--gx-primary-ink:{$th['dark']};";
 @endphp
 @if($selfHosted)
@@ -25,7 +31,7 @@
 :root{
   {!! $light !!}
   --gx-accent:{{ $th['accent'] }};--gx-dark:{{ $th['dark'] }};--gx-deep:{{ $deep }};--gx-studio:{{ $th['studio'] }};--gx-technology:{{ $th['technology'] }};
-  --gx-radius:{{ $radius }};--gx-live:{{ $th['live'] ?? '#22C55E' }};
+  --gx-radius:{{ $radius }};--gx-page:{{ $page }};--gx-gutter:{{ $gutter }};--gx-live:{{ $th['live'] ?? '#22C55E' }};
   /* Brand colours that never change with the light/dark switch */
   --gx-accent-fixed:{{ $th['accent'] }};--gx-primary-fixed:{{ $th['primary'] }};
   /* Deep-green bands: Pine and Leaf */
@@ -48,6 +54,7 @@ html[data-theme=dark]{
 .band-pine,.band-leaf{ {!! $band !!} color:var(--gx-ink); }
 .band-pine{background:var(--gx-band)}
 .band-leaf{background:var(--gx-band-2)}
+.band-hero{ {!! $heroLight ? $light : $band !!} color:var(--gx-ink); background:{{ $hero }}; }
 /* Follows the page theme again inside a band (e.g. the app window in the hero) */
 .theme-scope{ {!! $light !!} }
 html[data-theme=dark] .theme-scope{ {!! $darkT !!} }

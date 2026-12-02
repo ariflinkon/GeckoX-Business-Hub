@@ -70,9 +70,11 @@
 }
 
 @layer components {
-    .container-x { width: 100%; max-width: 1280px; margin-inline: auto; padding-inline: 1rem; }
+    /* Page width and side space come from Admin → Appearance → Page width (see partials/theme). */
+    .container-x { width: 100%; max-width: var(--gx-page, 1376px); margin-inline: auto; padding-inline: 1rem; }
     @media (min-width: 640px) { .container-x { padding-inline: 1.5rem; } }
     @media (min-width: 1024px) { .container-x { padding-inline: 2.5rem; } }
+    @media (min-width: 1280px) { .container-x { padding-inline: var(--gx-gutter, 2rem); } }
 
     /* Section label: plain text, set like a running head in print. */
     /* Section label: plain text in the brand colour, set like a running head in print. */
@@ -231,6 +233,13 @@
     .gx-icon-btn { display: inline-flex; height: 2.5rem; min-width: 2.5rem; align-items: center; justify-content: center; border-radius: 8px; color: color-mix(in oklab, var(--gx-ink) 78%, transparent); cursor: pointer; list-style: none; transition: background-color .2s, color .2s; }
     .gx-icon-btn:hover, details[open] > .gx-icon-btn { background: color-mix(in oklab, var(--gx-ink) 6%, transparent); color: var(--gx-ink); }
     .gx-icon-btn::-webkit-details-marker { display: none; }
+    /* Phones and tablets: the account and menu buttons must read at a glance (44px targets, full-strength ink) */
+    .gx-menu-btn { display: inline-flex; height: 2.75rem; width: 2.75rem; margin-left: .25rem; align-items: center; justify-content: center; border-radius: 10px; background: var(--gx-ink); color: var(--gx-paper); transition: background-color .2s; }
+    .gx-menu-btn:hover { background: color-mix(in oklab, var(--gx-ink) 82%, var(--gx-paper)); }
+    @media (max-width: 1023px) {
+        .gx-acct { height: 2.75rem; min-width: 2.75rem; border-radius: 10px; color: var(--gx-ink); box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--gx-ink) 30%, transparent); }
+        .gx-acct svg { stroke-width: 2; }
+    }
     details[data-pop] > .gx-pop { animation: gx-pop .22s cubic-bezier(.22,.9,.24,1); transform-origin: top right; }
     @keyframes gx-pop { from { opacity: 0; transform: translateY(-6px) scale(.98); } }
     .gx-switch { position: relative; width: 2.1rem; height: 1.2rem; border-radius: 999px; background: var(--gx-line); transition: background-color .2s; }
@@ -325,6 +334,7 @@
     .gx-mega[data-tone='products'] { --mega-tint: #F4EFE3; --mega-ink: #6B5426; }
     html[data-theme='dark'] .gx-mega { --mega-tint: color-mix(in oklab, var(--gx-accent-fixed) 7%, var(--gx-paper)); --mega-ink: var(--gx-accent-fixed); }
     .gx-mega-scroll { max-height: calc(100dvh - 72px - 50px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: color-mix(in oklab, var(--gx-ink) 22%, transparent) transparent; }
+    .gx-mega:has(.gx-mega-bar) .gx-mega-scroll { max-height: calc(100dvh - 72px - 84px); }
     .gx-mega-intro { align-self: start; border-radius: 8px; background: var(--mega-tint); padding: 1.5rem 1.5rem 1.6rem; }
     .gx-mega-intro .text-primary { color: var(--mega-ink); }
     html[data-theme='dark'] .gx-mega-intro .text-primary { color: var(--gx-accent-fixed); }
@@ -343,26 +353,17 @@
     .gx-mega[data-tone='products'] .gx-mega-col .gx-mega-dot { background: var(--t-ink); }
 }
 
-/* Hero rings (blocks/partials/hero-rings): quiet circles behind the first screen, fading out toward the text */
+/* Hero rings (blocks/partials/hero-rings): thin orbit lines behind the first screen, fading out toward the text */
 @layer components {
-    .gx-rings { -webkit-mask-image: linear-gradient(90deg, transparent 32%, #000 68%); mask-image: linear-gradient(90deg, transparent 32%, #000 68%); }
-    @media (max-width: 1023px) { .gx-rings { -webkit-mask-image: linear-gradient(180deg, #000 30%, transparent 95%); mask-image: linear-gradient(180deg, #000 30%, transparent 95%); opacity: .7; } }
-    .gx-rings-lines circle { stroke: color-mix(in oklab, var(--gx-primary-fixed) 16%, transparent); stroke-width: 1.2; }
-    html[data-theme='dark'] .gx-rings-lines circle { stroke: color-mix(in oklab, var(--gx-accent-fixed) 14%, transparent); }
-    /* Phones: same art, quieter lines so they don't float over the headline and text */
-    @media (max-width: 1023px) {
-        .gx-rings-lines circle { stroke: color-mix(in oklab, var(--gx-primary-fixed) 7%, transparent); stroke-width: 1; }
-        html[data-theme='dark'] .gx-rings-lines circle { stroke: color-mix(in oklab, var(--gx-accent-fixed) 6%, transparent); }
-    }
-    .gx-rings-fill { fill: color-mix(in oklab, var(--gx-accent-fixed) 26%, transparent); }
-    .gx-rings-fill-2 { fill: color-mix(in oklab, var(--gx-primary-fixed) 7%, transparent); }
-    html[data-theme='dark'] .gx-rings-fill { fill: color-mix(in oklab, var(--gx-accent-fixed) 7%, transparent); }
-    html[data-theme='dark'] .gx-rings-fill-2 { fill: color-mix(in oklab, var(--gx-accent-fixed) 4%, transparent); }
-    .gx-rings-dot { fill: var(--gx-primary-fixed); }
-    .gx-rings-dot-2 { fill: color-mix(in oklab, var(--gx-accent-fixed) 85%, var(--gx-primary-fixed)); }
-    html[data-theme='dark'] .gx-rings-dot { fill: var(--gx-accent-fixed); }
-    .gx-orbit { animation: gx-orbit 60s linear infinite; }
-    .gx-orbit-slow { animation-duration: 95s; animation-direction: reverse; }
+    .gx-rings { -webkit-mask-image: linear-gradient(90deg, transparent 22%, #000 62%); mask-image: linear-gradient(90deg, transparent 22%, #000 62%); }
+    @media (max-width: 1023px) { .gx-rings { -webkit-mask-image: linear-gradient(180deg, #000 25%, transparent 92%); mask-image: linear-gradient(180deg, #000 25%, transparent 92%); } }
+    .gx-rings-lines circle { stroke: color-mix(in oklab, var(--gx-ink) 9%, transparent); stroke-width: 1; }
+    .band-hero .gx-rings-lines circle, .band-pine .gx-rings-lines circle { stroke: color-mix(in oklab, var(--gx-ink) 13%, transparent); }
+    /* Phones: quieter lines so they don't float over the headline */
+    @media (max-width: 1023px) { .gx-rings-lines circle { stroke: color-mix(in oklab, var(--gx-ink) 6%, transparent); } }
+    .gx-planet { fill: color-mix(in oklab, var(--gx-primary) 70%, transparent); }
+    .gx-sun { fill: color-mix(in oklab, var(--gx-primary) 22%, transparent); }
+    .gx-orbit { transform-box: view-box; transform-origin: 1010px 450px; animation: gx-orbit 90s linear infinite; }
     @keyframes gx-orbit { to { transform: rotate(360deg); } }
     @media (prefers-reduced-motion: reduce) { .gx-orbit { animation: none; } }
 }
