@@ -26,7 +26,7 @@ class SmsMessageResource extends Resource
 
     protected static string|UnitEnum|null $navigationGroup = 'Marketing';
 
-    protected static ?string $navigationParentItem = 'SMS phones & WhatsApp';
+    protected static ?string $navigationParentItem = 'SMS & WhatsApp';
 
     protected static ?int $navigationSort = 21;
 

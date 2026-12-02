@@ -14,6 +14,7 @@ class EditOrder extends EditRecord
     {
         return [
             ...OrderResource::orderActions(),
+            OrderResource::trashActions()[0]->after(fn () => $this->redirect(static::getResource()::getUrl('index'))),
             Action::make('customerView')->label('Customer page')->icon('heroicon-o-arrow-top-right-on-square')->color('gray')->url(fn () => $this->record->statusUrl(), true),
         ];
     }
