@@ -21,6 +21,42 @@ class HomeContent
         return ['type' => $type, 'data' => $data];
     }
 
+    /** The hero's two slides, one per division (ajl, 2026-12-02: after Brain Station 23's moving first section). */
+    public static function heroSlides(): array
+    {
+        $t = fn (string $en, string $bn) => self::t($en, $bn);
+        $stat = fn (string $en, string $bn) => ['text' => $t($en, $bn)];
+
+        return [
+            [
+                'division' => 'studio',
+                'heading' => $t("Ads that bring buyers.\nMeasured by your sales.", "অ্যাডে আসে ক্রেতা।\nমাপকাঠি আপনার বিক্রি।"),
+                'subheading' => $t(
+                    'GeckoX Studio runs your Meta, Google and TikTok ads, with the Pixel and Conversions API set up properly from day one, and tells you every week what your money brought in.',
+                    'GeckoX Studio আপনার মেটা, গুগল আর টিকটক অ্যাড চালায়। প্রথম দিন থেকেই পিক্সেল আর কনভার্সন API ঠিকভাবে সেটআপ থাকে, আর প্রতি সপ্তাহে জানায় আপনার টাকায় কী ফল এল।'
+                ),
+                'button_label' => $t('Studio services', 'স্টুডিওর সার্ভিস'), 'button_url' => '/studio',
+                'stats' => [
+                    $stat('3 ad platforms | Meta, Google and TikTok', '৩টি অ্যাড প্ল্যাটফর্ম | মেটা, গুগল আর টিকটক'),
+                    $stat('Day one | Pixel and Conversions API in place', 'প্রথম দিনেই | পিক্সেল আর কনভার্সন API সেটআপ'),
+                ],
+            ],
+            [
+                'division' => 'technology',
+                'heading' => $t("Software that runs\nthe business.", "সফটওয়্যারে চলে\nপুরো ব্যবসা।"),
+                'subheading' => $t(
+                    'GeckoX Technology builds websites, apps and business software, including automation that answers customers for you. Made for taka accounts, Bangla labels and how businesses here really work.',
+                    'GeckoX Technology ওয়েবসাইট, অ্যাপ আর বিজনেস সফটওয়্যার বানায়, ক্রেতার প্রশ্নের উত্তর নিজে থেকে দেওয়ার অটোমেশনসহ। টাকায় হিসাব, বাংলা লেবেল আর এখানকার ব্যবসা যেভাবে চলে, সেভাবেই তৈরি।'
+                ),
+                'button_label' => $t('Technology services', 'টেকনোলজির সার্ভিস'), 'button_url' => '/technology',
+                'stats' => [
+                    $stat('One team | Website, app and software', 'এক টিম | ওয়েবসাইট, অ্যাপ আর সফটওয়্যার'),
+                    $stat('Bangla & English | Support by phone and WhatsApp', 'বাংলা ও ইংরেজি | ফোন আর হোয়াটসঅ্যাপে সাপোর্ট'),
+                ],
+            ],
+        ];
+    }
+
     public static function blocks(): array
     {
         $t = fn (string $en, string $bn) => self::t($en, $bn);
@@ -28,7 +64,7 @@ class HomeContent
         return [
             self::b('hero', [
                 'style' => 'home',
-                'eyebrow' => $t('Marketing & software company · Mymensingh, Bangladesh', 'মার্কেটিং ও সফটওয়্যার কোম্পানি · ময়মনসিংহ, বাংলাদেশ'),
+                'slides' => self::heroSlides(),
                 'heading' => $t("Ads that bring buyers.\nSoftware that runs the business.", "অ্যাডে আসে ক্রেতা।\nসফটওয়্যারে চলে ব্যবসা।"),
                 'subheading' => $t(
                     'GeckoX runs your Meta, Google and TikTok ads and builds the website, app or software behind them, including automation that answers customers for you. One team, measured by your sales.',

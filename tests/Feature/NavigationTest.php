@@ -93,12 +93,12 @@ class NavigationTest extends TestCase
     public function test_home_page_shows_hero_price_list_and_theme_switch(): void
     {
         $this->get('/?lang=en')->assertOk()
-            ->assertSee('Software that runs the business.')
+            ->assertSee('Ads that bring buyers.')->assertSee('Software that runs')->assertSee('data-hero-slider', false)
             ->assertSee('Clear starting prices, before you call.')
             ->assertSee('data-theme-toggle', false)
             ->assertSee('Trade licence no. 2026-03445')
             ->assertSee('An honest comparison.')->assertSee('Large agency')
             ->assertDontSee('Dhaka');
-        $this->get('/?lang=bn')->assertOk()->assertSee('সফটওয়্যারে চলে ব্যবসা।')->assertSee('ময়মনসিংহ');
+        $this->get('/?lang=bn')->assertOk()->assertSee('অ্যাডে আসে ক্রেতা।')->assertSee('সফটওয়্যারে চলে')->assertSee('ময়মনসিংহ');
     }
 }

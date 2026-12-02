@@ -5,43 +5,81 @@
 @endphp
 @if($style === 'home')
 @php
-    // The last line of the heading carries the promise, so it gets the brand highlighter.
-    $lines = preg_split('/\R/u', trim((string) t($d['heading'] ?? null)));
+    // Slides (Admin → Pages → Home → Hero → Slides): one per division, moving right to left on their own.
+    // Without slides the hero shows the single headline below.
+    $slides = collect($d['slides'] ?? [])->filter(fn ($s) => t($s['heading'] ?? null))->values();
+    if ($slides->isEmpty()) {
+        $slides = collect([array_merge($d, ['button_label' => $d['primary_label'] ?? null, 'button_url' => $d['primary_url'] ?? null, 'stats' => []])]);
+    }
+    $many = $slides->count() > 1;
+    $quote = t($d['secondary_label'] ?? null);
 @endphp
-<section class="relative isolate overflow-hidden">
+<section class="relative isolate overflow-hidden" @if($many) data-hero-slider aria-roledescription="carousel" aria-label="{{ __('site.ui.slides') }}" @endif>
     @include('blocks.partials.hero-rings')
-    <div class="container-x grid gap-14 pb-14 pt-12 md:pb-20 md:pt-16 lg:grid-cols-[1.2fr_1fr] lg:items-center lg:gap-12 lg:pt-20">
-        <div class="reveal">
-            @if($e = t($d['eyebrow'] ?? null))
-                <p class="gx-rise inline-flex items-center gap-2.5 text-sm font-medium text-muted" style="--d:0ms"><span class="gx-pulse" aria-hidden="true"></span>{{ $e }}</p>
-            @endif
-            <h1 class="mt-6 font-display font-semibold text-ink {{ is_bn() ? 'text-[2.35rem] leading-[1.22] sm:text-[3.2rem] xl:text-[3.6rem]' : 'text-[2.6rem] leading-[1.04] sm:text-[3.4rem] xl:text-[3.6rem]' }}" style="letter-spacing:-.045em">
-                @foreach($lines as $line)
-                    <span class="gx-line"><span class="gx-rise" style="--d:{{ 80 + $loop->index * 110 }}ms">@if($loop->last && count($lines) > 1)<span class="mark mark-sweep">{{ $line }}</span>@else{{ $line }}@endif</span></span>
-                @endforeach
-            </h1>
-            @if($s = t($d['subheading'] ?? null))
-                <p class="gx-rise mt-7 max-w-xl text-lg leading-relaxed text-muted md:text-[1.15rem]" style="--d:320ms">{{ $s }}</p>
-            @endif
-            <div class="gx-rise mt-9 flex flex-wrap items-center gap-x-7 gap-y-4" style="--d:420ms">
-                @if($l = t($d['primary_label'] ?? null))
-                    <a href="{{ url($d['primary_url'] ?? '/get-a-quote') }}" class="btn btn-dark !px-6 !py-3.5 text-base">{{ $l }} <span class="gx-arrow" aria-hidden="true">→</span></a>
-                @endif
-                @if($l = t($d['secondary_label'] ?? null))
-                    <a href="{{ url($d['secondary_url'] ?? '/pricing') }}" class="group inline-flex items-center gap-1.5 text-base font-semibold text-ink"><span class="link-u">{{ $l }}</span> <span class="gx-arrow" aria-hidden="true">→</span></a>
-                @endif
-            </div>
-        </div>
-
-        <div class="reveal" style="--d:200ms">
-            @if(!empty($d['image']))
-                <img src="{{ media($d['image']) }}" alt="" class="w-full rounded-[12px] object-cover" fetchpriority="high">
-            @else
-                @include('blocks.partials.hero-visual')
-            @endif
+    <div class="overflow-hidden">
+        <div class="gx-slides-track flex" @if($many) data-slides-track @endif>
+            @foreach($slides as $i => $sl)
+                @php
+                    $lines = preg_split('/\R/u', trim((string) t($sl['heading'] ?? null)));
+                    $stats = collect($sl['stats'] ?? [])->map(fn ($x) => array_pad(array_map('trim', explode('|', (string) t($x['text'] ?? null), 2)), 2, ''))->filter(fn ($x) => $x[0] !== '')->take(2);
+                    $div = $sl['division'] ?? null;
+                    $tag = $i ? 'h2' : 'h1';
+                @endphp
+                <div class="gx-slide w-full shrink-0" @if($many) role="group" aria-roledescription="slide" aria-label="{{ __('site.ui.slide', ['n' => bn_digits($i + 1), 'count' => bn_digits($slides->count())]) }}" @if($i) aria-hidden="true" inert @endif @endif>
+                    <div class="container-x grid gap-14 pb-12 pt-12 md:pb-16 md:pt-16 lg:grid-cols-[1.15fr_1fr] lg:items-center lg:gap-12 lg:pt-20">
+                        <div class="{{ $i ? '' : 'reveal' }}">
+                            <{{ $tag }} class="font-display font-semibold text-ink {{ is_bn() ? 'text-[2.35rem] leading-[1.22] sm:text-[3.2rem] xl:text-[3.5rem]' : 'text-[2.6rem] leading-[1.04] sm:text-[3.4rem] xl:text-[3.5rem]' }}" style="letter-spacing:-.045em">
+                                @foreach($lines as $line)
+                                    <span class="gx-line"><span class="{{ $i ? '' : 'gx-rise' }}" style="--d:{{ 80 + $loop->index * 110 }}ms">{{ $line }}</span></span>
+                                @endforeach
+                            </{{ $tag }}>
+                            @if($s = t($sl['subheading'] ?? null))
+                                <p class="{{ $i ? '' : 'gx-rise' }} mt-6 max-w-xl text-lg leading-relaxed text-muted md:text-[1.15rem]" style="--d:320ms">{{ $s }}</p>
+                            @endif
+                            <div class="{{ $i ? '' : 'gx-rise' }} mt-9 flex flex-wrap items-center gap-x-7 gap-y-4" style="--d:420ms">
+                                @if($l = t($sl['button_label'] ?? null))
+                                    <a href="{{ url($sl['button_url'] ?? '/get-a-quote') }}" class="btn btn-dark !px-6 !py-3.5 text-base">{{ $l }} <span class="gx-arrow" aria-hidden="true">→</span></a>
+                                @endif
+                                @if($quote)
+                                    <a href="{{ url($d['secondary_url'] ?? '/get-a-quote') }}" class="group inline-flex items-center gap-1.5 text-base font-semibold text-ink"><span class="link-u">{{ $quote }}</span> <span class="gx-arrow" aria-hidden="true">→</span></a>
+                                @endif
+                            </div>
+                            @if($stats->isNotEmpty())
+                                <dl class="{{ $i ? '' : 'gx-rise' }} mt-10 grid max-w-md grid-cols-2 gap-6 border-t border-line pt-6" style="--d:500ms">
+                                    @foreach($stats as [$value, $label])
+                                        <div><dt class="font-display text-2xl font-semibold leading-none tracking-tight text-ink">{{ $value }}</dt><dd class="mt-2 text-sm leading-snug text-muted">{{ $label }}</dd></div>
+                                    @endforeach
+                                </dl>
+                            @endif
+                        </div>
+                        <div class="{{ $i ? '' : 'reveal' }}" style="--d:200ms">
+                            @if(!empty($sl['image']))
+                                <img src="{{ media($sl['image']) }}" alt="{{ t($sl['image_alt'] ?? null) }}" class="aspect-[4/3] w-full rounded-[14px] object-cover" @if($i) loading="lazy" @else fetchpriority="high" @endif>
+                            @elseif($div === 'technology')
+                                @include('blocks.partials.hero-visual-tech')
+                            @else
+                                @include('blocks.partials.hero-visual')
+                            @endif
+                        </div>
+                    </div>
+                </div>
+            @endforeach
         </div>
     </div>
-    {{-- Facts row under the hero: real, checkable facts in place of the big numbers other sites put here --}}
+    @if($many)
+        {{-- Which slide is showing: the division names, with a thin bar that fills until the next slide --}}
+        <div class="container-x">
+            <div class="flex items-center gap-6 pb-8" role="tablist">
+                @foreach($slides as $i => $sl)
+                    <button type="button" role="tab" data-slide-to="{{ $i }}" aria-selected="{{ $i ? 'false' : 'true' }}" class="gx-slide-tab">
+                        <span>{{ $sl['division'] ?? null ? division_name($sl['division']) : bn_digits($i + 1) }}</span>
+                        <span class="gx-slide-bar" aria-hidden="true"><i></i></span>
+                    </button>
+                @endforeach
+            </div>
+        </div>
+    @endif
+    {{-- Facts row under the hero: real, checkable facts --}}
     @if($points->isNotEmpty())
         <div class="container-x">
             <ul class="reveal grid border-t border-line text-sm leading-snug text-ink/80 sm:grid-cols-2 lg:grid-cols-{{ min(4, $points->count()) }}">

@@ -353,19 +353,32 @@
     .gx-mega[data-tone='products'] .gx-mega-col .gx-mega-dot { background: var(--t-ink); }
 }
 
-/* Hero rings (blocks/partials/hero-rings): thin orbit lines behind the first screen, fading out toward the text */
+/* Hero rings (blocks/partials/hero-rings): still, thin concentric circles behind the first screen, fading out toward the text */
 @layer components {
-    .gx-rings { -webkit-mask-image: linear-gradient(90deg, transparent 22%, #000 62%); mask-image: linear-gradient(90deg, transparent 22%, #000 62%); }
+    .gx-rings { -webkit-mask-image: linear-gradient(90deg, transparent 18%, #000 60%); mask-image: linear-gradient(90deg, transparent 18%, #000 60%); }
     @media (max-width: 1023px) { .gx-rings { -webkit-mask-image: linear-gradient(180deg, #000 25%, transparent 92%); mask-image: linear-gradient(180deg, #000 25%, transparent 92%); } }
-    .gx-rings-lines circle { stroke: color-mix(in oklab, var(--gx-ink) 9%, transparent); stroke-width: 1; }
-    .band-hero .gx-rings-lines circle, .band-pine .gx-rings-lines circle { stroke: color-mix(in oklab, var(--gx-ink) 13%, transparent); }
-    /* Phones: quieter lines so they don't float over the headline */
+    .gx-rings-lines circle { stroke: color-mix(in oklab, var(--gx-ink) 8%, transparent); stroke-width: 1; }
+    .band-hero .gx-rings-lines circle, .band-pine .gx-rings-lines circle { stroke: color-mix(in oklab, var(--gx-ink) 12%, transparent); }
     @media (max-width: 1023px) { .gx-rings-lines circle { stroke: color-mix(in oklab, var(--gx-ink) 6%, transparent); } }
-    .gx-planet { fill: color-mix(in oklab, var(--gx-primary) 70%, transparent); }
-    .gx-sun { fill: color-mix(in oklab, var(--gx-primary) 22%, transparent); }
-    .gx-orbit { transform-box: view-box; transform-origin: 1010px 450px; animation: gx-orbit 90s linear infinite; }
-    @keyframes gx-orbit { to { transform: rotate(360deg); } }
-    @media (prefers-reduced-motion: reduce) { .gx-orbit { animation: none; } }
+}
+
+/* Homepage hero slides (blocks/hero, style "home"): slide right to left; the active name's bar fills until the next one */
+@layer components {
+    .gx-slides-track { transition: transform .9s cubic-bezier(.65,0,.25,1); touch-action: pan-y; }
+    .gx-slide-tab { display: inline-flex; min-width: 9rem; flex-direction: column; gap: .6rem; padding-top: .25rem; text-align: left; font-size: var(--text-sm); font-weight: 600; color: var(--gx-muted); transition: color .2s; }
+    .gx-slide-tab:hover, .gx-slide-tab[aria-selected='true'] { color: var(--gx-ink); }
+    .gx-slide-bar { display: block; height: 2px; border-radius: 2px; background: var(--gx-line); overflow: hidden; }
+    .gx-slide-bar i { display: block; height: 100%; width: 0; background: var(--gx-ink); }
+    .gx-slide-tab[aria-selected='true'] .gx-slide-bar i { width: 100%; }
+    [data-hero-slider].is-live .gx-slide-tab[aria-selected='true'] .gx-slide-bar i { animation: gx-fill 7s linear both; }
+    [data-hero-slider]:hover .gx-slide-bar i, [data-hero-slider]:focus-within .gx-slide-bar i { animation-play-state: paused !important; }
+    @keyframes gx-fill { from { width: 0; } to { width: 100%; } }
+    @media (prefers-reduced-motion: reduce) { [data-hero-slider].is-live .gx-slide-tab[aria-selected='true'] .gx-slide-bar i { animation: none; } }
+    /* Status pills in the example software screen */
+    .gx-st { display: inline-block; border-radius: 999px; padding: .15rem .55rem; font-weight: 600; }
+    .gx-st-ok { background: color-mix(in oklab, var(--gx-live) 16%, transparent); color: color-mix(in oklab, var(--gx-live) 70%, var(--gx-ink)); }
+    .gx-st-low { background: color-mix(in oklab, #E5A00D 18%, transparent); color: color-mix(in oklab, #B7791F 80%, var(--gx-ink)); }
+    .gx-st-exp { background: color-mix(in oklab, #E5484D 14%, transparent); color: color-mix(in oklab, #C53030 85%, var(--gx-ink)); }
 }
 
 /* Plan cards (site/partials/plans): hairline card, a thin tone bar on top, the most chosen plan on deep green */

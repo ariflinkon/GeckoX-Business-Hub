@@ -2,6 +2,7 @@
 
 namespace App\Filament\Support;
 
+use App\Models\Plan;
 use App\Models\Product;
 use Filament\Forms\Components\Builder\Block;
 use Filament\Forms\Components\Repeater;
@@ -11,6 +12,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
 
 /** The page builder's building blocks. Each one renders resources/views/blocks/{name}.blade.php. */
 class PageBlocks
@@ -70,7 +72,20 @@ class PageBlocks
             self::button('primary', 'Main button'),
             self::button('secondary', 'Second button'),
             Fields::lines('points', 'Short points under the buttons'),
-            Fields::image('image', 'Image (homepage and text + image styles; homepage shows a product preview when empty)', 'blocks'),
+            Fields::image('image', 'Image (text + image style)', 'blocks'),
+            Repeater::make('slides')->label('Homepage slides (move right to left on their own; one per division)')
+                ->visible(fn ($get) => $get('style') === 'home')
+                ->schema([
+                    Fields::division(false),
+                    Fields::textarea('heading', 'Headline (one line per row)', true, 2),
+                    Fields::textarea('subheading', 'Text under the headline', false, 2),
+                    self::button('button', 'Button'),
+                    Fields::lines('stats', 'Two facts, written "value | what it means", e.g. "3 ad platforms | Meta, Google and TikTok"'),
+                    Fields::image('image', 'Photo (4:3). Empty: a built-in example screen for this division is shown', 'blocks'),
+                    Fields::text('image_alt', 'Photo description (for blind visitors and Google)'),
+                ])
+                ->defaultItems(0)->reorderable()->collapsible()->collapsed()->maxItems(4)
+                ->itemLabel(fn (array $state) => $state['heading']['en'] ?? null)->columnSpanFull(),
         ]);
     }
 
@@ -263,7 +278,7 @@ class PageBlocks
     /** A product and its plans with the order form, so an ad can land straight on a page that sells. */
     public static function offer(): Block
     {
-        $plans = fn (\Filament\Schemas\Components\Utilities\Get $get) => \App\Models\Plan::query()->where('product_id', (int) $get('product_id'))->where('is_active', true)
+        $plans = fn (Get $get) => Plan::query()->where('product_id', (int) $get('product_id'))->where('is_active', true)
             ->orderBy('sort')->get()->mapWithKeys(fn ($p) => [$p->id => $p->tr('name', 'en').' · '.__('site.period_name.'.$p->billing_period, [], 'en').' · ৳'.number_format((float) $p->price_bdt)])->all();
 
         return Block::make('offer')->label('Product + order form (for ad landing pages)')->icon('heroicon-o-shopping-cart')->schema([
