@@ -7,6 +7,8 @@ use App\Services\CartRecovery;
 use App\Support\AdminCache;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\DeleteBulkAction;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Tables\Columns\IconColumn;
@@ -87,6 +89,10 @@ class CheckoutCartResource extends Resource
                     ->action(fn (CheckoutCart $c) => $c->forceFill(['status' => 'lost'])->save()),
                 Action::make('order')->label('Order')->icon('heroicon-o-receipt-percent')->visible(fn (CheckoutCart $c) => (bool) $c->order_id)
                     ->url(fn (CheckoutCart $c) => $c->order?->adminUrl()),
+                DeleteAction::make()->modalDescription('The unfinished checkout is removed for good. No more reminders go to this person for it.'),
+            ])
+            ->toolbarActions([
+                DeleteBulkAction::make()->label('Delete selected'),
             ])
             ->defaultSort('last_activity_at', 'desc')
             ->emptyStateHeading('No unfinished checkouts')

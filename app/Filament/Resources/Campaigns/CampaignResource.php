@@ -35,19 +35,28 @@ class CampaignResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            Section::make()->description('Track an ad campaign. Use the same utm_campaign value in your ad links, e.g. https://geckox.net/landing-page?utm_source=facebook&utm_campaign=nov-ecom')->schema([
-                Grid::make(3)->schema([
-                    TextInput::make('name')->required(),
-                    Select::make('platform')->options(['meta' => 'Meta (Facebook/Instagram)', 'google' => 'Google Ads', 'tiktok' => 'TikTok', 'other' => 'Other'])->default('meta')->native(false),
-                    TextInput::make('utm_campaign')->label('utm_campaign value')->required()->alphaDash(),
+            Section::make('Campaign')->columnSpanFull()
+                ->description('Use the same utm_campaign value in your ad links, e.g. geckox.net/landing-page?utm_source=facebook&utm_campaign=nov-ecom')
+                ->schema([
+                    Grid::make(['default' => 1, 'md' => 2])->schema([
+                        TextInput::make('name')->required()->placeholder('November e-commerce'),
+                        TextInput::make('utm_campaign')->label('utm_campaign value')->required()->alphaDash()->placeholder('nov-ecom'),
+                        Select::make('platform')->options(['meta' => 'Facebook / Instagram', 'google' => 'Google Ads', 'tiktok' => 'TikTok', 'other' => 'Other'])
+                            ->default('meta')->native(false)->selectablePlaceholder(false),
+                        Select::make('status')->options(['planned' => 'Planned', 'active' => 'Active', 'paused' => 'Paused', 'ended' => 'Ended'])
+                            ->default('active')->native(false)->selectablePlaceholder(false),
+                    ]),
                 ]),
-                Grid::make(4)->schema([
-                    Select::make('page_id')->label('Landing page')->relationship('page', 'slug')->searchable()->preload(),
-                    TextInput::make('budget')->numeric()->prefix('৳'),
-                    DatePicker::make('starts_on'), DatePicker::make('ends_on'),
+            Section::make('Landing page, budget and dates')->columnSpanFull()->schema([
+                Grid::make(['default' => 1, 'md' => 2, 'xl' => 4])->schema([
+                    Select::make('page_id')->label('Landing page')->relationship('page', 'slug')
+                        ->getOptionLabelFromRecordUsing(fn ($record) => '/'.ltrim((string) $record->slug, '/'))
+                        ->searchable()->preload()->placeholder('Choose a page'),
+                    TextInput::make('budget')->numeric()->minValue(0)->prefix('৳'),
+                    DatePicker::make('starts_on')->label('Starts on')->native(false)->displayFormat('d M Y'),
+                    DatePicker::make('ends_on')->label('Ends on')->native(false)->displayFormat('d M Y')->afterOrEqual('starts_on'),
                 ]),
-                Select::make('status')->options(['planned' => 'Planned', 'active' => 'Active', 'paused' => 'Paused', 'ended' => 'Ended'])->default('active')->native(false),
-                Textarea::make('notes')->rows(3),
+                Textarea::make('notes')->rows(3)->columnSpanFull(),
             ]),
         ]);
     }

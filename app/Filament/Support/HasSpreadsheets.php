@@ -2,6 +2,14 @@
 
 namespace App\Filament\Support;
 
+use App\Models\CheckoutCart;
+use App\Models\JobApplication;
+use App\Models\Lead;
+use App\Models\License;
+use App\Models\Order;
+use App\Models\Quote;
+use App\Models\Ticket;
+use App\Models\User;
 use App\Support\Sheets\Dataset;
 use App\Support\Sheets\Sheet;
 use Filament\Actions\Action;
@@ -11,6 +19,7 @@ use Filament\Forms\Components\ToggleButtons;
 use Filament\Notifications\Notification;
 use Filament\Tables\Columns\Column;
 use Filament\Tables\Columns\TextColumn;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Attributes\Locked;
 use RuntimeException;
@@ -92,16 +101,40 @@ trait HasSpreadsheets
             });
     }
 
+    /** Lists of customers' records: their exports always start with name, phone and e-mail (ajl's rule). */
+    protected static array $sheetPeople = [Order::class, CheckoutCart::class, Quote::class, Ticket::class, JobApplication::class, License::class, User::class, Lead::class];
+
+    /** [name, phone, e-mail] of the person a row belongs to, or null when the list is not about people. */
+    protected function sheetPerson(Model $r): ?array
+    {
+        if (! in_array($r::class, static::$sheetPeople, true)) {
+            return null;
+        }
+        $a = fn (string $k) => array_key_exists($k, $r->getAttributes()) ? $r->getAttribute($k) : null;
+        $u = $r instanceof User ? $r : ($a('user_id') ? $r->user : null);
+
+        return [$a('customer_name') ?: $a('name') ?: $u?->name, $a('phone') ?: $u?->phone, $a('email') ?: $u?->email];
+    }
+
     /** The list's visible columns, as shown on screen (labels, money, dates), without cutting long text. */
     protected function sheetExportColumns(string $name, string $format)
     {
-        $columns = collect($this->getTable()->getVisibleColumns())
-            ->filter(fn (Column $c) => filled($c->getLabel()))->values();
         $query = $this->getFilteredSortedTableQuery();
+        $people = in_array($query->getModel()::class, static::$sheetPeople, true);
+        $columns = collect($this->getTable()->getVisibleColumns())
+            ->filter(fn (Column $c) => filled($c->getLabel()))
+            // Name, phone and e-mail come first, so they are not repeated further on.
+            ->reject(fn (Column $c) => $people && in_array($c->getName(), ['customer_name', 'name', 'email', 'phone', 'user.name', 'user.email', 'user.phone'], true))
+            ->values();
+        if ($people && method_exists($query->getModel(), 'user')) {
+            $query->with('user');
+        }
+        $headers = $columns->map(fn (Column $c) => strip_tags((string) $c->getLabel()))->all();
 
-        return Sheet::download($name, $format, $columns->map(fn (Column $c) => strip_tags((string) $c->getLabel()))->all(), function () use ($columns, $query) {
+        return Sheet::download($name, $format, $people ? ['Name', 'Phone', 'E-mail', ...$headers] : $headers, function () use ($columns, $query) {
             foreach ($query->lazy(500) as $record) {
-                yield $columns->map(function (Column $c) use ($record) {
+                $person = $this->sheetPerson($record) ?? [];
+                yield [...$person, ...$columns->map(function (Column $c) use ($record) {
                     $c = $c->getCloneForRecord($record);
                     $state = $c->getState();
                     if (! $c instanceof TextColumn) {
@@ -123,7 +156,7 @@ trait HasSpreadsheets
                     }, $values);
 
                     return count($out) === 1 ? $out[0] : implode(' | ', array_filter($out, fn ($x) => $x !== null && $x !== ''));
-                })->all();
+                })->all()];
             }
         });
     }

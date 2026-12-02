@@ -56,10 +56,10 @@ class ListContacts extends ListRecords
                     ->schema([ToggleButtons::make('format')->label('File type')->options(Sheet::FORMATS)->default('xlsx')->inline()->required()])
                     ->modalSubmitActionLabel('Download')
                     ->action(fn (array $data) => Sheet::download('contacts', $data['format'],
-                        ['name', 'email', 'phone', 'language', 'from', 'tags', 'opted_in', 'unsubscribed', 'orders', 'spent', 'last_order', 'added'],
+                        ['name', 'phone', 'email', 'language', 'from', 'tags', 'opted_in', 'unsubscribed', 'orders', 'spent', 'last_order', 'added'],
                         function () {
                             foreach ($this->getFilteredSortedTableQuery()->lazy(500) as $c) {
-                                yield [$c->name, $c->email, $c->phone, $c->locale, implode(' | ', $c->sources ?? []), implode(' | ', $c->tags ?? []),
+                                yield [$c->name, $c->phone, $c->email, $c->locale, implode(' | ', $c->sources ?? []), implode(' | ', $c->tags ?? []),
                                     $c->email_opt_in ? 'yes' : 'no', $c->unsubscribed_at?->toDateString(), $c->orders_count, $c->total_spent, $c->last_order_at?->toDateString(), $c->created_at?->toDateString()];
                             }
                         })),

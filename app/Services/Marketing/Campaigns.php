@@ -79,7 +79,10 @@ class Campaigns
                 $queued && $texts++;
             });
 
-        // E-mail: as many as the service allows this minute.
+        // E-mail: as many as the service allows this minute, outside the e-mail quiet hours.
+        if ($this->sms->quietHours(null, 'email')) {
+            return [$emails, $texts, MarketingMessage::where('channel', 'email')->where('status', 'queued')->count()];
+        }
         $queue = MarketingMessage::with(['contact', 'broadcast', 'automation'])->where('channel', 'email')->where('status', 'queued')
             ->orderByRaw('automation_id is null')->orderBy('id')->limit($maxEmails)->get();
         foreach ($queue as $m) {

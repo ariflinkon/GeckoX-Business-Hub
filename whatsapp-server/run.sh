@@ -33,10 +33,12 @@ for d in "$APP"/storage/app/whatsapp/*/; do
     fi
     log="$d/worker.log"
     if [ -f "$log" ] && [ "$(wc -c < "$log")" -gt 2000000 ]; then mv -f "$log" "$log.1"; fi
+    # hPanel runs cron jobs as "flock /tmp/cron_lock_<id> …": the lock's file handle must not go to Node, or the
+    # long-running worker keeps the lock and every later run of this script is skipped (no new or restarted servers).
     if command -v setsid >/dev/null 2>&1; then
-        setsid nohup "$NODE" --max-old-space-size=200 "$SCRIPT" "$d" >> "$log" 2>&1 < /dev/null &
+        setsid nohup "$NODE" --max-old-space-size=200 "$SCRIPT" "$d" >> "$log" 2>&1 < /dev/null 3>&- 4>&- 5>&- 6>&- 7>&- 8>&- 9>&- &
     else
-        nohup "$NODE" --max-old-space-size=200 "$SCRIPT" "$d" >> "$log" 2>&1 < /dev/null &
+        nohup "$NODE" --max-old-space-size=200 "$SCRIPT" "$d" >> "$log" 2>&1 < /dev/null 3>&- 4>&- 5>&- 6>&- 7>&- 8>&- 9>&- &
     fi
     echo "started WhatsApp server in $d"
 done

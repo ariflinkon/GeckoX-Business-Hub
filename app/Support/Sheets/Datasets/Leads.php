@@ -34,8 +34,8 @@ class Leads extends Dataset
     {
         return [
             Field::text('name')->required(),
-            Field::text('email'),
             Field::text('phone', max: 40),
+            Field::text('email'),
             Field::text('company'),
             Field::choice('division', Products::DIVISIONS),
             Field::text('service_interest'),

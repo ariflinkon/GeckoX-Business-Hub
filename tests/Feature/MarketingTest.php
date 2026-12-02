@@ -137,7 +137,7 @@ class MarketingTest extends TestCase
     public function test_whatsapp_campaign_goes_to_the_whatsapp_server_only(): void
     {
         $s = app(Settings::class);
-        $s->setGroup('sms', ['enabled' => true, 'whatsapp_enabled' => true, 'quiet_from' => '', 'quiet_to' => ''] + $s->group('sms'));
+        $s->setGroup('sms', ['enabled' => true, 'whatsapp_enabled' => true, 'quiet_from' => '', 'quiet_to' => '', 'whatsapp_quiet_from' => '', 'whatsapp_quiet_to' => ''] + $s->group('sms'));
         app(Contacts::class)->touch(['phone' => '01711000009', 'name' => 'Sumi', 'opt_in' => true], 'subscriber');
         $b = Broadcast::create(['name' => 'WA', 'channel' => 'whatsapp', 'segment_id' => Segment::create(['name' => 'All', 'rules' => []])->id,
             'sms_text' => ['en' => 'Hi {name}, new update', 'bn' => '{name}, নতুন আপডেট']]);

@@ -9,13 +9,13 @@ use Illuminate\Support\Facades\Mail;
 use Throwable;
 
 /**
- * Sends one marketing e-mail through the chosen service: the site's own mailbox (SMTP from .env,
+ * Sends one marketing e-mail through the chosen service: the site's own mail server (Settings → E-mail,
  * kept under Hostinger's per-minute and per-day limits), Brevo or SendLayer. When the main service
  * is at its limit, the fallback takes over; when both are, the message waits for the next run.
  */
 class Sender
 {
-    public const PROVIDERS = ['smtp' => 'Own mailbox (SMTP in .env)', 'brevo' => 'Brevo', 'sendlayer' => 'SendLayer'];
+    public const PROVIDERS = ['smtp' => 'Site mail server (Settings → E-mail)', 'brevo' => 'Brevo', 'sendlayer' => 'SendLayer'];
 
     /** The service that can take one more e-mail right now, or null when all are at their limit. */
     public function available(): ?string

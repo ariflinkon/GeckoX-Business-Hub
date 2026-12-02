@@ -3,7 +3,9 @@
 namespace App\Filament\Pages\Settings;
 
 use App\Filament\Support\Fields;
+use App\Models\SmsDevice;
 use App\Services\Marketing\Sender;
+use App\Services\SmsGateway;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
@@ -11,6 +13,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\TimePicker;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
+use Filament\Schemas\Components\Actions;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Tabs;
@@ -41,18 +44,38 @@ class SmsSettings extends MultiGroupSettingsPage
         return ['sms', 'marketing'];
     }
 
-    protected function getHeaderActions(): array
+    /** A "Send test" button inside each channel's tab: WhatsApp and SMS go through the Outbox, e-mail straight away. */
+    protected function testButton(string $channel): Actions
     {
-        return [
-            Action::make('test')->label('Send test e-mail')->icon('heroicon-o-paper-airplane')->color('gray')
-                ->schema([TextInput::make('to')->email()->required()->default(fn () => auth()->user()?->email)])
+        $label = ['whatsapp' => 'Send test WhatsApp', 'sms' => 'Send test SMS', 'email' => 'Send test e-mail'][$channel];
+        $action = Action::make('test_'.$channel)->label($label)->icon('heroicon-o-paper-airplane')->color('gray')->modalHeading($label);
+
+        if ($channel === 'email') {
+            return Actions::make([$action
+                ->schema([TextInput::make('to')->label('Send to')->email()->required()->default(fn () => auth()->user()?->email)])
                 ->action(function (array $data, Sender $sender) {
                     $provider = $sender->available() ?? (string) setting('marketing.provider', 'smtp');
-                    $r = $sender->send($provider, $data['to'], null, 'Test from '.t(setting('general.site_name')), '<p>This marketing e-mail went out through <b>'.e(Sender::PROVIDERS[$provider] ?? $provider).'</b>.</p>', 'This marketing e-mail went out through '.$provider.'.');
-                    $r['ok'] ? Notification::make()->title('Sent through '.(Sender::PROVIDERS[$provider] ?? $provider))->success()->send()
+                    $name = Sender::PROVIDERS[$provider] ?? $provider;
+                    $r = $sender->send($provider, $data['to'], null, 'Test from '.t(setting('general.site_name')), '<p>This marketing e-mail went out through <b>'.e($name).'</b>.</p>', 'This marketing e-mail went out through '.$name.'.');
+                    $r['ok'] ? Notification::make()->title('Sent through '.$name)->success()->send()
                         : Notification::make()->title('Not sent')->body($r['error'])->danger()->send();
-                }),
-        ];
+                })])->key('test-email');
+        }
+
+        return Actions::make([$action
+            ->schema([TextInput::make('to')->label('Phone number')->tel()->required()->placeholder('01XXXXXXXXX')->default(fn () => auth()->user()?->phone)])
+            ->action(function (array $data, SmsGateway $gateway) use ($channel) {
+                $name = $channel === 'whatsapp' ? 'WhatsApp' : 'SMS';
+                $m = $gateway->queue($data['to'], "Test {$name} from ".t(setting('general.site_name')).'. It works.', 'transactional', ['force' => true, 'now' => true, 'channel' => $channel, 'user' => auth()->id()]);
+                if (! $m) {
+                    Notification::make()->title('Not queued')->body('Check the number.')->danger()->send();
+
+                    return;
+                }
+                $senders = SmsDevice::where('channel', $channel)->where('is_active', true)->exists();
+                Notification::make()->title($senders ? 'Queued. It goes out within a minute; see it in Outreach Hub → Outbox.' : "Queued, but no active {$name} sender is set up yet.")
+                    ->{$senders ? 'success' : 'warning'}()->send();
+            })])->key('test-'.$channel);
     }
 
     protected function fields(): array
@@ -66,6 +89,20 @@ class SmsSettings extends MultiGroupSettingsPage
         ];
     }
 
+    /** Quiet hours for one channel: marketing on that channel waits until they end. */
+    protected function quiet(string $channel, string $help): Section
+    {
+        [, $prefix] = SmsGateway::QUIET[$channel];
+        $group = $channel === 'email' ? 'marketing' : 'sms';
+
+        return Section::make('Quiet hours')->description($help)->schema([
+            Grid::make(2)->schema([
+                TimePicker::make("$group.{$prefix}from")->label('From')->seconds(false),
+                TimePicker::make("$group.{$prefix}to")->label('Until')->seconds(false),
+            ]),
+        ]);
+    }
+
     protected function whatsapp(): array
     {
         return [
@@ -76,7 +113,9 @@ class SmsSettings extends MultiGroupSettingsPage
                     ->helperText('WhatsApp bans numbers that send bulk messages fast. Start low.'),
                 TextInput::make('sms.whatsapp_per_day')->label('New number: messages per day')->numeric()->minValue(1),
             ]),
-            Text::make('Quiet hours, the STOP list and retries are shared with SMS (SMS tab). Message texts are in Outreach Hub → Templates.'),
+            $this->quiet('whatsapp', 'No marketing WhatsApp messages between these times (your time zone). Service notices still go. Clear both for no quiet hours.'),
+            Text::make('The STOP list and retries are shared with SMS (SMS tab). Message texts are in Outreach Hub → Templates.'),
+            $this->testButton('whatsapp'),
         ];
     }
 
@@ -106,15 +145,15 @@ class SmsSettings extends MultiGroupSettingsPage
                     TextInput::make('sms.ttl_hours')->label('Give up after (hours)')->numeric()->minValue(1),
                 ]),
             ]),
-            Section::make('Marketing messages')->description('Also used for WhatsApp. Only to people who did not reply STOP; not sent during quiet hours.')->schema([
+            $this->quiet('sms', 'No marketing SMS between these times (your time zone). Service notices still go. Clear both for no quiet hours.'),
+            Section::make('Marketing messages')->description('Also used for WhatsApp. Only to people who did not reply STOP.')->schema([
                 Grid::make(2)->schema([
-                    TimePicker::make('sms.quiet_from')->label('Quiet hours from')->seconds(false),
-                    TimePicker::make('sms.quiet_to')->label('Quiet hours until')->seconds(false),
                     TextInput::make('sms.stop_keywords')->label('Opt-out words (comma separated)'),
                     TextInput::make('sms.start_keywords')->label('Opt-in again words'),
                 ]),
                 Fields::text('sms.marketing_footer', 'Added under every marketing SMS'),
             ]),
+            $this->testButton('sms'),
         ];
     }
 
@@ -149,7 +188,8 @@ class SmsSettings extends MultiGroupSettingsPage
                     Toggle::make('marketing.track_clicks')->label('Count link clicks'),
                 ]),
             ]),
-            Section::make('Own mailbox (SMTP in .env)')->description('Hostinger allows 1,000 to 3,000 e-mails a day per mailbox. Keep the daily limit well below that, so order e-mails always get through.')->schema([$limits('smtp')]),
+            $this->quiet('email', 'No campaign or automation e-mails between these times (your time zone). Order and license e-mails always go. Leave empty to send any time.'),
+            Section::make('Site mail server')->description('Your own mailbox, set in Settings → E-mail (with the spam check). Hostinger allows 1,000 to 3,000 e-mails a day per mailbox. Keep the daily limit well below that, so order e-mails always get through.')->schema([$limits('smtp')]),
             Section::make('Brevo')->collapsed(! setting('marketing.brevo_key_enc'))->schema([
                 $key('brevo', 'API key', 'Brevo → SMTP & API → API keys. Free plan: 300 e-mails a day.'),
                 $limits('brevo'),
@@ -158,6 +198,7 @@ class SmsSettings extends MultiGroupSettingsPage
                 $key('sendlayer', 'API key', 'SendLayer → Settings → API keys.'),
                 $limits('sendlayer'),
             ]),
+            $this->testButton('email'),
         ];
     }
 
