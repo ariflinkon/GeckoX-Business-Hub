@@ -1,0 +1,21 @@
+{
+  "name": "geckox-whatsapp-server",
+  "private": true,
+  "version": "1.0.0",
+  "description": "GeckoX WhatsApp server: links one WhatsApp number and sends the site's WhatsApp messages (docs/whatsapp-gateway-api.md).",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "esbuild src/worker.mjs --bundle --platform=node --format=esm --target=node20 --minify --legal-comments=none --outfile=dist/geckox-wa.mjs --banner:js=\"import { createRequire as __cr } from 'module'; const require = __cr(import.meta.url);\" --external:sharp --external:jimp --external:link-preview-js --external:audio-decode --external:qrcode-terminal",
+    "start": "node dist/geckox-wa.mjs"
+  },
+  "dependencies": {
+    "baileys": "6.7.24",
+    "https-proxy-agent": "7.0.6"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.10"
+  }
+}

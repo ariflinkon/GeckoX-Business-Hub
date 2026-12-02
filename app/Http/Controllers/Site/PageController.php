@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Page;
 use App\Models\Product;
 use App\Services\EpsGateway;
+use App\Support\TrackEvents;
 
 class PageController extends Controller
 {
@@ -20,6 +21,12 @@ class PageController extends Controller
     public function show(string $slug)
     {
         $page = Page::where('slug', trim($slug, '/'))->first();
+        // No page with this address: it may be a product (product pages live at geckox.net/<slug>).
+        if (! $page && ! str_contains(trim($slug, '/'), '/') && Product::where('slug', trim($slug, '/'))->where('is_active', true)->exists()) {
+            request()->attributes->set('gx_product_page', true);
+
+            return app(ContentController::class)->product(trim($slug, '/'));
+        }
         abort_unless($page && ($page->status === 'published' || auth()->user()?->isStaff()), 404);
         if ($page->is_home) {
             return redirect('/', 301);
@@ -52,7 +59,7 @@ class PageController extends Controller
             $checkout = app(CheckoutController::class)->prepare(request(), $plan, app(EpsGateway::class));
             $offers[$i] = ['product' => $product, 'plans' => $plans, 'checkout' => $checkout];
             if (! $trackEvents) {
-                $trackEvents[] = ['event' => 'ViewContent', 'data' => \App\Support\TrackEvents::plan($plan)];
+                $trackEvents[] = ['event' => 'ViewContent', 'data' => TrackEvents::plan($plan)];
                 if (request()->filled('plan')) {
                     $trackEvents = array_merge($trackEvents, $checkout['trackEvents']);
                 }

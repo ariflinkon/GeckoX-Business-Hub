@@ -4,7 +4,7 @@
     $price = $start?->priceFor();
     $kind = $p->type === 'package' ? __('site.pages.services') : ($p->category?->tr('name') ?: __('site.home.software'));
 @endphp
-<a href="{{ $p->url() }}" class="reveal group flex flex-col rounded-[12px] bg-surface p-2 transition duration-300 hover:-translate-y-0.5">
+<a href="{{ $p->url() }}" data-currency-scope class="reveal group flex flex-col rounded-[12px] bg-surface p-2 transition duration-300 hover:-translate-y-0.5">
     <div class="relative aspect-[16/10] overflow-hidden rounded-[10px] {{ $p->cover ? 'bg-paper' : 'band-leaf' }}">
         @if($p->cover)
             <img src="{{ media($p->cover) }}" alt="{{ $p->tr('name') }}" loading="lazy" class="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]">

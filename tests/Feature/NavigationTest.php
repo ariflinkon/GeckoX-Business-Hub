@@ -75,7 +75,7 @@ class NavigationTest extends TestCase
         $this->get('/?lang=en')->assertSee('Phone apps')->assertSee('First product on the way');
         Product::create(['division' => 'technology', 'type' => 'saas', 'name' => ['en' => 'Shop Khata App', 'bn' => 'শপ খাতা অ্যাপ'], 'slug' => 'shop-khata',
             'product_category_id' => $mobile->id, 'is_active' => true]);
-        $this->get('/?lang=bn')->assertOk()->assertSee('ফোন অ্যাপ')->assertSee('শপ খাতা অ্যাপ')->assertSee(url('/products/shop-khata'), false);
+        $this->get('/?lang=bn')->assertOk()->assertSee('ফোন অ্যাপ')->assertSee('শপ খাতা অ্যাপ')->assertSee(url('/shop-khata'), false);
         $this->get('/?lang=en')->assertSee('Phone apps');
 
         $this->get('/products?category=mobile&lang=en')->assertOk()->assertSee('Shop Khata App')

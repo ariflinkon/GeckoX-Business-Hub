@@ -62,7 +62,7 @@ class ProductMenu
             }
             foreach ($items->take(self::PER_COLUMN) as $p) {
                 $rows[] = $row([
-                    'url' => '/products/'.$p->slug,
+                    'url' => '/'.$p->slug,
                     'label' => $json($p->name),
                     'description' => $json($p->tagline),
                     'icon' => $cat?->icon ?: 'cube',

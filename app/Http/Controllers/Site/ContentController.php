@@ -7,8 +7,11 @@ use App\Models\CareerOpening;
 use App\Models\Category;
 use App\Models\Post;
 use App\Models\Product;
+use App\Models\ProductCategory;
 use App\Models\Project;
 use App\Models\Service;
+use App\Services\EpsGateway;
+use App\Support\TrackEvents;
 
 class ContentController extends Controller
 {
@@ -27,28 +30,36 @@ class ContentController extends Controller
 
     public function products()
     {
-        $categories = \App\Models\ProductCategory::active()->whereHas('products', fn ($q) => $q->where('is_active', true)->where('type', 'saas'))->get();
+        $categories = ProductCategory::active()->whereHas('products', fn ($q) => $q->where('is_active', true)->where('type', 'saas'))->get();
         $category = $categories->firstWhere('slug', request('category'));
         $products = Product::active()->where('type', 'saas')->with(['activePlans', 'category'])
             ->when($category, fn ($q) => $q->where('product_category_id', $category->id))->get();
 
-        $trackEvents = [['event' => 'ViewCategory', 'data' => \App\Support\TrackEvents::plans($products->map(fn ($p) => $p->startingPlan()), $category?->tr('name', 'en') ?: 'All products')]];
+        $trackEvents = [['event' => 'ViewCategory', 'data' => TrackEvents::plans($products->map(fn ($p) => $p->startingPlan()), $category?->tr('name', 'en') ?: 'All products')]];
 
         return view('site.products-index', compact('products', 'categories', 'category', 'trackEvents'));
+    }
+
+    /** Old address /products/<slug>: send people and search engines to /<slug> for good, keeping ?plan= and the like. */
+    public function legacyProduct(string $slug)
+    {
+        $query = request()->getQueryString();
+
+        return redirect()->to(url($slug).($query ? '?'.$query : ''), 301);
     }
 
     public function product(string $slug)
     {
         $product = Product::where('slug', $slug)->where('is_active', true)->with('activePlans')->firstOrFail();
         $shown = $product->activePlans->firstWhere('id', (int) request('plan')) ?? $product->activePlans->firstWhere('is_popular', true) ?? $product->startingPlan();
-        $trackEvents = $shown ? [['event' => 'ViewContent', 'data' => \App\Support\TrackEvents::plan($shown)]] : [];
+        $trackEvents = $shown ? [['event' => 'ViewContent', 'data' => TrackEvents::plan($shown)]] : [];
 
         // Sales page with an order form: the chosen plan (?plan=), else the most chosen one, else the cheapest.
         $checkout = null;
         if (collect($product->landing ?? [])->contains('type', 'checkout') && $product->activePlans->isNotEmpty()) {
             $plans = $product->activePlans;
             $plan = $plans->firstWhere('id', (int) request('plan')) ?? $plans->firstWhere('is_popular', true) ?? $plans->sortBy('price_bdt')->first();
-            $checkout = app(CheckoutController::class)->prepare(request(), $plan, app(\App\Services\EpsGateway::class));
+            $checkout = app(CheckoutController::class)->prepare(request(), $plan, app(EpsGateway::class));
             if (request()->filled('plan')) {
                 $trackEvents = array_merge($trackEvents, $checkout['trackEvents']);
             }

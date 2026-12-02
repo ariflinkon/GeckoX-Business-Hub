@@ -2,12 +2,26 @@
 
 namespace Tests\Feature;
 
+use App\Filament\Pages\MessageReports;
+use App\Filament\Resources\SmsDevices\Pages\ListSmsDevices;
+use App\Filament\Resources\WhatsappDevices\Pages\CreateWhatsappDevice;
+use App\Filament\Resources\WhatsappDevices\Pages\ListWhatsappDevices;
+use App\Filament\Resources\WhatsappMessages\Pages\ListWhatsappMessages;
+use App\Models\Contact;
+use App\Models\MarketingMessage;
+use App\Models\Order;
 use App\Models\SmsDevice;
 use App\Models\SmsMessage;
 use App\Models\User;
+use App\Services\OrderFulfillment;
 use App\Services\SmsGateway;
+use App\Services\WhatsappRunner;
 use App\Support\Settings;
+use Illuminate\Console\Scheduling\CallbackEvent;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\File;
+use Livewire\Livewire;
 use Tests\TestCase;
 
 class SmsGatewayTest extends TestCase
@@ -110,11 +124,179 @@ class SmsGatewayTest extends TestCase
             $this->actingAs($admin)->get($path)->assertOk();
         }
         $phone = SmsDevice::create(['name' => 'Second']);
-        \Livewire\Livewire::actingAs($admin)->test(\App\Filament\Resources\SmsDevices\Pages\ListSmsDevices::class)
+        Livewire::actingAs($admin)->test(ListSmsDevices::class)
             ->mountTableAction('pair', $phone)->assertHasNoErrors();
         $this->assertNotNull($phone->refresh()->pairing_code_hash);
         $this->assertSame(1, SmsMessage::partsFor(str_repeat('a', 160)));
         $this->assertSame(2, SmsMessage::partsFor(str_repeat('ক', 71)));
+    }
+
+    public function test_sms_and_whatsapp_have_their_own_lists_and_outboxes(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        SmsDevice::create(['name' => 'Office GP']);
+        SmsDevice::create(['name' => 'WA server', 'channel' => 'whatsapp']);
+        $gateway = app(SmsGateway::class);
+        $gateway->queue('01711000001', 'Hello by SMS', 'transactional', ['force' => true]);
+        $gateway->queue('01711000002', 'Hello on WhatsApp', 'transactional', ['force' => true, 'channel' => 'whatsapp']);
+
+        $this->actingAs($admin)->get('/panel/sms-devices')->assertOk()->assertSee('Office GP')->assertDontSee('WA server');
+        $this->actingAs($admin)->get('/panel/whatsapp-servers')->assertOk()->assertSee('WA server')->assertDontSee('Office GP');
+        $this->actingAs($admin)->get('/panel/whatsapp-servers/create')->assertOk();
+        $this->actingAs($admin)->get('/panel/sms-messages')->assertOk()->assertSee('SMS outbox')->assertSee('Hello by SMS')->assertDontSee('Hello on WhatsApp');
+        $this->actingAs($admin)->get('/panel/whatsapp-outbox')->assertOk()->assertSee('WhatsApp outbox')->assertSee('Hello on WhatsApp')->assertDontSee('Hello by SMS');
+
+        // A server added on the WhatsApp page is a WhatsApp server; the send button there queues WhatsApp.
+        Livewire::actingAs($admin)->test(CreateWhatsappDevice::class)
+            ->fillForm(['name' => 'Second WA', 'per_minute' => 3, 'per_day' => 100])->call('create')->assertHasNoFormErrors();
+        $this->assertSame('whatsapp', SmsDevice::where('name', 'Second WA')->value('channel'));
+        Livewire::actingAs($admin)->test(ListWhatsappMessages::class)
+            ->callAction('send', ['to' => '01711000003', 'body' => 'Typed in admin', 'purpose' => 'transactional']);
+        $this->assertSame('whatsapp', SmsMessage::where('body', 'Typed in admin')->value('channel'));
+    }
+
+    public function test_whatsapp_server_reports_seen_and_the_report_shows_seen_and_clicks(): void
+    {
+        $s = app(Settings::class);
+        $s->setGroup('sms', ['whatsapp_enabled' => true] + $s->group('sms'));
+        [$server, $token] = $this->pairedPhone(['name' => 'WA', 'channel' => 'whatsapp']);
+        $contact = Contact::create(['name' => 'Rahim', 'phone' => '01711000005']);
+        $mm = MarketingMessage::create(['contact_id' => $contact->id, 'channel' => 'whatsapp', 'token' => str_repeat('a', 32), 'status' => 'sent']);
+        $msg = app(SmsGateway::class)->queue('01711000005', 'Eid offer', 'marketing', ['channel' => 'whatsapp', 'related' => $mm, 'force' => true]);
+        $claimed = $this->withToken($token)->postJson('/api/sms/v1/messages/claim')->assertOk()->json('messages');
+        $this->assertSame($msg->uuid, $claimed[0]['id']);
+        $this->withToken($token)->postJson('/api/sms/v1/messages/report', ['reports' => [['id' => $msg->uuid, 'status' => 'read']]])
+            ->assertOk()->assertJsonPath('accepted.0', $msg->uuid);
+        $msg->refresh();
+        $this->assertNotNull($msg->read_at);
+        $this->assertNotNull($msg->delivered_at);
+        $this->assertNotNull($mm->refresh()->opened_at);
+        $mm->forceFill(['clicked_at' => now()])->save();
+
+        $admin = User::factory()->create(['role' => 'admin']);
+        $this->actingAs($admin)->get('/panel/sms-whatsapp-reports?channel=whatsapp')->assertOk()->assertSee('Seen')->assertSee('8801711000005')->assertSee('Rahim');
+        $this->actingAs($admin)->get('/panel/sms-whatsapp-reports')->assertOk()->assertSee('SMS has no read receipts');
+        Livewire::actingAs($admin)->test(MessageReports::class, ['channel' => 'whatsapp'])
+            ->assertCanSeeTableRecords([$msg])
+            ->filterTable('clicked', true)->assertCanSeeTableRecords([$msg])
+            ->filterTable('clicked', false)->assertCanNotSeeTableRecords([$msg]);
+        $page = new MessageReports;
+        $page->channel = 'whatsapp';
+        $this->assertSame(['seen' => 1, 'clicked' => 1, 'numbers' => 1], array_intersect_key($page->stats(), ['seen' => 0, 'clicked' => 0, 'numbers' => 0]));
+    }
+
+    public function test_a_paid_order_after_a_message_shows_as_bought_and_every_filter_narrows_the_report(): void
+    {
+        $s = app(Settings::class);
+        $s->setGroup('sms', ['whatsapp_enabled' => true] + $s->group('sms'));
+        $gw = app(SmsGateway::class);
+        $sms = $gw->queue('01711000007', 'Sale today', 'marketing', ['force' => true]);
+        $wa = $gw->queue('01711000008', 'Sale today', 'marketing', ['channel' => 'whatsapp', 'force' => true]);
+        $old = $gw->queue('01711000007', 'Old offer', 'marketing', ['force' => true]);
+        $sms->forceFill(['status' => 'delivered', 'sent_at' => now()->subDay(), 'delivered_at' => now()->subDay()])->save();
+        $wa->forceFill(['status' => 'sent', 'sent_at' => now()->subDay()])->save();
+        $old->forceFill(['status' => 'delivered', 'sent_at' => now()->subDays(20), 'created_at' => now()->subDays(20)])->save();
+
+        $order = Order::create(['number' => Order::generateNumber(), 'item_name' => 'POS', 'customer_name' => 'Karim', 'email' => 'k@example.com',
+            'phone' => '+880 1711-000007', 'amount' => 1500, 'payment_status' => 'pending']);
+        app(OrderFulfillment::class)->markPaid($order);
+
+        $this->assertSame($order->id, $sms->refresh()->order_id);
+        $this->assertNotNull($sms->purchased_at);
+        $this->assertNull($old->refresh()->order_id); // sent long before the order: not credited
+        $this->assertNull($wa->refresh()->order_id); // another number
+
+        $admin = User::factory()->create(['role' => 'admin']);
+        Livewire::actingAs($admin)->test(MessageReports::class)
+            ->assertCanSeeTableRecords([$sms, $wa, $old])
+            ->filterTable('bought', true)->assertCanSeeTableRecords([$sms])->assertCanNotSeeTableRecords([$wa, $old])
+            ->set('tableFilters.bought.value', null)
+            ->filterTable('state', ['sent'])->assertCanSeeTableRecords([$wa])->assertCanNotSeeTableRecords([$sms])
+            ->set('tableFilters.state.values', [])
+            ->filterTable('number', ['number' => '01711000008'])->assertCanSeeTableRecords([$wa])->assertCanNotSeeTableRecords([$sms])
+            ->set('tableFilters.number.number', null)
+            ->filterTable('source', ['manual'])->assertCanSeeTableRecords([$sms, $wa])
+            ->set('channel', 'whatsapp')->assertCanSeeTableRecords([$wa])->assertCanNotSeeTableRecords([$sms])
+            ->set('channel', 'all')->set('range', '7d')->assertCanNotSeeTableRecords([$old])
+            ->set('range', 'custom')->set('from', now()->subDays(25)->format('Y-m-d'))->set('to', now()->subDays(15)->format('Y-m-d'))
+            ->assertCanSeeTableRecords([$old])->assertCanNotSeeTableRecords([$sms, $wa]);
+
+        $page = new MessageReports;
+        $this->assertEquals(['bought' => 1, 'numbers' => 2], array_intersect_key($page->stats(), ['bought' => 0, 'numbers' => 0]));
+        $this->actingAs($admin)->get('/panel/sms-whatsapp-reports')->assertOk()->assertSee('Bought')->assertSee($order->number);
+    }
+
+    public function test_built_in_whatsapp_server_gets_its_own_token_and_shows_its_qr_in_the_admin(): void
+    {
+        $device = SmsDevice::create(['name' => 'WA here', 'channel' => 'whatsapp', 'runs_here' => true]);
+        $runner = app(WhatsappRunner::class);
+        $runner->provision($device);
+        $config = json_decode(file_get_contents($runner->dir($device).'/config.json'), true);
+        $this->assertStringStartsWith('gxsms_', $config['token']);
+        $this->assertSame(SmsDevice::hashToken($config['token']), $device->refresh()->token_hash);
+        $runner->provision($device); // second time: same token
+        $this->assertSame($config, json_decode(file_get_contents($runner->dir($device).'/config.json'), true));
+
+        // Nobody is linking yet.
+        $this->withToken($config['token'])->postJson('/api/sms/v1/whatsapp/link', ['state' => 'idle'])->assertOk()->assertJsonPath('want_link', false);
+        $this->assertSame('idle', $device->refresh()->linkState());
+
+        // The admin opens "Link WhatsApp": the server is asked for a QR and the window shows it.
+        $admin = User::factory()->create(['role' => 'admin']);
+        $device->forceFill(['link_requested_at' => now()])->save();
+        $this->withToken($config['token'])->postJson('/api/sms/v1/whatsapp/link', ['state' => 'qr', 'qr' => '2@abc,def,ghi'])->assertOk()->assertJsonPath('want_link', true);
+        Livewire::actingAs($admin)->test(ListWhatsappDevices::class)
+            ->assertCanSeeTableRecords([$device])->assertSee('Waiting for scan')
+            ->mountTableAction('link', $device)->assertMountedActionModalSee('Linked devices')->assertMountedActionModalSeeHtml('<svg');
+        $this->assertFileExists($runner->dir($device).'/enabled'); // opening the window lets run.sh start it at once
+        $this->assertSame([$device->id => 'starting'], $runner->tick());
+        // Switched off in the admin: the "enabled" file goes, and the Node process stops by itself.
+        $device->update(['is_active' => false]);
+        $this->assertSame([$device->id => 'off'], $runner->tick());
+        $this->assertFileDoesNotExist($runner->dir($device).'/enabled');
+        $device->update(['is_active' => true]);
+        // No heartbeat for long after it was added: the admin is told to add the cron job.
+        $device->forceFill(['created_at' => now()->subMinutes(10)])->save();
+        $this->assertSame([$device->id => 'no_runner'], $runner->tick());
+        $this->assertSame('no_runner', $device->refresh()->linkState());
+        file_put_contents($runner->dir($device).'/alive', (string) time());
+        file_put_contents($runner->dir($device).'/worker.pid', '1');
+        $this->assertSame([$device->id => 'running'], $runner->tick());
+
+        // A pairing code instead of a QR.
+        $device->forceFill(['link_phone' => '8801711000001', 'link_command' => 'restart'])->save();
+        $this->withToken($config['token'])->postJson('/api/sms/v1/whatsapp/link', ['state' => 'qr', 'qr' => 'x'])
+            ->assertJsonPath('pair_phone', '8801711000001')->assertJsonPath('command', 'restart');
+        $this->assertNull($device->refresh()->link_command); // a command is handed out once
+
+        // Linked: the number shows, and "Unlink" sends a logout command.
+        $this->withToken($config['token'])->postJson('/api/sms/v1/whatsapp/link', ['state' => 'connected', 'phone' => '8801711000001'])->assertOk();
+        $device->refresh();
+        $this->assertSame('connected', $device->linkState());
+        $this->assertSame('+8801711000001', $device->phone_number);
+        Livewire::actingAs($admin)->test(ListWhatsappDevices::class)->assertSee('Linked')
+            ->callTableAction('unlink', $device);
+        $this->withToken($config['token'])->postJson('/api/sms/v1/whatsapp/link', ['state' => 'connected', 'phone' => '8801711000001'])->assertJsonPath('command', 'logout');
+
+        // An SMS phone cannot use the WhatsApp endpoint; a server that stops reporting shows as stopped.
+        [, $smsToken] = $this->pairedPhone();
+        $this->withToken($smsToken)->postJson('/api/sms/v1/whatsapp/link', ['state' => 'idle'])->assertStatus(422);
+        $device->forceFill(['link_updated_at' => now()->subHour()])->save();
+        $this->assertSame('stopped', $device->refresh()->linkState());
+        File::deleteDirectory($runner->dir($device));
+    }
+
+    public function test_scheduled_tasks_run_inside_the_scheduler_because_the_host_blocks_new_processes(): void
+    {
+        $events = app(Schedule::class)->events();
+        $this->assertNotEmpty($events);
+        foreach ($events as $event) {
+            $this->assertInstanceOf(CallbackEvent::class, $event, 'Runs as a separate process: '.$event->command);
+        }
+        $names = array_map(fn ($e) => $e->description, $events);
+        foreach (['geckox:marketing', 'geckox:sms-maintain', 'geckox:whatsapp', 'geckox:usd-rate', 'queue:work'] as $name) {
+            $this->assertContains($name, $names);
+        }
     }
 
     public function test_quiet_hours_default_to_night_and_switch_off_when_cleared(): void

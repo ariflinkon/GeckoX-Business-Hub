@@ -35,15 +35,31 @@ class Product extends Model
         static::deleted(fn () => Menu::flush());
     }
 
-    public function category() { return $this->belongsTo(ProductCategory::class, 'product_category_id'); }
+    public function category()
+    {
+        return $this->belongsTo(ProductCategory::class, 'product_category_id');
+    }
 
-    public function plans() { return $this->hasMany(Plan::class)->orderBy('sort'); }
+    public function plans()
+    {
+        return $this->hasMany(Plan::class)->orderBy('sort');
+    }
 
-    public function activePlans() { return $this->plans()->where('is_active', true); }
+    public function activePlans()
+    {
+        return $this->plans()->where('is_active', true);
+    }
 
-    public function scopeActive($q) { return $q->where('is_active', true)->orderBy('sort'); }
+    public function scopeActive($q)
+    {
+        return $q->where('is_active', true)->orderBy('sort');
+    }
 
-    public function url(): string { return route('products.show', $this->slug); }
+    /** Product pages live at the top level: geckox.net/<slug> (old /products/<slug> links redirect there). */
+    public function url(): string
+    {
+        return route('page', $this->slug);
+    }
 
     /** Sold with a key from the license server (otherwise delivered by download only). */
     public function sellsLicense(): bool
@@ -51,5 +67,8 @@ class Product extends Model
         return $this->type === 'saas' && $this->delivery !== 'download';
     }
 
-    public function startingPlan(): ?Plan { return $this->activePlans->sortBy('price_bdt')->first(); }
+    public function startingPlan(): ?Plan
+    {
+        return $this->activePlans->sortBy('price_bdt')->first();
+    }
 }

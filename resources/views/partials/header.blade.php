@@ -9,7 +9,7 @@
     $division = fn ($item) => collect(['studio', 'technology'])->first(fn ($k) => str_contains((string) $item->url, $k));
     // Each mega panel's intro column gets a soft brand tint: Studio lime, Technology pine, Products sand (its columns get their own tones).
     $tone = fn ($item) => $item->source === 'products' ? 'products' : ($division($item) ?? 'pine');
-    $onProducts = request()->is('products', 'products/*');
+    $onProducts = request()->is('products', 'products/*') || request()->attributes->get('gx_product_page');
 @endphp
 @if($msg = t(setting('general.announcement')))
     <div class="band-pine text-xs">

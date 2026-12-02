@@ -15,7 +15,7 @@
     $many = $slides->count() > 1;
     $quote = t($d['secondary_label'] ?? null);
 @endphp
-<section class="gx-hero-home relative isolate overflow-hidden bg-surface" @if($many) data-hero-slider aria-roledescription="carousel" aria-label="{{ __('site.ui.slides') }}" @endif>
+<section class="gx-hero-home relative isolate overflow-hidden bg-surface" @if($many) data-hero-slider style="--slide-ms: {{ (int) round(max(2, min(20, (float) ($d['slide_seconds'] ?? 0) ?: 4.5)) * 1000) }}ms" aria-roledescription="carousel" aria-label="{{ __('site.ui.slides') }}" @endif>
     @include('blocks.partials.hero-flow')
     <div class="overflow-hidden">
         <div class="gx-slides-track flex" @if($many) data-slides-track @endif>

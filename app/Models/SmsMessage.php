@@ -17,13 +17,29 @@ class SmsMessage extends Model
         'claimed_at' => 'datetime',
         'sent_at' => 'datetime',
         'delivered_at' => 'datetime',
+        'read_at' => 'datetime',
+        'purchased_at' => 'datetime',
     ];
 
-    public function device() { return $this->belongsTo(SmsDevice::class, 'sms_device_id'); }
+    public function order()
+    {
+        return $this->belongsTo(Order::class);
+    }
 
-    public function user() { return $this->belongsTo(User::class); }
+    public function device()
+    {
+        return $this->belongsTo(SmsDevice::class, 'sms_device_id');
+    }
 
-    public function related() { return $this->morphTo(); }
+    public function user()
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    public function related()
+    {
+        return $this->morphTo();
+    }
 
     /** Number of SMS parts: GSM-7 160/153, anything else (e.g. Bangla) 70/67. */
     public static function partsFor(string $body): int

@@ -18,9 +18,34 @@ class SmsDevice extends Model
         'is_active' => 'boolean',
         'pairing_expires_at' => 'datetime',
         'last_seen_at' => 'datetime',
+        'runs_here' => 'boolean',
+        'link_requested_at' => 'datetime',
+        'link_updated_at' => 'datetime',
     ];
 
-    public function messages() { return $this->hasMany(SmsMessage::class); }
+    public const LINK_STATES = [
+        'connected' => 'Linked', 'qr' => 'Waiting for scan', 'code' => 'Waiting for code', 'starting' => 'Connecting',
+        'idle' => 'Not linked', 'logged_out' => 'Not linked', 'error' => 'Problem', 'no_node' => 'Needs Node.js', 'no_runner' => 'Needs setup', 'stopped' => 'Stopped',
+    ];
+
+    /** WhatsApp link state as the admin sees it; a server that stopped reporting shows as stopped. */
+    public function linkState(): ?string
+    {
+        if ($this->channel !== 'whatsapp') {
+            return null;
+        }
+        if (in_array($this->link_state, ['no_node', 'no_runner', 'error'], true)) {
+            return $this->link_state;
+        }
+        $fresh = $this->link_updated_at?->gt(now()->subMinutes($this->link_state === 'connected' ? 12 : 3));
+
+        return $fresh ? ($this->link_state ?: 'idle') : ($this->link_state ? 'stopped' : 'idle');
+    }
+
+    public function messages()
+    {
+        return $this->hasMany(SmsMessage::class);
+    }
 
     public static function hashToken(string $token): string
     {
