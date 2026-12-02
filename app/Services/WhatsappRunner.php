@@ -78,7 +78,17 @@ class WhatsappRunner
     public function tick(): array
     {
         $out = [];
-        foreach (SmsDevice::where('channel', 'whatsapp')->get() as $device) {
+        $devices = SmsDevice::where('channel', 'whatsapp')->get();
+        // A server deleted in the admin: its process stops and its folder (with the WhatsApp session) goes.
+        foreach (glob(storage_path('app/whatsapp/*'), GLOB_ONLYDIR) ?: [] as $dir) {
+            if (ctype_digit(basename($dir)) && ! $devices->contains('id', (int) basename($dir))) {
+                @unlink($dir.'/enabled');
+                if (! is_file($dir.'/worker.pid') || time() - (int) @file_get_contents($dir.'/alive') > 120) {
+                    File::deleteDirectory($dir);
+                }
+            }
+        }
+        foreach ($devices as $device) {
             if (! $device->runs_here || ! $device->is_active) {
                 if (is_dir($this->dir($device))) {
                     $this->disable($device);

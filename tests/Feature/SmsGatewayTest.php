@@ -7,6 +7,7 @@ use App\Filament\Pages\Outbox;
 use App\Filament\Resources\SmsDevices\Pages\CreateSmsDevice;
 use App\Filament\Resources\SmsDevices\Pages\ListSmsDevices;
 use App\Filament\Resources\Users\Pages\ListUsers;
+use App\Models\Broadcast;
 use App\Models\Contact;
 use App\Models\MarketingMessage;
 use App\Models\Order;
@@ -123,7 +124,7 @@ class SmsGatewayTest extends TestCase
     {
         $this->pairedPhone();
         $admin = User::factory()->create(['role' => 'admin']);
-        foreach (['/panel/senders', '/panel/senders/create', '/panel/outbox', '/panel/outbox?channel=email', '/panel/sms-settings', '/panel/outreach-templates'] as $path) {
+        foreach (['/panel/senders', '/panel/senders/create', '/panel/outbox', '/panel/outbox?channel=email', '/panel/outreach-settings', '/panel/outreach-templates'] as $path) {
             $this->actingAs($admin)->get($path)->assertOk();
         }
         $phone = SmsDevice::create(['name' => 'Second']);
@@ -211,8 +212,8 @@ class SmsGatewayTest extends TestCase
         $mm->forceFill(['clicked_at' => now()])->save();
 
         $admin = User::factory()->create(['role' => 'admin']);
-        $this->actingAs($admin)->get('/panel/sms-whatsapp-reports?channel=whatsapp')->assertOk()->assertSee('Seen')->assertSee('8801711000005')->assertSee('Rahim');
-        $this->actingAs($admin)->get('/panel/sms-whatsapp-reports')->assertOk()->assertSee('SMS has no read receipts');
+        $this->actingAs($admin)->get('/panel/outreach-reports?channel=whatsapp')->assertOk()->assertSee('Seen')->assertSee('8801711000005')->assertSee('Rahim');
+        $this->actingAs($admin)->get('/panel/outreach-reports?channel=sms')->assertOk()->assertSee('SMS has no read receipts');
         Livewire::actingAs($admin)->test(MessageReports::class, ['channel' => 'whatsapp'])
             ->assertCanSeeTableRecords([$msg])
             ->filterTable('clicked', true)->assertCanSeeTableRecords([$msg])
@@ -244,23 +245,54 @@ class SmsGatewayTest extends TestCase
         $this->assertNull($wa->refresh()->order_id); // another number
 
         $admin = User::factory()->create(['role' => 'admin']);
-        Livewire::actingAs($admin)->test(MessageReports::class)
-            ->assertCanSeeTableRecords([$sms, $wa, $old])
-            ->filterTable('bought', true)->assertCanSeeTableRecords([$sms])->assertCanNotSeeTableRecords([$wa, $old])
+        Livewire::actingAs($admin)->test(MessageReports::class, ['channel' => 'sms'])
+            ->assertCanSeeTableRecords([$sms, $old])->assertCanNotSeeTableRecords([$wa])
+            ->filterTable('bought', true)->assertCanSeeTableRecords([$sms])->assertCanNotSeeTableRecords([$old])
             ->set('tableFilters.bought.value', null)
-            ->filterTable('state', ['sent'])->assertCanSeeTableRecords([$wa])->assertCanNotSeeTableRecords([$sms])
+            ->filterTable('state', ['delivered'])->assertCanSeeTableRecords([$sms, $old])
             ->set('tableFilters.state.values', [])
-            ->filterTable('number', ['number' => '01711000008'])->assertCanSeeTableRecords([$wa])->assertCanNotSeeTableRecords([$sms])
+            ->filterTable('number', ['number' => '01711000007'])->assertCanSeeTableRecords([$sms])
             ->set('tableFilters.number.number', null)
-            ->filterTable('source', ['manual'])->assertCanSeeTableRecords([$sms, $wa])
-            ->set('channel', 'whatsapp')->assertCanSeeTableRecords([$wa])->assertCanNotSeeTableRecords([$sms])
-            ->set('channel', 'all')->set('range', '7d')->assertCanNotSeeTableRecords([$old])
+            ->filterTable('source', ['manual'])->assertCanSeeTableRecords([$sms])
+            ->set('range', '7d')->assertCanNotSeeTableRecords([$old])
             ->set('range', 'custom')->set('from', now()->subDays(25)->format('Y-m-d'))->set('to', now()->subDays(15)->format('Y-m-d'))
-            ->assertCanSeeTableRecords([$old])->assertCanNotSeeTableRecords([$sms, $wa]);
+            ->assertCanSeeTableRecords([$old])->assertCanNotSeeTableRecords([$sms])
+            ->set('channel', 'whatsapp')->set('range', '30d')->assertCanSeeTableRecords([$wa])->assertCanNotSeeTableRecords([$sms])
+            ->filterTable('state', ['sent'])->assertCanSeeTableRecords([$wa]);
 
         $page = new MessageReports;
-        $this->assertEquals(['bought' => 1, 'numbers' => 2], array_intersect_key($page->stats(), ['bought' => 0, 'numbers' => 0]));
-        $this->actingAs($admin)->get('/panel/sms-whatsapp-reports')->assertOk()->assertSee('Bought')->assertSee($order->number);
+        $page->channel = 'sms';
+        $this->assertEquals(['bought' => 1, 'numbers' => 1], array_intersect_key($page->stats(), ['bought' => 0, 'numbers' => 0]));
+        $this->actingAs($admin)->get('/panel/outreach-reports?channel=sms')->assertOk()->assertSee('Bought')->assertSee($order->number);
+        $this->actingAs($admin)->get('/panel/outreach-reports?channel=all')->assertOk(); // old links land on WhatsApp
+    }
+
+    public function test_the_email_report_shows_opens_clicks_and_purchases(): void
+    {
+        $contact = Contact::create(['email' => 'buyer@example.com', 'name' => 'Buyer', 'email_opt_in' => true]);
+        $broadcast = Broadcast::create(['name' => 'Eid offer', 'channel' => 'email', 'status' => 'sent']);
+        $opened = MarketingMessage::create(['broadcast_id' => $broadcast->id, 'contact_id' => $contact->id, 'channel' => 'email', 'status' => 'sent',
+            'sent_at' => now()->subDay(), 'opened_at' => now()->subDay(), 'clicked_at' => now()->subDay()]);
+        $other = Contact::create(['email' => 'quiet@example.com', 'name' => 'Quiet', 'email_opt_in' => true]);
+        $unopened = MarketingMessage::create(['broadcast_id' => $broadcast->id, 'contact_id' => $other->id, 'channel' => 'email', 'status' => 'sent', 'sent_at' => now()->subDay()]);
+
+        $order = Order::create(['number' => Order::generateNumber(), 'item_name' => 'POS', 'customer_name' => 'Buyer', 'email' => 'buyer@example.com',
+            'phone' => '01700000000', 'amount' => 900, 'payment_status' => 'pending']);
+        app(OrderFulfillment::class)->markPaid($order);
+        $this->assertSame($order->id, $opened->refresh()->order_id);
+        $this->assertNull($unopened->refresh()->order_id);
+
+        $admin = User::factory()->create(['role' => 'admin']);
+        Livewire::actingAs($admin)->test(MessageReports::class, ['channel' => 'email'])
+            ->assertCanSeeTableRecords([$opened, $unopened])
+            ->filterTable('opened', true)->assertCanSeeTableRecords([$opened])->assertCanNotSeeTableRecords([$unopened])
+            ->set('tableFilters.opened.value', null)
+            ->filterTable('bought', true)->assertCanSeeTableRecords([$opened])->assertCanNotSeeTableRecords([$unopened])
+            ->call('mountAction', 'export')->assertHasNoErrors();
+        $page = new MessageReports;
+        $page->channel = 'email';
+        $this->assertEquals(['opened' => 1, 'clicked' => 1, 'bought' => 1, 'people' => 2], array_intersect_key($page->stats(), ['opened' => 0, 'clicked' => 0, 'bought' => 0, 'people' => 0]));
+        $this->actingAs($admin)->get('/panel/outreach-reports?channel=email')->assertOk()->assertSee('buyer@example.com')->assertSee('Opened')->assertSee('Unsubscribed');
     }
 
     public function test_built_in_whatsapp_server_gets_its_own_token_and_shows_its_qr_in_the_admin(): void

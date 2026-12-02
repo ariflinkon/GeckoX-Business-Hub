@@ -14,10 +14,28 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import makeWASocket, { Browsers, DisconnectReason, useMultiFileAuthState } from 'baileys';
+import makeWASocket, { Browsers, DisconnectReason, fetchLatestBaileysVersion, fetchLatestWaWebVersion, useMultiFileAuthState } from 'baileys';
 import { HttpsProxyAgent } from 'https-proxy-agent';
 
-const VERSION = '1.0.0';
+const VERSION = '1.1.0';
+
+// Check from the command line that this server can get a QR from WhatsApp (nothing is linked or sent):
+//   node geckox-wa.mjs --probe
+if (process.argv[2] === '--probe') {
+    const tmp = fs.mkdtempSync(path.join((await import('node:os')).tmpdir(), 'gx-wa-'));
+    const quietLog = { level: 'silent', child: () => quietLog, trace() {}, debug() {}, info() {}, warn() {}, error() {}, fatal() {} };
+    const { version, isLatest } = await fetchLatestBaileysVersion().catch(() => ({}));
+    const { state } = await useMultiFileAuthState(tmp);
+    const done = (msg, code) => { console.log(msg); fs.rmSync(tmp, { recursive: true, force: true }); process.exit(code); };
+    const s = makeWASocket({ auth: state, logger: quietLog, browser: Browsers.ubuntu('GeckoX'), ...(version ? { version } : {}) });
+    s.ev.on('connection.update', ({ qr, connection, lastDisconnect }) => {
+        if (qr) { try { s.end(undefined); } catch {} done(`OK: WhatsApp sent a QR (web version ${version?.join('.')}${isLatest ? '' : ', built-in'})`, 0); }
+        if (connection === 'close') done(`FAILED: closed ${lastDisconnect?.error?.output?.statusCode || ''} ${lastDisconnect?.error?.message || ''}`, 1);
+    });
+    setTimeout(() => done('FAILED: no answer from WhatsApp in 45 seconds', 1), 45_000);
+    await new Promise(() => {});
+}
+
 const dir = path.resolve(process.argv[2] || '.');
 const file = (name) => path.join(dir, name);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -107,7 +125,32 @@ let wantLink = false;   // the admin has the "Link WhatsApp" window open
 let pairPhone = null;   // number for a pairing code instead of a QR
 let codeAsked = false;
 let cfg = { enabled: true, poll_seconds: 20, heartbeat_seconds: 300, send_gap_ms: 3000 };
+let failures = 0;       // connections WhatsApp closed before showing a QR or linking
+let retryAt = 0;        // no new connection before this time (ms), so a refusing WhatsApp is not hammered
 const hasSession = () => fs.existsSync(path.join(dir, 'auth', 'creds.json'));
+const proxy = config.proxy || process.env.GECKOX_WA_PROXY;
+const agent = proxy ? new HttpsProxyAgent(proxy) : undefined;
+
+// WhatsApp refuses old WhatsApp Web versions (closes with 405), so use the current one: Baileys' own list, else
+// web.whatsapp.com, kept for 6 hours (and fetched again after a refusal). Falls back to the built-in one.
+async function waVersion(fresh = false) {
+    const cache = file('wa-version.json');
+    try {
+        const c = JSON.parse(fs.readFileSync(cache, 'utf8'));
+        if (!fresh && Array.isArray(c.version) && now() - c.at < 6 * 3600) return c.version;
+    } catch {}
+    for (const get of [fetchLatestBaileysVersion, fetchLatestWaWebVersion]) {
+        try {
+            const r = await get();
+            if (r?.isLatest && Array.isArray(r.version)) {
+                fs.writeFileSync(cache, JSON.stringify({ version: r.version, at: now() }));
+                log('WhatsApp Web version', r.version.join('.'));
+                return r.version;
+            }
+        } catch {}
+    }
+    return undefined; // Baileys' built-in version
+}
 
 async function setLink(next) {
     link = next;
@@ -140,8 +183,11 @@ async function logout() {
 async function connect() {
     if (sock) return;
     const { state, saveCreds } = await useMultiFileAuthState(path.join(dir, 'auth'));
+    const version = await waVersion(failures > 0);
     codeAsked = false;
+    let shown = false; // this connection showed a QR / code or linked
     sock = makeWASocket({
+        ...(version ? { version } : {}),
         auth: state,
         logger: quiet,
         browser: Browsers.ubuntu('GeckoX'),
@@ -150,7 +196,7 @@ async function connect() {
         shouldSyncHistoryMessage: () => false,
         generateHighQualityLinkPreview: false,
         // Only when the host forces outgoing traffic through a proxy.
-        ...(config.proxy || process.env.GECKOX_WA_PROXY ? { agent: new HttpsProxyAgent(config.proxy || process.env.GECKOX_WA_PROXY) } : {}),
+        ...(agent ? { agent } : {}),
     });
     const me = sock;
     me.ev.on('creds.update', saveCreds);
@@ -158,6 +204,8 @@ async function connect() {
     me.ev.on('connection.update', async ({ connection, lastDisconnect, qr }) => {
         if (me !== sock) return;
         if (qr) {
+            shown = true;
+            failures = 0;
             if (pairPhone && !codeAsked) {
                 codeAsked = true;
                 try {
@@ -171,6 +219,8 @@ async function connect() {
             }
         }
         if (connection === 'open') {
+            shown = true;
+            failures = 0;
             linked = true;
             const phone = (me.user?.id || '').split(':')[0].split('@')[0];
             log('linked as', phone);
@@ -186,15 +236,20 @@ async function connect() {
                 fs.rmSync(path.join(dir, 'auth'), { recursive: true, force: true });
                 await setLink({ state: 'logged_out' });
             } else if (code === DisconnectReason.connectionReplaced) {
+                retryAt = Date.now() + 60_000;
                 await setLink({ state: 'error', error: 'Another copy of the WhatsApp server took over this number.' });
-                await sleep(60_000);
-            } else if (!hasSession() && /WebSocket|ENOTFOUND|ECONN|ETIMEDOUT/.test(lastDisconnect?.error?.message || '')) {
-                await setLink({ state: 'error', error: 'Cannot reach WhatsApp from this server (' + (lastDisconnect?.error?.message || 'network') + ').' });
-                await sleep(10_000);
+            } else if (!shown && code !== DisconnectReason.restartRequired) {
+                // Closed before any QR: refused (405 = old version, fetched again next time) or unreachable. Wait longer
+                // each time (15 s … 10 min) and tell the admin from the third try, so the window does not spin forever.
+                failures++;
+                const wait = Math.min(600, 15 * 2 ** (failures - 1));
+                retryAt = Date.now() + wait * 1000;
+                const why = lastDisconnect?.error?.message || 'no answer';
+                if (failures >= 3) await setLink({ state: 'error', error: `WhatsApp refused the connection (${code || ''} ${why}). Trying again in ${wait < 60 ? wait + ' seconds' : Math.round(wait / 60) + ' minutes'}.` });
             } else if (!hasSession()) {
                 await setLink({ state: 'idle' }); // the QR codes ran out before anyone scanned one
             } else {
-                await sleep(code === DisconnectReason.restartRequired ? 500 : 5000);
+                retryAt = Date.now() + (code === DisconnectReason.restartRequired ? 500 : 5000);
             }
         }
     });
@@ -222,7 +277,8 @@ async function connect() {
         for (const m of messages) {
             const jid = m.key?.remoteJid || '';
             if (m.key?.fromMe || jid.endsWith('@g.us') || jid.endsWith('@broadcast') || jid.endsWith('@newsletter')) continue;
-            const pn = jid.endsWith('@s.whatsapp.net') ? jid : (m.key?.senderPn || m.key?.participantPn || '');
+            // Newer chats use a hidden id (@lid); the phone number then comes as the "alt" id.
+            const pn = jid.endsWith('@s.whatsapp.net') ? jid : (m.key?.remoteJidAlt || m.key?.participantAlt || m.key?.senderPn || '');
             const from = pn.split('@')[0].split(':')[0];
             const body = m.message?.conversation || m.message?.extendedTextMessage?.text || m.message?.buttonsResponseMessage?.selectedDisplayText || '';
             if (from && body) inbox.push({ from: '+' + from, body: body.slice(0, 2000), received_at: Number(m.messageTimestamp) || now() });
@@ -270,7 +326,7 @@ while (!stopping && !revoked) {
         break;
     }
     try {
-        if (!sock && (hasSession() || wantLink)) await connect();
+        if (!sock && (hasSession() || wantLink) && Date.now() >= retryAt) await connect();
 
         if (!linked && !sock) {
             // Nothing to do until the admin opens "Link WhatsApp": ask every 10 seconds.

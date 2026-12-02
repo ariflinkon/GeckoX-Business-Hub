@@ -12,7 +12,7 @@
     "start": "node dist/geckox-wa.mjs"
   },
   "dependencies": {
-    "baileys": "6.7.24",
+    "baileys": "7.0.0-rc14",
     "https-proxy-agent": "7.0.6"
   },
   "devDependencies": {

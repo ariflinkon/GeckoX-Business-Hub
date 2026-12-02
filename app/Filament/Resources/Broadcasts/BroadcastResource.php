@@ -59,11 +59,13 @@ class BroadcastResource extends Resource
             Section::make()->columnSpanFull()->disabled($locked)->schema([
                 Grid::make(3)->schema([
                     TextInput::make('name')->label('Name (only you see it)')->required()->maxLength(120)->placeholder('Eid offer 2027'),
-                    ToggleButtons::make('channel')->options(Campaigns::CHANNELS)->default('email')->inline()->required()->live()
+                    ToggleButtons::make('channel')->label('Channel')->options(Campaigns::CHANNELS)->inline()->required()->live()
+                        ->default(fn () => array_key_exists((string) request()->query('channel'), Campaigns::CHANNELS) ? request()->query('channel') : 'email')
+                        ->disabledOn('edit')
                         ->icons(['email' => 'heroicon-o-envelope', 'sms' => 'heroicon-o-chat-bubble-left', 'whatsapp' => 'heroicon-o-chat-bubble-left-right']),
                     Select::make('segment_id')->label('Send to')->relationship('segment', 'name')->required()->live()
                         ->createOptionForm([TextInput::make('name')->required()])
-                        ->helperText(fn (Get $get) => ($s = Segment::find($get('segment_id'))) ? number_format(app(Audience::class)->query((array) $s->rules, $get('channel') === 'email' ? 'email' : 'sms')->count()).' people right now' : 'Make segments in Marketing → Segments.'),
+                        ->helperText(fn (Get $get) => ($s = Segment::find($get('segment_id'))) ? number_format(app(Audience::class)->query((array) $s->rules, $get('channel') === 'email' ? 'email' : 'sms')->count()).' people right now' : 'Make segments in Outreach Hub → Contacts → Segments.'),
                 ]),
             ]),
             Section::make('E-mail')->columnSpanFull()->disabled($locked)->visible(fn (Get $get) => $get('channel') === 'email')
@@ -142,7 +144,6 @@ class BroadcastResource extends Resource
                 TextColumn::make('when')->label('When')->state(fn (Broadcast $b) => $b->finished_at ?? $b->started_at ?? $b->scheduled_at)->dateTime('d M, H:i')->placeholder('—'),
             ])
             ->filters([
-                SelectFilter::make('channel')->options(Campaigns::CHANNELS),
                 SelectFilter::make('status')->options(Broadcast::STATUSES),
             ])
             ->recordActions([EditAction::make()->label(fn (Broadcast $b) => $b->editable() ? 'Edit' : 'View'), ...self::actions()])

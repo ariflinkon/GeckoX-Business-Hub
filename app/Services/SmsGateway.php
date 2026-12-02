@@ -105,7 +105,7 @@ class SmsGateway
         ]);
     }
 
-    /** Queue a message from an editable template in Admin → Settings → SMS gateway. */
+    /** Queue a message from an editable template in Admin → Outreach Hub → Templates. */
     public function template(string $name, string $to, array $vars = [], array $options = []): ?SmsMessage
     {
         if (! setting("sms.templates.$name.enabled", false)) {
@@ -113,15 +113,13 @@ class SmsGateway
         }
         $locale = $options['locale'] ?? app()->getLocale();
         $text = (string) t(setting("sms.templates.$name.text"), $locale);
-        if ($text === '') {
-            return null;
-        }
-        $body = strtr($text, collect($vars)->mapWithKeys(fn ($v, $k) => ['{'.$k.'}' => (string) $v])->all());
+        // WhatsApp can have its own text; empty means the same as the SMS.
+        $waText = (string) t(setting("sms.templates.$name.whatsapp_text"), $locale) ?: $text;
+        $fill = fn (string $t) => strtr($t, collect($vars)->mapWithKeys(fn ($v, $k) => ['{'.$k.'}' => (string) $v])->all());
 
         $purpose = $options['purpose'] ?? 'transactional';
-        // The same notice can also go out on WhatsApp (own WhatsApp server), set per template.
-        $wa = setting("sms.templates.$name.whatsapp", false) ? $this->queue($to, $body, $purpose, ['channel' => 'whatsapp'] + $options) : null;
-        $sms = setting("sms.templates.$name.sms", true) ? $this->queue($to, $body, $purpose, ['channel' => 'sms'] + $options) : null;
+        $wa = setting("sms.templates.$name.whatsapp", false) && $waText !== '' ? $this->queue($to, $fill($waText), $purpose, ['channel' => 'whatsapp'] + $options) : null;
+        $sms = setting("sms.templates.$name.sms", true) && $text !== '' ? $this->queue($to, $fill($text), $purpose, ['channel' => 'sms'] + $options) : null;
 
         return $sms ?? $wa;
     }

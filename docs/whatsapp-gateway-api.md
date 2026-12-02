@@ -18,6 +18,9 @@ How it keeps running on shared hosting (Hostinger turns off PHP's process functi
 - A second hPanel cron job, every minute, runs `/bin/sh /home/<user>/domains/geckox.net/geckox/whatsapp-server/run.sh`. It starts Node.js for each enabled server that is not running, and restarts one that has not written its heartbeat for 3 minutes. On Hostinger it uses `/opt/alt/alt-nodejs22/root/usr/bin/node`.
 - Switching the server off in the admin removes `enabled`; the Node process notices and stops within seconds.
 - The WhatsApp session is saved in `storage/app/whatsapp/<id>/auth` (private: never copy it anywhere), so a restart reconnects without a new scan. Log: `storage/app/whatsapp/<id>/worker.log`.
+- It uses Baileys 7 and asks for the current WhatsApp Web version on every start, because WhatsApp closes old versions with error 405 before showing a QR. If WhatsApp still refuses, the Link window shows the reason, and the server waits longer between tries (15 seconds up to 10 minutes).
+- To check from SSH that the hosting can get a QR (nothing is linked or sent): `/opt/alt/alt-nodejs22/root/usr/bin/node whatsapp-server/dist/geckox-wa.mjs --probe`.
+- A server deleted in the admin stops, and its folder is removed.
 
 A server you run yourself elsewhere uses the API below instead (switch **Run it on this website's hosting** off, then **Pair**).
 
