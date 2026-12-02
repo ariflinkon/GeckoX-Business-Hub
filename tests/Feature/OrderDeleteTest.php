@@ -66,4 +66,23 @@ class OrderDeleteTest extends TestCase
         $this->assertSame(0, Order::count());
         $this->assertSame(2, Order::onlyTrashed()->where('delete_reason', 'Spam')->count());
     }
+
+    public function test_bulk_delete_forever_only_removes_deleted_orders(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => 'admin']));
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+        $a = $this->order();
+        $b = $this->order();
+        $keep = $this->order();
+        $a->delete();
+        $b->delete();
+
+        Livewire::test(ListOrders::class)->assertActionHidden(TestAction::make('forceDeleteSelected')->table()->bulk());
+        Livewire::test(ListOrders::class, ['activeTab' => 'deleted'])->selectTableRecords([$a->id, $b->id])
+            ->callAction(TestAction::make('forceDeleteSelected')->table()->bulk());
+
+        $this->assertSame(0, Order::onlyTrashed()->count());
+        $this->assertNotNull(Order::find($keep->id));
+        $this->assertSame(1, Order::withTrashed()->count());
+    }
 }

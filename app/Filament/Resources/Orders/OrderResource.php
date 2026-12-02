@@ -130,6 +130,7 @@ class OrderResource extends Resource
             ->toolbarActions([
                 Actions\BulkActionGroup::make([
                     Actions\BulkAction::make('deleteSelected')->label('Delete selected')->icon('heroicon-o-trash')->color('danger')->requiresConfirmation()
+                        ->hidden(fn ($livewire) => ($livewire->activeTab ?? null) === 'deleted')
                         ->modalHeading('Delete the selected orders?')
                         ->modalDescription('They move to the Deleted tab, where you can restore them. Licenses already issued are not cancelled.')
                         ->schema([TextInput::make('reason')->label('Reason (only you see it)')->maxLength(250)->default('Fake order')])
@@ -138,9 +139,20 @@ class OrderResource extends Resource
                             Notification::make()->title($n.' '.str('order')->plural($n).' deleted')->success()->send();
                         })->deselectRecordsAfterCompletion(),
                     Actions\BulkAction::make('restoreSelected')->label('Restore selected')->icon('heroicon-o-arrow-uturn-left')->color('gray')
+                        ->visible(fn ($livewire) => ($livewire->activeTab ?? null) === 'deleted')
                         ->action(function (\Illuminate\Support\Collection $records) {
                             $records->filter->trashed()->each->restore();
                             Notification::make()->title('Restored')->success()->send();
+                        })->deselectRecordsAfterCompletion(),
+                    Actions\BulkAction::make('forceDeleteSelected')->label('Delete selected forever')->icon('heroicon-o-x-circle')->color('danger')
+                        ->visible(fn ($livewire) => ($livewire->activeTab ?? null) === 'deleted')
+                        ->requiresConfirmation()->modalHeading('Delete the selected orders forever?')
+                        ->modalDescription('Only orders already in the Deleted tab are removed. This cannot be undone. Licenses they issued are kept, without the link to the order.')
+                        ->modalSubmitActionLabel('Delete forever')
+                        ->action(function (\Illuminate\Support\Collection $records) {
+                            $gone = $records->filter->trashed()->each(fn (Order $o) => static::purge($o));
+                            $n = $gone->count();
+                            Notification::make()->title($n.' '.str('order')->plural($n).' deleted forever')->success()->send();
                         })->deselectRecordsAfterCompletion(),
                 ]),
             ]);
@@ -173,9 +185,10 @@ class OrderResource extends Resource
                 ->visible(fn (Order $record) => $record->trashed())
                 ->requiresConfirmation()->modalHeading(fn (Order $record) => 'Delete order '.$record->number.' forever?')
                 ->modalDescription('This cannot be undone. Licenses it issued are kept, without the link to this order.')
+                ->modalSubmitActionLabel('Delete forever')
                 ->action(function (Order $record) {
                     $number = $record->number;
-                    $record->forceDelete();
+                    static::purge($record);
                     Notification::make()->title('Order '.$number.' deleted forever')->success()->send();
                 }),
         ];
@@ -186,6 +199,17 @@ class OrderResource extends Resource
         $order->forceFill(['delete_reason' => filled($reason) ? mb_substr(trim($reason), 0, 250) : null])->saveQuietly();
         $order->delete();
         \Illuminate\Support\Facades\Log::info('Order '.$order->number.' deleted by admin '.auth()->id().($reason ? ': '.$reason : ''));
+    }
+
+    /** Removes a deleted order for good. Only orders already in the Deleted tab. */
+    public static function purge(Order $order): void
+    {
+        if (! $order->trashed()) {
+            return;
+        }
+        $number = $order->number;
+        $order->forceDelete();
+        \Illuminate\Support\Facades\Log::warning('Order '.$number.' deleted forever by admin '.auth()->id());
     }
 
     /** Shared between the table rows and the edit page header. */
