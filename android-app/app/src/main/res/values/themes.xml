@@ -1,0 +1,9 @@
+<resources>
+    <style name="Theme.GeckoX" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="android:windowBackground">@color/gx_bg</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@color/gx_bg</item>
+        <item name="colorPrimary">@color/gx_primary</item>
+        <item name="colorAccent">@color/gx_primary</item>
+    </style>
+</resources>

@@ -49,7 +49,7 @@ class SmsDeviceController extends Controller
             'last_ip' => $request->ip(),
         ])->save();
 
-        return response()->json(['ok' => true, 'token' => $token, 'device' => $this->deviceOut($device), 'config' => $this->config($device)]);
+        return response()->json(['ok' => true, 'token' => $token, 'device' => $this->deviceOut($device), 'config' => $this->config($device), 'site' => $this->site()]);
     }
 
     /** POST /api/sms/v1/heartbeat — phone status; answer carries the current settings. */
@@ -66,7 +66,7 @@ class SmsDeviceController extends Controller
         ]);
         $device->forceFill(array_filter($data, fn ($v) => $v !== null))->save();
 
-        return response()->json(['ok' => true, 'device' => $this->deviceOut($device), 'config' => $this->config($device),
+        return response()->json(['ok' => true, 'device' => $this->deviceOut($device), 'config' => $this->config($device), 'site' => $this->site(),
             'queued' => SmsMessage::where('status', 'queued')->where('channel', $device->channel ?: 'sms')->count()]);
     }
 
@@ -189,6 +189,12 @@ class SmsDeviceController extends Controller
             'send_gap_ms' => (int) setting('sms.send_gap_ms', 3000),
             'sent_today' => $d->sentSince(now()->startOfDay()),
         ];
+    }
+
+    /** The website's name, so an app connected to several websites can tell them apart. */
+    protected function site(): array
+    {
+        return ['name' => t(setting('general.site_name'), 'en') ?: (string) config('app.name'), 'url' => url('/')];
     }
 
     protected function error(string $code, string $message, int $status)
