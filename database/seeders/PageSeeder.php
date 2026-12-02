@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\Page;
 use App\Models\Product;
+use App\Support\Content\HomeContent;
 use Illuminate\Database\Seeder;
 
 class PageSeeder extends Seeder
@@ -47,12 +48,12 @@ class PageSeeder extends Seeder
         $packages = Product::where('slug', 'meta-ads-management')->value('id');
 
         // The same four steps as the homepage, so every page tells one story.
-        $process = \App\Support\Content\HomeContent::process();
+        $process = HomeContent::process();
         $process['data']['background'] = 'surface';
 
         // ---------------------------------------------------------------- Home
-        $this->page('home', $t('Home', 'হোম'), \App\Support\Content\HomeContent::blocks(), [
-            'is_home' => true, 'sort' => 0, 'seo' => ['description' => \App\Support\Content\HomeContent::seo()['description']],
+        $this->page('home', $t('Home', 'হোম'), HomeContent::blocks(), [
+            'is_home' => true, 'sort' => 0, 'seo' => ['description' => HomeContent::seo()['description']],
         ]);
 
         // ---------------------------------------------------------------- Studio
@@ -181,7 +182,7 @@ class PageSeeder extends Seeder
 
         // ---------------------------------------------------------------- Division pricing pages
         foreach (['studio' => [$t('Studio pricing', 'স্টুডিও মূল্য তালিকা'), $t('Marketing packages, priced in taka.', 'মার্কেটিং প্যাকেজ, টাকায় দাম।'), $t('Pick a package and pay online with EPS, bKash or Nagad. Ad spend is paid directly to Meta, Google or TikTok.', 'প্যাকেজ বেছে EPS, বিকাশ বা নগদে অনলাইনে পেমেন্ট করুন। অ্যাড খরচ সরাসরি মেটা, গুগল বা টিকটককে দেবেন।')],
-                  'technology' => [$t('Technology pricing', 'টেকনোলজি মূল্য তালিকা'), $t('Website and design packages.', 'ওয়েবসাইট ও ডিজাইন প্যাকেজ।'), $t('Fixed one-time prices for websites, shops and design. Apps and custom software are quoted after a short call.', 'ওয়েবসাইট, অনলাইন শপ আর ডিজাইনের নির্দিষ্ট এককালীন দাম। অ্যাপ ও কাস্টম সফটওয়্যারের দাম একটা ছোট কলের পর।')]] as $div => [$title, $head, $sub]) {
+            'technology' => [$t('Technology pricing', 'টেকনোলজি মূল্য তালিকা'), $t('Website and design packages.', 'ওয়েবসাইট ও ডিজাইন প্যাকেজ।'), $t('Fixed one-time prices for websites, shops and design. Apps and custom software are quoted after a short call.', 'ওয়েবসাইট, অনলাইন শপ আর ডিজাইনের নির্দিষ্ট এককালীন দাম। অ্যাপ ও কাস্টম সফটওয়্যারের দাম একটা ছোট কলের পর।')]] as $div => [$title, $head, $sub]) {
             $this->page($div.'/pricing', $title, [
                 $this->b('hero', ['style' => 'centered', 'eyebrow' => config("geckox.divisions.$div"), 'heading' => $head, 'subheading' => $sub, 'spacing' => 'tight']),
                 $this->b('pricing', ['division' => $div, 'spacing' => 'tight']),

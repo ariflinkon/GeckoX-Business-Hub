@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Site;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Support\TrackEvents;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -25,7 +26,7 @@ class AccountController extends Controller
         }
         $request->session()->regenerate();
         if (! Auth::user()->isStaff()) {
-            \App\Support\TrackEvents::signedIn('email');
+            TrackEvents::signedIn('email');
         }
 
         return redirect()->intended(Auth::user()->isStaff() ? admin_url() : route('account.dashboard'));
@@ -46,7 +47,7 @@ class AccountController extends Controller
         ]);
         $user = User::create($data + ['role' => 'customer']);
         Auth::login($user);
-        \App\Support\TrackEvents::registered($user, 'email');
+        TrackEvents::registered($user, 'email');
         $request->session()->regenerate();
 
         return redirect()->route('account.dashboard');

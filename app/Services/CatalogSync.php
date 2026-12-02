@@ -173,7 +173,7 @@ class CatalogSync
         }
         if (preg_match('/^trial:(\d+)$/', $opt, $m)) {
             $min = (int) $m[1];
-            $label = $min % 1440 === 0 ? ($min / 1440).' day' . ($min / 1440 > 1 ? 's' : '') : round($min / 60).' hours';
+            $label = $min % 1440 === 0 ? ($min / 1440).' day'.($min / 1440 > 1 ? 's' : '') : round($min / 60).' hours';
             $bn = $min % 1440 === 0 ? bn_digits($min / 1440).' দিন' : bn_digits(round($min / 60)).' ঘণ্টা';
 
             return ['Free trial — '.$label, 'ফ্রি ট্রায়াল — '.$bn, 'one_time', max(1, (int) ceil($min / 1440))];

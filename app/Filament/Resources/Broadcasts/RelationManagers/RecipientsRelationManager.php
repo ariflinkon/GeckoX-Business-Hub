@@ -36,7 +36,9 @@ class RecipientsRelationManager extends RelationManager
             ->columns([
                 TextColumn::make('contact.name')->label('Person')->placeholder('—')->searchable()
                     ->description(fn (MarketingMessage $m) => $m->channel === 'email' ? $m->contact?->email : $m->contact?->phone),
-                TextColumn::make('status')->badge()->color(fn (string $state) => match ($state) { 'sent' => 'success', 'failed' => 'danger', 'queued' => 'warning', default => 'gray' })
+                TextColumn::make('status')->badge()->color(fn (string $state) => match ($state) {
+                    'sent' => 'success', 'failed' => 'danger', 'queued' => 'warning', default => 'gray'
+                })
                     ->description(fn (MarketingMessage $m) => $m->error ? mb_strimwidth($m->error, 0, 60, '…') : null),
                 TextColumn::make('sent_at')->label('Sent')->dateTime('d M, g:i a')->placeholder('—')->sortable(),
                 TextColumn::make('delivered_at')->label('Delivered')->dateTime('d M, g:i a')->placeholder('—')->visible(fn () => ! $email()),

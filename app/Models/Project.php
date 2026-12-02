@@ -21,7 +21,13 @@ class Project extends Model
         'is_active' => 'boolean',
     ];
 
-    public function scopeActive($q) { return $q->where('is_active', true)->orderBy('sort'); }
+    public function scopeActive($q)
+    {
+        return $q->where('is_active', true)->orderBy('sort');
+    }
 
-    public function url(): string { return route('work.show', $this->slug); }
+    public function url(): string
+    {
+        return route('work.show', $this->slug);
+    }
 }

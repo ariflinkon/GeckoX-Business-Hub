@@ -2,29 +2,20 @@
 
 namespace App\Filament\Resources\MenuItems;
 
-use App\Models\MenuItem;
 use App\Filament\Support\Fields;
+use App\Models\MenuItem;
+use App\Support\MegaMenuDefaults;
+use App\Support\Menu;
 use BackedEnum;
 use Filament\Actions;
-use Filament\Forms\Components\DatePicker;
-use Filament\Forms\Components\DateTimePicker;
-use Filament\Forms\Components\FileUpload;
-use Filament\Forms\Components\KeyValue;
-use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
-use Filament\Forms\Components\TagsInput;
-use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
-use Filament\Schemas\Components\Tabs;
-use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Schema;
-use Filament\Tables;
 use Filament\Tables\Columns\IconColumn;
-use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
@@ -50,8 +41,8 @@ class MenuItemResource extends Resource
     {
         return $schema->components([
             Grid::make(3)->schema([
-                Select::make('location')->options(\App\Support\Menu::LOCATIONS)->required()->default('header')->live()->native(false),
-                Select::make('parent_id')->label('Inside dropdown of')->options(fn ($get) => \App\Models\MenuItem::where('location', $get('location'))->whereNull('parent_id')->get()->mapWithKeys(fn ($m) => [$m->id => $m->tr('label', 'en')]))->placeholder('— top level —')->live()->native(false),
+                Select::make('location')->options(Menu::LOCATIONS)->required()->default('header')->live()->native(false),
+                Select::make('parent_id')->label('Inside dropdown of')->options(fn ($get) => MenuItem::where('location', $get('location'))->whereNull('parent_id')->get()->mapWithKeys(fn ($m) => [$m->id => $m->tr('label', 'en')]))->placeholder('— top level —')->live()->native(false),
                 TextInput::make('url')->required()->placeholder('/services or https://…')->helperText('Use /page-slug for internal pages.'),
             ]),
             Fields::text('label', 'Label', true),
@@ -60,12 +51,12 @@ class MenuItemResource extends Resource
                 ->options(['products' => 'Products: one column per product category, updated when products change'])
                 ->placeholder('No, I add the sub-items by hand')
                 ->visible(fn ($get) => $get('location') === 'header' && ! $get('parent_id')),
-            \Filament\Schemas\Components\Section::make('Mega menu')
+            Section::make('Mega menu')
                 ->description('For items inside a header dropdown. Items with the same category share a column; items without a category go in the highlighted column on the right.')
                 ->visible(fn ($get) => $get('location') === 'header' && $get('parent_id'))
                 ->schema([
                     Select::make('icon')->searchable()->native(false)->allowHtml()
-                        ->options(collect(\App\Support\MegaMenuDefaults::ICONS)->mapWithKeys(fn ($i) => [$i => '<span style="display:inline-flex;align-items:center;gap:.5rem">'.svg('heroicon-o-'.$i, '', ['style' => 'width:18px;height:18px'])->toHtml().e($i).'</span>'])->all()),
+                        ->options(collect(MegaMenuDefaults::ICONS)->mapWithKeys(fn ($i) => [$i => '<span style="display:inline-flex;align-items:center;gap:.5rem">'.svg('heroicon-o-'.$i, '', ['style' => 'width:18px;height:18px'])->toHtml().e($i).'</span>'])->all()),
                     Fields::text('group', 'Category (column heading)'),
                     Fields::text('badge', 'Badge, e.g. New or Popular (optional)'),
                 ]),
@@ -84,7 +75,7 @@ class MenuItemResource extends Resource
                 IconColumn::make('is_active')->boolean()->label('Visible'),
             ])
             ->filters([
-                SelectFilter::make('location')->options(\App\Support\Menu::LOCATIONS),
+                SelectFilter::make('location')->options(Menu::LOCATIONS),
             ])
             ->recordActions([
                 Actions\EditAction::make(),

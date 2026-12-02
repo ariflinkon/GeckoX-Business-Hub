@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Site;
 use App\Http\Controllers\Controller;
 use App\Models\License;
 use App\Models\Order;
-use App\Models\Plan;
 use App\Services\LicenseSync;
 use App\Services\StoreApi;
 use App\Services\StoreApiException;

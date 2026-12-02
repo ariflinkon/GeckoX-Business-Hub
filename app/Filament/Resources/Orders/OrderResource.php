@@ -4,22 +4,27 @@ namespace App\Filament\Resources\Orders;
 
 use App\Mail\OrderCompleted;
 use App\Models\Order;
-use App\Services\LicenseClient;
 use App\Services\OrderFulfillment;
+use App\Support\AdminCache;
 use BackedEnum;
 use Filament\Actions;
 use Filament\Forms\Components\KeyValue;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Throwable;
 use UnitEnum;
@@ -43,7 +48,7 @@ class OrderResource extends Resource
     /** Software sales. Service packages and quotation payments are in Sales → Service orders. */
     public const KIND = 'product';
 
-    public static function getEloquentQuery(): \Illuminate\Database\Eloquent\Builder
+    public static function getEloquentQuery(): Builder
     {
         return parent::getEloquentQuery()->where('kind', static::KIND);
     }
@@ -55,7 +60,7 @@ class OrderResource extends Resource
 
     public static function getNavigationBadge(): ?string
     {
-        $n = \App\Support\AdminCache::remember('badge:'.static::class, fn () => Order::where('kind', static::KIND)->where(fn ($q) => $q->where(fn ($q) => $q->where('payment_method', 'manual')->where('payment_status', 'pending'))
+        $n = AdminCache::remember('badge:'.static::class, fn () => Order::where('kind', static::KIND)->where(fn ($q) => $q->where(fn ($q) => $q->where('payment_method', 'manual')->where('payment_status', 'pending'))
             ->orWhere(fn ($q) => $q->where('payment_status', 'paid')->where('status', 'processing')))->count());
 
         return $n ? (string) $n : null;
@@ -112,8 +117,12 @@ class OrderResource extends Resource
                 TextColumn::make('amount')->money('BDT')->sortable()
                     ->description(fn (Order $record) => (float) $record->refunded_amount > 0 ? 'refunded '.money($record->refunded_amount) : null),
                 TextColumn::make('payment_method')->badge()->color('gray'),
-                TextColumn::make('payment_status')->badge()->color(fn ($state) => match ($state) { 'paid' => 'success', 'pending' => 'warning', 'refunded' => 'gray', default => 'danger' }),
-                TextColumn::make('status')->badge()->color(fn ($state) => match ($state) { 'completed' => 'success', 'processing' => 'warning', default => 'gray' }),
+                TextColumn::make('payment_status')->badge()->color(fn ($state) => match ($state) {
+                    'paid' => 'success', 'pending' => 'warning', 'refunded' => 'gray', default => 'danger'
+                }),
+                TextColumn::make('status')->badge()->color(fn ($state) => match ($state) {
+                    'completed' => 'success', 'processing' => 'warning', default => 'gray'
+                }),
                 TextColumn::make('license_key')->label('License')->limit(18)->copyable()->placeholder('—')->visible(static::KIND === 'product'),
                 TextColumn::make('quote.number')->label('Quotation')->placeholder('—')->visible(static::KIND === 'service'),
                 TextColumn::make('created_at')->dateTime('d M Y, H:i')->sortable(),
@@ -134,13 +143,13 @@ class OrderResource extends Resource
                         ->modalHeading('Delete the selected orders?')
                         ->modalDescription('They move to the Deleted tab, where you can restore them. Licenses already issued are not cancelled.')
                         ->schema([TextInput::make('reason')->label('Reason (only you see it)')->maxLength(250)->default('Fake order')])
-                        ->action(function (\Illuminate\Support\Collection $records, array $data) {
+                        ->action(function (Collection $records, array $data) {
                             $n = $records->reject->trashed()->each(fn (Order $o) => static::trash($o, $data['reason'] ?? null))->count();
                             Notification::make()->title($n.' '.str('order')->plural($n).' deleted')->success()->send();
                         })->deselectRecordsAfterCompletion(),
                     Actions\BulkAction::make('restoreSelected')->label('Restore selected')->icon('heroicon-o-arrow-uturn-left')->color('gray')
                         ->visible(fn ($livewire) => ($livewire->activeTab ?? null) === 'deleted')
-                        ->action(function (\Illuminate\Support\Collection $records) {
+                        ->action(function (Collection $records) {
                             $records->filter->trashed()->each->restore();
                             Notification::make()->title('Restored')->success()->send();
                         })->deselectRecordsAfterCompletion(),
@@ -149,7 +158,7 @@ class OrderResource extends Resource
                         ->requiresConfirmation()->modalHeading('Delete the selected orders forever?')
                         ->modalDescription('Only orders already in the Deleted tab are removed. This cannot be undone. Licenses they issued are kept, without the link to the order.')
                         ->modalSubmitActionLabel('Delete forever')
-                        ->action(function (\Illuminate\Support\Collection $records) {
+                        ->action(function (Collection $records) {
                             $gone = $records->filter->trashed()->each(fn (Order $o) => static::purge($o));
                             $n = $gone->count();
                             Notification::make()->title($n.' '.str('order')->plural($n).' deleted forever')->success()->send();
@@ -198,7 +207,7 @@ class OrderResource extends Resource
     {
         $order->forceFill(['delete_reason' => filled($reason) ? mb_substr(trim($reason), 0, 250) : null])->saveQuietly();
         $order->delete();
-        \Illuminate\Support\Facades\Log::info('Order '.$order->number.' deleted by admin '.auth()->id().($reason ? ': '.$reason : ''));
+        Log::info('Order '.$order->number.' deleted by admin '.auth()->id().($reason ? ': '.$reason : ''));
     }
 
     /** Removes a deleted order for good. Only orders already in the Deleted tab. */
@@ -209,7 +218,7 @@ class OrderResource extends Resource
         }
         $number = $order->number;
         $order->forceDelete();
-        \Illuminate\Support\Facades\Log::warning('Order '.$number.' deleted forever by admin '.auth()->id());
+        Log::warning('Order '.$number.' deleted forever by admin '.auth()->id());
     }
 
     /** Shared between the table rows and the edit page header. */
@@ -249,16 +258,16 @@ class OrderResource extends Resource
                 ->visible(fn (Order $record) => $record->isPaid() && (float) $record->refunded_amount < (float) $record->amount)
                 ->fillForm(fn (Order $record) => ['why' => 'refunded', 'amount' => (float) $record->amount - (float) $record->refunded_amount, 'suspend' => true])
                 ->schema([
-                    \Filament\Schemas\Components\Grid::make(2)->schema([
+                    Grid::make(2)->schema([
                         Select::make('why')->label('What happened')->options(['refunded' => 'Money returned', 'cancelled' => 'Cancelled, nothing returned'])->required()->live(),
                         TextInput::make('amount')->label('Amount returned (৳)')->numeric()->minValue(1)
                             ->maxValue(fn (Order $record) => (float) $record->amount - (float) $record->refunded_amount)
-                            ->visible(fn (\Filament\Schemas\Components\Utilities\Get $get) => $get('why') === 'refunded')->required(fn (\Filament\Schemas\Components\Utilities\Get $get) => $get('why') === 'refunded')
+                            ->visible(fn (Get $get) => $get('why') === 'refunded')->required(fn (Get $get) => $get('why') === 'refunded')
                             ->helperText('Less than the full amount = a part refund; the order stays paid.'),
                     ]),
                     TextInput::make('reason')->label('Reason (only you see it)')->maxLength(250)
                         ->datalist(['Customer changed their mind', 'Software did not fit their need', 'Paid twice', 'Project cancelled']),
-                    \Filament\Forms\Components\Toggle::make('suspend')->label('Suspend the license on the License Server'),
+                    Toggle::make('suspend')->label('Suspend the license on the License Server'),
                 ])
                 ->modalDescription('Records the refund in reports. Return the money in EPS / bKash yourself.')
                 ->action(function (Order $record, array $data) {

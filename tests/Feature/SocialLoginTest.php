@@ -2,12 +2,16 @@
 
 namespace Tests\Feature;
 
+use App\Filament\Pages\Settings\AuthSettings;
+use App\Models\Setting;
 use App\Models\User;
 use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Crypt;
 use Laravel\Socialite\Facades\Socialite;
+use Laravel\Socialite\Two\GoogleProvider;
 use Laravel\Socialite\Two\User as SocialiteUser;
+use Livewire\Livewire;
 use Mockery;
 use Tests\TestCase;
 
@@ -28,7 +32,7 @@ class SocialLoginTest extends TestCase
     protected function fakeProfile(string $id, ?string $email, string $name = 'Karim Ahmed'): void
     {
         $this->profile = (new SocialiteUser)->map(['id' => $id, 'name' => $name, 'email' => $email, 'avatar' => 'https://example.test/a.png']);
-        $driver = Mockery::mock(\Laravel\Socialite\Two\GoogleProvider::class);
+        $driver = Mockery::mock(GoogleProvider::class);
         $driver->shouldReceive('user')->andReturnUsing(fn () => $this->profile);
         Socialite::swap(Mockery::mock()->shouldReceive('driver')->with('google')->andReturn($driver)->getMock());
     }
@@ -77,11 +81,11 @@ class SocialLoginTest extends TestCase
     {
         $this->actingAs(User::factory()->create(['role' => 'admin']));
         $this->get('/panel/auth-settings')->assertOk();
-        \Livewire\Livewire::test(\App\Filament\Pages\Settings\AuthSettings::class)
+        Livewire::test(AuthSettings::class)
             ->assertSet('data.google_callback', route('social.callback', 'google'))
             ->set('data.facebook_enabled', true)->set('data.facebook_client_id', 'fb-app')->set('data.facebook_secret', 'fb-secret')
             ->call('save')->assertHasNoErrors();
-        $raw = json_decode(\App\Models\Setting::where('key', 'auth')->value('value'), true);
+        $raw = json_decode(Setting::where('key', 'auth')->value('value'), true);
         $this->assertSame('fb-secret', Crypt::decryptString($raw['facebook_secret_enc']));
         $this->assertArrayNotHasKey('facebook_secret', $raw);
     }

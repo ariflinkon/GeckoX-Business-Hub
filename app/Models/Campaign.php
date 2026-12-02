@@ -14,7 +14,10 @@ class Campaign extends Model
         'budget' => 'decimal:2',
     ];
 
-    public function page() { return $this->belongsTo(Page::class); }
+    public function page()
+    {
+        return $this->belongsTo(Page::class);
+    }
 
     public function leadCount(): int
     {

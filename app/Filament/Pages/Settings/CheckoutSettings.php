@@ -17,6 +17,10 @@ use Illuminate\Support\Str;
 /** Which extra questions the checkout asks (business name, website, VAT number…), and the payment trust note. */
 class CheckoutSettings extends SettingsPage
 {
+    protected static string|\UnitEnum|null $navigationGroup = 'Sales';
+
+    protected static ?string $navigationParentItem = 'Payments';
+
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-clipboard-document-list';
 
     protected static ?string $navigationLabel = 'Checkout form';

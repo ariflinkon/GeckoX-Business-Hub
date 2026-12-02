@@ -3,7 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\Product;
-use App\Models\Service;
+use App\Models\ProductCategory;
 use Illuminate\Database\Seeder;
 
 class CatalogSeeder extends Seeder
@@ -66,7 +66,7 @@ class CatalogSeeder extends Seeder
                 'woo-order-flow' => [null, null],
                 default => ['excel', null],
             };
-            $product->update(['product_category_id' => \App\Models\ProductCategory::where('slug', $catSlug)->value('id'), 'hosting' => $hosting]);
+            $product->update(['product_category_id' => ProductCategory::where('slug', $catSlug)->value('id'), 'hosting' => $hosting]);
             if ($product->plans()->doesntExist()) {
                 foreach ($plans as $j => [$pEn, $pBn, $period, $spec]) {
                     $product->plans()->create([

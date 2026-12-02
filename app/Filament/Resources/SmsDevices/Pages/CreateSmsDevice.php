@@ -9,5 +9,9 @@ class CreateSmsDevice extends CreateRecord
 {
     protected static string $resource = SmsDeviceResource::class;
 
-
+    /** A WhatsApp number goes straight to its page, where "Link WhatsApp" shows the QR. */
+    protected function getRedirectUrl(): string
+    {
+        return $this->getResource()::getUrl('edit', ['record' => $this->record]);
+    }
 }

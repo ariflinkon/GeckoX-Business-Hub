@@ -8,6 +8,8 @@ class JobApplication extends Model
 {
     protected $guarded = ['id'];
 
-
-    public function opening() { return $this->belongsTo(CareerOpening::class, 'career_opening_id'); }
+    public function opening()
+    {
+        return $this->belongsTo(CareerOpening::class, 'career_opening_id');
+    }
 }

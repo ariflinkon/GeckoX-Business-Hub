@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Site;
 use App\Http\Controllers\Controller;
 use App\Mail\AdminNotification;
 use App\Models\CareerOpening;
-use App\Models\JobApplication;
 use App\Models\Lead;
 use App\Models\Subscriber;
 use App\Services\Tracking;

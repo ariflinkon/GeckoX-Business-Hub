@@ -51,7 +51,9 @@ class ServiceSeeder extends Seeder
                         'billing_period' => $period ?? 'one_time', 'requires_license' => false,
                         // One-time projects: half now, half on delivery (common practice in Bangladesh).
                         'deposit_percent' => ($period ?? 'one_time') === 'one_time' && $price >= 12000 ? 50 : null,
-                        'delivery_days' => ($period ?? 'one_time') === 'one_time' ? match (true) { $price <= 10000 => 5, $price <= 20000 => 10, $price <= 40000 => 15, $price <= 70000 => 25, default => 40 } : null,
+                        'delivery_days' => ($period ?? 'one_time') === 'one_time' ? match (true) {
+                            $price <= 10000 => 5, $price <= 20000 => 10, $price <= 40000 => 15, $price <= 70000 => 25, default => 40
+                        } : null,
                         'is_popular' => $i === 1 && count($packages) > 2, 'is_active' => true, 'sort' => $i,
                         'features' => array_map(fn ($f) => ['text' => $this->t($f[0], $f[1]), 'included' => $f[2] ?? true], $features),
                     ]);

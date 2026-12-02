@@ -3,6 +3,7 @@
 namespace App\Filament\Support;
 
 use Filament\Forms\Components\Builder\Block;
+use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Toggle;
@@ -63,7 +64,7 @@ class ProductBlocks extends PageBlocks
     {
         return Block::make('product_features')->label('This product\'s features')->icon('heroicon-o-sparkles')->schema([
             ...self::heading(),
-            \Filament\Forms\Components\Placeholder::make('note')->hiddenLabel()->content('Shows the features from the "Features & FAQ" tab.'),
+            Placeholder::make('note')->hiddenLabel()->content('Shows the features from the "Features & FAQ" tab.'),
             self::layout(),
         ]);
     }
@@ -93,7 +94,7 @@ class ProductBlocks extends PageBlocks
     {
         return Block::make('checkout')->label('Order form (checkout on this page)')->icon('heroicon-o-shopping-bag')->schema([
             ...self::heading(false),
-            \Filament\Forms\Components\Placeholder::make('note')->hiddenLabel()->content('The full checkout (account, payment, coupon) for the plan the visitor picked. The most chosen plan is selected until they pick one.'),
+            Placeholder::make('note')->hiddenLabel()->content('The full checkout (account, payment, coupon) for the plan the visitor picked. The most chosen plan is selected until they pick one.'),
             self::layout(),
         ]);
     }
@@ -112,7 +113,7 @@ class ProductBlocks extends PageBlocks
     {
         return Block::make('product_faq')->label('This product\'s FAQ')->icon('heroicon-o-question-mark-circle')->schema([
             ...self::heading(),
-            \Filament\Forms\Components\Placeholder::make('note')->hiddenLabel()->content('Shows the questions from the "Features & FAQ" tab.'),
+            Placeholder::make('note')->hiddenLabel()->content('Shows the questions from the "Features & FAQ" tab.'),
             self::layout(),
         ]);
     }

@@ -2,31 +2,22 @@
 
 namespace App\Filament\Resources\Projects;
 
-use App\Models\Project;
 use App\Filament\Support\Fields;
+use App\Models\Project;
+use App\Support\ImageOptimizer;
 use BackedEnum;
 use Filament\Actions;
-use Filament\Forms\Components\DatePicker;
-use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\FileUpload;
-use Filament\Forms\Components\KeyValue;
 use Filament\Forms\Components\Repeater;
-use Filament\Forms\Components\Select;
-use Filament\Forms\Components\TagsInput;
-use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
-use Filament\Schemas\Components\Tabs;
-use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Schema;
-use Filament\Tables;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
-use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use UnitEnum;
 
@@ -58,7 +49,7 @@ class ProjectResource extends Resource
                 ])->defaultItems(0)->maxItems(4),
                 Grid::make(2)->schema([Fields::image('cover', 'Cover image', 'work'), TextInput::make('url')->url()->label('Live link')]),
                 FileUpload::make('gallery')->multiple()->image()->disk('public_uploads')->directory('work')->reorderable()->panelLayout('grid')
-                    ->saveUploadedFileUsing(fn (FileUpload $component, $file) => ($path = $component->saveUploadedFile($file)) ? \App\Support\ImageOptimizer::optimize($component->getDisk(), $path) : null),
+                    ->saveUploadedFileUsing(fn (FileUpload $component, $file) => ($path = $component->saveUploadedFile($file)) ? ImageOptimizer::optimize($component->getDisk(), $path) : null),
             ]),
             Fields::seo(),
             Grid::make(3)->schema([Toggle::make('is_active')->label('Visible')->default(true), Toggle::make('is_featured')->label('Featured'), TextInput::make('sort')->numeric()->default(0)]),

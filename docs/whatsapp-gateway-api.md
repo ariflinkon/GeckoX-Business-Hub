@@ -8,8 +8,8 @@ The WhatsApp server uses **exactly the same API as the SMS app**: read [sms-gate
 
 The website ships its own WhatsApp server (`whatsapp-server/`, one bundled file `dist/geckox-wa.mjs`, built with `npm run build`). It runs on the website's own hosting:
 
-1. **Settings → SMS & WhatsApp**: switch on **Send WhatsApp messages**.
-2. **Marketing → SMS & WhatsApp → WhatsApp servers → Add WhatsApp server**, keep **Run it on this website's hosting** on, save.
+1. **Outreach Hub → Settings**: switch on **Send WhatsApp messages**.
+2. **Outreach Hub → SMS & WhatsApp senders → Add WhatsApp number**, keep **Run it on this website's hosting** on, save.
 3. Press **Link WhatsApp**. Scan the QR with WhatsApp on your phone (**Linked devices → Link a device**), or press **Link with phone number instead** and type the 8-character code in WhatsApp.
 
 How it keeps running on shared hosting (Hostinger turns off PHP's process functions, so PHP never starts Node itself):
@@ -27,9 +27,9 @@ Reports the link state and gets the admin's wishes: `{ "state": "idle|starting|q
 
 ## Setup in the admin (your own server)
 
-1. **Settings → SMS & WhatsApp**: switch on **Send WhatsApp messages**. Set the default limits for a new WhatsApp server (3 per minute, 100 per day to start).
-2. **Marketing → SMS & WhatsApp → WhatsApp servers → Add WhatsApp server**: give it a name, save, then press **Pair**. It shows a code (no QR): enter it in your server. This code is not scanned with WhatsApp. WhatsApp's own Linked devices QR is the one your server shows, to link your number to the server.
-3. Sent and waiting messages are in **Marketing → SMS & WhatsApp → WhatsApp outbox**, which also has **Send a WhatsApp message**.
+1. **Outreach Hub → Settings**: switch on **Send WhatsApp messages**. Set the default limits for a new WhatsApp server (3 per minute, 100 per day to start).
+2. **Outreach Hub → SMS & WhatsApp senders → Add WhatsApp number**: give it a name, switch off **Run it on this website's hosting**, save, then press **Pair**. It shows a code (no QR): enter it in your server. This code is not scanned with WhatsApp. WhatsApp's own Linked devices QR is the one your server shows, to link your number to the server.
+3. Sent and waiting messages are in **Outreach Hub → Outbox** (WhatsApp switch), which also has **Send a message**.
 4. Your server calls `POST /api/sms/v1/pair` with the code once and keeps the `gxsms_…` token.
 
 ## Differences from the SMS app
@@ -55,12 +55,12 @@ Each claimed message now carries `"channel"`:
 
 - `sent`: WhatsApp accepted the message (one grey tick).
 - `delivered`: it reached the phone (two grey ticks).
-- `read`: the person opened it (two blue ticks). Shown as "Seen" in **Marketing → SMS & WhatsApp** reports, and counted as "opened" for a campaign. People who switched read receipts off never send it.
+- `read`: the person opened it (two blue ticks). Shown as "Seen" in **Outreach Hub → Reports**, and counted as "opened" for a campaign. People who switched read receipts off never send it.
 - `failed` with an `error` such as `not on WhatsApp`: the site tries again up to the admin's limit, then gives up. For a number that is not on WhatsApp, report `failed` with `error: "NOT_ON_WHATSAPP"` so the message is not retried pointlessly.
 
 ## Replies and STOP
 
-Send incoming WhatsApp messages to `POST /inbox` exactly like SMS (`from`, `body`, `received_at`). The opt-out words in **Settings → SMS gateway** (STOP, বন্ধ, …) remove the number from all marketing, on SMS and WhatsApp alike; the opt-in words add it back.
+Send incoming WhatsApp messages to `POST /inbox` exactly like SMS (`from`, `body`, `received_at`). The opt-out words in **Outreach Hub → Settings** (STOP, বন্ধ, …) remove the number from all marketing, on SMS and WhatsApp alike; the opt-in words add it back.
 
 ## Keeping your number safe
 

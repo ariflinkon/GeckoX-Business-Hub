@@ -18,7 +18,10 @@ class Page extends Model
         'is_home' => 'boolean',
     ];
 
-    public function scopePublished($q) { return $q->where('status', 'published'); }
+    public function scopePublished($q)
+    {
+        return $q->where('status', 'published');
+    }
 
     public function url(): string
     {

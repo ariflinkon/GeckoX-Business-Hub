@@ -143,8 +143,8 @@ hPanel → Advanced → Cron Jobs-এ প্রতি মিনিটে এক�
 
 ## ১১. নিজস্ব SMS গেটওয়ে (শুধু প্রোমোশনাল SMS)
 
-1. Settings → SMS gateway → "Send SMS" চালু করুন, সীমা আর টেমপ্লেট দেখে নিন।
-2. Sales & Marketing → SMS phones → Add phone → Pair phone → অ্যাপ দিয়ে QR স্ক্যান করুন।
+1. Outreach Hub → Settings → "Send SMS" চালু করুন; মেসেজের লেখা Outreach Hub → Templates-এ।
+2. Outreach Hub → SMS & WhatsApp senders → Add SMS phone → Pair phone → অ্যাপ দিয়ে QR স্ক্যান করুন।
 3. অ্যাপের API: [docs/sms-gateway-api.md](docs/sms-gateway-api.md)।
 
 ## ১২. ইমেইল মার্কেটিং (Brevo, SendLayer, নিজস্ব SMTP)
@@ -156,7 +156,7 @@ hPanel → Advanced → Cron Jobs-এ প্রতি মিনিটে এক�
 
 ## ১৩. নিজস্ব হোয়াটসঅ্যাপ সার্ভার
 
-আপনার নিজের সার্ভার SMS অ্যাপের মতো একই API দিয়ে মেসেজ নেয় আর ডেলিভারি জানায়। Settings → SMS gateway-এ WhatsApp চালু করুন, তারপর SMS phones & WhatsApp → Add → channel "WhatsApp" দিয়ে পেয়ার করুন। বিস্তারিত: [docs/whatsapp-gateway-api.md](docs/whatsapp-gateway-api.md)।
+আপনার নিজের সার্ভার SMS অ্যাপের মতো একই API দিয়ে মেসেজ নেয় আর ডেলিভারি জানায়। Outreach Hub → Settings-এ WhatsApp চালু করুন, তারপর Outreach Hub → SMS & WhatsApp senders → Add WhatsApp number। বিস্তারিত: [docs/whatsapp-gateway-api.md](docs/whatsapp-gateway-api.md)।
 
 ## ১৪. লাইভের আগে শেষ যাচাই
 
@@ -182,7 +182,7 @@ hPanel → Advanced → Cron Jobs-এ প্রতি মিনিটে এক�
 7. License server (Panel 2.0): create a Store API key and webhook (`/api/license/webhook`) in the panel, paste them in Settings → License server, Test, Sync products, then price and publish the synced plans.
 8. Cron is required: `* * * * * cd ~/domains/geckox.net/geckox && php artisan schedule:run` (SMS queue, license retries, hourly catalog sync, renewal reminders).
 9. One-click sign-in: Settings → Sign-in, paste the shown callback URL into the Google OAuth client and the Facebook app, then their ids and secrets. No phone verification or SMS codes anywhere.
-10. Own SMS gateway (promotional SMS only): Settings → SMS gateway, then pair phones in SMS phones. App API: docs/sms-gateway-api.md.
+10. Own SMS gateway (promotional SMS only): Outreach Hub → Settings, then pair phones in Outreach Hub → SMS & WhatsApp senders. App API: docs/sms-gateway-api.md.
 11. After the December 2026 update: run `php artisan geckox:contacts` once to build the marketing contact list. Cron now also sends campaigns and automations within each provider's limits, unfinished-checkout reminders and renewal e-mails.
 12. Marketing e-mail: Settings → Marketing e-mail (Brevo / SendLayer keys are stored encrypted in the admin, never in the repo). Add the SPF, DKIM and DMARC records the provider shows.
 13. Own WhatsApp server: same device API as SMS, see docs/whatsapp-gateway-api.md.

@@ -5,6 +5,7 @@ namespace App\Filament\Resources\TrackingEvents;
 use App\Models\Lead;
 use App\Models\Order;
 use App\Models\TrackingEvent;
+use App\Support\AdminCache;
 use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Tables\Columns\TextColumn;
@@ -19,7 +20,7 @@ class TrackingEventResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-signal';
 
-    protected static string|UnitEnum|null $navigationGroup = 'Marketing';
+    protected static string|UnitEnum|null $navigationGroup = 'Ads & tracking';
 
     protected static ?string $navigationParentItem = 'Ad Campaigns';
 
@@ -36,7 +37,7 @@ class TrackingEventResource extends Resource
 
     public static function getNavigationBadge(): ?string
     {
-        $n = \App\Support\AdminCache::remember('badge:'.static::class, fn () => TrackingEvent::where('status', 'failed')->where('created_at', '>=', now()->subDay())->count());
+        $n = AdminCache::remember('badge:'.static::class, fn () => TrackingEvent::where('status', 'failed')->where('created_at', '>=', now()->subDay())->count());
 
         return $n ? (string) $n : null;
     }

@@ -5,6 +5,7 @@ namespace App\Filament\Pages\Settings;
 use App\Filament\Support\Fields;
 use App\Services\EpsGateway;
 use App\Services\UsdRate;
+use App\Support\Settings;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Repeater;
@@ -15,17 +16,20 @@ use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
+use Illuminate\Support\Carbon;
 use Throwable;
 
 class PaymentSettings extends SettingsPage
 {
+    protected static string|\UnitEnum|null $navigationGroup = 'Sales';
+
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-credit-card';
 
     protected static ?string $navigationLabel = 'Payments';
 
     protected static ?string $title = 'Payments';
 
-    protected static ?int $navigationSort = 5;
+    protected static ?int $navigationSort = 90;
 
     public static function group(): string
     {
@@ -79,14 +83,14 @@ class PaymentSettings extends SettingsPage
                     ->helperText('Visitors in Bangladesh always see Taka. The country comes from the visitor\'s internet address; anyone can switch with the ৳ / $ buttons. Checkout charges in Taka through EPS, which accepts international cards.'),
                 Toggle::make('usd_auto')->label('Update the exchange rate automatically every morning')->live()
                     ->helperText(fn () => static::rateStatus()),
-                \Filament\Schemas\Components\Grid::make(2)->schema([
-                    \Filament\Forms\Components\TextInput::make('usd_rate')->label('Exchange rate (৳ for $1)')->numeric()->minValue(0)->step('0.01')->prefix('৳')
+                Grid::make(2)->schema([
+                    TextInput::make('usd_rate')->label('Exchange rate (৳ for $1)')->numeric()->minValue(0)->step('0.01')->prefix('৳')
                         ->disabled(fn (Get $get) => (bool) $get('usd_auto'))
                         ->helperText(fn (Get $get) => $get('usd_auto') ? 'Set from the market each morning (plus the adjustment). Turn automatic off to type your own.'
                             : 'Used for plans without their own $ price. A plan\'s own $ price always wins. 0 = those plans show in Taka.'),
-                    \Filament\Forms\Components\TextInput::make('usd_rate_adjust')->label('Add to the market rate (৳)')->numeric()->step('0.01')->prefix('৳')->minValue(-50)->maxValue(50)
+                    TextInput::make('usd_rate_adjust')->label('Add to the market rate (৳)')->numeric()->step('0.01')->prefix('৳')->minValue(-50)->maxValue(50)
                         ->visible(fn (Get $get) => (bool) $get('usd_auto'))->helperText('For example 2 to cover card conversion fees. Use a minus number to go below the market. 0 = market rate.'),
-                    \Filament\Forms\Components\Select::make('usd_round')->label('Round converted prices')->options(['whole' => 'Up to whole dollars ($39)', '99' => 'To .99 ($38.99)'])->native(false),
+                    Select::make('usd_round')->label('Round converted prices')->options(['whole' => 'Up to whole dollars ($39)', '99' => 'To .99 ($38.99)'])->native(false),
                 ]),
             ]),
         ];
@@ -95,11 +99,11 @@ class PaymentSettings extends SettingsPage
     /** "Last updated 2 Dec, 06:00 from open.er-api.com: market ৳122.40" for the automatic-rate switch. */
     protected static function rateStatus(): string
     {
-        $p = app(\App\Support\Settings::class)->group('payment');
+        $p = app(Settings::class)->group('payment');
         if (empty($p['usd_rate_checked_at'])) {
             return 'Not checked yet. It runs every morning at 6:00, or press "Update USD rate now" at the top.';
         }
-        $at = \Illuminate\Support\Carbon::parse($p['usd_rate_checked_at'])->timezone((string) setting('general.timezone', 'Asia/Dhaka'))->format('j M, H:i');
+        $at = Carbon::parse($p['usd_rate_checked_at'])->timezone((string) setting('general.timezone', 'Asia/Dhaka'))->format('j M, H:i');
         $line = 'Last checked '.$at.(! empty($p['usd_rate_source']) ? ' from '.$p['usd_rate_source'].': market ৳'.$p['usd_rate_market'] : '').'.';
 
         return ! empty($p['usd_rate_held']) ? $line.' A new rate of ৳'.$p['usd_rate_held'].' was too far from the current one and is waiting: press "Update USD rate now" to accept it.' : $line;
@@ -111,7 +115,7 @@ class PaymentSettings extends SettingsPage
             Action::make('usdRate')->label('Update USD rate now')->icon('heroicon-o-arrow-path')->color('gray')
                 ->action(function () {
                     $r = app(UsdRate::class)->refresh(manual: true);
-                    $this->form->fill(app(\App\Support\Settings::class)->group(static::group()));
+                    $this->form->fill(app(Settings::class)->group(static::group()));
                     Notification::make()->title($r['ok'] ? 'Exchange rate updated' : 'Exchange rate not updated')->body($r['message'])->{$r['ok'] ? 'success' : 'danger'}()->send();
                 }),
             Action::make('testEps')->label('Test EPS login')->icon('heroicon-o-signal')->color('gray')

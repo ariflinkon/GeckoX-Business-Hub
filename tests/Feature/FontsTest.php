@@ -2,11 +2,13 @@
 
 namespace Tests\Feature;
 
+use App\Filament\Pages\Settings\AppearanceSettings;
 use App\Models\User;
 use App\Services\FontKit;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
+use Livewire\Livewire;
 use Tests\TestCase;
 
 class FontsTest extends TestCase
@@ -67,7 +69,7 @@ class FontsTest extends TestCase
     {
         $this->fakeGoogle();
         $this->actingAs(User::factory()->create(['role' => 'admin']));
-        \Livewire\Livewire::test(\App\Filament\Pages\Settings\AppearanceSettings::class)
+        Livewire::test(AppearanceSettings::class)
             ->set('data.font_body_en', 'Inter')->call('save')->assertHasNoErrors();
 
         $this->assertSame('Inter', setting('theme.font_body_en'));

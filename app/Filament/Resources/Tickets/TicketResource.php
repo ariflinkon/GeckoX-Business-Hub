@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Tickets;
 
 use App\Filament\Resources\Leads\LeadResource;
 use App\Models\Ticket;
+use App\Support\AdminCache;
 use BackedEnum;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\Placeholder;
@@ -78,7 +79,7 @@ class TicketResource extends Resource
 
     public static function getNavigationBadge(): ?string
     {
-        $n = \App\Support\AdminCache::remember('badge:'.static::class, fn () => Ticket::where('status', 'open')->count());
+        $n = AdminCache::remember('badge:'.static::class, fn () => Ticket::where('status', 'open')->count());
 
         return $n ? (string) $n : null;
     }

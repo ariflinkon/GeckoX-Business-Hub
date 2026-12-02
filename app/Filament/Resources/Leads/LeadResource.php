@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Leads;
 use App\Models\Lead;
 use App\Models\LeadActivity;
 use App\Models\User;
+use App\Support\AdminCache;
 use BackedEnum;
 use Filament\Actions;
 use Filament\Forms\Components\DateTimePicker;
@@ -150,7 +151,7 @@ class LeadResource extends Resource
 
     public static function getNavigationBadge(): ?string
     {
-        $n = \App\Support\AdminCache::remember('badge:'.static::class, fn () => Lead::where('status', 'new')->count() + Lead::query()->followUpDue()->where('status', '!=', 'new')->count());
+        $n = AdminCache::remember('badge:'.static::class, fn () => Lead::where('status', 'new')->count() + Lead::query()->followUpDue()->where('status', '!=', 'new')->count());
 
         return $n ? (string) $n : null;
     }

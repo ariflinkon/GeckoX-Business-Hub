@@ -8,6 +8,8 @@ use Filament\Panel;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\URL;
+use Illuminate\Validation\ValidationException;
 
 class User extends Authenticatable implements FilamentUser
 {
@@ -56,7 +58,32 @@ class User extends Authenticatable implements FilamentUser
             return null;
         }
 
-        return \Illuminate\Support\Facades\URL::temporarySignedRoute('account.magic', now()->addHours($hours), ['user' => $this->id, 'to' => $to, 'h' => $this->magicHash()]);
+        return URL::temporarySignedRoute('account.magic', now()->addHours($hours), ['user' => $this->id, 'to' => $to, 'h' => $this->magicHash()]);
+    }
+
+    /**
+     * The site must always keep an administrator: the last admin can't be deleted or lose the admin role, and nobody can
+     * delete their own account from the admin (2026-12-02: the only admin deleted themselves and was locked out).
+     */
+    protected static function booted(): void
+    {
+        $lastAdmin = fn (self $u) => static::where('role', 'admin')->whereKeyNot($u->getKey())->doesntExist();
+        static::deleting(function (self $u) use ($lastAdmin) {
+            if ($u->getOriginal('role') === 'admin' && $lastAdmin($u)) {
+                throw ValidationException::withMessages(['role' => 'This is the only administrator. Make someone else an administrator first.']);
+            }
+        });
+        static::updating(function (self $u) use ($lastAdmin) {
+            if ($u->isDirty('role') && $u->getOriginal('role') === 'admin' && $u->role !== 'admin' && $lastAdmin($u)) {
+                throw ValidationException::withMessages(['role' => 'This is the only administrator. Make someone else an administrator first.']);
+            }
+        });
+    }
+
+    /** Whether the signed-in admin may delete this account: never themselves, never the last admin. */
+    public function canBeDeletedBy(?self $by): bool
+    {
+        return $by && ! $by->is($this) && ! ($this->role === 'admin' && static::where('role', 'admin')->whereKeyNot($this->getKey())->doesntExist());
     }
 
     public function isAdmin(): bool

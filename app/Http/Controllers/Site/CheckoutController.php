@@ -6,13 +6,16 @@ use App\Http\Controllers\Controller;
 use App\Mail\AdminNotification;
 use App\Models\CheckoutCart;
 use App\Models\Coupon;
+use App\Models\License;
 use App\Models\Order;
 use App\Models\Plan;
 use App\Models\User;
 use App\Services\CartRecovery;
 use App\Services\EpsGateway;
+use App\Services\Marketing\Contacts;
 use App\Services\OrderFulfillment;
 use App\Services\Tracking;
+use App\Support\CheckoutFields;
 use App\Support\TrackEvents;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -145,9 +148,9 @@ class CheckoutController extends Controller
             'coupon' => 'nullable|string|max:40',
             'pay_deposit' => 'nullable|boolean',
             'agree' => 'accepted',
-        ] + \App\Support\CheckoutFields::rules($plan), [], collect(\App\Support\CheckoutFields::for($plan))->mapWithKeys(fn ($f) => ['f_'.$f['key'] => t($f['label'] ?? null)])->all());
+        ] + CheckoutFields::rules($plan), [], collect(CheckoutFields::for($plan))->mapWithKeys(fn ($f) => ['f_'.$f['key'] => t($f['label'] ?? null)])->all());
         // Extra questions (Admin → Settings → Checkout form): business name and website on the order, the rest in orders.extra.
-        [$columns, $extra] = \App\Support\CheckoutFields::split($plan, $request->all());
+        [$columns, $extra] = CheckoutFields::split($plan, $request->all());
         $data['company'] = $columns['company'] ?? (mb_substr(trim((string) $request->input('company')), 0, 190) ?: null);
         $data['domain'] = $columns['domain'] ?? (mb_substr(trim((string) $request->input('domain')), 0, 190) ?: null);
 
@@ -232,7 +235,7 @@ class CheckoutController extends Controller
         ]);
         app(CartRecovery::class)->converted($order, $request->input('cart_token') ?: $request->session()->get('cart_token'));
         if ($request->boolean('marketing_opt_in')) {
-            app(\App\Services\Marketing\Contacts::class)->touch(['email' => $order->email, 'phone' => $order->phone, 'name' => $order->customer_name, 'locale' => $order->locale, 'user_id' => $order->user_id, 'opt_in' => true]);
+            app(Contacts::class)->touch(['email' => $order->email, 'phone' => $order->phone, 'name' => $order->customer_name, 'locale' => $order->locale, 'user_id' => $order->user_id, 'opt_in' => true]);
         }
 
         $coupon?->increment('used_count');
@@ -260,13 +263,13 @@ class CheckoutController extends Controller
     }
 
     /** A license of the signed-in customer that this plan can renew (same product), from ?renew=LIC-… */
-    protected function renewLicense(Request $request, Plan $plan, ?string $id = null): ?\App\Models\License
+    protected function renewLicense(Request $request, Plan $plan, ?string $id = null): ?License
     {
         $id = strtoupper(trim((string) ($id ?? $request->query('renew_license', $request->query('renew')))));
         if (! Auth::check() || ! preg_match('/^LIC-[A-Z0-9]{4,30}$/', $id)) {
             return null;
         }
-        $license = \App\Models\License::where('user_id', Auth::id())->where('license_id', $id)->first();
+        $license = License::where('user_id', Auth::id())->where('license_id', $id)->first();
         if (! $license || ! $license->renewable() || $license->product_code !== $plan->product?->license_product_code) {
             return null;
         }

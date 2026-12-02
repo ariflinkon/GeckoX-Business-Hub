@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\Plan;
+use Illuminate\Validation\Rule;
 
 /** The extra checkout questions from Admin → Settings → Checkout form, for one plan. */
 class CheckoutFields
@@ -38,7 +39,7 @@ class CheckoutFields
             $r[] = match ($f['type'] ?? 'text') {
                 'email' => 'email',
                 'number' => 'numeric',
-                'select' => \Illuminate\Validation\Rule::in(array_map('strval', array_keys(self::options($f)))),
+                'select' => Rule::in(array_map('strval', array_keys(self::options($f)))),
                 'textarea' => 'string',
                 default => 'string',
             };

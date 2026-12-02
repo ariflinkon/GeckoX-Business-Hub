@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Broadcasts;
 
+use App\Filament\Resources\Broadcasts\RelationManagers\RecipientsRelationManager;
 use App\Filament\Support\Fields;
 use App\Models\Broadcast;
 use App\Models\Segment;
@@ -35,9 +36,9 @@ class BroadcastResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-paper-airplane';
 
-    protected static string|UnitEnum|null $navigationGroup = 'Marketing';
+    protected static string|UnitEnum|null $navigationGroup = 'Outreach Hub';
 
-    protected static ?int $navigationSort = 2;
+    protected static ?int $navigationSort = 20;
 
     protected static ?string $modelLabel = 'campaign';
 
@@ -210,7 +211,7 @@ class BroadcastResource extends Resource
 
     public static function getRelations(): array
     {
-        return [\App\Filament\Resources\Broadcasts\RelationManagers\RecipientsRelationManager::class];
+        return [RecipientsRelationManager::class];
     }
 
     public static function getPages(): array

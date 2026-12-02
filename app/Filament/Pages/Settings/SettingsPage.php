@@ -2,6 +2,7 @@
 
 namespace App\Filament\Pages\Settings;
 
+use App\Models\Setting;
 use App\Support\Settings;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification;
@@ -62,7 +63,7 @@ abstract class SettingsPage extends Page
     {
         $data = $this->mutateBeforeSave($this->form->getState());
         // keep keys this screen does not show (e.g. values set elsewhere)
-        $stored = \App\Models\Setting::where('key', static::group())->value('value');
+        $stored = Setting::where('key', static::group())->value('value');
         $merged = array_replace(json_decode((string) $stored, true) ?: [], $data);
         app(Settings::class)->setGroup(static::group(), $merged);
         Notification::make()->title('Saved')->success()->send();

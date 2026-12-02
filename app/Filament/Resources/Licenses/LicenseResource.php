@@ -9,8 +9,8 @@ use Filament\Actions\Action;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Tables\Columns\TextColumn;
-use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\Filter;
+use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Throwable;
@@ -48,7 +48,9 @@ class LicenseResource extends Resource
                 TextColumn::make('user.name')->label('Customer')->searchable()->description(fn (License $r) => $r->user?->email),
                 TextColumn::make('type')->badge()->description(fn (License $r) => $r->plan_name ?: $r->period),
                 TextColumn::make('state')->label('Status')->badge()->state(fn (License $r) => $r->state())
-                    ->color(fn (string $state) => match ($state) { 'active' => 'success', 'expiring', 'grace', 'pending' => 'warning', 'expired', 'revoked' => 'danger', default => 'gray' }),
+                    ->color(fn (string $state) => match ($state) {
+                        'active' => 'success', 'expiring', 'grace', 'pending' => 'warning', 'expired', 'revoked' => 'danger', default => 'gray'
+                    }),
                 TextColumn::make('expires_at')->label('Valid until')->date('d M Y')->sortable()->placeholder('—')
                     ->description(fn (License $r) => $r->expires_at ? $r->expires_at->diffForHumans() : null),
                 TextColumn::make('active_devices')->label('Devices')->formatStateUsing(fn (License $r) => $r->max_devices ? $r->active_devices.' / '.$r->max_devices : '—'),

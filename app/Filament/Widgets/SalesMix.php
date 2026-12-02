@@ -3,6 +3,7 @@
 namespace App\Filament\Widgets;
 
 use App\Models\Order;
+use App\Support\AdminCache;
 use Filament\Widgets\ChartWidget;
 
 /** Where the money came from in the last 90 days: revenue by product. */
@@ -18,7 +19,7 @@ class SalesMix extends ChartWidget
 
     protected function getData(): array
     {
-        return \App\Support\AdminCache::remember('dash:mix', fn () => $this->build());
+        return AdminCache::remember('dash:mix', fn () => $this->build());
     }
 
     protected function build(): array

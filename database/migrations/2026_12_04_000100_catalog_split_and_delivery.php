@@ -2,6 +2,7 @@
 
 use App\Models\ProductCategory;
 use App\Support\ProductCategoryDefaults;
+use App\Support\ProductMenu;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
@@ -48,7 +49,7 @@ return new class extends Migration
             ->update(['name' => json_encode(['en' => 'Excel-based software', 'bn' => 'এক্সেল-ভিত্তিক সফটওয়্যার'], JSON_UNESCAPED_UNICODE)]);
         DB::table('product_categories')->where('slug', 'mobile')->where('name', 'like', '%Mobile apps%')
             ->update(['name' => json_encode(['en' => 'Mobile apps', 'bn' => 'মোবাইল অ্যাপ'], JSON_UNESCAPED_UNICODE)]);
-        cache()->forget(\App\Support\ProductMenu::CACHE_KEY);
+        cache()->forget(ProductMenu::CACHE_KEY);
     }
 
     public function down(): void

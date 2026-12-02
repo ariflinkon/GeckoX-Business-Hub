@@ -29,7 +29,10 @@ class Plan extends Model
         'monthly' => 30, 'quarterly' => 90, 'half_yearly' => 182, 'yearly' => 365, 'lifetime' => null, 'one_time' => null,
     ];
 
-    public function product() { return $this->belongsTo(Product::class); }
+    public function product()
+    {
+        return $this->belongsTo(Product::class);
+    }
 
     public function durationDays(): ?int
     {

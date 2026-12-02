@@ -3,31 +3,19 @@
 namespace App\Filament\Resources\Campaigns;
 
 use App\Models\Campaign;
-use App\Filament\Support\Fields;
 use BackedEnum;
 use Filament\Actions;
 use Filament\Forms\Components\DatePicker;
-use Filament\Forms\Components\DateTimePicker;
-use Filament\Forms\Components\FileUpload;
-use Filament\Forms\Components\KeyValue;
-use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
-use Filament\Forms\Components\TagsInput;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
-use Filament\Forms\Components\Toggle;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
-use Filament\Schemas\Components\Tabs;
-use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Schema;
-use Filament\Tables;
-use Filament\Tables\Columns\IconColumn;
-use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
-use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Illuminate\Support\HtmlString;
 use UnitEnum;
 
 class CampaignResource extends Resource
@@ -36,7 +24,7 @@ class CampaignResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-megaphone';
 
-    protected static string|UnitEnum|null $navigationGroup = 'Marketing';
+    protected static string|UnitEnum|null $navigationGroup = 'Ads & tracking';
 
     protected static ?int $navigationSort = 6;
 
@@ -82,7 +70,7 @@ class CampaignResource extends Resource
             ->recordActions([
                 Actions\Action::make('link')->label('Ad link')->icon('heroicon-o-link')->color('gray')
                     ->modalHeading('Link to use in your ads')->modalSubmitAction(false)
-                    ->modalContent(fn ($record) => new \Illuminate\Support\HtmlString('<code style="word-break:break-all">'.e(url($record->page?->slug ?? '/').'?utm_source='.$record->platform.'&utm_medium=paid&utm_campaign='.$record->utm_campaign).'</code>')),
+                    ->modalContent(fn ($record) => new HtmlString('<code style="word-break:break-all">'.e(url($record->page?->slug ?? '/').'?utm_source='.$record->platform.'&utm_medium=paid&utm_campaign='.$record->utm_campaign).'</code>')),
                 Actions\EditAction::make(),
             ])
             ->toolbarActions([

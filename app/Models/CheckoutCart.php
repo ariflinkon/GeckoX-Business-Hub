@@ -27,13 +27,25 @@ class CheckoutCart extends Model
         static::creating(fn (self $c) => $c->token ??= Str::random(40));
     }
 
-    public function plan() { return $this->belongsTo(Plan::class); }
+    public function plan()
+    {
+        return $this->belongsTo(Plan::class);
+    }
 
-    public function product() { return $this->belongsTo(Product::class); }
+    public function product()
+    {
+        return $this->belongsTo(Product::class);
+    }
 
-    public function user() { return $this->belongsTo(User::class); }
+    public function user()
+    {
+        return $this->belongsTo(User::class);
+    }
 
-    public function order() { return $this->belongsTo(Order::class); }
+    public function order()
+    {
+        return $this->belongsTo(Order::class);
+    }
 
     public function recoverUrl(): string
     {

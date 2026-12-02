@@ -22,6 +22,10 @@ use Throwable;
 
 class LicenseSettings extends SettingsPage
 {
+    protected static string|\UnitEnum|null $navigationGroup = 'Sales';
+
+    protected static ?string $navigationParentItem = 'Payments';
+
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-key';
 
     protected static ?string $navigationLabel = 'License server';
@@ -106,15 +110,6 @@ class LicenseSettings extends SettingsPage
                     TextInput::make('expiry_path')->label('Expiry in response'),
                     TextInput::make('status_path')->label('Status in response'),
                 ]),
-            ]),
-            Section::make('Renewal reminders by e-mail')->description('Sent to customers before a fixed-period license or subscription ends, with the renewal prices and a "Renew now" button. SMS and WhatsApp reminders are set in SMS settings.')->schema([
-                Grid::make(2)->schema([
-                    Toggle::make('renew_email')->label('Send renewal e-mails')->inline(false),
-                    TextInput::make('renew_days')->label('Days before the end (comma separated)')->placeholder('14,3'),
-                ]),
-                \App\Filament\Support\Fields::text('renew_subject', 'Subject'),
-                \App\Filament\Support\Fields::textarea('renew_text', 'Message', false, 4),
-                Text::make('Placeholders: {name}, {product}, {license}, {date}.'),
             ]),
         ];
     }

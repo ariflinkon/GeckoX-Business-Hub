@@ -17,9 +17,11 @@ use App\Models\User;
 use App\Services\Marketing\Audience;
 use App\Services\Marketing\Campaigns;
 use App\Services\Marketing\Contacts;
+use App\Services\SmsGateway;
 use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request as ClientRequest;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
@@ -125,7 +127,7 @@ class MarketingTest extends TestCase
 
         // Brevo takes over when the mailbox is at its limit.
         Http::fake(['api.brevo.com/*' => Http::response(['messageId' => '<abc@brevo>'], 201)]);
-        $s->setGroup('marketing', ['fallback' => 'brevo', 'brevo_key_enc' => \Illuminate\Support\Facades\Crypt::encryptString('k-123')] + $s->group('marketing'));
+        $s->setGroup('marketing', ['fallback' => 'brevo', 'brevo_key_enc' => Crypt::encryptString('k-123')] + $s->group('marketing'));
         $r = $campaigns->tick();
         $this->assertSame(2, $r['emails']);
         Http::assertSent(fn (ClientRequest $req) => $req->hasHeader('api-key', 'k-123') && $req['subject'] !== '' && isset($req['headers']['List-Unsubscribe']));
@@ -149,7 +151,7 @@ class MarketingTest extends TestCase
 
         $sms = SmsDevice::create(['name' => 'SIM', 'channel' => 'sms', 'per_minute' => 10, 'per_day' => 100, 'allow_marketing' => true, 'is_active' => true]);
         $server = SmsDevice::create(['name' => 'WA server', 'channel' => 'whatsapp', 'per_minute' => 10, 'per_day' => 100, 'allow_marketing' => true, 'is_active' => true]);
-        $gateway = app(\App\Services\SmsGateway::class);
+        $gateway = app(SmsGateway::class);
         $this->assertCount(0, $gateway->claim($sms));
         $this->assertSame([$wa->id], $gateway->claim($server)->pluck('id')->all());
     }

@@ -22,10 +22,19 @@ class Service extends Model
         'starting_price' => 'decimal:2',
     ];
 
-    public function scopeActive($q) { return $q->where('is_active', true)->orderBy('sort'); }
+    public function scopeActive($q)
+    {
+        return $q->where('is_active', true)->orderBy('sort');
+    }
 
     /** Package product whose plans can be bought directly from this service's page. */
-    public function package() { return $this->belongsTo(Product::class, 'product_id'); }
+    public function package()
+    {
+        return $this->belongsTo(Product::class, 'product_id');
+    }
 
-    public function url(): string { return route('services.show', $this->slug); }
+    public function url(): string
+    {
+        return route('services.show', $this->slug);
+    }
 }

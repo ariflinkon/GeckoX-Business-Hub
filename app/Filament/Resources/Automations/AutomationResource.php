@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Automations;
 
+use App\Filament\Resources\Broadcasts\RelationManagers\RecipientsRelationManager;
 use App\Filament\Support\Fields;
 use App\Models\Automation;
 use App\Models\Product;
@@ -31,7 +32,7 @@ class AutomationResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-bolt';
 
-    protected static string|UnitEnum|null $navigationGroup = 'Marketing';
+    protected static string|UnitEnum|null $navigationGroup = 'Outreach Hub';
 
     protected static ?string $navigationParentItem = 'Campaigns';
 
@@ -112,7 +113,7 @@ class AutomationResource extends Resource
 
     public static function getRelations(): array
     {
-        return [\App\Filament\Resources\Broadcasts\RelationManagers\RecipientsRelationManager::class];
+        return [RecipientsRelationManager::class];
     }
 
     public static function getPages(): array

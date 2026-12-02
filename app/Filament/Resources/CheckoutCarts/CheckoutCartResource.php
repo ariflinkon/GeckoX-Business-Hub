@@ -4,6 +4,7 @@ namespace App\Filament\Resources\CheckoutCarts;
 
 use App\Models\CheckoutCart;
 use App\Services\CartRecovery;
+use App\Support\AdminCache;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification;
@@ -41,7 +42,7 @@ class CheckoutCartResource extends Resource
 
     public static function getNavigationBadge(): ?string
     {
-        $n = \App\Support\AdminCache::remember('badge:'.static::class, fn () => CheckoutCart::where('status', 'open')->where('created_at', '>=', now()->subDays(7))->count());
+        $n = AdminCache::remember('badge:'.static::class, fn () => CheckoutCart::where('status', 'open')->where('created_at', '>=', now()->subDays(7))->count());
 
         return $n ? (string) $n : null;
     }
@@ -57,7 +58,9 @@ class CheckoutCartResource extends Resource
                     ->description(fn (CheckoutCart $c) => $c->plan?->tr('name', 'en'))->wrap(),
                 TextColumn::make('amount')->money('BDT')->sortable(),
                 TextColumn::make('status')->badge()->formatStateUsing(fn (string $state) => CheckoutCart::STATUSES[$state] ?? $state)
-                    ->color(fn (string $state) => match ($state) { 'converted' => 'success', 'open' => 'warning', default => 'gray' }),
+                    ->color(fn (string $state) => match ($state) {
+                        'converted' => 'success', 'open' => 'warning', default => 'gray'
+                    }),
                 IconColumn::make('recovered')->label('Won back')->boolean()->trueIcon('heroicon-o-arrow-uturn-left')->falseIcon('heroicon-o-minus')->toggleable(),
                 TextColumn::make('step')->label('Reminders')->formatStateUsing(fn (int $state, CheckoutCart $c) => $state.($c->clicked_at ? ' · clicked' : '')),
                 TextColumn::make('utm.source')->label('Source')->placeholder('—')->toggleable(isToggledHiddenByDefault: true),

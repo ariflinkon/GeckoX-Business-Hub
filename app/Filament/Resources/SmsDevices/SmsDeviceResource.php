@@ -3,7 +3,6 @@
 namespace App\Filament\Resources\SmsDevices;
 
 use App\Models\SmsDevice;
-use App\Services\SmsGateway;
 use App\Services\WhatsappRunner;
 use BackedEnum;
 use chillerlan\QRCode\Common\EccLevel;
@@ -12,72 +11,67 @@ use chillerlan\QRCode\QRCode;
 use chillerlan\QRCode\QROptions;
 use Filament\Actions;
 use Filament\Actions\Action;
-use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
+use Filament\Forms\Components\ToggleButtons;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Cache;
 use UnitEnum;
 
+/**
+ * Senders: the SMS phones (GeckoX SMS app) and WhatsApp servers in one list, with tabs to switch between them.
+ * Both use the same table and API; each row's channel decides what it shows.
+ */
 class SmsDeviceResource extends Resource
 {
     protected static ?string $model = SmsDevice::class;
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-device-phone-mobile';
 
-    protected static string|UnitEnum|null $navigationGroup = 'Marketing';
+    protected static string|UnitEnum|null $navigationGroup = 'Outreach Hub';
 
-    protected static ?int $navigationSort = 21;
+    protected static ?int $navigationSort = 30;
 
-    protected static ?string $navigationParentItem = 'SMS & WhatsApp';
+    protected static ?string $modelLabel = 'sender';
 
-    protected static ?string $modelLabel = 'SMS phone';
+    protected static ?string $navigationLabel = 'SMS & WhatsApp senders';
 
-    protected static ?string $navigationLabel = 'SMS phones';
+    protected static ?string $pluralModelLabel = 'SMS & WhatsApp senders';
 
-    protected static ?string $slug = 'sms-devices';
-
-    /** Which messages this list is for. WhatsApp servers use the same table and API (WhatsappDeviceResource). */
-    protected static string $channel = 'sms';
-
-    public static function channel(): string
-    {
-        return static::$channel;
-    }
-
-    public static function isWhatsapp(): bool
-    {
-        return static::$channel === 'whatsapp';
-    }
-
-    public static function getEloquentQuery(): Builder
-    {
-        return parent::getEloquentQuery()->where('channel', static::$channel);
-    }
+    protected static ?string $slug = 'senders';
 
     public static function form(Schema $schema): Schema
     {
-        $wa = static::isWhatsapp();
+        $wa = fn (Get $get) => $get('channel') === 'whatsapp';
 
         return $schema->components([
-            Hidden::make('channel')->default(static::$channel),
+            ToggleButtons::make('channel')->label('What is it?')->inline()->required()->live()
+                ->options(['whatsapp' => 'WhatsApp number', 'sms' => 'SMS phone (Android app)'])
+                ->icons(['whatsapp' => 'heroicon-o-chat-bubble-left-right', 'sms' => 'heroicon-o-device-phone-mobile'])
+                ->default(fn () => request()->query('tab') === 'sms' ? 'sms' : 'whatsapp')
+                ->disabledOn('edit')
+                ->afterStateUpdated(function (?string $state, callable $set) {
+                    $isWa = $state === 'whatsapp';
+                    $set('per_minute', (int) setting($isWa ? 'sms.whatsapp_per_minute' : 'sms.default_per_minute', $isWa ? 3 : 6));
+                    $set('per_day', (int) setting($isWa ? 'sms.whatsapp_per_day' : 'sms.default_per_day', $isWa ? 100 : 200));
+                }),
             Toggle::make('runs_here')->label('Run it on this website\'s hosting (built in)')->default(true)->visible($wa)
-                ->helperText('Recommended. The website runs its own WhatsApp server and keeps it running with the per-minute cron. Then press "Link WhatsApp" and scan the QR with your phone. Switch off only if you run your own server through the API.'),
+                ->helperText('Recommended. The website runs its own WhatsApp server. After saving, press "Link WhatsApp" and scan the QR with WhatsApp on your phone. Switch off only if you run your own server through the API.'),
             Grid::make(2)->schema([
-                TextInput::make('name')->required()->placeholder($wa ? 'Office WhatsApp server' : 'Office phone · GP SIM'),
-                TextInput::make('phone_number')->label($wa ? 'WhatsApp number it sends from (info)' : 'SIM number (info)'),
+                TextInput::make('name')->required()->placeholder(fn (Get $get) => $wa($get) ? 'Office WhatsApp' : 'Office phone · GP SIM'),
+                TextInput::make('phone_number')->label(fn (Get $get) => $wa($get) ? 'WhatsApp number (filled in after linking)' : 'SIM number (info)'),
             ]),
             Grid::make(4)->schema([
                 TextInput::make('per_minute')->label('Messages per minute')->numeric()->minValue(1)->required()
-                    ->default(fn () => (int) setting($wa ? 'sms.whatsapp_per_minute' : 'sms.default_per_minute', $wa ? 3 : 6)),
+                    ->default(fn () => (int) setting('sms.whatsapp_per_minute', 3)),
                 TextInput::make('per_day')->label('Messages per day')->numeric()->minValue(1)->required()
-                    ->default(fn () => (int) setting($wa ? 'sms.whatsapp_per_day' : 'sms.default_per_day', $wa ? 100 : 200)),
+                    ->default(fn () => (int) setting('sms.whatsapp_per_day', 100)),
                 Toggle::make('allow_marketing')->label('Also send marketing')->default(true)->inline(false),
                 Toggle::make('is_active')->label('Active')->default(true)->inline(false),
             ]),
@@ -88,50 +82,46 @@ class SmsDeviceResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('name')->description(fn (SmsDevice $d) => trim(($d->operator ?: '').' '.($d->phone_number ?: '')) ?: null)->searchable(),
-                TextColumn::make('whatsapp')->label('WhatsApp')->badge()->visible(static::isWhatsapp())
-                    ->state(fn (SmsDevice $d) => SmsDevice::LINK_STATES[$d->linkState()] ?? 'Not linked')
-                    ->color(fn (SmsDevice $d) => match ($d->linkState()) {
-                        'connected' => 'success', 'qr', 'code', 'starting' => 'warning', 'error', 'no_node', 'stopped' => 'danger', default => 'gray'
-                    })
-                    ->description(fn (SmsDevice $d) => $d->linkState() === 'connected' ? $d->phone_number : ($d->link_error ?: null)),
-                TextColumn::make('online')->label('Status')->badge()->visible(! static::isWhatsapp())
-                    ->state(fn (SmsDevice $d) => ! $d->isPaired() ? 'Not paired' : (! $d->is_active ? 'Off' : ($d->isOnline() ? 'Online' : 'Offline')))
+                TextColumn::make('name')->searchable()
+                    ->description(fn (SmsDevice $d) => trim(($d->channel === 'whatsapp' ? 'WhatsApp' : 'SMS').' · '.($d->phone_number ?: ($d->operator ?: '')), ' ·')),
+                TextColumn::make('state')->label('Status')->badge()
+                    ->state(fn (SmsDevice $d) => $d->channel === 'whatsapp'
+                        ? (SmsDevice::LINK_STATES[$d->linkState()] ?? 'Not linked')
+                        : (! $d->isPaired() ? 'Not paired' : (! $d->is_active ? 'Off' : ($d->isOnline() ? 'Online' : 'Offline'))))
                     ->color(fn (string $state) => match ($state) {
-                        'Online' => 'success', 'Offline' => 'danger', default => 'gray'
+                        'Online', 'Linked' => 'success', 'Waiting for scan', 'Waiting for code', 'Connecting' => 'warning',
+                        'Offline', 'Problem', 'Needs Node.js', 'Needs setup', 'Stopped' => 'danger', default => 'gray'
                     })
-                    ->description(fn (SmsDevice $d) => $d->last_seen_at ? 'seen '.$d->last_seen_at->diffForHumans() : null),
-                TextColumn::make('battery')->visible(! static::isWhatsapp())->formatStateUsing(fn (SmsDevice $d) => $d->battery !== null ? $d->battery.'%'.($d->charging ? ' ⚡' : '') : '—')
-                    ->color(fn (SmsDevice $d) => $d->battery !== null && $d->battery < 20 && ! $d->charging ? 'danger' : null),
+                    ->description(fn (SmsDevice $d) => $d->channel === 'whatsapp' ? ($d->linkState() === 'connected' ? null : $d->link_error)
+                        : ($d->last_seen_at ? 'seen '.$d->last_seen_at->diffForHumans() : null)),
+                TextColumn::make('battery')->formatStateUsing(fn (SmsDevice $d) => $d->channel === 'sms' && $d->battery !== null ? $d->battery.'%'.($d->charging ? ' ⚡' : '') : '—')
+                    ->color(fn (SmsDevice $d) => $d->battery !== null && $d->battery < 20 && ! $d->charging ? 'danger' : null)->toggleable(),
                 TextColumn::make('today')->label('Sent today')->state(fn (SmsDevice $d) => $d->sentSince(now()->startOfDay()).' / '.$d->per_day),
                 TextColumn::make('per_minute')->label('Per min'),
                 IconColumn::make('allow_marketing')->label('Marketing')->boolean(),
-                TextColumn::make('device_model')->label('Phone')->visible(! static::isWhatsapp())->description(fn (SmsDevice $d) => $d->app_version ? 'app '.$d->app_version : null)->toggleable(),
             ])
             ->recordActions([
-                ...(static::isWhatsapp() ? [self::linkAction(), self::unlinkAction()] : []),
-                self::pairAction()->visible(fn (SmsDevice $d) => ! $d->runs_here),
+                self::linkAction(),
+                self::unlinkAction(),
+                self::pairAction()->visible(fn (SmsDevice $d) => $d->channel === 'sms' || ! $d->runs_here),
                 Actions\EditAction::make(),
                 Action::make('unpair')->label('Unpair')->icon('heroicon-o-link-slash')->color('danger')->requiresConfirmation()
-                    ->modalDescription(static::isWhatsapp() ? 'The server stops getting WhatsApp messages at once. Pair it again to use it.' : 'The phone stops getting SMS at once. Pair it again to use it.')
+                    ->modalDescription('It stops getting messages at once. Pair it again to use it.')
                     ->visible(fn (SmsDevice $d) => $d->isPaired() && ! $d->runs_here)
                     ->action(fn (SmsDevice $d) => $d->forceFill(['token_hash' => null])->save()),
             ])
             ->toolbarActions([Actions\DeleteBulkAction::make()])
-            ->emptyStateHeading(static::isWhatsapp() ? 'No WhatsApp server yet' : 'No phone yet')
-            ->emptyStateDescription(static::isWhatsapp()
-                ? 'Add a WhatsApp server, then press "Link WhatsApp" and scan the QR with WhatsApp on your phone.'
-                : 'Add a phone, then scan its pairing QR code with the GeckoX SMS app.');
+            ->emptyStateHeading('No sender yet')
+            ->emptyStateDescription('Add your WhatsApp number (press "Link WhatsApp" and scan the QR) or an Android phone with the GeckoX SMS app.');
     }
 
-    /** Shows the WhatsApp QR (or pairing code) live from the built-in server; scanning it links the number. */
     public static function linkAction(): Action
     {
         return Action::make('link')->icon('heroicon-o-qr-code')->color('success')
             ->label(fn (SmsDevice $d) => $d->linkState() === 'connected' ? 'WhatsApp status' : 'Link WhatsApp')
             ->modalHeading('Link your WhatsApp number')->modalWidth('md')
             ->modalSubmitAction(false)->modalCancelActionLabel('Close')
-            ->visible(fn (SmsDevice $d) => $d->runs_here || $d->isPaired())
+            ->visible(fn (SmsDevice $d) => $d->channel === 'whatsapp' && ($d->runs_here || $d->isPaired()))
             ->mountUsing(function (SmsDevice $d) {
                 $d->forceFill(['link_requested_at' => now()])->save();
                 // Get its folder ready now, so the WhatsApp cron job can start it within a minute.
@@ -169,7 +159,7 @@ class SmsDeviceResource extends Resource
     {
         return Action::make('unlink')->label('Unlink WhatsApp')->icon('heroicon-o-link-slash')->color('danger')->requiresConfirmation()
             ->modalDescription('The server logs out of your WhatsApp number and stops sending. You can link it again any time.')
-            ->visible(fn (SmsDevice $d) => $d->linkState() === 'connected')
+            ->visible(fn (SmsDevice $d) => $d->channel === 'whatsapp' && $d->linkState() === 'connected')
             ->action(fn (SmsDevice $d) => $d->forceFill(['link_command' => 'logout'])->save());
     }
 
@@ -192,11 +182,6 @@ class SmsDeviceResource extends Resource
 
                 return view('filament.sms.pair', ['device' => $d, 'code' => $code, 'svg' => $svg, 'server' => url('/'), 'minutes' => (int) setting('sms.pairing_minutes', 15)]);
             });
-    }
-
-    public static function addLabel(): string
-    {
-        return static::isWhatsapp() ? 'Add WhatsApp server' : 'Add phone';
     }
 
     public static function getPages(): array
