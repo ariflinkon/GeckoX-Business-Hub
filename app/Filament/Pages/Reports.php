@@ -77,12 +77,12 @@ class Reports extends Page
         [$from, $to] = ReportData::period($this->range);
 
         return Sheet::download('orders-'.$from->format('Y-m-d').'-to-'.$to->format('Y-m-d'), $format,
-            ['order', 'paid_at', 'customer', 'email', 'item', 'amount', 'refunded', 'net', 'method', 'renewal', 'source', 'campaign'],
+            ['customer', 'phone', 'email', 'order', 'paid_at', 'item', 'amount', 'refunded', 'net', 'method', 'renewal', 'source', 'campaign'],
             function () use ($from, $to) {
                 $rows = Order::whereIn('payment_status', ['paid', 'refunded'])->whereBetween('paid_at', [$from, $to])->orderBy('paid_at')->lazy(500);
                 foreach ($rows as $o) {
                     yield [
-                        $o->number, $o->paid_at?->format('Y-m-d H:i'), $o->customer_name, $o->email, $o->item_name, (float) $o->amount, (float) $o->refunded_amount,
+                        $o->customer_name, $o->phone, $o->email, $o->number, $o->paid_at?->format('Y-m-d H:i'), $o->item_name, (float) $o->amount, (float) $o->refunded_amount,
                         (float) $o->amount - (float) $o->refunded_amount, $o->manual_method ?: $o->payment_method, $o->is_renewal ? 'yes' : 'no',
                         $o->utm['source'] ?? $o->utm['utm_source'] ?? '', $o->utm['campaign'] ?? $o->utm['utm_campaign'] ?? '',
                     ];

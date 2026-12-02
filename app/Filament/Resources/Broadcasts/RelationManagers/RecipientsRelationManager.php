@@ -57,10 +57,10 @@ class RecipientsRelationManager extends RelationManager
                 Action::make('export')->label('Download CSV')->icon('heroicon-o-arrow-down-tray')->color('gray')
                     ->action(fn () => response()->streamDownload(function () {
                         $out = fopen('php://output', 'w');
-                        fputcsv($out, ['Name', 'E-mail', 'Phone', 'Status', 'Sent', 'Opened', 'Clicked', 'Unsubscribed']);
+                        fputcsv($out, ['Name', 'Phone', 'E-mail', 'Status', 'Sent', 'Opened', 'Clicked', 'Unsubscribed']);
                         $this->getOwnerRecord()->messages()->with('contact')->orderBy('id')->chunk(500, function ($rows) use ($out) {
                             foreach ($rows as $m) {
-                                fputcsv($out, [$m->contact?->name, $m->contact?->email, $m->contact?->phone, $m->status, $m->sent_at, $m->opened_at, $m->clicked_at, $m->unsubscribed_at]);
+                                fputcsv($out, [$m->contact?->name, $m->contact?->phone, $m->contact?->email, $m->status, $m->sent_at, $m->opened_at, $m->clicked_at, $m->unsubscribed_at]);
                             }
                         });
                         fclose($out);

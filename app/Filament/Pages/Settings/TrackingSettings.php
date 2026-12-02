@@ -9,6 +9,7 @@ use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Text;
 
 class TrackingSettings extends SettingsPage
 {
@@ -53,9 +54,14 @@ class TrackingSettings extends SettingsPage
                     TextInput::make('google_ads_id')->label('Google Ads ID')->placeholder('AW-XXXXXXXXX'),
                 ]),
                 Grid::make(2)->schema([
-                    TextInput::make('google_ads_purchase_label')->label('Purchase conversion label'),
-                    TextInput::make('google_ads_lead_label')->label('Lead conversion label'),
+                    TextInput::make('google_ads_purchase_label')->label('Purchase conversion label')->placeholder('AbC-D_efG12hIjK3lm')
+                        ->helperText('Counts a sale when a customer pays online (EPS) and comes back to the site, with the amount and order number. Manual payments you approve later are not counted here.'),
+                    TextInput::make('google_ads_lead_label')->label('Lead conversion label')->placeholder('XyZ9_aBcDeF8gHiJ')
+                        ->helperText('Counts a lead when someone sends a contact, enquiry or quotation form on the site.'),
                 ]),
+                Text::make('Where to find the labels: Google Ads → Goals → Conversions → New conversion action → Website. Make one action for "Purchase" and one for "Submit lead form", '
+                    .'choose "Set up the tag yourself" (or "Use Google tag"), and look at the event snippet: send_to: \'AW-123456789/AbC-D_efG12hIjK3lm\'. '
+                    .'The part before the slash goes in "Google Ads ID", the part after the slash is the label. Leave both labels empty if you do not run Google Ads.'),
             ]),
             Section::make('TikTok')->schema([
                 Grid::make(2)->schema([

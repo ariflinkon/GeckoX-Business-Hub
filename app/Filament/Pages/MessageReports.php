@@ -344,6 +344,13 @@ class MessageReports extends Page implements HasTable
             ?: $m->user?->name;
     }
 
+    protected static function personEmail(SmsMessage $m): ?string
+    {
+        return ($m->related instanceof MarketingMessage ? $m->related->contact?->email : null)
+            ?: ($m->related instanceof CheckoutCart ? $m->related->email : null)
+            ?: $m->user?->email;
+    }
+
     protected static function source(SmsMessage $m): string
     {
         if ($m->related instanceof MarketingMessage) {
@@ -369,10 +376,10 @@ class MessageReports extends Page implements HasTable
                         $q = ($this->getFilteredTableQuery() ?? $this->base())->with(['contact', 'broadcast', 'automation', 'order'])->reorder('id');
 
                         return Sheet::download('email-report-'.($from?->format('Y-m-d') ?? 'start').'-to-'.($to ?? now())->format('Y-m-d'), $data['format'],
-                            ['email', 'name', 'sent_for', 'status', 'sent_at', 'opened_at', 'clicked_at', 'unsubscribed_at', 'order', 'bought_at', 'error'],
+                            ['name', 'phone', 'email', 'sent_for', 'status', 'sent_at', 'opened_at', 'clicked_at', 'unsubscribed_at', 'order', 'bought_at', 'error'],
                             function () use ($q) {
                                 foreach ($q->lazyById(500) as $m) {
-                                    yield [$m->contact?->email, $m->contact?->name, self::emailSource($m), $m->status, $m->sent_at?->format('Y-m-d H:i'),
+                                    yield [$m->contact?->name, $m->contact?->phone, $m->contact?->email, self::emailSource($m), $m->status, $m->sent_at?->format('Y-m-d H:i'),
                                         $m->opened_at?->format('Y-m-d H:i'), $m->clicked_at?->format('Y-m-d H:i'), $m->unsubscribed_at?->format('Y-m-d H:i'),
                                         $m->order?->number, $m->purchased_at?->format('Y-m-d H:i'), $m->error];
                                 }
@@ -382,11 +389,11 @@ class MessageReports extends Page implements HasTable
                     $name = $this->channel.'-report-'.($from?->format('Y-m-d') ?? 'start').'-to-'.($to ?? now())->format('Y-m-d');
 
                     return Sheet::download($name, $data['format'],
-                        ['channel', 'number', 'name', 'message', 'sent_for', 'status', 'sent_at', 'delivered_at', 'seen_at', 'clicked_at', 'order', 'bought_at', 'error'],
+                        ['name', 'phone', 'email', 'channel', 'message', 'sent_for', 'status', 'sent_at', 'delivered_at', 'seen_at', 'clicked_at', 'order', 'bought_at', 'error'],
                         function () use ($q) {
                             foreach ($q->lazyById(500) as $m) {
                                 $click = $m->related instanceof MarketingMessage || $m->related instanceof CheckoutCart ? $m->related->clicked_at : null;
-                                yield [$m->channel, $m->to, self::person($m), $m->body, self::source($m), $m->read_at ? 'seen' : $m->status,
+                                yield [self::person($m), $m->to, self::personEmail($m), $m->channel, $m->body, self::source($m), $m->read_at ? 'seen' : $m->status,
                                     $m->sent_at?->format('Y-m-d H:i'), $m->delivered_at?->format('Y-m-d H:i'), $m->read_at?->format('Y-m-d H:i'),
                                     $click?->format('Y-m-d H:i'), $m->order?->number, $m->purchased_at?->format('Y-m-d H:i'), $m->error];
                             }
