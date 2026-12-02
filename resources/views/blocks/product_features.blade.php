@@ -8,7 +8,7 @@
                 <div class="reveal border-t border-line pb-6 pt-6" style="--d:{{ ($loop->index % 3) * 80 }}ms">
                     <x-site.icon :name="$f['icon'] ?? 'check-circle'" class="h-6 w-6 text-primary" />
                     <h3 class="mt-5 font-display text-lg font-semibold text-ink">{{ t($f['title'] ?? null) }}</h3>
-                    <p class="mt-2 text-[15px] leading-relaxed text-muted">{{ t($f['text'] ?? null) }}</p>
+                    <p class="mt-2 text-sm leading-relaxed text-muted">{{ t($f['text'] ?? null) }}</p>
                 </div>
             @endforeach
         </div>

@@ -29,7 +29,7 @@
                         <legend class="label">{{ __('site.estimator.features') }}</legend>
                         <div class="mt-2 grid gap-2 sm:grid-cols-2">
                             @foreach($extras as $ex)
-                                <label class="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-line px-4 py-3 text-[15px] transition hover:border-ink/40 has-checked:border-ink has-checked:bg-surface">
+                                <label class="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-line px-4 py-3 text-sm transition hover:border-ink/40 has-checked:border-ink has-checked:bg-surface">
                                     <span class="flex items-center gap-3"><input type="checkbox" data-extra data-price="{{ $ex['price'] }}" data-label="{{ $ex['label_en'] }}" class="h-4 w-4 accent-[var(--gx-primary)]">{{ $ex['label'] }}</span>
                                     <span class="text-sm text-muted">+{{ money($ex['price']) }}</span>
                                 </label>

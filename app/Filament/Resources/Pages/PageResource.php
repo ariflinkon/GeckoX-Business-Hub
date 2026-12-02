@@ -81,7 +81,7 @@ class PageResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('title')->label('Title')->formatStateUsing(fn ($record) => $record->tr('title', 'en'))->description(fn ($record) => $record->tr('title', 'bn'))->searchable(query: fn ($query, $search) => $query->where('title', 'like', "%{$search}%"))->wrap(),
+                TextColumn::make('title')->label('Title')->state(fn ($record) => $record->tr('title', 'en'))->description(fn ($record) => $record->tr('title', 'bn'))->searchable(query: fn ($query, $search) => $query->where('title', 'like', "%{$search}%"))->wrap(),
                 TextColumn::make('slug')->formatStateUsing(fn ($state, $record) => $record->is_home ? '/ (home)' : '/'.$state)->url(fn ($record) => $record->url(), true)->color('primary'),
                 TextColumn::make('layout')->badge(),
                 TextColumn::make('status')->badge()->color(fn ($state) => $state === 'published' ? 'success' : 'gray'),

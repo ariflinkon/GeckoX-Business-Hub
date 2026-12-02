@@ -79,7 +79,7 @@ class ServiceResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('title')->label('Title')->formatStateUsing(fn ($record) => $record->tr('title', 'en'))->description(fn ($record) => $record->tr('title', 'bn'))->searchable(query: fn ($query, $search) => $query->where('title', 'like', "%{$search}%"))->wrap(),
+                TextColumn::make('title')->label('Title')->state(fn ($record) => $record->tr('title', 'en'))->description(fn ($record) => $record->tr('title', 'bn'))->searchable(query: fn ($query, $search) => $query->where('title', 'like', "%{$search}%"))->wrap(),
                 TextColumn::make('division')->badge()->color(fn ($state) => $state === 'studio' ? 'warning' : 'info'),
                 TextColumn::make('starting_price')->money('BDT')->label('From'),
                 IconColumn::make('is_featured')->boolean()->label('Featured'),

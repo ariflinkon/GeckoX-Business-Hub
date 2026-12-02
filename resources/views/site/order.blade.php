@@ -39,7 +39,7 @@
                     <p class="text-muted">{{ __('site.order.pending') }}</p>
                 @endif
 
-                <dl class="mt-8 grid gap-4 border-t border-line pt-6 sm:grid-cols-2 text-[15px]">
+                <dl class="mt-8 grid gap-4 border-t border-line pt-6 sm:grid-cols-2 text-sm">
                     <div><dt class="text-muted text-sm">{{ __('site.order.number') }}</dt><dd class="font-semibold">{{ $order->number }}</dd></div>
                     <div><dt class="text-muted text-sm">{{ __('site.order.amount') }}</dt><dd class="font-semibold">{{ money($order->amount, $order->currency) }}</dd></div>
                     <div class="sm:col-span-2"><dt class="text-muted text-sm">{{ __('site.pages.products') }}</dt><dd class="font-semibold">@if($order->plan){{ $order->plan->product?->tr('name') ?? $order->item_name }} · {{ $order->plan->tr('name') }}@else{{ $order->item_name }}@endif</dd></div>

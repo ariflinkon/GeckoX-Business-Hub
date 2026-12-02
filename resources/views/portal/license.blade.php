@@ -21,13 +21,13 @@
             <h2 class="font-display text-lg font-semibold">{{ __('portal.license_key') }}</h2>
             @if($key)
                 <div class="pt-key mt-4">
-                    <code class="min-w-0 flex-1 truncate font-mono text-[15px]" id="lic-key-mask" @if(session('reveal')) hidden @endif>{{ str_repeat('•', 6) }}-{{ $license->key_hint }}</code>
-                    <code class="min-w-0 flex-1 break-all font-mono text-[15px]" id="lic-key" @unless(session('reveal')) hidden @endunless>{{ $key }}</code>
+                    <code class="min-w-0 flex-1 truncate font-mono text-sm" id="lic-key-mask" @if(session('reveal')) hidden @endif>{{ str_repeat('•', 6) }}-{{ $license->key_hint }}</code>
+                    <code class="min-w-0 flex-1 break-all font-mono text-sm" id="lic-key" @unless(session('reveal')) hidden @endunless>{{ $key }}</code>
                     <button type="button" class="text-xs font-semibold text-muted hover:text-ink" data-toggle="#lic-key" onclick="document.getElementById('lic-key-mask').toggleAttribute('hidden')">{{ __('portal.show') }}</button>
                     <button type="button" class="text-xs font-semibold text-primary" data-copy="{{ $key }}" data-copied="{{ __('portal.copied') }}">{{ __('portal.copy') }}</button>
                 </div>
             @else
-                <div class="pt-key mt-4"><code class="font-mono text-[15px]">{{ str_repeat('•', 6) }}-{{ $license->key_hint ?: '????' }}</code></div>
+                <div class="pt-key mt-4"><code class="font-mono text-sm">{{ str_repeat('•', 6) }}-{{ $license->key_hint ?: '????' }}</code></div>
                 <p class="mt-2 text-sm text-muted">{{ __('portal.key_hidden') }}</p>
             @endif
             <p class="mt-3 font-mono text-xs text-muted">{{ $license->license_id }}</p>

@@ -10,7 +10,7 @@
             <img src="{{ media($p->cover) }}" alt="{{ $p->tr('name') }}" loading="lazy" class="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]">
         @else
             <div class="flex h-full flex-col justify-between p-5 sm:p-6">
-                <span class="flex items-center justify-between gap-3 text-[12.5px] font-medium text-muted">
+                <span class="flex items-center justify-between gap-3 text-xs font-medium text-muted">
                     <span>{{ $kind }}</span>
                     @if($p->logo)<img src="{{ media($p->logo) }}" alt="" class="h-9 w-9 rounded-lg bg-white object-contain p-1">@elseif($p->hosting)<span>{{ __('site.hosting.'.$p->hosting) }}</span>@endif
                 </span>
@@ -22,16 +22,16 @@
         <div class="flex items-start justify-between gap-4">
             <div class="min-w-0">
                 @if($p->cover)
-                    <p class="text-[13px] text-muted">{{ $kind }}@if($p->hosting) · {{ __('site.hosting.'.$p->hosting) }}@endif</p>
+                    <p class="text-xs text-muted">{{ $kind }}@if($p->hosting) · {{ __('site.hosting.'.$p->hosting) }}@endif</p>
                     <h3 class="mt-0.5 font-display text-[1.15rem] font-semibold leading-snug text-ink">{{ $p->tr('name') }}</h3>
                 @else
-                    <p class="text-[14.5px] leading-relaxed text-muted line-clamp-2">{{ $p->tr('tagline') }}</p>
+                    <p class="text-sm leading-relaxed text-muted line-clamp-2">{{ $p->tr('tagline') }}</p>
                 @endif
             </div>
             <span class="mt-1 grid h-9 w-9 shrink-0 place-items-center rounded-full border border-line text-ink transition group-hover:border-transparent group-hover:bg-primary group-hover:text-primary-ink" aria-hidden="true">→</span>
         </div>
-        @if($p->cover)<p class="mt-2 text-[14.5px] leading-relaxed text-muted line-clamp-2">{{ $p->tr('tagline') }}</p>@endif
-        <p class="mt-auto pt-4 text-[14px]">
+        @if($p->cover)<p class="mt-2 text-sm leading-relaxed text-muted line-clamp-2">{{ $p->tr('tagline') }}</p>@endif
+        <p class="mt-auto pt-4 text-sm">
             @if($price && $price['amount'] > 0)
                 <span class="text-muted">{{ __('site.home.from') }}</span> <span class="font-semibold text-ink">{{ money($price['amount'], $price['currency']) }}</span><span class="text-muted">{{ $start->periodLabel() }}</span>
             @else

@@ -59,7 +59,7 @@ class CareerOpeningResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('title')->label('Title')->formatStateUsing(fn ($record) => $record->tr('title', 'en'))->description(fn ($record) => $record->tr('title', 'bn'))->searchable(query: fn ($query, $search) => $query->where('title', 'like', "%{$search}%"))->wrap(),
+                TextColumn::make('title')->label('Title')->state(fn ($record) => $record->tr('title', 'en'))->description(fn ($record) => $record->tr('title', 'bn'))->searchable(query: fn ($query, $search) => $query->where('title', 'like', "%{$search}%"))->wrap(),
                 TextColumn::make('department'),
                 TextColumn::make('applications_count')->counts('applications')->label('Applications'),
                 TextColumn::make('deadline')->date(),

@@ -12,7 +12,7 @@
                     @if($pts->isNotEmpty())
                         <ul class="mt-8 grid gap-x-8 sm:grid-cols-2">
                             @foreach($pts as $p)
-                                <li class="flex items-center gap-2.5 border-b border-line py-3.5 text-[15px] text-ink"><x-site.icon name="check-circle" class="h-[18px] w-[18px] shrink-0 text-primary" />{{ $p }}</li>
+                                <li class="flex items-center gap-2.5 border-b border-line py-3.5 text-sm text-ink"><x-site.icon name="check-circle" class="h-[18px] w-[18px] shrink-0 text-primary" />{{ $p }}</li>
                             @endforeach
                         </ul>
                     @endif

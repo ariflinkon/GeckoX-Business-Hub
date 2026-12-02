@@ -77,8 +77,8 @@ class MenuItemResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('label')->formatStateUsing(fn ($record) => ($record->parent_id ? '↳ ' : '').$record->tr('label', 'en'))->description(fn ($record) => $record->tr('label', 'bn')),
-                TextColumn::make('group')->label('Category')->formatStateUsing(fn ($record) => $record->tr('group', 'en'))->toggleable(),
+                TextColumn::make('label')->state(fn ($record) => ($record->parent_id ? '↳ ' : '').$record->tr('label', 'en'))->description(fn ($record) => $record->tr('label', 'bn')),
+                TextColumn::make('group')->label('Category')->state(fn ($record) => $record->tr('group', 'en'))->toggleable(),
                 TextColumn::make('url'),
                 TextColumn::make('location')->badge(),
                 IconColumn::make('is_active')->boolean()->label('Visible'),

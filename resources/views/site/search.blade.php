@@ -15,7 +15,7 @@
                     <a href="{{ $r['url'] }}" class="group flex items-start gap-4 border-b border-line py-5 {{ $loop->first ? 'mt-4 border-t' : '' }}">
                         <x-site.icon :name="$r['icon'] ?: 'document-text'" class="mt-1 h-5 w-5 shrink-0 text-muted transition group-hover:text-primary" />
                         <span class="min-w-0 flex-1">
-                            <span class="text-[12.5px] font-medium text-muted">{{ $r['type_label'] }}</span>
+                            <span class="text-xs font-medium text-muted">{{ $r['type_label'] }}</span>
                             <span class="block text-[1.1rem] font-semibold text-ink decoration-1 underline-offset-4 group-hover:underline">{{ $r['title'] }}</span>
                             @if($r['text'])<span class="mt-0.5 block text-sm text-muted">{{ $r['text'] }}</span>@endif
                         </span>

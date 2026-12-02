@@ -57,7 +57,7 @@ class ProductCategoryResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('name')->formatStateUsing(fn ($record) => $record->tr('name', 'en'))->description(fn ($record) => $record->tr('name', 'bn')),
+                TextColumn::make('name')->state(fn ($record) => $record->tr('name', 'en'))->description(fn ($record) => $record->tr('name', 'bn')),
                 TextColumn::make('slug'),
                 TextColumn::make('license_keys')->label('License server')->badge()->placeholder('—'),
                 TextColumn::make('products_count')->counts('products')->label('Products'),

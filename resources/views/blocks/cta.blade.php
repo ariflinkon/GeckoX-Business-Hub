@@ -5,14 +5,14 @@
         <div class="reveal grid gap-6 py-12 md:grid-cols-[1.4fr_auto] md:items-center md:gap-10 md:py-16 {{ $style === 'dark' ? 'border-y border-line' : '' }}">
             <div>
                 <h2 class="font-display text-[1.9rem] font-semibold leading-[1.08] tracking-tight text-ink md:text-[2.5rem]" style="letter-spacing:-.03em">{!! nl2br(e(t($d['heading'] ?? null))) !!}</h2>
-                @if($s = t($d['text'] ?? null))<p class="mt-3 max-w-xl text-[16px] leading-relaxed text-muted">{{ $s }}</p>@endif
+                @if($s = t($d['text'] ?? null))<p class="mt-3 max-w-xl text-base leading-relaxed text-muted">{{ $s }}</p>@endif
             </div>
             <div class="flex flex-wrap items-center gap-x-6 gap-y-3">
                 @if($l = t($d['primary_label'] ?? null))
                     <a href="{{ url($d['primary_url'] ?? '/contact') }}" class="btn btn-dark !px-6">{{ $l }} <span class="gx-arrow" aria-hidden="true">→</span></a>
                 @endif
                 @if($l = t($d['secondary_label'] ?? null))
-                    <a href="{{ url($d['secondary_url'] ?? '/contact') }}" class="text-[15px] font-semibold text-ink"><span class="link-u">{{ $l }}</span></a>
+                    <a href="{{ url($d['secondary_url'] ?? '/contact') }}" class="text-sm font-semibold text-ink"><span class="link-u">{{ $l }}</span></a>
                 @endif
             </div>
         </div>

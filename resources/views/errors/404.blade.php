@@ -7,7 +7,7 @@
         <p class="gx-rise mx-auto mt-6 max-w-xl text-lg text-muted" style="--d:160ms">{{ __('site.errors.404_text') }}</p>
         <div class="gx-rise mt-10 flex flex-wrap items-center justify-center gap-x-7 gap-y-3" style="--d:240ms">
             <a href="{{ url('/') }}" class="btn btn-dark !px-5">{{ __('site.errors.home') }} <span class="gx-arrow" aria-hidden="true">→</span></a>
-            <a href="{{ url('/contact') }}" class="text-[15px] font-semibold text-ink"><span class="link-u">{{ __('site.common.contact_us') }}</span></a>
+            <a href="{{ url('/contact') }}" class="text-sm font-semibold text-ink"><span class="link-u">{{ __('site.common.contact_us') }}</span></a>
         </div>
     </div>
 </section>

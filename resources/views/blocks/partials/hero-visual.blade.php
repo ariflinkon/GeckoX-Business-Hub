@@ -16,23 +16,23 @@
 <div class="relative mx-auto max-w-[560px] lg:mr-0" aria-hidden="true">
     {{-- The app window sits straight on the page: no coloured panel behind it --}}
     <div class="frame relative">
-        <div class="frame-bar"><i></i><i></i><i></i><span class="ml-auto text-[11px] text-muted">{{ __('site.ui.example') }}</span></div>
+        <div class="frame-bar"><i></i><i></i><i></i><span class="ml-auto text-xs text-muted">{{ __('site.ui.example') }}</span></div>
         <div class="p-5 sm:p-7">
             <div class="flex flex-wrap items-end justify-between gap-3">
                 <div>
-                    <p class="text-[15px] font-semibold text-ink">{{ __('site.ui.report') }}</p>
-                    <p class="text-[12.5px] text-muted">{{ __('site.ui.last7') }}</p>
+                    <p class="text-sm font-semibold text-ink">{{ __('site.ui.report') }}</p>
+                    <p class="text-xs text-muted">{{ __('site.ui.last7') }}</p>
                 </div>
-                <div class="flex rounded-full bg-surface p-0.5 text-[12px] font-medium">
+                <div class="flex rounded-full bg-surface p-0.5 text-xs font-medium">
                     <span class="rounded-full bg-ink px-2.5 py-1 text-paper">Meta</span><span class="px-2.5 py-1 text-muted">Google</span><span class="px-2.5 py-1 text-muted">TikTok</span>
                 </div>
             </div>
             <div class="mt-6 grid grid-cols-3 gap-4">
                 @foreach([['orders', $n('1,284'), '+18%'], ['cpo', '৳'.$n('86'), '−12%'], ['roas', $n('4.6').'×', '+0.8']] as [$k, $v, $delta])
                     <div>
-                        <p class="truncate text-[11.5px] text-muted sm:text-[12.5px]">{{ __('site.ui.'.$k) }}</p>
+                        <p class="text-xs leading-snug text-muted">{{ __('site.ui.'.$k) }}</p>
                         <p class="mt-1 font-display text-[22px] font-semibold leading-none tracking-tight text-ink sm:text-[28px]">{{ $v }}</p>
-                        <p class="mt-1.5 text-[12px] font-semibold text-primary">{{ $n($delta) }}</p>
+                        <p class="mt-1.5 text-xs font-semibold text-primary">{{ $n($delta) }}</p>
                     </div>
                 @endforeach
             </div>
@@ -43,7 +43,7 @@
                     <path d="{{ $line }}" fill="none" stroke="var(--gx-ink)" stroke-width="2.25" stroke-linecap="round" class="draw"/>
                     <circle cx="{{ $last[0] }}" cy="{{ $last[1] }}" r="5" fill="var(--gx-accent-fixed)" stroke="var(--gx-ink)" stroke-width="2" class="gx-fade"/>
                 </svg>
-                <div class="mt-2 flex justify-between text-[11px] text-muted">@foreach($days as $d)<span>{{ $d }}</span>@endforeach</div>
+                <div class="mt-2 flex justify-between text-xs text-muted">@foreach($days as $d)<span>{{ $d }}</span>@endforeach</div>
             </div>
         </div>
     </div>
@@ -53,15 +53,15 @@
         <div class="flex items-center gap-2.5">
             <span class="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-ink text-paper"><x-site.icon name="shopping-bag" class="h-4 w-4" /></span>
             <span class="min-w-0 flex-1">
-                <span class="block text-[13px] font-semibold text-ink">{{ __('site.ui.new_order') }} #{{ $n('1042') }}</span>
-                <span class="block text-[12px] text-muted">{{ __('site.ui.paid_bkash') }} · ৳{{ $n('2,450') }}</span>
+                <span class="block text-xs font-semibold text-ink">{{ __('site.ui.new_order') }} #{{ $n('1042') }}</span>
+                <span class="block text-xs text-muted">{{ __('site.ui.paid_bkash') }} · ৳{{ $n('2,450') }}</span>
             </span>
         </div>
-        <p class="mt-3 flex items-center gap-1.5 border-t border-line pt-3 text-[12px] font-medium text-primary"><x-site.icon name="check-circle" class="h-4 w-4" />{{ __('site.ui.sms_sent') }}</p>
+        <p class="mt-3 flex items-center gap-1.5 border-t border-line pt-3 text-xs font-medium text-primary"><x-site.icon name="check-circle" class="h-4 w-4" />{{ __('site.ui.sms_sent') }}</p>
     </div>
 
     {{-- Live visitors chip --}}
-    <div class="float-y absolute -bottom-5 right-6 hidden items-center gap-2 rounded-full border border-line bg-paper px-3.5 py-2 text-[12.5px] font-semibold text-ink shadow-[0_16px_32px_-16px_rgba(0,0,0,.3)] sm:flex" style="animation-delay:-3s">
+    <div class="float-y absolute -bottom-5 right-6 hidden items-center gap-2 rounded-full border border-line bg-paper px-3.5 py-2 text-xs font-semibold text-ink shadow-[0_16px_32px_-16px_rgba(0,0,0,.3)] sm:flex" style="animation-delay:-3s">
         <span class="gx-pulse" aria-hidden="true"></span>{{ __('site.ui.live', ['n' => $n('38')]) }}
     </div>
 </div>

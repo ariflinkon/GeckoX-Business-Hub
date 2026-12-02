@@ -178,8 +178,8 @@ class ProductResource extends Resource
         return $table
             ->columns([
                 ImageColumn::make('logo')->disk('public_uploads')->square()->label(''),
-                TextColumn::make('name')->formatStateUsing(fn ($record) => $record->tr('name', 'en'))->description(fn ($record) => $record->tr('tagline', 'en'))->wrap(),
-                TextColumn::make('category.name')->label('Category')->formatStateUsing(fn ($record) => $record->category?->tr('name', 'en'))->placeholder('—'),
+                TextColumn::make('name')->state(fn ($record) => $record->tr('name', 'en'))->description(fn ($record) => $record->tr('tagline', 'en'))->wrap(),
+                TextColumn::make('category.name')->label('Category')->state(fn ($record) => $record->category?->tr('name', 'en'))->placeholder('—'),
                 TextColumn::make('license_product_code')->label('License code')->visible(static::software())->placeholder('—')
                     ->description(fn ($record) => $record->source === 'license' ? 'synced' : null),
                 TextColumn::make('plans_count')->counts('plans')->label('Plans'),

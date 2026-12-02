@@ -15,7 +15,7 @@
                 <details class="group border-b border-line py-6 [&_summary::-webkit-details-marker]:hidden">
                     <summary class="flex cursor-pointer list-none items-start justify-between gap-6 text-lg font-semibold text-ink">
                         {{ $f['q'] }}
-                        <span class="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-full border border-ink/15 text-ink transition duration-300 group-hover:border-ink group-open:rotate-45 group-open:border-ink group-open:bg-ink group-open:text-paper" aria-hidden="true"><svg viewBox="0 0 16 16" class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M8 3v10M3 8h10"/></svg></span>
+                        <span class="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-full border border-ink/15 text-ink transition duration-300 group-hover:border-ink group-open:rotate-45 group-open:border-ink group-open:bg-ink group-open:text-paper" aria-hidden="true"><svg viewBox="0 0 16 16" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M8 3v10M3 8h10"/></svg></span>
                     </summary>
                     <div class="prose-gx mt-3 pr-12 text-muted !text-base">{!! nl2br(e(strip_tags($f['a']))) !!}</div>
                 </details>

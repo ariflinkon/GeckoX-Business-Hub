@@ -25,12 +25,12 @@
     <div class="container-x">
         <div class="grid gap-10 border-b border-line py-16 lg:grid-cols-[1.5fr_1fr] lg:items-end lg:py-24">
             <div>
-                <p class="text-[15px] font-semibold text-spark">{{ __('site.footer.talk') }}</p>
+                <p class="text-sm font-semibold text-spark">{{ __('site.footer.talk') }}</p>
                 <a href="{{ url('/contact') }}" class="group mt-4 block font-display text-[2.6rem] font-semibold leading-[1.02] sm:text-6xl lg:text-[4.6rem]" style="letter-spacing:-.04em">
                     {{ __('site.footer.talk_cta') }}
                     <span class="inline-block text-spark transition group-hover:translate-x-2" aria-hidden="true">→</span>
                 </a>
-                <p class="mt-5 max-w-lg text-[16px] leading-relaxed text-muted">{{ __('site.footer.talk_sub') }}</p>
+                <p class="mt-5 max-w-lg text-base leading-relaxed text-muted">{{ __('site.footer.talk_sub') }}</p>
             </div>
             <div class="flex flex-wrap gap-3 lg:justify-end">
                 <a href="{{ url('/get-a-quote') }}" class="btn btn-primary">{{ __('site.nav.cta') }}</a>
@@ -46,11 +46,11 @@
         <div class="grid gap-8 py-12 lg:grid-cols-[1fr_2fr] lg:gap-16 lg:py-16">
             <div class="max-w-sm">
                 <x-site.logo :dark="true" />
-                <p class="mt-4 text-[15px] leading-relaxed text-muted">{{ t(setting('general.tagline')) }}</p>
+                <p class="mt-4 text-sm leading-relaxed text-muted">{{ t(setting('general.tagline')) }}</p>
 
                 <form action="{{ route('subscribe') }}" method="post" class="mt-7">
                     @csrf
-                    <label for="nl-email" class="text-[13px] font-semibold text-ink">{{ __('site.footer.newsletter') }}</label>
+                    <label for="nl-email" class="text-xs font-semibold text-ink">{{ __('site.footer.newsletter') }}</label>
                     <div class="mt-2 flex rounded-full border border-line bg-surface p-1 transition focus-within:border-spark">
                         <input id="nl-email" type="email" name="email" required placeholder="you@company.com" autocomplete="email" class="min-w-0 flex-1 bg-transparent px-4 text-sm text-ink placeholder:text-muted focus:outline-none">
                         <button class="btn btn-primary btn-sm">{{ __('site.form.subscribe') }}</button>
@@ -62,7 +62,7 @@
                 @if($socials->isNotEmpty())
                     <div class="mt-5 flex flex-wrap gap-x-4 gap-y-2">
                         @foreach($socials as $s)
-                            <a href="{{ $s['url'] }}" target="_blank" rel="noopener" class="text-[13.5px] font-medium text-muted transition hover:text-spark">{{ $s['network'] ?? 'Link' }} ↗</a>
+                            <a href="{{ $s['url'] }}" target="_blank" rel="noopener" class="text-xs font-medium text-muted transition hover:text-spark">{{ $s['network'] ?? 'Link' }} ↗</a>
                         @endforeach
                     </div>
                 @endif
@@ -75,11 +75,11 @@
                     @if($links->isNotEmpty())
                         <div class="border-b border-line sm:border-0">
                             <input type="checkbox" id="ft-{{ $location }}" class="peer sr-only">
-                            <label for="ft-{{ $location }}" class="flex cursor-pointer select-none items-center justify-between gap-2 py-3.5 text-[15px] font-semibold text-ink peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-spark peer-checked:[&_svg]:rotate-180 sm:pointer-events-none sm:cursor-default sm:py-0">
+                            <label for="ft-{{ $location }}" class="flex cursor-pointer select-none items-center justify-between gap-2 py-3.5 text-sm font-semibold text-ink peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-spark peer-checked:[&_svg]:rotate-180 sm:pointer-events-none sm:cursor-default sm:py-0">
                                 {{ $col['name'] }}
                                 <x-site.icon name="chevron-down" class="h-4 w-4 text-muted transition sm:hidden" />
                             </label>
-                            <ul class="hidden grid-cols-2 gap-x-4 gap-y-2.5 pb-4 text-[14px] text-muted peer-checked:grid sm:mt-4 sm:grid sm:grid-cols-1 sm:pb-0">
+                            <ul class="hidden grid-cols-2 gap-x-4 gap-y-2.5 pb-4 text-sm text-muted peer-checked:grid sm:mt-4 sm:grid sm:grid-cols-1 sm:pb-0">
                                 @foreach($links as $l)
                                     <li><a href="{{ $l->href() }}" class="transition hover:text-ink" @if($l->new_tab) target="_blank" rel="noopener" @endif>{{ $l->tr('label') }}</a></li>
                                 @endforeach
@@ -98,8 +98,8 @@
                     <{{ $tag }} @if(!empty($f['href'])) href="{{ $f['href'] }}" @if(!empty($f['external'])) target="_blank" rel="noopener" @endif @endif class="group flex min-w-0 items-start gap-3">
                         <x-site.icon :name="$f['icon']" class="mt-0.5 h-5 w-5 shrink-0 text-spark" />
                         <span class="min-w-0">
-                            <span class="block text-[12.5px] font-medium text-muted">{{ $f['label'] }}</span>
-                            <span class="mt-0.5 block break-words text-[14.5px] leading-snug text-ink {{ !empty($f['href']) ? 'decoration-1 underline-offset-4 group-hover:underline' : '' }}">{{ $f['value'] }}</span>
+                            <span class="block text-xs font-medium text-muted">{{ $f['label'] }}</span>
+                            <span class="mt-0.5 block break-words text-sm leading-snug text-ink {{ !empty($f['href']) ? 'decoration-1 underline-offset-4 group-hover:underline' : '' }}">{{ $f['value'] }}</span>
                             @if(!empty($f['sub']))<span class="mt-0.5 block text-xs text-muted">{{ $f['sub'] }}</span>@endif
                         </span>
                     </{{ $tag }}>
@@ -119,7 +119,7 @@
         @endif
 
         {{-- Legal line --}}
-        <div class="mt-8 flex flex-col gap-4 border-t border-line py-6 text-[13px] text-muted md:flex-row md:items-center md:justify-between">
+        <div class="mt-8 flex flex-col gap-4 border-t border-line py-6 text-xs text-muted md:flex-row md:items-center md:justify-between">
             <div class="space-y-1.5">
                 <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5">
                     <span>© {{ bn_digits(date('Y')) }} {{ t(setting('general.site_name')) }}. {{ __('site.footer.rights') }}</span>
@@ -131,7 +131,7 @@
                 @if($note)<p>{{ implode(' · ', $note) }}</p>@endif
             </div>
             <div class="flex items-center gap-2 self-start md:self-auto">
-                <button type="button" data-theme-toggle aria-pressed="false" class="inline-flex h-8 items-center gap-2 rounded-full border border-line px-3 text-[12.5px] font-medium text-ink/80 transition hover:border-ink" aria-label="{{ __('site.nav.theme') }}"><x-site.icon name="moon" class="theme-icon-light h-4 w-4" /><x-site.icon name="sun" class="theme-icon-dark h-4 w-4" />{{ __('site.nav.theme') }}</button>
+                <button type="button" data-theme-toggle aria-pressed="false" class="inline-flex h-10 items-center gap-2 rounded-full border border-line px-4 text-sm font-medium text-ink/80 transition hover:border-ink" aria-label="{{ __('site.nav.theme') }}"><x-site.icon name="moon" class="theme-icon-light h-[18px] w-[18px] shrink-0" /><x-site.icon name="sun" class="theme-icon-dark h-[18px] w-[18px] shrink-0" />{{ __('site.nav.theme') }}</button>
                 @include('partials.lang-switch', ['class' => '!border-white/15 [&_a]:!text-paper/70 [&_a[aria-current]]:!bg-paper [&_a[aria-current]]:!text-dark'])
             </div>
         </div>

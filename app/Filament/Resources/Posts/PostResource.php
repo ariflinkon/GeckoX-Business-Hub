@@ -71,7 +71,7 @@ class PostResource extends Resource
     {
         return $table
             ->columns([
-                ImageColumn::make('cover')->disk('public_uploads')->label(''),                TextColumn::make('title')->label('Title')->formatStateUsing(fn ($record) => $record->tr('title', 'en'))->description(fn ($record) => $record->tr('title', 'bn'))->searchable(query: fn ($query, $search) => $query->where('title', 'like', "%{$search}%"))->wrap(),
+                ImageColumn::make('cover')->disk('public_uploads')->label(''),                TextColumn::make('title')->label('Title')->state(fn ($record) => $record->tr('title', 'en'))->description(fn ($record) => $record->tr('title', 'bn'))->searchable(query: fn ($query, $search) => $query->where('title', 'like', "%{$search}%"))->wrap(),
                 TextColumn::make('category.slug')->label('Category'),
                 TextColumn::make('status')->badge()->color(fn ($state) => $state === 'published' ? 'success' : 'gray'),
                 TextColumn::make('published_at')->dateTime('d M Y')->sortable(),

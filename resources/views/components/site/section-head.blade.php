@@ -16,7 +16,7 @@
     @if($sub || $href)
         <div class="lg:pb-1.5">
             @if($sub)<p class="max-w-xl text-[16.5px] leading-relaxed {{ $dark ? 'text-paper/65' : 'text-muted' }}">{{ $sub }}</p>@endif
-            @if($href)<a href="{{ $href }}" class="group mt-4 inline-flex items-center gap-1.5 text-[15px] font-semibold {{ $dark ? 'text-paper' : 'text-ink' }}">{{ $link ?: __('site.common.view_all') }} <span class="transition group-hover:translate-x-0.5" aria-hidden="true">→</span></a>@endif
+            @if($href)<a href="{{ $href }}" class="group mt-4 inline-flex items-center gap-1.5 text-sm font-semibold {{ $dark ? 'text-paper' : 'text-ink' }}">{{ $link ?: __('site.common.view_all') }} <span class="transition group-hover:translate-x-0.5" aria-hidden="true">→</span></a>@endif
         </div>
     @endif
 </div>
