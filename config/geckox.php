@@ -23,6 +23,20 @@ return [
         'body_bn' => ['Noto Sans Bengali', 'Anek Bangla', 'Noto Serif Bengali', 'Baloo Da 2', 'Tiro Bangla'],
     ],
 
+    // Daily exchange rate for dollar prices (App\Services\UsdRate). Sources are tried in order: free, no key,
+    // updated at least daily. A rate outside min-max is ignored; a daily change above max_jump (15%) waits
+    // for the admin's "Update USD rate now" so a bad feed never reprices the shop overnight.
+    'usd_rate' => [
+        'sources' => [
+            'open.er-api.com' => ['url' => 'https://open.er-api.com/v6/latest/USD', 'path' => 'rates.BDT'],
+            'currency-api' => ['url' => 'https://latest.currency-api.pages.dev/v1/currencies/usd.json', 'path' => 'usd.bdt'],
+            'currency-api (jsDelivr)' => ['url' => 'https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/usd.json', 'path' => 'usd.bdt'],
+        ],
+        'min' => 50,
+        'max' => 500,
+        'max_jump' => 0.15,
+    ],
+
     'defaults' => [
         'general' => [
             'timezone' => 'Asia/Dhaka',     // business hours, reminders and quiet hours use this
@@ -155,6 +169,8 @@ return [
             'usd_enabled' => true,
             // Taka per US dollar, for plans without their own USD price (0 = show those plans in Taka only).
             'usd_rate' => 122,
+            'usd_auto' => true,              // update usd_rate from the market every morning (see usd_rate below)
+            'usd_rate_adjust' => 0,          // ৳ added to (or, if negative, taken from) the market rate
             'usd_round' => 'whole',          // whole ($39) | 99 ($38.99)
             'quote_valid_days' => 14,
             'quote_deposit' => 50,

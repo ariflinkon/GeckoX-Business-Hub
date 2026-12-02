@@ -43,4 +43,16 @@ class AdminListsTest extends TestCase
             ->filterTable('customer', true)->assertOk()->filterTable('customer', false)->assertOk()
             ->filterTable('unsubscribed', true)->assertOk();
     }
+
+    public function test_bilingual_names_show_once_in_lists(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => 'admin']));
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+        $product = \App\Models\Product::query()->whereNotNull('product_category_id')->firstOrFail();
+        $name = $product->tr('name', 'en');
+        $category = $product->category->tr('name', 'en');
+
+        Livewire::test(\App\Filament\Resources\Products\Pages\ListProducts::class)->assertOk()
+            ->assertSee($name)->assertDontSee($name.', '.$name)->assertDontSee($category.', '.$category);
+    }
 }
