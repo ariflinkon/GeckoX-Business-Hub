@@ -51,7 +51,7 @@ class PageResource extends Resource
                 ]),
                 Tab::make('Settings')->icon('heroicon-o-cog-6-tooth')->schema([
                     Grid::make(3)->schema([
-                        Fields::slug()->rule(Slugs::forPage()),
+                        Fields::slug()->rule(fn () => Slugs::forPage()),
                         Select::make('layout')->options(['default' => 'Standard (header + footer)', 'landing' => 'Landing page (minimal header, for ads)', 'blank' => 'Blank (no header/footer)'])->default('default')->required()->native(false),
                         Select::make('status')->options(['published' => 'Published', 'draft' => 'Draft (only admins can see it)'])->default('published')->required()->native(false),
                     ]),

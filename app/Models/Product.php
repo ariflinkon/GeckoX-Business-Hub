@@ -28,6 +28,25 @@ class Product extends Model
     /** Where a cloud product runs: on GeckoX's cloud, on the customer's server, or either. */
     public const HOSTING = ['cloud' => 'GeckoX cloud', 'self_hosted' => 'Self-hosted (customer\'s server)', 'both' => 'Cloud or self-hosted'];
 
+    /** What a product installed on the customer's own device runs on, by category. */
+    public const PLATFORMS = [
+        'desktop' => ['windows' => 'Windows PC', 'mac' => 'Mac', 'windows_mac' => 'Windows and Mac'],
+        'mobile' => ['android' => 'Android', 'ios' => 'iPhone', 'android_ios' => 'Android and iPhone'],
+        'excel' => ['excel_windows' => 'Excel on Windows', 'excel_any' => 'Excel on Windows and Mac'],
+    ];
+
+    /** The "Where it runs" choices that make sense for a category: servers for cloud software, devices for the rest. */
+    public static function hostingOptions(?string $categorySlug): array
+    {
+        return self::PLATFORMS[$categorySlug] ?? self::HOSTING;
+    }
+
+    /** Every value "Where it runs" can hold (cloud and device), for imports and checks. */
+    public static function allHosting(): array
+    {
+        return array_merge(self::HOSTING, ...array_values(self::PLATFORMS));
+    }
+
     protected static function booted(): void
     {
         // The Products mega menu and search are built from this table.
