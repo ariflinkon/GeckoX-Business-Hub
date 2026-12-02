@@ -2,14 +2,36 @@
 
 namespace App\Providers;
 
+use App\Filament\Support\LeanAssetManager;
 use App\Http\Middleware\HandleRedirects;
+use App\Models\Campaign;
+use App\Models\CareerOpening;
+use App\Models\Category;
+use App\Models\Client;
+use App\Models\Coupon;
+use App\Models\Faq;
 use App\Models\MenuItem;
+use App\Models\Page;
+use App\Models\Plan;
+use App\Models\Post;
+use App\Models\Product;
+use App\Models\ProductCategory;
+use App\Models\Project;
 use App\Models\Redirect;
+use App\Models\Service;
 use App\Models\Setting;
+use App\Models\TeamMember;
+use App\Models\Testimonial;
+use App\Services\Marketing\Contacts;
+use App\Support\AdminCache;
+use App\Support\IconSprite;
 use App\Support\Menu;
+use App\Support\PageCache;
 use App\Support\Settings;
+use Filament\Support\Assets\AssetManager;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -17,16 +39,18 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(Settings::class);
-        $this->app->scoped(\App\Support\IconSprite::class);
+        $this->app->scoped(IconSprite::class);
+        // Registered after Filament's own binding, so the panel uses the lighter asset list.
+        $this->app->scoped(AssetManager::class, fn () => new LeanAssetManager);
     }
 
     public function boot(): void
     {
         Paginator::defaultView('pagination::tailwind');
 
-        foreach (\App\Support\AdminCache::WATCH as $model) {
-            $model::saved(fn () => \App\Support\AdminCache::bump());
-            $model::deleted(fn () => \App\Support\AdminCache::bump());
+        foreach (AdminCache::WATCH as $model) {
+            $model::saved(fn () => AdminCache::bump());
+            $model::deleted(fn () => AdminCache::bump());
         }
         MenuItem::saved(fn () => Menu::flush());
         MenuItem::deleted(fn () => Menu::flush());
@@ -34,20 +58,20 @@ class AppServiceProvider extends ServiceProvider
         Redirect::saved(fn () => Cache::forget(HandleRedirects::CACHE_KEY));
         Redirect::deleted(fn () => Cache::forget(HandleRedirects::CACHE_KEY));
 
-        \App\Services\Marketing\Contacts::listen();
+        Contacts::listen();
 
         // Any change to what visitors see rebuilds the cached pages (orders, leads and users do not).
-        foreach ([\App\Models\Campaign::class, \App\Models\CareerOpening::class, \App\Models\Category::class, \App\Models\Client::class, \App\Models\Coupon::class,
-            \App\Models\Faq::class, \App\Models\MenuItem::class, \App\Models\Page::class, \App\Models\Plan::class, \App\Models\Post::class, \App\Models\Product::class,
-            \App\Models\ProductCategory::class, \App\Models\Project::class, \App\Models\Redirect::class, \App\Models\Service::class, \App\Models\Setting::class,
-            \App\Models\TeamMember::class, \App\Models\Testimonial::class] as $model) {
-            $model::saved(fn () => \App\Support\PageCache::flush());
-            $model::deleted(fn () => \App\Support\PageCache::flush());
+        foreach ([Campaign::class, CareerOpening::class, Category::class, Client::class, Coupon::class,
+            Faq::class, MenuItem::class, Page::class, Plan::class, Post::class, Product::class,
+            ProductCategory::class, Project::class, Redirect::class, Service::class, Setting::class,
+            TeamMember::class, Testimonial::class] as $model) {
+            $model::saved(fn () => PageCache::flush());
+            $model::deleted(fn () => PageCache::flush());
         }
 
         // Force https links when the site is served behind Hostinger's proxy with APP_URL=https://…
         if (str_starts_with((string) config('app.url'), 'https://')) {
-            \Illuminate\Support\Facades\URL::forceScheme('https');
+            URL::forceScheme('https');
         }
     }
 }

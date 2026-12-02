@@ -2,6 +2,7 @@
 
 namespace App\Providers\Filament;
 
+use Filament\FontProviders\LocalFontProvider;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -18,6 +19,7 @@ use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
+use Illuminate\Support\HtmlString;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 use Throwable;
 
@@ -40,7 +42,7 @@ class AdminPanelProvider extends PanelProvider
             ->profile()
             ->brandName('GeckoX Admin')
             // Says which app this is: "Admin" in spark green here, "License Server" in aqua on the License Panel.
-            ->brandLogo(fn () => new \Illuminate\Support\HtmlString('<span class="gx-brand">GeckoX <span class="gx-app-tag">Admin</span></span>'))
+            ->brandLogo(fn () => new HtmlString('<span class="gx-brand">GeckoX <span class="gx-app-tag">Admin</span></span>'))
             ->brandLogoHeight('2rem')
             ->favicon(asset('favicon.svg'))
             // Brand colours from Admin → Theme & colours (Leaf for actions); the Pine frame is in filament/brand-style.
@@ -53,7 +55,12 @@ class AdminPanelProvider extends PanelProvider
                 'info' => Color::Sky,
                 'violet' => Color::Violet,
             ])
-            ->font('Outfit')
+            // The site's own self-hosted font files (Admin → Appearance), so the admin makes no request to a font CDN.
+            // Falls back to Bunny Fonts until the site fonts have been copied.
+            ->font('Outfit', provider: str_contains((string) setting('theme.font_faces'), "font-family:'Outfit'") ? LocalFontProvider::class : null)
+            // Pages swap in place without reloading the CSS and scripts. Links to the public website stay normal page loads.
+            ->spa()
+            ->spaUrlExceptions(fn () => self::siteUrls())
             ->renderHook(PanelsRenderHook::HEAD_END, fn () => view('filament.brand-style'))
             ->sidebarWidth('16rem')            // same 256px as the License Server sidebar, so the content area gets the room
             ->sidebarCollapsibleOnDesktop()
@@ -89,6 +96,25 @@ class AdminPanelProvider extends PanelProvider
                 DispatchServingFilamentEvent::class,
             ])
             ->authMiddleware([Authenticate::class]);
+    }
+
+    /**
+     * URL patterns of the public website (everything outside the admin), so SPA mode never tries to open a
+     * website page inside the admin frame.
+     *
+     * @return list<string>
+     */
+    public static function siteUrls(): array
+    {
+        $admin = trim((string) config('geckox.admin_path', 'panel'), '/');
+        $base = rtrim(url('/'), '/');
+        $first = collect(app('router')->getRoutes()->getRoutes())
+            ->map(fn ($route) => explode('/', trim($route->uri(), '/'))[0])
+            ->merge(['uploads', 'storage', 'build', 'images', 'fonts', 'license'])
+            ->reject(fn ($seg) => $seg === '' || $seg === $admin || str_starts_with($seg, '{') || str_starts_with($seg, 'livewire'))
+            ->unique()->values();
+
+        return [$base, $base.'/', ...$first->flatMap(fn ($seg) => [$base.'/'.$seg, $base.'/'.$seg.'/*', $base.'/'.$seg.'?*'])->all()];
     }
 
     /**

@@ -5,7 +5,17 @@
     $leaf = $hex(setting('theme.primary'), '#2A4E45');
     $spark = $hex(setting('theme.accent'), '#D8FF85');
     $cloud = $hex(setting('theme.surface'), '#F7F9F2');
+    // Only the Outfit files: Bangla text keeps the system font, so a "৳" alone does not pull in a 100 KB Bangla font.
+    $faces = collect(preg_split('/(?=@font-face)/', str_replace('<', '', (string) setting('theme.font_faces'))))
+        ->filter(fn ($face) => str_contains($face, "font-family:'Outfit'"))->implode("\n");
+    $latin = $faces ? (array) setting('theme.font_preload', []) : [];
 @endphp
+@if ($faces)
+    @if (filled($latin['en'] ?? null))
+        <link rel="preload" href="{{ $latin['en'] }}" as="font" type="font/woff2" crossorigin>
+    @endif
+    <style>{!! $faces !!}</style>
+@endif
 <style>
 :root{--gx-pine:{{ $pine }};--gx-leaf:{{ $leaf }};--gx-spark:{{ $spark }};--gx-cloud:{{ $cloud }}}
 .fi-body{background:var(--gx-cloud)}
