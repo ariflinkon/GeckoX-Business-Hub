@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\License;
 use App\Models\User;
+use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
@@ -17,7 +18,7 @@ class PortalTest extends TestCase
     protected function configureStore(): void
     {
         config(['services.gx_store' => ['url' => 'https://license.test', 'key_id' => 'gxk_test', 'secret' => 'store-secret', 'webhook_secret' => 'hook-secret']]);
-        $settings = app(\App\Support\Settings::class);
+        $settings = app(Settings::class);
         $settings->setGroup('license', ['enabled' => true, 'driver' => 'store'] + $settings->group('license'));
     }
 

@@ -27,14 +27,25 @@ class Ticket extends Model
         });
     }
 
-    public function user() { return $this->belongsTo(User::class); }
+    public function user()
+    {
+        return $this->belongsTo(User::class);
+    }
 
-    public function assignee() { return $this->belongsTo(User::class, 'assigned_to'); }
+    public function assignee()
+    {
+        return $this->belongsTo(User::class, 'assigned_to');
+    }
 
-    public function messages() { return $this->hasMany(TicketMessage::class)->oldest('created_at')->oldest('id'); }
+    public function messages()
+    {
+        return $this->hasMany(TicketMessage::class)->oldest('created_at')->oldest('id');
+    }
 
     public static function statusColor(?string $s): string
     {
-        return match ($s) { 'open' => 'warning', 'answered' => 'info', default => 'gray' };
+        return match ($s) {
+            'open' => 'warning', 'answered' => 'info', default => 'gray'
+        };
     }
 }

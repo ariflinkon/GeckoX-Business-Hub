@@ -12,6 +12,6 @@ class EditUser extends EditRecord
 
     protected function getHeaderActions(): array
     {
-        return [DeleteAction::make()];
+        return [DeleteAction::make()->visible(fn () => $this->record->canBeDeletedBy(auth()->user()))];
     }
 }

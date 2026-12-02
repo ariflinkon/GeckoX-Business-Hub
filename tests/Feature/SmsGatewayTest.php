@@ -3,10 +3,10 @@
 namespace Tests\Feature;
 
 use App\Filament\Pages\MessageReports;
+use App\Filament\Pages\Outbox;
+use App\Filament\Resources\SmsDevices\Pages\CreateSmsDevice;
 use App\Filament\Resources\SmsDevices\Pages\ListSmsDevices;
-use App\Filament\Resources\WhatsappDevices\Pages\CreateWhatsappDevice;
-use App\Filament\Resources\WhatsappDevices\Pages\ListWhatsappDevices;
-use App\Filament\Resources\WhatsappMessages\Pages\ListWhatsappMessages;
+use App\Filament\Resources\Users\Pages\ListUsers;
 use App\Models\Contact;
 use App\Models\MarketingMessage;
 use App\Models\Order;
@@ -17,10 +17,13 @@ use App\Services\OrderFulfillment;
 use App\Services\SmsGateway;
 use App\Services\WhatsappRunner;
 use App\Support\Settings;
+use Filament\Actions\Testing\TestAction;
+use Filament\Facades\Filament;
 use Illuminate\Console\Scheduling\CallbackEvent;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
+use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -120,7 +123,7 @@ class SmsGatewayTest extends TestCase
     {
         $this->pairedPhone();
         $admin = User::factory()->create(['role' => 'admin']);
-        foreach (['/panel/sms-devices', '/panel/sms-devices/create', '/panel/sms-messages', '/panel/sms-settings'] as $path) {
+        foreach (['/panel/senders', '/panel/senders/create', '/panel/outbox', '/panel/outbox?channel=email', '/panel/sms-settings', '/panel/outreach-templates'] as $path) {
             $this->actingAs($admin)->get($path)->assertOk();
         }
         $phone = SmsDevice::create(['name' => 'Second']);
@@ -131,28 +134,62 @@ class SmsGatewayTest extends TestCase
         $this->assertSame(2, SmsMessage::partsFor(str_repeat('ক', 71)));
     }
 
-    public function test_sms_and_whatsapp_have_their_own_lists_and_outboxes(): void
+    public function test_one_senders_list_and_one_outbox_with_a_channel_switch(): void
     {
         $admin = User::factory()->create(['role' => 'admin']);
-        SmsDevice::create(['name' => 'Office GP']);
-        SmsDevice::create(['name' => 'WA server', 'channel' => 'whatsapp']);
+        $phone = SmsDevice::create(['name' => 'Office GP']);
+        $wa = SmsDevice::create(['name' => 'WA server', 'channel' => 'whatsapp']);
         $gateway = app(SmsGateway::class);
         $gateway->queue('01711000001', 'Hello by SMS', 'transactional', ['force' => true]);
         $gateway->queue('01711000002', 'Hello on WhatsApp', 'transactional', ['force' => true, 'channel' => 'whatsapp']);
 
-        $this->actingAs($admin)->get('/panel/sms-devices')->assertOk()->assertSee('Office GP')->assertDontSee('WA server');
-        $this->actingAs($admin)->get('/panel/whatsapp-servers')->assertOk()->assertSee('WA server')->assertDontSee('Office GP');
-        $this->actingAs($admin)->get('/panel/whatsapp-servers/create')->assertOk();
-        $this->actingAs($admin)->get('/panel/sms-messages')->assertOk()->assertSee('SMS outbox')->assertSee('Hello by SMS')->assertDontSee('Hello on WhatsApp');
-        $this->actingAs($admin)->get('/panel/whatsapp-outbox')->assertOk()->assertSee('WhatsApp outbox')->assertSee('Hello on WhatsApp')->assertDontSee('Hello by SMS');
+        // One list of senders, with a switch for WhatsApp numbers and SMS phones.
+        Livewire::actingAs($admin)->test(ListSmsDevices::class)->assertCanSeeTableRecords([$phone, $wa])
+            ->set('activeTab', 'whatsapp')->assertCanSeeTableRecords([$wa])->assertCanNotSeeTableRecords([$phone])
+            ->set('activeTab', 'sms')->assertCanSeeTableRecords([$phone])->assertCanNotSeeTableRecords([$wa]);
 
-        // A server added on the WhatsApp page is a WhatsApp server; the send button there queues WhatsApp.
-        Livewire::actingAs($admin)->test(CreateWhatsappDevice::class)
+        // A WhatsApp number added in the admin runs on the built-in server, so linking shows a QR.
+        Livewire::withQueryParams(['tab' => 'whatsapp'])->actingAs($admin)->test(CreateSmsDevice::class)
             ->fillForm(['name' => 'Second WA', 'per_minute' => 3, 'per_day' => 100])->call('create')->assertHasNoFormErrors();
-        $this->assertSame('whatsapp', SmsDevice::where('name', 'Second WA')->value('channel'));
-        Livewire::actingAs($admin)->test(ListWhatsappMessages::class)
-            ->callAction('send', ['to' => '01711000003', 'body' => 'Typed in admin', 'purpose' => 'transactional']);
+        $second = SmsDevice::where('name', 'Second WA')->first();
+        $this->assertSame('whatsapp', $second->channel);
+        $this->assertTrue($second->runs_here);
+
+        // One outbox: WhatsApp, SMS and e-mail behind a switch inside the page.
+        $this->actingAs($admin)->get('/panel/outbox')->assertOk()->assertSee('Hello on WhatsApp')->assertDontSee('Hello by SMS')->assertSee('E-mail');
+        $this->actingAs($admin)->get('/panel/outbox?channel=sms')->assertOk()->assertSee('Hello by SMS')->assertDontSee('Hello on WhatsApp');
+        Livewire::actingAs($admin)->test(Outbox::class)->set('channel', 'email')->assertSee('No e-mails yet')
+            ->set('channel', 'nonsense')->assertSet('channel', 'whatsapp')
+            ->callAction('send', ['channel' => 'whatsapp', 'to' => '01711000003', 'body' => 'Typed in admin', 'purpose' => 'transactional']);
         $this->assertSame('whatsapp', SmsMessage::where('body', 'Typed in admin')->value('channel'));
+    }
+
+    public function test_the_site_always_keeps_an_administrator(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $customer = User::factory()->create(['role' => 'customer']);
+        $this->assertFalse($admin->canBeDeletedBy($admin));
+        $this->assertTrue($customer->canBeDeletedBy($admin));
+
+        // The last admin can't be deleted or demoted, not even outside the admin screens.
+        $this->assertThrows(fn () => $admin->delete(), ValidationException::class);
+        $this->assertThrows(fn () => $admin->update(['role' => 'customer']), ValidationException::class);
+        $this->assertSame('admin', $admin->refresh()->role);
+
+        // The bulk delete skips your own account.
+        $this->actingAs($admin);
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+        Livewire::test(ListUsers::class)->assertOk()->assertCanSeeTableRecords([$admin, $customer])->selectTableRecords([$admin->getKey(), $customer->getKey()])
+            ->callAction(TestAction::make('delete')->table()->bulk());
+        $this->assertNotNull($admin->fresh());
+        $this->assertNull($customer->fresh());
+
+        // With a second admin, one can delete the other, but still never themselves.
+        $other = User::factory()->create(['role' => 'admin']);
+        $this->assertFalse($admin->canBeDeletedBy($admin));
+        $this->assertTrue($other->canBeDeletedBy($admin));
+        $other->delete();
+        $this->assertNull($other->fresh());
     }
 
     public function test_whatsapp_server_reports_seen_and_the_report_shows_seen_and_clicks(): void
@@ -245,7 +282,7 @@ class SmsGatewayTest extends TestCase
         $admin = User::factory()->create(['role' => 'admin']);
         $device->forceFill(['link_requested_at' => now()])->save();
         $this->withToken($config['token'])->postJson('/api/sms/v1/whatsapp/link', ['state' => 'qr', 'qr' => '2@abc,def,ghi'])->assertOk()->assertJsonPath('want_link', true);
-        Livewire::actingAs($admin)->test(ListWhatsappDevices::class)
+        Livewire::actingAs($admin)->test(ListSmsDevices::class)
             ->assertCanSeeTableRecords([$device])->assertSee('Waiting for scan')
             ->mountTableAction('link', $device)->assertMountedActionModalSee('Linked devices')->assertMountedActionModalSeeHtml('<svg');
         $this->assertFileExists($runner->dir($device).'/enabled'); // opening the window lets run.sh start it at once
@@ -274,7 +311,7 @@ class SmsGatewayTest extends TestCase
         $device->refresh();
         $this->assertSame('connected', $device->linkState());
         $this->assertSame('+8801711000001', $device->phone_number);
-        Livewire::actingAs($admin)->test(ListWhatsappDevices::class)->assertSee('Linked')
+        Livewire::actingAs($admin)->test(ListSmsDevices::class)->assertSee('Linked')
             ->callTableAction('unlink', $device);
         $this->withToken($config['token'])->postJson('/api/sms/v1/whatsapp/link', ['state' => 'connected', 'phone' => '8801711000001'])->assertJsonPath('command', 'logout');
 

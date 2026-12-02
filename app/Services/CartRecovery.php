@@ -6,6 +6,7 @@ use App\Mail\CartRecoveryMail;
 use App\Models\CheckoutCart;
 use App\Models\Order;
 use App\Models\Plan;
+use Carbon\CarbonInterface;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
 use Throwable;
@@ -80,7 +81,7 @@ class CartRecovery
     }
 
     /** @return array{emails:int, sms:int, lost:int, bought:int} */
-    public function run(?\Carbon\CarbonInterface $now = null): array
+    public function run(?CarbonInterface $now = null): array
     {
         $now ??= now();
         $out = ['emails' => 0, 'sms' => 0, 'lost' => 0, 'bought' => 0];

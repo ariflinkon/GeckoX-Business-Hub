@@ -69,7 +69,8 @@ class AdminPanelProvider extends PanelProvider
                 NavigationGroup::make('Website'),
                 NavigationGroup::make('Catalog'),
                 NavigationGroup::make('Sales'),
-                NavigationGroup::make('Marketing'),
+                NavigationGroup::make('Outreach Hub'),
+                NavigationGroup::make('Ads & tracking'),
                 NavigationGroup::make('People'),
                 NavigationGroup::make('Settings')->collapsed(),
             ])

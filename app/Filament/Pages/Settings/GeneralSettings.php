@@ -4,6 +4,7 @@ namespace App\Filament\Pages\Settings;
 
 use App\Filament\Support\Fields;
 use BackedEnum;
+use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
@@ -71,7 +72,7 @@ class GeneralSettings extends SettingsPage
                     TextInput::make('trade_license_authority.en')->label('Issued by · English'),
                     TextInput::make('trade_license_authority.bn')->label('Issued by · বাংলা'),
                 ]),
-                \Filament\Forms\Components\DatePicker::make('trade_license_valid_until')->label('Trade license valid until')->native(false)
+                DatePicker::make('trade_license_valid_until')->label('Trade license valid until')->native(false)
                     ->helperText('Only the business fields are shown publicly (footer, invoices, search engines). Never add NID or personal details.'),
                 TextInput::make('company_reg')->label('Other registration line, e.g. BIN / TIN (footer, optional)'),
                 TextInput::make('basis_member')->label('BASIS membership no. (footer & invoices, leave empty if none)'),

@@ -18,9 +18,18 @@ class CareerOpening extends Model
         'is_active' => 'boolean',
     ];
 
-    public function applications() { return $this->hasMany(JobApplication::class); }
+    public function applications()
+    {
+        return $this->hasMany(JobApplication::class);
+    }
 
-    public function scopeActive($q) { return $q->where('is_active', true)->latest(); }
+    public function scopeActive($q)
+    {
+        return $q->where('is_active', true)->latest();
+    }
 
-    public function url(): string { return route('careers.show', $this->slug); }
+    public function url(): string
+    {
+        return route('careers.show', $this->slug);
+    }
 }

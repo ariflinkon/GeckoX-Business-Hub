@@ -12,13 +12,15 @@ use Filament\Schemas\Components\Section;
 
 class SmsSettings extends SettingsPage
 {
+    protected static string|\UnitEnum|null $navigationGroup = 'Outreach Hub';
+
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-device-phone-mobile';
 
-    protected static ?string $navigationLabel = 'SMS & WhatsApp';
+    protected static ?string $navigationLabel = 'Settings';
 
-    protected static ?string $title = 'SMS & WhatsApp (own phones and own WhatsApp server)';
+    protected static ?string $title = 'Outreach settings: SMS & WhatsApp';
 
-    protected static ?int $navigationSort = 7;
+    protected static ?int $navigationSort = 60;
 
     public static function group(): string
     {
@@ -27,14 +29,12 @@ class SmsSettings extends SettingsPage
 
     protected function fields(): array
     {
-        $vars = 'Placeholders: {name} {order} {amount} {product} {portal} · expiry: {product} {date} {link}';
-
         return [
-            Section::make('Gateway')->description('SMS go out from your own Android phones (GeckoX SMS app): add and pair them in Marketing → SMS & WhatsApp → SMS phones. WhatsApp messages go out from your own WhatsApp server: add and pair it in Marketing → SMS & WhatsApp → WhatsApp servers. Delivery, seen and click reports are on Marketing → SMS & WhatsApp. Neither is used for sign-up or sign-in.')->schema([
+            Section::make('SMS & WhatsApp')->description('SMS go out from your own Android phones (GeckoX SMS app) and WhatsApp messages from your own WhatsApp number: both are added in Outreach Hub → SMS & WhatsApp senders. The automatic message texts are in Outreach Hub → Templates. Neither is used for sign-up or sign-in.')->schema([
                 Grid::make(2)->schema([
                     Toggle::make('enabled')->label('Send SMS'),
                     Toggle::make('whatsapp_enabled')->label('Send WhatsApp messages')
-                        ->helperText('Through your own WhatsApp server (Marketing → SMS & WhatsApp → WhatsApp servers). Same limits, quiet hours and STOP list as SMS. See docs/whatsapp-gateway-api.md.'),
+                        ->helperText('From your own WhatsApp number (Outreach Hub → SMS & WhatsApp senders). Same limits, quiet hours and STOP list as SMS.'),
                 ]),
                 Grid::make(4)->schema([
                     TextInput::make('poll_seconds')->label('Phone checks for new SMS every (seconds)')->numeric()->minValue(5)->maxValue(300),
@@ -67,23 +67,6 @@ class SmsSettings extends SettingsPage
                     TextInput::make('start_keywords')->label('Opt-in again words'),
                 ]),
                 Fields::text('marketing_footer', 'Added under every marketing SMS'),
-            ]),
-            Section::make('Automatic SMS and WhatsApp (off unless you switch them on)')->description($vars)->schema([
-                Grid::make(3)->schema([
-                    Toggle::make('templates.order_paid.enabled')->label('After payment'),
-                    Toggle::make('templates.order_paid.sms')->label('by SMS')->default(true),
-                    Toggle::make('templates.order_paid.whatsapp')->label('by WhatsApp'),
-                ]),
-                Fields::textarea('templates.order_paid.text', 'Payment received', false, 2),
-                Grid::make(2)->schema([
-                    Toggle::make('templates.license_expiring.enabled')->label('Before a license ends')->inline(false),
-                    TextInput::make('reminder_days')->label('Days before the end (comma separated)')->placeholder('7,1'),
-                ]),
-                Grid::make(2)->schema([
-                    Toggle::make('templates.license_expiring.sms')->label('by SMS')->default(true),
-                    Toggle::make('templates.license_expiring.whatsapp')->label('by WhatsApp'),
-                ]),
-                Fields::textarea('templates.license_expiring.text', 'License ending soon', false, 2),
             ]),
         ];
     }

@@ -12,5 +12,8 @@ class Client extends Model
         'is_active' => 'boolean',
     ];
 
-    public function scopeActive($q) { return $q->where('is_active', true)->orderBy('sort'); }
+    public function scopeActive($q)
+    {
+        return $q->where('is_active', true)->orderBy('sort');
+    }
 }

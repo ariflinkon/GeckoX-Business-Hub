@@ -49,11 +49,20 @@ class Quote extends Model
         $this->total = round($subtotal - $discount + $tax, 2);
     }
 
-    public function lead() { return $this->belongsTo(Lead::class); }
+    public function lead()
+    {
+        return $this->belongsTo(Lead::class);
+    }
 
-    public function user() { return $this->belongsTo(User::class); }
+    public function user()
+    {
+        return $this->belongsTo(User::class);
+    }
 
-    public function orders() { return $this->hasMany(Order::class); }
+    public function orders()
+    {
+        return $this->hasMany(Order::class);
+    }
 
     public function url(): string
     {
@@ -93,6 +102,8 @@ class Quote extends Model
 
     public static function statusColor(?string $s): string
     {
-        return match ($s) { 'sent' => 'info', 'viewed' => 'violet', 'accepted' => 'success', 'declined' => 'danger', 'expired' => 'warning', default => 'gray' };
+        return match ($s) {
+            'sent' => 'info', 'viewed' => 'violet', 'accepted' => 'success', 'declined' => 'danger', 'expired' => 'warning', default => 'gray'
+        };
     }
 }

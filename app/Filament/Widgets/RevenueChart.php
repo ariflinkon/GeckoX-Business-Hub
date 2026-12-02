@@ -3,6 +3,7 @@
 namespace App\Filament\Widgets;
 
 use App\Models\Order;
+use App\Support\AdminCache;
 use Filament\Widgets\ChartWidget;
 
 /** Paid revenue per day, with the previous period dashed for comparison. */
@@ -25,7 +26,7 @@ class RevenueChart extends ChartWidget
 
     protected function getData(): array
     {
-        return \App\Support\AdminCache::remember('dash:revenue:'.(int) $this->filter, fn () => $this->build());
+        return AdminCache::remember('dash:revenue:'.(int) $this->filter, fn () => $this->build());
     }
 
     protected function build(): array

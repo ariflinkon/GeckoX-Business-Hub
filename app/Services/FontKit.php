@@ -15,6 +15,7 @@ use Throwable;
  *
  * On save it downloads the WOFF2 files once from Google Fonts (only the latin, latin-ext and bengali
  * subsets, variable files where the family has them) into public/fonts/gx and stores the
+ *
  * @font-face rules in the theme settings. Pages then inline those rules, so a visitor makes no
  * request to Google, nothing blocks rendering, and the browser fetches only the subsets a page uses.
  */
@@ -29,6 +30,7 @@ class FontKit
     // English fonts need Latin; Bangla fonts are only used for Bengali glyphs (Latin words in Bangla text
     // fall through to the English font, which the page already has).
     protected const LATIN = ['latin', 'latin-ext'];
+
     protected const BENGALI = ['bengali'];
 
     // Google serves WOFF2 with unicode-range subsets only to a modern browser.

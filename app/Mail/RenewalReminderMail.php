@@ -6,6 +6,7 @@ use App\Models\License;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
+use Illuminate\Support\Str;
 
 class RenewalReminderMail extends Mailable
 {
@@ -23,7 +24,7 @@ class RenewalReminderMail extends Mailable
             '{product}' => $this->license->product_name ?: $this->license->product_code,
             '{license}' => $this->license->license_id,
             '{date}' => $this->license->expires_at?->format('d M Y'),
-            '{name}' => \Illuminate\Support\Str::words((string) $this->license->user?->name, 1, ''),
+            '{name}' => Str::words((string) $this->license->user?->name, 1, ''),
         ];
     }
 

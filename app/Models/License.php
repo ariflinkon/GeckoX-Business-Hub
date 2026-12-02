@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Crypt;
 use Throwable;
 
@@ -24,11 +25,20 @@ class License extends Model
         'synced_at' => 'datetime',
     ];
 
-    public function user() { return $this->belongsTo(User::class); }
+    public function user()
+    {
+        return $this->belongsTo(User::class);
+    }
 
-    public function order() { return $this->belongsTo(Order::class); }
+    public function order()
+    {
+        return $this->belongsTo(Order::class);
+    }
 
-    public function product() { return $this->belongsTo(Product::class, 'product_code', 'license_product_code'); }
+    public function product()
+    {
+        return $this->belongsTo(Product::class, 'product_code', 'license_product_code');
+    }
 
     public function key(): ?string
     {
@@ -45,9 +55,15 @@ class License extends Model
         $this->key_hint = $key ? strtoupper(substr($key, -4)) : $this->key_hint;
     }
 
-    public function isDeviceBased(): bool { return in_array($this->category, ['excel', 'desktop', 'android'], true); }
+    public function isDeviceBased(): bool
+    {
+        return in_array($this->category, ['excel', 'desktop', 'android'], true);
+    }
 
-    public function isSubscription(): bool { return $this->type === 'subscription'; }
+    public function isSubscription(): bool
+    {
+        return $this->type === 'subscription';
+    }
 
     /** Fixed-period licenses and subscriptions can be renewed from the portal. */
     public function renewable(): bool
@@ -56,7 +72,7 @@ class License extends Model
     }
 
     /** Website plans that can renew this license (same product and the same panel plan for subscriptions). */
-    public function renewPlans(): \Illuminate\Support\Collection
+    public function renewPlans(): Collection
     {
         if (! $this->renewable()) {
             return collect();

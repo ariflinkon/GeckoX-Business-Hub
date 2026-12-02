@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Quotes;
 use App\Models\Lead;
 use App\Models\Quote;
 use App\Services\Quotes;
+use App\Support\AdminCache;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
@@ -184,7 +185,7 @@ class QuoteResource extends Resource
 
     public static function getNavigationBadge(): ?string
     {
-        $n = \App\Support\AdminCache::remember('badge:'.static::class, fn () => Quote::where('status', 'viewed')->count());
+        $n = AdminCache::remember('badge:'.static::class, fn () => Quote::where('status', 'viewed')->count());
 
         return $n ? (string) $n : null;
     }

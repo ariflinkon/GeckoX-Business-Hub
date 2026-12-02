@@ -3,28 +3,13 @@
 namespace App\Filament\Resources\Users;
 
 use App\Models\User;
-use App\Filament\Support\Fields;
 use BackedEnum;
 use Filament\Actions;
-use Filament\Forms\Components\DatePicker;
-use Filament\Forms\Components\DateTimePicker;
-use Filament\Forms\Components\FileUpload;
-use Filament\Forms\Components\KeyValue;
-use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
-use Filament\Forms\Components\TagsInput;
-use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
-use Filament\Forms\Components\Toggle;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Grid;
-use Filament\Schemas\Components\Section;
-use Filament\Schemas\Components\Tabs;
-use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Schema;
-use Filament\Tables;
-use Filament\Tables\Columns\IconColumn;
-use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
@@ -36,7 +21,7 @@ class UserResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-users';
 
-    protected static string|UnitEnum|null $navigationGroup = 'People';
+    protected static string|UnitEnum|null $navigationGroup = 'Settings';
 
     protected static ?int $navigationSort = 1;
 
@@ -50,7 +35,11 @@ class UserResource extends Resource
             Grid::make(2)->schema([TextInput::make('name')->required(), TextInput::make('email')->email()->required()->unique(ignoreRecord: true)]),
             Grid::make(3)->schema([
                 TextInput::make('phone'), TextInput::make('company'),
-                Select::make('role')->options(\App\Models\User::ROLES)->default('customer')->required()->native(false)->helperText('Admins manage everything; editors manage content only; customers only see their account.'),
+                Select::make('role')->options(User::ROLES)->default('customer')->required()->native(false)
+                    ->disabled(fn ($record) => $record && auth()->user()?->is($record))
+                    ->helperText(fn ($record) => $record && auth()->user()?->is($record)
+                        ? 'You can\'t change your own role, so the site never loses its administrator.'
+                        : 'Admins manage everything; editors manage content only; customers only see their account.'),
             ]),
             TextInput::make('password')->password()->revealable()->minLength(8)
                 ->dehydrated(fn ($state) => filled($state))->required(fn (string $operation) => $operation === 'create')
@@ -63,19 +52,23 @@ class UserResource extends Resource
         return $table
             ->columns([
                 TextColumn::make('name')->description(fn ($record) => $record->email)->searchable(['name', 'email', 'phone']),
-                TextColumn::make('role')->badge()->color(fn ($state) => match ($state) { 'admin' => 'danger', 'editor' => 'warning', default => 'gray' }),
+                TextColumn::make('role')->badge()->color(fn ($state) => match ($state) {
+                    'admin' => 'danger', 'editor' => 'warning', default => 'gray'
+                }),
                 TextColumn::make('orders_count')->counts('orders')->label('Orders'),
                 TextColumn::make('created_at')->since()->sortable(),
             ])
             ->filters([
-                SelectFilter::make('role')->options(\App\Models\User::ROLES),
+                SelectFilter::make('role')->options(User::ROLES),
             ])
             ->recordActions([
                 Actions\EditAction::make(),
             ])
             ->toolbarActions([
                 Actions\BulkActionGroup::make([
-                    Actions\DeleteBulkAction::make(),
+                    Actions\DeleteBulkAction::make()
+                        ->modalDescription('Your own account and the last administrator are always kept.')
+                        ->using(fn ($records) => $records->filter(fn ($u) => $u->canBeDeletedBy(auth()->user()))->each->delete()),
                 ]),
             ])->defaultSort('created_at', 'desc');
     }

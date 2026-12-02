@@ -12,6 +12,10 @@ class EditSmsDevice extends EditRecord
 
     protected function getHeaderActions(): array
     {
-        return [static::getResource()::pairAction(), DeleteAction::make()];
+        return [
+            SmsDeviceResource::linkAction(),
+            SmsDeviceResource::pairAction()->visible(fn () => $this->record->channel === 'sms' || ! $this->record->runs_here),
+            DeleteAction::make(),
+        ];
     }
 }

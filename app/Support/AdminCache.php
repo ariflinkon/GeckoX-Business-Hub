@@ -2,6 +2,13 @@
 
 namespace App\Support;
 
+use App\Models\CheckoutCart;
+use App\Models\Lead;
+use App\Models\Order;
+use App\Models\Quote;
+use App\Models\SmsMessage;
+use App\Models\Ticket;
+use App\Models\TrackingEvent;
 use Closure;
 use Illuminate\Support\Facades\Cache;
 
@@ -15,8 +22,8 @@ class AdminCache
 
     /** Models whose changes show up on the dashboard or in a menu badge. */
     public const WATCH = [
-        \App\Models\Order::class, \App\Models\Lead::class, \App\Models\Ticket::class, \App\Models\Quote::class,
-        \App\Models\CheckoutCart::class, \App\Models\SmsMessage::class, \App\Models\TrackingEvent::class,
+        Order::class, Lead::class, Ticket::class, Quote::class,
+        CheckoutCart::class, SmsMessage::class, TrackingEvent::class,
     ];
 
     public static function remember(string $key, Closure $value): mixed

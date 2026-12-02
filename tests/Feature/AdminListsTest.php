@@ -2,6 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Filament\Resources\Contacts\Pages\ListContacts;
+use App\Filament\Resources\Products\Pages\ListProducts;
+use App\Models\Product;
 use App\Models\User;
 use Filament\Facades\Filament;
 use Filament\Resources\Pages\ListRecords;
@@ -39,7 +42,7 @@ class AdminListsTest extends TestCase
         $this->assertGreaterThan(20, $checked);
 
         // Yes / no filters get their query by name too
-        Livewire::test(\App\Filament\Resources\Contacts\Pages\ListContacts::class)
+        Livewire::test(ListContacts::class)
             ->filterTable('customer', true)->assertOk()->filterTable('customer', false)->assertOk()
             ->filterTable('unsubscribed', true)->assertOk();
     }
@@ -48,11 +51,11 @@ class AdminListsTest extends TestCase
     {
         $this->actingAs(User::factory()->create(['role' => 'admin']));
         Filament::setCurrentPanel(Filament::getPanel('admin'));
-        $product = \App\Models\Product::query()->whereNotNull('product_category_id')->firstOrFail();
+        $product = Product::query()->whereNotNull('product_category_id')->firstOrFail();
         $name = $product->tr('name', 'en');
         $category = $product->category->tr('name', 'en');
 
-        Livewire::test(\App\Filament\Resources\Products\Pages\ListProducts::class)->assertOk()
+        Livewire::test(ListProducts::class)->assertOk()
             ->assertSee($name)->assertDontSee($name.', '.$name)->assertDontSee($category.', '.$category);
     }
 }

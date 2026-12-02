@@ -2,15 +2,19 @@
 
 namespace Tests\Feature;
 
+use App\Filament\Pages\Settings\LicenseSettings;
 use App\Models\Order;
 use App\Models\Plan;
 use App\Models\Product;
+use App\Models\Setting;
 use App\Models\User;
 use App\Services\CatalogSync;
 use App\Services\OrderFulfillment;
 use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
+use Livewire\Livewire;
 use Tests\TestCase;
 
 class LicenseServerTest extends TestCase
@@ -109,19 +113,19 @@ class LicenseServerTest extends TestCase
     public function test_secrets_typed_in_settings_are_stored_encrypted(): void
     {
         $this->actingAs(User::factory()->create(['role' => 'admin']));
-        \Livewire\Livewire::test(\App\Filament\Pages\Settings\LicenseSettings::class)
+        Livewire::test(LicenseSettings::class)
             ->set('data.driver', 'store')->set('data.store_key_id', 'gxk_abc')->set('data.store_secret', 'super-secret')->set('data.webhook_secret', 'hook-2')
             ->call('save')->assertHasNoErrors();
 
-        $raw = json_decode(\App\Models\Setting::where('key', 'license')->value('value'), true);
+        $raw = json_decode(Setting::where('key', 'license')->value('value'), true);
         $this->assertSame('gxk_abc', $raw['store_key_id']);
         $this->assertArrayNotHasKey('store_secret', $raw);
         $this->assertStringNotContainsString('super-secret', json_encode($raw));
-        $this->assertSame('super-secret', \Illuminate\Support\Facades\Crypt::decryptString($raw['store_secret_enc']));
+        $this->assertSame('super-secret', Crypt::decryptString($raw['store_secret_enc']));
 
         // Saving again with the secret left empty keeps the stored one.
-        \Livewire\Livewire::test(\App\Filament\Pages\Settings\LicenseSettings::class)->call('save');
-        $raw = json_decode(\App\Models\Setting::where('key', 'license')->value('value'), true);
-        $this->assertSame('super-secret', \Illuminate\Support\Facades\Crypt::decryptString($raw['store_secret_enc']));
+        Livewire::test(LicenseSettings::class)->call('save');
+        $raw = json_decode(Setting::where('key', 'license')->value('value'), true);
+        $this->assertSame('super-secret', Crypt::decryptString($raw['store_secret_enc']));
     }
 }

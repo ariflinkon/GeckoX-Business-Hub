@@ -26,9 +26,15 @@ class ProductCategory extends Model
         static::deleted(fn () => Menu::flush());
     }
 
-    public function products() { return $this->hasMany(Product::class); }
+    public function products()
+    {
+        return $this->hasMany(Product::class);
+    }
 
-    public function scopeActive($q) { return $q->where('is_active', true)->orderBy('sort'); }
+    public function scopeActive($q)
+    {
+        return $q->where('is_active', true)->orderBy('sort');
+    }
 
     /** The category a license-server product belongs to, from the server's category codes (excel, desktop, android, cloud, self_hosted). */
     public static function forLicenseCategories(array $codes): ?self

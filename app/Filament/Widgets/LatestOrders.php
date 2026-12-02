@@ -2,7 +2,6 @@
 
 namespace App\Filament\Widgets;
 
-use App\Filament\Resources\Orders\OrderResource;
 use App\Models\Order;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
@@ -32,7 +31,9 @@ class LatestOrders extends TableWidget
                 TextColumn::make('customer_name')->description(fn ($record) => $record->phone),
                 TextColumn::make('item_name')->limit(40),
                 TextColumn::make('amount')->money('BDT'),
-                TextColumn::make('payment_status')->badge()->color(fn ($state) => match ($state) { 'paid' => 'success', 'pending' => 'warning', default => 'danger' }),
+                TextColumn::make('payment_status')->badge()->color(fn ($state) => match ($state) {
+                    'paid' => 'success', 'pending' => 'warning', default => 'danger'
+                }),
                 TextColumn::make('created_at')->since(),
             ]);
     }

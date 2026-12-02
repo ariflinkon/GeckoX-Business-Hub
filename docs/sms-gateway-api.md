@@ -1,6 +1,6 @@
 # GeckoX SMS gateway: API for the Android app
 
-**সংক্ষেপে (বাংলা):** ওয়েবসাইট SMS কিউতে রাখে। আপনার Android অ্যাপ (সিমসহ ফোনে) কয়েক সেকেন্ড পরপর সার্ভার থেকে SMS নেয়, অপারেটরের মাধ্যমে পাঠায়, তারপর জানায় পাঠানো হয়েছে, ডেলিভার হয়েছে নাকি ব্যর্থ হয়েছে। কেউ STOP লিখে উত্তর দিলে অ্যাপ সেটা সার্ভারে পাঠায়, তখন ওই নম্বরে আর মার্কেটিং SMS যায় না। ফোন যোগ করতে অ্যাডমিনে **Marketing → SMS & WhatsApp → SMS phones → Add phone → Pair**-এ যান। সেখানে একটা QR কোড আসে, অ্যাপ দিয়ে সেটা স্ক্যান করলেই ফোন যুক্ত হয়ে যায়।
+**সংক্ষেপে (বাংলা):** ওয়েবসাইট SMS কিউতে রাখে। আপনার Android অ্যাপ (সিমসহ ফোনে) কয়েক সেকেন্ড পরপর সার্ভার থেকে SMS নেয়, অপারেটরের মাধ্যমে পাঠায়, তারপর জানায় পাঠানো হয়েছে, ডেলিভার হয়েছে নাকি ব্যর্থ হয়েছে। কেউ STOP লিখে উত্তর দিলে অ্যাপ সেটা সার্ভারে পাঠায়, তখন ওই নম্বরে আর মার্কেটিং SMS যায় না। ফোন যোগ করতে অ্যাডমিনে **Outreach Hub → SMS & WhatsApp senders → Add SMS phone → Pair**-এ যান। সেখানে একটা QR কোড আসে, অ্যাপ দিয়ে সেটা স্ক্যান করলেই ফোন যুক্ত হয়ে যায়।
 
 Base URL: `https://geckox.net/api/sms/v1` (the `server` value in the pairing QR + `/api/sms/v1`).
 All requests and answers are JSON (`Content-Type: application/json`, `Accept: application/json`). HTTPS only.
@@ -19,7 +19,7 @@ HTTP 429 means you are calling too often (limit: 120 requests per minute per pho
 
 ## 1. Pairing
 
-In the admin, **Marketing → SMS & WhatsApp → SMS phones → Add phone → Pair** shows a QR code and the same code as text (e.g. `K7QM-2XPA`, valid 15 minutes, single use).
+In the admin, **Outreach Hub → SMS & WhatsApp senders → Add SMS phone → Pair** shows a QR code and the same code as text (e.g. `K7QM-2XPA`, valid 15 minutes, single use).
 
 QR content:
 

@@ -12,9 +12,15 @@ class TicketMessage extends Model
 
     protected $casts = ['is_staff' => 'boolean'];
 
-    public function ticket() { return $this->belongsTo(Ticket::class); }
+    public function ticket()
+    {
+        return $this->belongsTo(Ticket::class);
+    }
 
-    public function user() { return $this->belongsTo(User::class); }
+    public function user()
+    {
+        return $this->belongsTo(User::class);
+    }
 
     public function attachmentUrl(): ?string
     {

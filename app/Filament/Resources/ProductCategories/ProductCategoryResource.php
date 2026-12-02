@@ -4,6 +4,7 @@ namespace App\Filament\Resources\ProductCategories;
 
 use App\Filament\Support\Fields;
 use App\Models\ProductCategory;
+use App\Support\MegaMenuDefaults;
 use BackedEnum;
 use Filament\Actions;
 use Filament\Forms\Components\Select;
@@ -43,7 +44,7 @@ class ProductCategoryResource extends Resource
             Grid::make(3)->schema([
                 Fields::slug('name.en'),
                 Select::make('icon')->searchable()->native(false)->allowHtml()
-                    ->options(collect(\App\Support\MegaMenuDefaults::ICONS)->mapWithKeys(fn ($i) => [$i => '<span style="display:inline-flex;align-items:center;gap:.5rem">'.svg('heroicon-o-'.$i, '', ['style' => 'width:18px;height:18px'])->toHtml().e($i).'</span>'])->all()),
+                    ->options(collect(MegaMenuDefaults::ICONS)->mapWithKeys(fn ($i) => [$i => '<span style="display:inline-flex;align-items:center;gap:.5rem">'.svg('heroicon-o-'.$i, '', ['style' => 'width:18px;height:18px'])->toHtml().e($i).'</span>'])->all()),
                 TextInput::make('sort')->numeric()->default(0),
             ]),
             TagsInput::make('license_keys')->label('License server categories filed here')

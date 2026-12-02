@@ -26,7 +26,9 @@ class ActivitiesRelationManager extends RelationManager
         return $table
             ->columns([
                 TextColumn::make('type')->badge()->formatStateUsing(fn ($state) => LeadActivity::TYPES[$state] ?? $state)
-                    ->color(fn ($state) => match ($state) { 'stage' => 'gray', 'quote' => 'violet', 'call' => 'info', 'whatsapp' => 'success', 'meeting' => 'warning', default => 'primary' }),
+                    ->color(fn ($state) => match ($state) {
+                        'stage' => 'gray', 'quote' => 'violet', 'call' => 'info', 'whatsapp' => 'success', 'meeting' => 'warning', default => 'primary'
+                    }),
                 TextColumn::make('body')->label('What happened')->wrap(),
                 TextColumn::make('user.name')->label('By')->placeholder('System'),
                 TextColumn::make('created_at')->label('When')->dateTime('d M Y, g:i a')->description(fn ($r) => $r->created_at?->diffForHumans()),

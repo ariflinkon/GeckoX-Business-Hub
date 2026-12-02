@@ -2,7 +2,9 @@
 
 namespace App\Filament\Pages\Settings;
 
+use App\Support\TrackEvents;
 use BackedEnum;
+use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Grid;
@@ -10,6 +12,10 @@ use Filament\Schemas\Components\Section;
 
 class TrackingSettings extends SettingsPage
 {
+    protected static string|\UnitEnum|null $navigationGroup = 'Ads & tracking';
+
+    protected static ?string $navigationParentItem = 'Ad Campaigns';
+
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-cursor-arrow-rays';
 
     protected static ?string $navigationLabel = 'Pixels & tracking';
@@ -27,9 +33,9 @@ class TrackingSettings extends SettingsPage
     {
         return [
             Section::make('Events')->description('Each event goes to every connected platform under that platform\'s own name (Meta Purchase = TikTok CompletePayment = GA4 purchase) with value, currency, content IDs and item details. Purchase, trial, subscription, sign-up, checkout and lead events are also sent from the server with the same event ID, so each one is counted once.')->collapsible()->schema([
-                \Filament\Forms\Components\CheckboxList::make('events')->hiddenLabel()->options(\App\Support\TrackEvents::options())->columns(2)->bulkToggleable()
-                    ->default(array_keys(\App\Support\TrackEvents::MAP))
-                    ->afterStateHydrated(fn ($component, $state) => $component->state(is_array($state) ? $state : array_keys(\App\Support\TrackEvents::MAP))),
+                CheckboxList::make('events')->hiddenLabel()->options(TrackEvents::options())->columns(2)->bulkToggleable()
+                    ->default(array_keys(TrackEvents::MAP))
+                    ->afterStateHydrated(fn ($component, $state) => $component->state(is_array($state) ? $state : array_keys(TrackEvents::MAP))),
             ]),
             Section::make('Meta (Facebook & Instagram)')->description('With an access token, the server-side events also go through the Conversions API with the same event ID, so they are counted once. Every server-side call is listed in Marketing → Conversion log.')->schema([
                 Grid::make(3)->schema([

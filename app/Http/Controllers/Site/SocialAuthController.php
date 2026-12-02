@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Site;
 
 use App\Http\Controllers\Controller;
 use App\Services\SocialLogin;
+use App\Support\TrackEvents;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
@@ -52,7 +53,7 @@ class SocialAuthController extends Controller
 
         Auth::login($user, true);
         $request->session()->regenerate();
-        $user->wasRecentlyCreated ? \App\Support\TrackEvents::registered($user, $provider) : \App\Support\TrackEvents::signedIn($provider);
+        $user->wasRecentlyCreated ? TrackEvents::registered($user, $provider) : TrackEvents::signedIn($provider);
 
         return redirect()->intended(route('account.dashboard'));
     }

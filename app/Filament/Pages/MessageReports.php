@@ -41,11 +41,11 @@ class MessageReports extends Page implements HasTable
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-chat-bubble-left-right';
 
-    protected static string|UnitEnum|null $navigationGroup = 'Marketing';
+    protected static string|UnitEnum|null $navigationGroup = 'Outreach Hub';
 
-    protected static ?int $navigationSort = 20;
+    protected static ?int $navigationSort = 10;
 
-    protected static ?string $navigationLabel = 'SMS & WhatsApp';
+    protected static ?string $navigationLabel = 'Reports';
 
     protected static ?string $title = 'SMS & WhatsApp reports';
 

@@ -28,7 +28,7 @@ class SegmentResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-funnel';
 
-    protected static string|UnitEnum|null $navigationGroup = 'Marketing';
+    protected static string|UnitEnum|null $navigationGroup = 'Outreach Hub';
 
     protected static ?string $navigationParentItem = 'Contacts';
 

@@ -5,6 +5,7 @@ namespace App\Filament\Widgets;
 use App\Models\CheckoutCart;
 use App\Models\Contact;
 use App\Models\MarketingMessage;
+use App\Support\AdminCache;
 use Filament\Widgets\StatsOverviewWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
 
@@ -23,7 +24,7 @@ class MarketingStats extends StatsOverviewWidget
 
     protected function getStats(): array
     {
-        $x = \App\Support\AdminCache::remember('dash:marketing', function () {
+        $x = AdminCache::remember('dash:marketing', function () {
             $since = now()->subDays(30);
             $mail = MarketingMessage::where('channel', 'email')->where('status', 'sent')->where('sent_at', '>=', $since)
                 ->selectRaw('count(*) as n, sum(opened_at is not null) as opened, sum(clicked_at is not null) as clicked')->first();

@@ -16,9 +16,13 @@ use Illuminate\Support\Facades\Crypt;
 
 class MarketingSettings extends SettingsPage
 {
+    protected static string|\UnitEnum|null $navigationGroup = 'Outreach Hub';
+
+    protected static ?string $navigationParentItem = 'Settings';
+
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-megaphone';
 
-    protected static ?string $navigationLabel = 'Marketing e-mail';
+    protected static ?string $navigationLabel = 'E-mail sending';
 
     protected static ?string $title = 'Marketing e-mail';
 

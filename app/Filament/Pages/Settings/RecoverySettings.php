@@ -12,6 +12,10 @@ use Filament\Schemas\Components\Section;
 
 class RecoverySettings extends SettingsPage
 {
+    protected static string|\UnitEnum|null $navigationGroup = 'Sales';
+
+    protected static ?string $navigationParentItem = 'Product orders';
+
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-arrow-uturn-left';
 
     protected static ?string $navigationLabel = 'Cart recovery';

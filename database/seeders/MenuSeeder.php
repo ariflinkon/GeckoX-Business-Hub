@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\MenuItem;
 use App\Models\Service;
+use App\Support\MegaMenuDefaults;
 use App\Support\Menu;
 use Illuminate\Database\Seeder;
 
@@ -95,6 +96,6 @@ class MenuSeeder extends Seeder
         }
 
         Menu::flush();
-        \App\Support\MegaMenuDefaults::apply();
+        MegaMenuDefaults::apply();
     }
 }

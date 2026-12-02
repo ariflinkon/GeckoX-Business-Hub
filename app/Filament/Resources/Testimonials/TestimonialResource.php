@@ -2,32 +2,21 @@
 
 namespace App\Filament\Resources\Testimonials;
 
-use App\Models\Testimonial;
 use App\Filament\Support\Fields;
+use App\Models\Testimonial;
 use BackedEnum;
 use Filament\Actions;
-use Filament\Forms\Components\DatePicker;
-use Filament\Forms\Components\DateTimePicker;
-use Filament\Forms\Components\FileUpload;
-use Filament\Forms\Components\KeyValue;
-use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
-use Filament\Forms\Components\TagsInput;
-use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Grid;
-use Filament\Schemas\Components\Section;
-use Filament\Schemas\Components\Tabs;
-use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Schema;
-use Filament\Tables;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
-use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Illuminate\Support\Str;
 use UnitEnum;
 
 class TestimonialResource extends Resource
@@ -62,7 +51,7 @@ class TestimonialResource extends Resource
             ->columns([
                 ImageColumn::make('avatar')->disk('public_uploads')->circular()->label(''),
                 TextColumn::make('name')->description(fn ($record) => $record->company)->searchable(),
-                TextColumn::make('quote')->state(fn ($record) => \Illuminate\Support\Str::limit($record->tr('quote', 'en'), 80))->wrap(),
+                TextColumn::make('quote')->state(fn ($record) => Str::limit($record->tr('quote', 'en'), 80))->wrap(),
                 IconColumn::make('is_active')->boolean()->label('Visible'),
             ])
             ->filters([

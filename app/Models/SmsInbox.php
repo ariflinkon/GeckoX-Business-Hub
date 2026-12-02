@@ -12,5 +12,8 @@ class SmsInbox extends Model
 
     protected $casts = ['received_at' => 'datetime'];
 
-    public function device() { return $this->belongsTo(SmsDevice::class, 'sms_device_id'); }
+    public function device()
+    {
+        return $this->belongsTo(SmsDevice::class, 'sms_device_id');
+    }
 }

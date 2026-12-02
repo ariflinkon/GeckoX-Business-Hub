@@ -45,16 +45,31 @@ class Lead extends Model
         });
     }
 
-    public function activities() { return $this->hasMany(LeadActivity::class)->latest('created_at')->latest('id'); }
+    public function activities()
+    {
+        return $this->hasMany(LeadActivity::class)->latest('created_at')->latest('id');
+    }
 
-    public function assignee() { return $this->belongsTo(User::class, 'assigned_to'); }
+    public function assignee()
+    {
+        return $this->belongsTo(User::class, 'assigned_to');
+    }
 
-    public function quotes() { return $this->hasMany(Quote::class); }
+    public function quotes()
+    {
+        return $this->hasMany(Quote::class);
+    }
 
-    public function scopeOpen(Builder $q): void { $q->whereIn('status', self::OPEN); }
+    public function scopeOpen(Builder $q): void
+    {
+        $q->whereIn('status', self::OPEN);
+    }
 
     /** Open leads whose next step is today or already late. */
-    public function scopeFollowUpDue(Builder $q): void { static::dueFilter($q); }
+    public function scopeFollowUpDue(Builder $q): void
+    {
+        static::dueFilter($q);
+    }
 
     public static function dueFilter(Builder $q): Builder
     {
@@ -68,7 +83,9 @@ class Lead extends Model
 
     public static function stageColor(?string $stage): string
     {
-        return match ($stage) { 'new' => 'warning', 'contacted' => 'info', 'qualified' => 'primary', 'proposal' => 'violet', 'won' => 'success', 'lost' => 'danger', default => 'gray' };
+        return match ($stage) {
+            'new' => 'warning', 'contacted' => 'info', 'qualified' => 'primary', 'proposal' => 'violet', 'won' => 'success', 'lost' => 'danger', default => 'gray'
+        };
     }
 
     public function log(string $type, ?string $body): LeadActivity

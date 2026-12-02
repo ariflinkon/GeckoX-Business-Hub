@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\TrackingEvent;
+use App\Support\TrackEvents;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
@@ -47,7 +48,7 @@ class Tracking
 
     public function send(string $event, array $user, array $custom, string $eventId, ?Request $request = null, ?Model $subject = null): void
     {
-        if (! \App\Support\TrackEvents::enabled($event)) {
+        if (! TrackEvents::enabled($event)) {
             return;
         }
         $request ??= request();
@@ -93,7 +94,7 @@ class Tracking
     {
         $pixel = setting('tracking.meta_pixel_id');
         $token = setting('tracking.meta_capi_token');
-        $name = \App\Support\TrackEvents::MAP[$event][1] ?? null;
+        $name = TrackEvents::MAP[$event][1] ?? null;
         if (! $pixel || ! $token || ! $name) {
             return null;
         }
@@ -116,7 +117,7 @@ class Tracking
                     'fbp' => $user['fbp'] ?? null,
                     'fbc' => $user['fbc'] ?? null,
                 ]),
-                'custom_data' => \App\Support\TrackEvents::forMeta($custom),
+                'custom_data' => TrackEvents::forMeta($custom),
             ]],
         ];
         if ($code = setting('tracking.meta_test_event_code')) {
@@ -130,7 +131,7 @@ class Tracking
     {
         $pixel = setting('tracking.tiktok_pixel_id');
         $token = setting('tracking.tiktok_events_token');
-        $name = \App\Support\TrackEvents::MAP[$event][2] ?? null;
+        $name = TrackEvents::MAP[$event][2] ?? null;
         if (! $pixel || ! $token || ! $name) {
             return null;
         }
@@ -150,7 +151,7 @@ class Tracking
                     'ttp' => $user['ttp'] ?? null,
                 ]),
                 'page' => ['url' => $user['url']],
-                'properties' => \App\Support\TrackEvents::forTikTok($custom),
+                'properties' => TrackEvents::forTikTok($custom),
             ]],
         ]];
     }
@@ -171,8 +172,8 @@ class Tracking
             'client_id' => $user['ga'] ?? (random_int(100000000, 999999999).'.'.time()),
             'user_id' => isset($user['id']) ? (string) $user['id'] : null,
             'events' => [[
-                'name' => \App\Support\TrackEvents::MAP[$event][3],
-                'params' => \App\Support\TrackEvents::forGa4($custom, $eventId),
+                'name' => TrackEvents::MAP[$event][3],
+                'params' => TrackEvents::forGa4($custom, $eventId),
             ]],
         ])];
     }

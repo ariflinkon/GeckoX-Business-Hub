@@ -3,31 +3,17 @@
 namespace App\Filament\Resources\JobApplications;
 
 use App\Models\JobApplication;
-use App\Filament\Support\Fields;
 use BackedEnum;
 use Filament\Actions;
-use Filament\Forms\Components\DatePicker;
-use Filament\Forms\Components\DateTimePicker;
-use Filament\Forms\Components\FileUpload;
-use Filament\Forms\Components\KeyValue;
-use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
-use Filament\Forms\Components\TagsInput;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
-use Filament\Forms\Components\Toggle;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Grid;
-use Filament\Schemas\Components\Section;
-use Filament\Schemas\Components\Tabs;
-use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Schema;
-use Filament\Tables;
-use Filament\Tables\Columns\IconColumn;
-use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
-use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Illuminate\Support\Facades\Storage;
 use UnitEnum;
 
 class JobApplicationResource extends Resource
@@ -69,7 +55,7 @@ class JobApplicationResource extends Resource
 
             ])
             ->recordActions([
-                Actions\Action::make('cv')->label('CV')->icon('heroicon-o-arrow-down-tray')->visible(fn ($record) => (bool) $record->cv)->action(fn ($record) => \Illuminate\Support\Facades\Storage::disk('local')->download($record->cv)),
+                Actions\Action::make('cv')->label('CV')->icon('heroicon-o-arrow-down-tray')->visible(fn ($record) => (bool) $record->cv)->action(fn ($record) => Storage::disk('local')->download($record->cv)),
                 Actions\EditAction::make(),
             ])
             ->toolbarActions([

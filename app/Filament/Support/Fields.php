@@ -2,16 +2,21 @@
 
 namespace App\Filament\Support;
 
+use App\Support\ImageOptimizer;
 use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TagsInput;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
+use Filament\Schemas\Components\Utilities\Get;
+use Illuminate\Support\HtmlString;
 use Illuminate\Support\Str;
 
 /**
@@ -56,7 +61,7 @@ class Fields
             ->imageEditor()->maxSize(8192)->visibility('public')
             ->helperText('JPG and PNG are resized and saved as WebP automatically, so pages stay fast.')
             ->saveUploadedFileUsing(fn (FileUpload $component, $file) => ($path = $component->saveUploadedFile($file))
-                ? \App\Support\ImageOptimizer::optimize($component->getDisk(), $path) : null);
+                ? ImageOptimizer::optimize($component->getDisk(), $path) : null);
     }
 
     /** A repeater of short bilingual lines ("points", "bullets"). */
@@ -109,11 +114,11 @@ class Fields
     public static function keywords(string $titleField = 'title.en'): Grid
     {
         return Grid::make(1)->schema([
-            \Filament\Forms\Components\TagsInput::make('seo.keywords')->label('Focus keywords')->placeholder('Type a keyword and press Enter')
+            TagsInput::make('seo.keywords')->label('Focus keywords')->placeholder('Type a keyword and press Enter')
                 ->splitKeys([',', 'Tab'])->reorderable()
                 ->helperText('The words a buyer types into Google, e.g. "pharmacy software Bangladesh". Use 1–3, in English or Bangla.'),
-            \Filament\Forms\Components\Placeholder::make('seo_check')->label('Keyword check')->live()
-                ->content(function (\Filament\Schemas\Components\Utilities\Get $get) use ($titleField) {
+            Placeholder::make('seo_check')->label('Keyword check')->live()
+                ->content(function (Get $get) use ($titleField) {
                     $words = array_filter((array) $get('seo.keywords'));
                     if (! $words) {
                         return 'Add a keyword to see where it appears.';
@@ -134,7 +139,7 @@ class Fields
                         $rows[] = '<div style="margin:2px 0"><strong>'.e($w).'</strong> &nbsp; '.implode('', $cells).'</div>';
                     }
 
-                    return new \Illuminate\Support\HtmlString(implode('', $rows));
+                    return new HtmlString(implode('', $rows));
                 }),
         ])->columnSpanFull();
     }
