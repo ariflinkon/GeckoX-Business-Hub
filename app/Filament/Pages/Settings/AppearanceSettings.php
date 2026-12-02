@@ -67,7 +67,7 @@ class AppearanceSettings extends SettingsPage
                 ]),
                 Grid::make(3)->schema([
                     ColorPicker::make('live')->label('"Live" dot (online status)')->required()->rules($hex),
-                    ColorPicker::make('hero_bg')->label('Product & service page top')->helperText('The solid colour behind the title on every product and service page.')->required()->rules($hex),
+                    ColorPicker::make('hero_bg')->label('Brand colour blocks')->helperText('The solid colour behind the title on every product and service page, and the bar under the Products menu.')->required()->rules($hex),
                 ]),
             ]),
             Section::make('Division colours')->schema([
