@@ -150,7 +150,7 @@ class SmsGateway
         }
 
         // Marketing only from a sender that allows it, and outside quiet hours unless the admin pressed "Send now".
-        $quiet = $this->quietHours($now);
+        $quiet = $this->quietHours($now, $channel);
         $ids = SmsMessage::query()
             ->where('status', 'queued')
             ->where('channel', $channel)
@@ -263,15 +263,32 @@ class SmsGateway
         }
     }
 
-    public function quietHours(?Carbon $now = null): bool
+    /** Where each channel keeps its quiet hours: [settings group, key prefix, default from, default to]. */
+    public const QUIET = [
+        'sms' => ['sms', 'quiet_', '21:00', '09:00'],
+        'whatsapp' => ['sms', 'whatsapp_quiet_', '21:00', '09:00'],
+        'email' => ['marketing', 'quiet_', '', ''],
+    ];
+
+    /** A channel's quiet hours as ['21:00', '09:00'], or null when it has none. */
+    public function quietWindow(string $channel = 'sms'): ?array
     {
-        // 21:00–09:00 until the admin saves their own; a cleared field means no quiet hours.
-        $sms = app(Settings::class)->group('sms');
-        $from = substr((string) (array_key_exists('quiet_from', $sms) ? $sms['quiet_from'] : '21:00'), 0, 5);
-        $to = substr((string) (array_key_exists('quiet_to', $sms) ? $sms['quiet_to'] : '09:00'), 0, 5);
-        if ($from === '' || $to === '' || $from === $to) {
+        [$group, $prefix, $defFrom, $defTo] = self::QUIET[$channel] ?? self::QUIET['sms'];
+        // Never saved: the default above; a cleared field means no quiet hours.
+        $g = app(Settings::class)->group($group);
+        $from = substr((string) (array_key_exists($prefix.'from', $g) ? $g[$prefix.'from'] : $defFrom), 0, 5);
+        $to = substr((string) (array_key_exists($prefix.'to', $g) ? $g[$prefix.'to'] : $defTo), 0, 5);
+
+        return ($from === '' || $to === '' || $from === $to) ? null : [$from, $to];
+    }
+
+    /** True while marketing on this channel must wait (each channel has its own quiet hours). */
+    public function quietHours(?Carbon $now = null, string $channel = 'sms'): bool
+    {
+        if (! $w = $this->quietWindow($channel)) {
             return false;
         }
+        [$from, $to] = $w;
         $t = ($now ?? now())->copy()->setTimezone(setting('general.timezone', 'Asia/Dhaka'))->format('H:i');
 
         return $from < $to ? ($t >= $from && $t < $to) : ($t >= $from || $t < $to);
@@ -294,8 +311,8 @@ class SmsGateway
         if (empty($senders['marketing'])) {
             return "Your $name has \"Also send marketing\" switched off.";
         }
-        if (! $m->skip_quiet_hours && $this->quietHours($now)) {
-            $to = substr((string) setting('sms.quiet_to', '09:00'), 0, 5) ?: '09:00';
+        if (! $m->skip_quiet_hours && $this->quietHours($now, $m->channel)) {
+            $to = $this->quietWindow($m->channel)[1];
 
             return "Quiet hours: goes out after $to. Press \"Send now\" to send it at once.";
         }

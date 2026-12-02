@@ -4,6 +4,7 @@ namespace App\Filament\Pages\Settings;
 
 use App\Filament\Support\Fields;
 use App\Services\Marketing\Sender;
+use App\Services\SmsGateway;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
@@ -66,6 +67,20 @@ class SmsSettings extends MultiGroupSettingsPage
         ];
     }
 
+    /** Quiet hours for one channel: marketing on that channel waits until they end. */
+    protected function quiet(string $channel, string $help): Section
+    {
+        [, $prefix] = SmsGateway::QUIET[$channel];
+        $group = $channel === 'email' ? 'marketing' : 'sms';
+
+        return Section::make('Quiet hours')->description($help)->schema([
+            Grid::make(2)->schema([
+                TimePicker::make("$group.{$prefix}from")->label('From')->seconds(false),
+                TimePicker::make("$group.{$prefix}to")->label('Until')->seconds(false),
+            ]),
+        ]);
+    }
+
     protected function whatsapp(): array
     {
         return [
@@ -76,7 +91,8 @@ class SmsSettings extends MultiGroupSettingsPage
                     ->helperText('WhatsApp bans numbers that send bulk messages fast. Start low.'),
                 TextInput::make('sms.whatsapp_per_day')->label('New number: messages per day')->numeric()->minValue(1),
             ]),
-            Text::make('Quiet hours, the STOP list and retries are shared with SMS (SMS tab). Message texts are in Outreach Hub → Templates.'),
+            $this->quiet('whatsapp', 'No marketing WhatsApp messages between these times (your time zone). Service notices still go. Clear both for no quiet hours.'),
+            Text::make('The STOP list and retries are shared with SMS (SMS tab). Message texts are in Outreach Hub → Templates.'),
         ];
     }
 
@@ -106,10 +122,9 @@ class SmsSettings extends MultiGroupSettingsPage
                     TextInput::make('sms.ttl_hours')->label('Give up after (hours)')->numeric()->minValue(1),
                 ]),
             ]),
-            Section::make('Marketing messages')->description('Also used for WhatsApp. Only to people who did not reply STOP; not sent during quiet hours.')->schema([
+            $this->quiet('sms', 'No marketing SMS between these times (your time zone). Service notices still go. Clear both for no quiet hours.'),
+            Section::make('Marketing messages')->description('Also used for WhatsApp. Only to people who did not reply STOP.')->schema([
                 Grid::make(2)->schema([
-                    TimePicker::make('sms.quiet_from')->label('Quiet hours from')->seconds(false),
-                    TimePicker::make('sms.quiet_to')->label('Quiet hours until')->seconds(false),
                     TextInput::make('sms.stop_keywords')->label('Opt-out words (comma separated)'),
                     TextInput::make('sms.start_keywords')->label('Opt-in again words'),
                 ]),
@@ -149,6 +164,7 @@ class SmsSettings extends MultiGroupSettingsPage
                     Toggle::make('marketing.track_clicks')->label('Count link clicks'),
                 ]),
             ]),
+            $this->quiet('email', 'No campaign or automation e-mails between these times (your time zone). Order and license e-mails always go. Leave empty to send any time.'),
             Section::make('Own mailbox (SMTP in .env)')->description('Hostinger allows 1,000 to 3,000 e-mails a day per mailbox. Keep the daily limit well below that, so order e-mails always get through.')->schema([$limits('smtp')]),
             Section::make('Brevo')->collapsed(! setting('marketing.brevo_key_enc'))->schema([
                 $key('brevo', 'API key', 'Brevo → SMTP & API → API keys. Free plan: 300 e-mails a day.'),

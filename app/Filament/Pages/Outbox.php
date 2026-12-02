@@ -161,7 +161,8 @@ class Outbox extends Page implements HasTable
                     ->color(fn (string $state) => match ($state) {
                         'sent' => 'success', 'failed' => 'danger', 'skipped' => 'gray', default => 'warning'
                     })
-                    ->description(fn (MarketingMessage $m) => $m->error),
+                    ->description(fn (MarketingMessage $m) => $m->error ?: ($m->status === 'queued' && app(SmsGateway::class)->quietHours(null, 'email')
+                        ? 'Quiet hours: goes out after '.app(SmsGateway::class)->quietWindow('email')[1].'.' : null)),
                 TextColumn::make('provider')->label('Sent through')->placeholder('—')->toggleable(),
                 TextColumn::make('sent_at')->label('Sent')->since()->placeholder('—')->sortable(),
                 TextColumn::make('opened_at')->label('Opened')->since()->placeholder('—'),
@@ -189,12 +190,14 @@ class Outbox extends Page implements HasTable
             Action::make('send')->label('Send a message')->icon('heroicon-o-paper-airplane')
                 ->modalHeading('Send an SMS or WhatsApp message')
                 ->schema([
-                    ToggleButtons::make('channel')->label('Send by')->options(SmsGateway::CHANNELS)->default(fn () => $this->channel === 'sms' ? 'sms' : 'whatsapp')->inline()->required(),
+                    ToggleButtons::make('channel')->label('Send by')->options(SmsGateway::CHANNELS)->default(fn () => $this->channel === 'sms' ? 'sms' : 'whatsapp')->inline()->required()->live(),
                     TextInput::make('to')->label('Phone number')->required()->placeholder('01XXXXXXXXX'),
                     Textarea::make('body')->label('Message')->required()->rows(4)->maxLength(4000),
                     Select::make('purpose')->options(['marketing' => 'Marketing (skips people who replied STOP)', 'transactional' => 'Service notice'])->default('marketing')->native(false)->live(),
                     Toggle::make('now')->label('Send now, even during quiet hours')->default(true)
-                        ->helperText(fn () => 'Quiet hours: '.(substr((string) setting('sms.quiet_from', '21:00'), 0, 5) ?: 'off').' to '.(substr((string) setting('sms.quiet_to', '09:00'), 0, 5) ?: 'off').'. Change them in Outreach settings → SMS.')
+                        ->helperText(fn ($get) => ($w = app(SmsGateway::class)->quietWindow($get('channel') ?: 'whatsapp'))
+                            ? "Quiet hours: {$w[0]} to {$w[1]}. Change them in Outreach settings, in this channel's tab."
+                            : 'This channel has no quiet hours.')
                         ->visible(fn ($get) => $get('purpose') === 'marketing'),
                 ])
                 ->action(function (array $data) {

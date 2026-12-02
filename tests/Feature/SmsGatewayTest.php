@@ -38,7 +38,7 @@ class SmsGatewayTest extends TestCase
     {
         parent::setUp();
         $s = app(Settings::class);
-        $s->setGroup('sms', ['enabled' => true, 'quiet_from' => '', 'quiet_to' => ''] + $s->group('sms'));
+        $s->setGroup('sms', ['enabled' => true, 'quiet_from' => '', 'quiet_to' => '', 'whatsapp_quiet_from' => '', 'whatsapp_quiet_to' => ''] + $s->group('sms'));
     }
 
     protected function pairedPhone(array $attrs = []): array
@@ -386,6 +386,18 @@ class SmsGatewayTest extends TestCase
         $s->setGroup('sms', ['quiet_from' => '13:00:00', 'quiet_to' => '15:00:00'] + $group); // TimePicker saves seconds
         $this->assertTrue($gateway->quietHours($day));
         $this->assertFalse($gateway->quietHours($night));
+
+        // Each channel has its own: SMS quiet hours do not hold WhatsApp or e-mail back.
+        $this->assertFalse($gateway->quietHours($day, 'whatsapp'));
+        $this->assertFalse($gateway->quietHours($day, 'email')); // e-mail: any time until the admin sets hours
+        $m = app(Settings::class);
+        $m->setGroup('marketing', ['quiet_from' => '13:00', 'quiet_to' => '15:00'] + $m->group('marketing'));
+        $this->assertTrue($gateway->quietHours($day, 'email'));
+        $this->assertFalse($gateway->quietHours($night, 'email'));
+
+        // The settings page has quiet hours in each channel's tab.
+        $this->actingAs(User::factory()->create(['role' => 'admin']))->get('/panel/outreach-settings')->assertOk()
+            ->assertSeeInOrder(['Quiet hours', 'Quiet hours', 'Quiet hours']);
     }
 
     public function test_marketing_waits_out_quiet_hours_with_the_reason_shown_and_can_be_sent_now_or_deleted(): void
@@ -394,13 +406,15 @@ class SmsGatewayTest extends TestCase
         $admin = User::factory()->create(['role' => 'admin']);
         $wa = SmsDevice::create(['name' => 'WA server', 'channel' => 'whatsapp'])->refresh();
         $s = app(Settings::class);
-        $s->setGroup('sms', ['whatsapp_enabled' => true, 'quiet_from' => '21:00', 'quiet_to' => '09:00'] + $s->group('sms'));
+        $s->setGroup('sms', ['whatsapp_enabled' => true, 'whatsapp_quiet_from' => '21:00', 'whatsapp_quiet_to' => '09:00'] + $s->group('sms'));
         $this->travelTo(now()->setTimezone('Asia/Dhaka')->setTime(3, 0));
         $gateway = app(SmsGateway::class);
 
         $promo = $gateway->queue('01711000010', 'Night promo', 'marketing', ['force' => true, 'channel' => 'whatsapp']);
         $notice = $gateway->queue('01711000011', 'Order paid', 'transactional', ['force' => true, 'channel' => 'whatsapp']);
         $this->assertSame([$notice->id], $gateway->claim($wa)->pluck('id')->all()); // marketing waits for the morning
+        $this->assertFalse($gateway->quietHours(null, 'sms')); // each channel has its own quiet hours
+        $this->assertFalse($gateway->quietHours(null, 'email'));
         $this->assertStringContainsString('09:00', $gateway->waitReason($promo, ['any' => true, 'marketing' => true]));
         $this->assertStringContainsString('marketing', $gateway->waitReason($promo, ['any' => true, 'marketing' => false]));
         $this->assertStringContainsString('No active', $gateway->waitReason($promo, ['any' => false, 'marketing' => false]));

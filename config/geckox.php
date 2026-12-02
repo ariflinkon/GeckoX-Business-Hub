@@ -266,6 +266,8 @@ return [
         // Marketing e-mail (Admin → Settings → Marketing e-mail). API keys are saved encrypted (*_key_enc).
         'marketing' => [
             'provider' => 'smtp',            // smtp | brevo | sendlayer
+            'quiet_from' => null,            // no campaign or automation e-mails between these times (empty = any time)
+            'quiet_to' => null,
             'fallback' => null,              // used when the main service is at its limit
             'from_email' => null,            // empty = MAIL_FROM_ADDRESS in .env
             'from_name' => null,
@@ -314,6 +316,8 @@ return [
             'whatsapp_per_day' => 100,
             'quiet_from' => '21:00',         // no marketing SMS between these times
             'quiet_to' => '09:00',
+            'whatsapp_quiet_from' => '21:00', // WhatsApp has its own quiet hours
+            'whatsapp_quiet_to' => '09:00',
             'stop_keywords' => 'stop,unsubscribe,বন্ধ',
             'start_keywords' => 'start,চালু',
             'reminder_days' => '7,1',        // renewal reminder SMS this many days before a license ends
