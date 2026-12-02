@@ -209,10 +209,10 @@ fun OrderDetailScreen(nav: Nav, siteId: String, number: String) {
 
     GxScaffold(title = number, subtitle = site.name, onBack = { nav.back() }) { pad ->
         val o = order
-        when {
-            o == null && load.loading -> Loading(Modifier.padding(pad))
-            o == null -> Column(Modifier.padding(pad)) { ErrorBox(load.error ?: "") { load.reload() } }
-            else -> Column(Modifier.padding(pad).fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (o == null) {
+            if (load.loading) Loading(Modifier.padding(pad)) else Column(Modifier.padding(pad)) { ErrorBox(load.error ?: "") { load.reload() } }
+        } else {
+            Column(Modifier.padding(pad).fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Block {
                     Text(Fmt.money(o.optDouble("amount"), o.optString("currency", "BDT")), style = NumStyle)
                     Text(o.str("item") ?: "", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = 4.dp))

@@ -47,11 +47,9 @@ fun ReportsScreen(nav: Nav, site: Site, admins: List<Site>, onPickSite: (Site) -
             item { SitePicker(admins, site, onPickSite) }
             item { ChipRow(RANGES.map { it to rangeLabel(it) }, range, { range = it }, Modifier.padding(vertical = 4.dp)) }
             val d = load.data
-            when {
-                d == null && load.loading -> item { Loading() }
-                d == null -> item { ErrorBox(load.error ?: "") { load.reload() } }
-                d != null -> item { ReportBody(nav, site, d) }
-            }
+            if (d == null) {
+                if (load.loading) item { Loading() } else item { ErrorBox(load.error ?: "") { load.reload() } }
+            } else item { ReportBody(nav, site, d) }
         }
     }
 }
@@ -168,10 +166,10 @@ fun CampaignsScreen(site: Site, admins: List<Site>, onPickSite: (Site) -> Unit) 
             item { ChipRow(listOf("whatsapp" to "WhatsApp", "sms" to "SMS", "email" to tr("ই-মেইল", "E-mail")), channel, { channel = it }) }
             item { ChipRow(RANGES.map { it to rangeLabel(it) }, range, { range = it }, Modifier.padding(top = 4.dp)) }
             val d = load.data
-            when {
-                d == null && load.loading -> item { Loading() }
-                d == null -> item { ErrorBox(load.error ?: "") { load.reload() } }
-                else -> {
+            if (d == null) {
+                if (load.loading) item { Loading() } else item { ErrorBox(load.error ?: "") { load.reload() } }
+            } else {
+                run {
                     val t = d.optJSONObject("totals") ?: JSONObject()
                     item {
                         Column(Modifier.padding(16.dp)) {
