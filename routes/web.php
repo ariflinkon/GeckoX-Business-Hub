@@ -59,6 +59,7 @@ Route::middleware('site')->group(function () {
     Route::post('q/{token}/decline', [QuoteController::class, 'decline'])->middleware('throttle:10,1')->name('quotes.decline');
     Route::post('q/{token}/pay', [QuoteController::class, 'pay'])->middleware('throttle:10,1')->name('quotes.pay');
     Route::get('orders/{order}', [CheckoutController::class, 'order'])->name('orders.show');
+    Route::get('p/{token}', [CheckoutController::class, 'payLink'])->where('token', '[A-Za-z0-9]{10}')->middleware('throttle:20,1')->name('orders.pay');
     Route::get('orders/{order}/invoice', [CheckoutController::class, 'invoice'])->name('orders.invoice');
     Route::match(['get', 'post'], 'payment/eps/{status}', [CheckoutController::class, 'epsCallback'])
         ->whereIn('status', ['success', 'fail', 'cancel'])->name('payment.eps.callback');

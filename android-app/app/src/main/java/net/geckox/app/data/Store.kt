@@ -44,13 +44,15 @@ object Store {
             lang = plain.getString("lang", "bn") ?: "bn",
             lock = plain.getBoolean("lock", true),
             gatewayOn = plain.getBoolean("gatewayOn", true),
+            fastWhenCharging = plain.getBoolean("fastWhenCharging", true),
         )
     }
 
     // ------------------------------------------------------------------ settings
 
     fun setPrefs(p: Prefs) {
-        plain.edit().putString("theme", p.theme).putString("lang", p.lang).putBoolean("lock", p.lock).putBoolean("gatewayOn", p.gatewayOn).apply()
+        plain.edit().putString("theme", p.theme).putString("lang", p.lang).putBoolean("lock", p.lock).putBoolean("gatewayOn", p.gatewayOn)
+            .putBoolean("fastWhenCharging", p.fastWhenCharging).apply()
         _prefs.value = p
     }
 
@@ -91,31 +93,44 @@ object Store {
     }
 
     fun remove(id: String) = synchronized(lock) {
+        val site = site(id)
         writeSites(_sites.value.filterNot { it.id == id })
-        secure.edit().remove("reports_$id").remove("inbox_$id").remove("numbers_$id").apply()
+        val e = secure.edit().remove("numbers_$id")
+        site?.sims?.forEach { e.remove("reports_${it.id}").remove("inbox_${it.id}") }
+        e.apply()
     }
 
-    // ------------------------------------------------------------------ queued reports and incoming SMS (per site)
+    /** Changes one SIM of a site. */
+    fun updateSim(siteId: String, simId: String, change: (SimLink) -> SimLink) = update(siteId) { s ->
+        s.copy(sims = s.sims.map { if (it.id == simId) change(it) else it })
+    }
 
-    fun queueReport(siteId: String, report: JSONObject) = synchronized(lock) { appendTo("reports_$siteId", report, 2000) }
+    fun removeSim(siteId: String, simId: String) = synchronized(lock) {
+        update(siteId) { s -> s.copy(sims = s.sims.filterNot { it.id == simId }) }
+        secure.edit().remove("reports_$simId").remove("inbox_$simId").apply()
+    }
 
-    fun queueInbox(siteId: String, message: JSONObject) = synchronized(lock) { appendTo("inbox_$siteId", message, 500) }
+    // ------------------------------------------------------------------ queued reports and incoming SMS (per SIM link)
+
+    fun queueReport(simId: String, report: JSONObject) = synchronized(lock) { appendTo("reports_$simId", report, 2000) }
+
+    fun queueInbox(simId: String, message: JSONObject) = synchronized(lock) { appendTo("inbox_$simId", message, 500) }
 
     /** Takes up to [max] queued items; call [dropFirst] once the server accepted them. */
-    fun peek(kind: String, siteId: String, max: Int = 100): List<JSONObject> = synchronized(lock) {
-        val arr = JSONArray(secure.getString("${kind}_$siteId", "[]"))
+    fun peek(kind: String, simId: String, max: Int = 100): List<JSONObject> = synchronized(lock) {
+        val arr = JSONArray(secure.getString("${kind}_$simId", "[]"))
         (0 until minOf(max, arr.length())).map { arr.getJSONObject(it) }
     }
 
-    fun dropFirst(kind: String, siteId: String, n: Int) = synchronized(lock) {
-        val arr = JSONArray(secure.getString("${kind}_$siteId", "[]"))
+    fun dropFirst(kind: String, simId: String, n: Int) = synchronized(lock) {
+        val arr = JSONArray(secure.getString("${kind}_$simId", "[]"))
         val rest = JSONArray()
         for (i in n until arr.length()) rest.put(arr.get(i))
-        secure.edit().putString("${kind}_$siteId", rest.toString()).apply()
+        secure.edit().putString("${kind}_$simId", rest.toString()).apply()
     }
 
-    fun pendingCount(kind: String, siteId: String): Int = synchronized(lock) {
-        JSONArray(secure.getString("${kind}_$siteId", "[]")).length()
+    fun pendingCount(kind: String, simId: String): Int = synchronized(lock) {
+        JSONArray(secure.getString("${kind}_$simId", "[]")).length()
     }
 
     private fun appendTo(key: String, item: JSONObject, cap: Int) {
@@ -187,4 +202,5 @@ data class Prefs(
     val lang: String = "bn",        // bn | en
     val lock: Boolean = true,       // ask for the phone's screen lock before showing business data
     val gatewayOn: Boolean = true,  // master switch for sending SMS
+    val fastWhenCharging: Boolean = true, // keep the phone awake for quick sending only while it charges
 )

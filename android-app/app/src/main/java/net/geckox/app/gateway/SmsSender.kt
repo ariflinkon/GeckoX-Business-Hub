@@ -6,6 +6,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import net.geckox.app.data.Site
+import net.geckox.app.data.SimLink
 import net.geckox.app.data.Store
 import org.json.JSONObject
 
@@ -17,18 +18,18 @@ object SmsSender {
     const val ACTION_SENT = "net.geckox.app.SMS_SENT"
     const val ACTION_DELIVERED = "net.geckox.app.SMS_DELIVERED"
 
-    fun send(context: Context, site: Site, id: String, to: String, body: String) {
-        val sm = Sims.smsManager(context, site.subscriptionId)
+    fun send(context: Context, site: Site, sim: SimLink, id: String, to: String, body: String) {
+        val sm = Sims.smsManager(context, sim.subscriptionId)
         val parts = sm.divideMessage(body)
-        val key = site.id + "|" + id
-        Store.track(key, JSONObject().put("site", site.id).put("id", id).put("parts", parts.size).put("sent", 0).put("delivered", 0)
+        val key = sim.id + "|" + id
+        Store.track(key, JSONObject().put("site", site.id).put("sim", sim.id).put("id", id).put("parts", parts.size).put("sent", 0).put("delivered", 0)
             .put("t", System.currentTimeMillis()))
         Store.rememberNumber(site.id, to)
 
         val flags = PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= 23) PendingIntent.FLAG_IMMUTABLE else 0)
         fun pi(action: String, part: Int): PendingIntent {
             val i = Intent(context, SmsStatusReceiver::class.java).setAction(action)
-                .setData(Uri.parse("gx://sms/" + Uri.encode(site.id) + "/" + Uri.encode(id) + "/" + part))
+                .setData(Uri.parse("gx://sms/" + Uri.encode(sim.id) + "/" + Uri.encode(id) + "/" + part + "/" + action.takeLast(4)))
                 .putExtra("key", key)
             return PendingIntent.getBroadcast(context, 0, i, flags)
         }

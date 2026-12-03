@@ -148,4 +148,57 @@ class MobileAppTest extends TestCase
         $page->call('disconnect', AppToken::whereNotNull('token_hash')->value('id'));
         $this->assertSame(0, AppToken::whereNotNull('token_hash')->count());
     }
+
+    public function test_payment_link_custom_range_and_series(): void
+    {
+        [, $token] = $this->connected();
+        $plan = $this->plan();
+        $res = $this->withToken($token)->postJson('/api/app/v1/orders', ['plan_id' => $plan->id, 'customer_name' => 'Payer', 'email' => 'payer@example.com',
+            'phone' => '01811000001', 'paid' => false])->assertCreated();
+        $url = $res->json('order.pay_url');
+        $this->assertNotNull($url);
+        $this->assertMatchesRegularExpression('#/p/[A-Za-z0-9]{10}$#', $url);
+        // Without EPS the link lands on the order page; the order stays pending.
+        $this->get(parse_url($url, PHP_URL_PATH))->assertRedirect();
+        $number = $res->json('order.number');
+        $this->assertSame('pending', Order::where('number', $number)->value('payment_status'));
+        $this->get('/p/zzzzzzzzzz')->assertNotFound();
+
+        // Texting the link needs the channel switched on.
+        $this->withToken($token)->postJson('/api/app/v1/orders/'.$number.'/send-link', ['channel' => 'sms'])->assertStatus(422)->assertJsonPath('error.code', 'CHANNEL_OFF');
+        app(\App\Support\Settings::class)->setGroup('sms', ['enabled' => true] + app(\App\Support\Settings::class)->group('sms'));
+        $this->withToken($token)->postJson('/api/app/v1/orders/'.$number.'/send-link', ['channel' => 'sms'])->assertOk();
+        $this->assertStringContainsString('/p/', \App\Models\SmsMessage::latest('id')->value('body'));
+
+        // Paid orders have no link.
+        $this->withToken($token)->postJson('/api/app/v1/orders/'.$number.'/approve')->assertOk()->assertJsonPath('order.pay_url', null);
+
+        $r = $this->withToken($token)->getJson('/api/app/v1/summary?range=custom&from='.now()->subDays(9)->toDateString().'&to='.now()->toDateString())->assertOk();
+        $this->assertSame('custom', $r->json('range'));
+        $this->assertCount(10, $r->json('series'));
+        $this->assertSame(1, array_sum(array_column($r->json('series'), 'orders')));
+        $this->withToken($token)->getJson('/api/app/v1/campaigns?channel=sms&range=custom&from=2026-01-01&to=2026-01-31')->assertOk()->assertJsonPath('from', '2026-01-01');
+    }
+
+    public function test_app_adds_more_sims_that_send_with_their_own_limits(): void
+    {
+        [, $token] = $this->connected();
+        app(\App\Support\Settings::class)->setGroup('sms', ['enabled' => true, 'quiet_from' => '', 'quiet_to' => ''] + app(\App\Support\Settings::class)->group('sms'));
+        $a = $this->withToken($token)->postJson('/api/app/v1/sms-devices', ['sim_slot' => 0, 'operator' => 'GP', 'per_day' => 1, 'device_model' => 'Galaxy'])->assertCreated();
+        $b = $this->withToken($token)->postJson('/api/app/v1/sms-devices', ['sim_slot' => 1, 'operator' => 'Robi', 'per_day' => 5])->assertCreated();
+        $this->assertSame('Galaxy · SIM 1 GP', $a->json('device.name'));
+        $this->withToken($token)->getJson('/api/app/v1/sms-devices')->assertOk()->assertJsonCount(2, 'devices');
+
+        $sms = app(\App\Services\SmsGateway::class);
+        foreach (range(1, 3) as $i) {
+            $sms->queue('0171100000'.$i, 'Notice '.$i, 'transactional');
+        }
+        // SIM 1 reaches its daily limit after one; SIM 2 takes the rest.
+        $this->assertCount(1, $this->withToken($a->json('token'))->postJson('/api/sms/v1/messages/claim', ['max' => 5])->json('messages'));
+        $this->assertCount(0, $this->withToken($a->json('token'))->postJson('/api/sms/v1/messages/claim', ['max' => 5])->json('messages'));
+        $this->assertCount(2, $this->withToken($b->json('token'))->postJson('/api/sms/v1/messages/claim', ['max' => 5])->json('messages'));
+
+        $this->withToken($token)->postJson('/api/app/v1/sms-devices/'.$a->json('device.id').'/unpair')->assertOk();
+        $this->withToken($a->json('token'))->postJson('/api/sms/v1/heartbeat')->assertStatus(401);
+    }
 }

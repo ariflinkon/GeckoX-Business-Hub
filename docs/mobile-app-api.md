@@ -32,4 +32,16 @@ when that person is no longer an admin or presses **Disconnect** (`401 UNAUTHORI
 | `GET /campaigns?channel=whatsapp\|sms\|email&range=` | Channel totals (as Outreach Hub → Reports) and each campaign's numbers |
 | `POST /disconnect` | The app forgets the site |
 
-`range`: `today`, `7d`, `this_month`, `last_month`, `30d`, `90d`, `this_year`, `last_year`, `12m`, `all`.
+`range`: `today`, `7d`, `this_month`, `last_month`, `30d`, `90d`, `this_year`, `last_year`, `12m`, `all`, or `custom` with
+`from=YYYY-MM-DD&to=YYYY-MM-DD`. `/summary` also returns `series`: revenue (net) and paid orders per day (up to 92 days)
+or per month, for the growth chart.
+
+| Call | What it does |
+|---|---|
+| `POST /orders/{number}/send-link` `{channel: sms\|whatsapp}` | Sends the order's payment link to the customer through the website's own SMS/WhatsApp gateway. `NOT_PENDING` (409) when nothing is due, `CHANNEL_OFF` (422) when that channel is switched off. |
+| `GET /sms-devices` | The website's SMS senders (phones/SIMs) with today's use and limits |
+| `POST /sms-devices` `{device_model, sim_slot, operator?, per_day?, name?}` | Adds one more SIM of the phone as an SMS sender (no QR needed). Returns its SMS token and config, like `/api/sms/v1/pair`. |
+| `POST /sms-devices/{id}/unpair` | Unpairs an SMS sender |
+
+Unpaid orders carry `pay_url` (a short `/p/<token>` link that starts online payment through EPS) and `online_payment`
+(whether EPS is on). Each SIM is its own sender with its own daily limit, so when one SIM is full the queue goes to the others.

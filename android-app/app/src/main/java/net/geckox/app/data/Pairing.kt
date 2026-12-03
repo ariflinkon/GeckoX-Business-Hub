@@ -3,6 +3,7 @@ package net.geckox.app.data
 import android.content.Context
 import android.os.Build
 import net.geckox.app.BuildConfig
+import net.geckox.app.gateway.Sim
 import net.geckox.app.gateway.Sims
 import org.json.JSONObject
 import java.util.UUID
@@ -23,14 +24,15 @@ object Pairing {
         null
     }
 
+    private fun device() = JSONObject().put("device_model", (Build.MANUFACTURER + " " + Build.MODEL).trim()).put("app_version", BuildConfig.VERSION_NAME)
+
     /**
      * Connects (or reconnects) a website. App codes start with "A"; a typed code is tried as an app code first, then
      * as an SMS phone code. The same website address always lands on the same entry.
      */
-    suspend fun connect(context: Context, invite: Invite, subscriptionId: Int, simLabel: String?, typed: Boolean = false): Site {
+    suspend fun connect(context: Context, invite: Invite, sim: Sim?, typed: Boolean = false): Site {
         val server = invite.server
         if (!server.startsWith("https://")) throw ApiException("INSECURE", "Only https:// websites can be connected.")
-        val device = { JSONObject().put("device_model", (Build.MANUFACTURER + " " + Build.MODEL).trim()).put("app_version", BuildConfig.VERSION_NAME) }
         var site = Store.siteByUrl(server) ?: Site(id = UUID.randomUUID().toString(), url = server, name = server.removePrefix("https://"))
         var appCode = invite.appCode
         var smsCode = invite.smsCode
@@ -48,15 +50,31 @@ object Pairing {
         }
         if (appCode != null) site = pairAdmin(site, AdminApi.pair(server, appCode, device()))
         if (smsCode != null) {
-            val body = device().put("sim_slot", Sims.list(context).firstOrNull { it.subscriptionId == subscriptionId }?.slot ?: 0)
-            Sims.operator(context, subscriptionId)?.let { body.put("operator", it) }
-            val r = SmsApi.pair(server, smsCode, body)
-            site = applySmsConfig(site.copy(smsToken = r.getString("token"), smsDeviceName = r.optJSONObject("device")?.str("name"),
-                subscriptionId = subscriptionId, simLabel = simLabel, paused = false, lastError = null), r)
-            r.optJSONObject("site")?.str("name")?.let { site = site.copy(name = it) }
+            val body = device().put("sim_slot", sim?.slot ?: 0)
+            Sims.operator(context, sim?.subscriptionId ?: -1)?.let { body.put("operator", it) }
+            site = withSim(site, SmsApi.pair(server, smsCode, body), sim)
         }
         Store.upsert(site)
         return site
+    }
+
+    /** Adds one more SIM of this phone as an SMS sender of the website (needs the business connection, no QR). */
+    suspend fun addSim(context: Context, site: Site, sim: Sim?, perDay: Int?): Site {
+        val body = device().put("sim_slot", sim?.slot ?: 0)
+        Sims.operator(context, sim?.subscriptionId ?: -1)?.let { body.put("operator", it) }
+        if (perDay != null && perDay > 0) body.put("per_day", perDay)
+        val next = withSim(Store.site(site.id) ?: site, AdminApi.addSim(site, body), sim)
+        Store.upsert(next)
+        return next
+    }
+
+    private fun withSim(site: Site, r: JSONObject, sim: Sim?): Site {
+        val d = r.optJSONObject("device")
+        val link = applySmsConfig(SimLink(token = r.getString("token"), deviceId = d?.optLong("id") ?: 0, deviceName = d?.str("name"),
+            subscriptionId = sim?.subscriptionId ?: -1, slot = sim?.slot ?: 0, label = sim?.label), r)
+        // The same SIM paired again replaces its old link.
+        val others = site.sims.filterNot { it.subscriptionId == link.subscriptionId && (it.subscriptionId >= 0 || it.deviceId == link.deviceId) }
+        return site.copy(sims = others + link, name = r.optJSONObject("site")?.str("name") ?: site.name)
     }
 
     private fun pairAdmin(site: Site, r: JSONObject): Site {
@@ -70,18 +88,19 @@ object Pairing {
     }
 
     /** Applies the latest settings from a pair or heartbeat answer. */
-    fun applySmsConfig(site: Site, r: JSONObject): Site {
-        val c = r.optJSONObject("config") ?: return site
+    fun applySmsConfig(sim: SimLink, r: JSONObject): SimLink {
+        val c = r.optJSONObject("config") ?: return sim
         val d = r.optJSONObject("device")
-        return site.copy(
+        return sim.copy(
             serverEnabled = c.optBoolean("enabled", true),
             pollSeconds = c.optInt("poll_seconds", 20).coerceIn(5, 600),
-            heartbeatSeconds = c.optInt("heartbeat_seconds", 300).coerceIn(30, 3600),
+            heartbeatSeconds = c.optInt("heartbeat_seconds", 300).coerceIn(60, 3600),
             sendGapMs = c.optLong("send_gap_ms", 3000).coerceIn(500, 120_000),
-            sentToday = c.optInt("sent_today", site.sentToday),
-            perDay = d?.optInt("per_day", site.perDay) ?: site.perDay,
-            smsDeviceName = d?.str("name") ?: site.smsDeviceName,
-            queued = if (r.has("queued")) r.optInt("queued") else site.queued,
+            sentToday = c.optInt("sent_today", sim.sentToday),
+            perDay = d?.optInt("per_day", sim.perDay) ?: sim.perDay,
+            deviceName = d?.str("name") ?: sim.deviceName,
+            deviceId = d?.optLong("id")?.takeIf { it > 0 } ?: sim.deviceId,
+            queued = if (r.has("queued")) r.optInt("queued") else sim.queued,
         )
     }
 }

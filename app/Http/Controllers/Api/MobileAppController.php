@@ -12,7 +12,9 @@ use App\Models\Product;
 use App\Models\SmsDevice;
 use App\Models\SmsMessage;
 use App\Models\User;
+use App\Services\EpsGateway;
 use App\Services\OrderFulfillment;
+use App\Services\SmsGateway;
 use App\Services\Reports;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
@@ -86,6 +88,7 @@ class MobileAppController extends Controller
             'summary' => $reports->summary($from, $to),
             'products' => $kind('product'), 'services' => $kind('service'),
             'months' => $reports->months(),
+            'series' => $this->series($from, $to),
             'by_product' => array_slice($reports->byProduct($orders), 0, 15),
             'by_source' => array_slice($reports->bySource($orders), 0, 10),
             'by_method' => $reports->byMethod($orders),
@@ -308,6 +311,84 @@ class MobileAppController extends Controller
             'totals' => $totals, 'campaigns' => $campaigns]);
     }
 
+    /** POST /api/app/v1/orders/{number}/send-link {channel: sms|whatsapp} — text the payment link to the customer through the site's own senders. */
+    public function sendLink(Request $request, string $number, SmsGateway $sms)
+    {
+        $order = $this->find($number);
+        $channel = $request->validate(['channel' => 'required|in:sms,whatsapp'])['channel'];
+        if (! $order->canBePaidOnline()) {
+            return $this->error('NOT_PENDING', 'This order does not need a payment.', 409);
+        }
+        if (! $sms->enabled($channel)) {
+            return $this->error('CHANNEL_OFF', ($channel === 'sms' ? 'SMS' : 'WhatsApp').' sending is switched off in Outreach Hub → Settings.', 422);
+        }
+        $site = t(setting('general.site_name'), 'bn') ?: config('app.name');
+        $text = $site.': '.$order->customer_name.', আপনার অর্ডার '.$order->number.' ('.mb_substr((string) $order->item_name, 0, 60).') — '
+            .money($order->amount).'। পেমেন্ট করুন: '.$order->payUrl();
+        $msg = $sms->queue((string) $order->phone, $text, 'transactional', ['channel' => $channel, 'related' => $order, 'user' => $order->user]);
+        if (! $msg) {
+            return $this->error('NOT_QUEUED', 'The customer\'s phone number is not valid.', 422);
+        }
+
+        return response()->json(['ok' => true, 'queued' => true, 'pay_url' => $order->payUrl()]);
+    }
+
+    /** GET /api/app/v1/sms-devices — the site's SMS phones/SIMs with today's use. */
+    public function smsDevices()
+    {
+        return response()->json(['ok' => true, 'devices' => SmsDevice::where('channel', 'sms')->orderBy('id')->get()->map(fn (SmsDevice $d) => [
+            'id' => $d->id, 'name' => $d->name, 'phone' => $d->phone_number, 'operator' => $d->operator, 'sim_slot' => $d->sim_slot,
+            'paired' => $d->isPaired(), 'online' => $d->isOnline(), 'active' => (bool) $d->is_active,
+            'per_day' => (int) $d->per_day, 'per_minute' => (int) $d->per_minute, 'sent_today' => $d->sentSince(now()->startOfDay()),
+        ])->values()]);
+    }
+
+    /**
+     * POST /api/app/v1/sms-devices — add a SIM of this phone as a new SMS sender, any time (no QR). Each SIM has its own
+     * limits; when one reaches its daily limit the others keep sending the queue.
+     */
+    public function addSmsDevice(Request $request)
+    {
+        $data = $request->validate([
+            'name' => 'nullable|string|max:80',
+            'phone_number' => 'nullable|string|max:30',
+            'operator' => 'nullable|string|max:40',
+            'sim_slot' => 'nullable|integer|min:0|max:3',
+            'device_model' => 'nullable|string|max:80',
+            'app_version' => 'nullable|string|max:20',
+            'per_day' => 'nullable|integer|min:1|max:100000',
+            'per_minute' => 'nullable|integer|min:1|max:600',
+        ]);
+        $token = 'gxsms_'.Str::random(48);
+        $slot = (int) ($data['sim_slot'] ?? 0);
+        $device = SmsDevice::create([
+            'name' => ($data['name'] ?? null) ?: trim(($data['device_model'] ?? 'Phone').' · SIM '.($slot + 1).($data['operator'] ?? null ? ' '.$data['operator'] : '')),
+            'channel' => 'sms',
+            'phone_number' => $data['phone_number'] ?? null, 'operator' => $data['operator'] ?? null, 'sim_slot' => $slot,
+            'device_model' => $data['device_model'] ?? null, 'app_version' => $data['app_version'] ?? null,
+            'per_minute' => $data['per_minute'] ?? (int) setting('sms.default_per_minute', 6),
+            'per_day' => $data['per_day'] ?? (int) setting('sms.default_per_day', 200),
+            'allow_marketing' => true, 'is_active' => true,
+        ]);
+        $device->forceFill(['token_hash' => SmsDevice::hashToken($token), 'last_seen_at' => now(), 'last_ip' => $request->ip()])->save();
+        Log::info('SMS sender '.$device->id.' added from the mobile app by admin '.$request->user()->id);
+
+        return response()->json(['ok' => true, 'token' => $token,
+            'device' => ['id' => $device->id, 'name' => $device->name, 'channel' => 'sms', 'per_minute' => $device->per_minute, 'per_day' => $device->per_day, 'allow_marketing' => true],
+            'config' => ['enabled' => app(SmsGateway::class)->enabled('sms'), 'poll_seconds' => (int) setting('sms.poll_seconds', 20),
+                'heartbeat_seconds' => (int) setting('sms.heartbeat_seconds', 300), 'send_gap_ms' => (int) setting('sms.send_gap_ms', 3000), 'sent_today' => 0],
+            'site' => ['name' => t(setting('general.site_name'), 'en') ?: (string) config('app.name'), 'url' => url('/')]], 201);
+    }
+
+    /** POST /api/app/v1/sms-devices/{id}/unpair — stop a SIM sending (it stays in the admin list, unpaired). */
+    public function unpairSmsDevice(int $id)
+    {
+        $d = SmsDevice::where('channel', 'sms')->findOrFail($id);
+        $d->forceFill(['token_hash' => null])->save();
+
+        return response()->json(['ok' => true]);
+    }
+
     // ------------------------------------------------------------------ helpers
 
     protected function token(Request $request): AppToken
@@ -323,8 +404,14 @@ class MobileAppController extends Controller
     /** @return array{0:string,1:?CarbonImmutable,2:CarbonImmutable} */
     protected function period(Request $request): array
     {
-        $range = array_key_exists((string) $request->query('range'), self::RANGES) ? (string) $request->query('range') : 'this_month';
         $now = CarbonImmutable::now();
+        $date = fn ($d) => is_string($d) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $d) ? CarbonImmutable::parse($d) : null;
+        if ($request->query('range') === 'custom' && ($a = $date($request->query('from'))) && ($b = $date($request->query('to')))) {
+            [$a, $b] = $a->gt($b) ? [$b, $a] : [$a, $b];
+
+            return ['custom', $a->startOfDay(), $b->endOfDay()];
+        }
+        $range = array_key_exists((string) $request->query('range'), self::RANGES) ? (string) $request->query('range') : 'this_month';
         [$from, $to] = match ($range) {
             'today' => [$now->startOfDay(), $now->endOfDay()],
             '7d' => [$now->subDays(6)->startOfDay(), $now->endOfDay()],
@@ -333,6 +420,27 @@ class MobileAppController extends Controller
         };
 
         return [$range, $from, $to];
+    }
+
+    /**
+     * Revenue and paid orders over the period, for the growth chart: one point a day up to 92 days, else one a month.
+     *
+     * @return list<array{label:string, date:string, revenue:float, orders:int}>
+     */
+    protected function series(CarbonImmutable $from, CarbonImmutable $to): array
+    {
+        $from = $from->max($to->subYears(3)->startOfMonth());
+        $daily = $from->diffInDays($to) <= 92;
+        $key = fn ($d) => $daily ? $d->format('Y-m-d') : $d->format('Y-m');
+        $rows = Order::query()->whereIn('payment_status', ['paid', 'refunded'])->whereBetween('paid_at', [$from, $to])->get(['amount', 'refunded_amount', 'paid_at']);
+        $sum = $rows->groupBy(fn ($o) => $key($o->paid_at))->map(fn ($g) => ['revenue' => (float) $g->sum('amount') - (float) $g->sum('refunded_amount'), 'orders' => $g->count()]);
+        $out = [];
+        for ($d = $daily ? $from->startOfDay() : $from->startOfMonth(); $d->lte($to); $d = $daily ? $d->addDay() : $d->addMonthNoOverflow()) {
+            $k = $key($d);
+            $out[] = ['label' => $daily ? $d->format('j M') : $d->format('M y'), 'date' => $k, 'revenue' => round($sum[$k]['revenue'] ?? 0, 2), 'orders' => $sum[$k]['orders'] ?? 0];
+        }
+
+        return $out;
     }
 
     /** Orders the admin has to act on: manual payments waiting for approval, paid orders whose license did not go out. */
@@ -387,6 +495,8 @@ class MobileAppController extends Controller
             'refunded_at' => $o->refunded_at?->timestamp, 'refund_reason' => $o->refund_reason,
             'utm' => array_filter((array) $o->utm, fn ($v) => is_scalar($v)),
             'admin_url' => $o->adminUrl(), 'status_url' => $o->statusUrl(),
+            'pay_url' => $o->canBePaidOnline() ? $o->payUrl() : null,
+            'online_payment' => app(EpsGateway::class)->enabled(),
             'can_approve' => ! $o->isPaid() && $o->payment_status !== 'refunded',
         ];
     }

@@ -1,6 +1,8 @@
 package net.geckox.app.ui
 
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -8,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 // GeckoX brand (Superside-style): Pine, Leaf, Spark, Cloud.
@@ -56,9 +59,23 @@ private val GxType = Typography(
     labelSmall = base.labelSmall.copy(fontSize = 12.sp),
 )
 
+// Small, sharp corners everywhere (4–8 dp): buttons, chips, fields, dialogs, menus.
+private val GxShapes = Shapes(
+    extraSmall = RoundedCornerShape(3.dp),
+    small = RoundedCornerShape(4.dp),
+    medium = RoundedCornerShape(6.dp),
+    large = RoundedCornerShape(8.dp),
+    extraLarge = RoundedCornerShape(8.dp),
+)
+
 @Composable
 fun GxTheme(dark: Boolean, content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = if (dark) DarkColors else LightColors, typography = GxType, content = content)
+    MaterialTheme(colorScheme = if (dark) DarkColors else LightColors, typography = GxType, shapes = GxShapes, content = content)
 }
 
+/** Corner radius for panels and tiles. */
+val Corner = RoundedCornerShape(6.dp)
+val SmallCorner = RoundedCornerShape(4.dp)
+
 val NumStyle = TextStyle(fontWeight = FontWeight.Bold, fontSize = 22.sp, letterSpacing = (-0.3).sp)
+val BigNumStyle = TextStyle(fontWeight = FontWeight.Bold, fontSize = 34.sp, lineHeight = 40.sp, letterSpacing = (-0.8).sp)
