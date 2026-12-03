@@ -65,10 +65,10 @@ jobs:
           chmod +x gradlew
           ./gradlew --no-daemon --stacktrace assembleRelease
           mkdir -p out
-          cp app/build/outputs/apk/release/app-release.apk "out/GeckoX-1.0.${GITHUB_RUN_NUMBER}.apk"
+          cp app/build/outputs/apk/release/app-release.apk "out/GeckoX-1.1.${GITHUB_RUN_NUMBER}.apk"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: GeckoX-app-1.0.${{ github.run_number }}
+          name: GeckoX-app-1.1.${{ github.run_number }}
           path: android-app/out/*.apk
           retention-days: 30
