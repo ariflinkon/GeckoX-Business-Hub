@@ -325,6 +325,27 @@ class CheckoutController extends Controller
         return view('site.order', compact('order'));
     }
 
+    /**
+     * Payment link sent from the mobile app (geckox.net/p/<token>): opens EPS for this unpaid order. A paid order, or a site
+     * without EPS, lands on the order page instead.
+     */
+    public function payLink(string $token, EpsGateway $eps)
+    {
+        $order = Order::where('pay_token', $token)->firstOrFail();
+        if (! $order->canBePaidOnline() || ! $eps->enabled()) {
+            return redirect()->to($order->statusUrl());
+        }
+        try {
+            $order->forceFill(['payment_method' => 'eps', 'payment_status' => 'pending'])->save();
+
+            return redirect()->away($eps->initialize($order));
+        } catch (Throwable $e) {
+            Log::error('EPS init failed for pay link '.$order->number.': '.$e->getMessage());
+
+            return redirect()->to($order->statusUrl());
+        }
+    }
+
     /** Printable invoice (browser "Save as PDF"), same access rule as the order page. */
     public function invoice(Request $request, string $order)
     {

@@ -77,10 +77,11 @@ fun NewOrderScreen(nav: Nav, siteId: String) {
         val list = (0 until products.length()).map { products.getJSONObject(it) }.filter { it.optString("kind") == kind }
         val methods = data.optJSONArray("methods")?.let { a -> (0 until a.length()).map { a.getString(it) } } ?: listOf("Cash")
 
-        Column(Modifier.padding(pad).fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            ChipRow(listOf("product" to tr("প্রোডাক্ট", "Product"), "service" to tr("সার্ভিস প্যাকেজ", "Service package")), kind, {
+        Column(Modifier.padding(pad).fillMaxSize().verticalScroll(rememberScrollState())) { Centered(maxWidth = 720.dp) {
+        Column(Modifier.padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Tabs(listOf("product" to tr("প্রোডাক্ট", "Product"), "service" to tr("সার্ভিস প্যাকেজ", "Service package")), kind, {
                 kind = it; product = null; plan = null; amount = ""
-            })
+            }, Modifier.padding(horizontal = 16.dp))
             Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Picker(tr("কী বিক্রি হলো", "What was sold"), product?.let { label(it) }, list.map { label(it) + if (!it.optBoolean("active", true)) tr(" (বন্ধ)", " (hidden)") else "" }) { i ->
                     product = list[i]
@@ -108,7 +109,7 @@ fun NewOrderScreen(nav: Nav, siteId: String) {
                     Column(Modifier.weight(1f)) {
                         Text(tr("টাকা পেয়েছি", "Money received"), style = MaterialTheme.typography.bodyLarge)
                         Text(if (paid) tr("সাথে সাথে পেইড হবে, লাইসেন্স ইমেইলে যাবে", "Marked paid now; the license is e-mailed")
-                            else tr("পেন্ডিং থাকবে, পরে অনুমোদন করবেন", "Stays pending; approve it later"),
+                            else tr("পেন্ডিং থাকবে; কাস্টমারকে অনলাইন পেমেন্ট লিংক দিতে পারবেন", "Stays pending; you get an online payment link for the customer"),
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     Switch(checked = paid, onCheckedChange = { paid = it })
@@ -130,7 +131,7 @@ fun NewOrderScreen(nav: Nav, siteId: String) {
                         scope.launch {
                             try {
                                 val r = AdminApi.createOrder(site, body)
-                                nav.replace(Route.OrderDetail(site.id, r.getJSONObject("order").getString("number")))
+                                nav.replace(Route.OrderDetail(site.id, r.getJSONObject("order").getString("number"), fresh = !paid))
                             } catch (e: ApiException) {
                                 error = friendly(e)
                             }
@@ -138,6 +139,7 @@ fun NewOrderScreen(nav: Nav, siteId: String) {
                         }
                     },
                     enabled = !busy && plan != null && name.isNotBlank() && phone.length >= 6 && email.contains("@"),
+                    shape = SmallCorner,
                     modifier = Modifier.fillMaxWidth().height(52.dp),
                 ) {
                     if (busy) CircularProgressIndicator(Modifier.height(22.dp)) else Text(tr("অর্ডার তৈরি করুন", "Create order"))
@@ -147,13 +149,14 @@ fun NewOrderScreen(nav: Nav, siteId: String) {
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 24.dp))
             }
         }
+        } }
     }
 }
 
 @Composable
 private fun Field(value: String, onChange: (String) -> Unit, label: String, type: KeyboardType = KeyboardType.Text,
                   cap: KeyboardCapitalization = KeyboardCapitalization.Sentences, single: Boolean = true) {
-    OutlinedTextField(value, onChange, label = { Text(label) }, singleLine = single, minLines = if (single) 1 else 2,
+    OutlinedTextField(value, onChange, label = { Text(label) }, singleLine = single, minLines = if (single) 1 else 2, shape = SmallCorner,
         keyboardOptions = KeyboardOptions(keyboardType = type, capitalization = cap), modifier = Modifier.fillMaxWidth())
 }
 

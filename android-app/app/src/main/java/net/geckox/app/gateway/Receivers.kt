@@ -22,15 +22,16 @@ class SmsStatusReceiver : BroadcastReceiver() {
                 val error = if (ok) null else errorName(resultCode)
                 Store.withTracked(key) { t ->
                     if (t.optBoolean("failed")) return@withTracked t
+                    val sim = t.optString("sim")
                     if (!ok) {
-                        Store.queueReport(t.getString("site"), JSONObject().put("id", t.getString("id")).put("status", "failed").put("error", error).put("at", now))
-                        Store.update(t.getString("site")) { it.copy(failedByApp = it.failedByApp + 1, lastError = error) }
+                        Store.queueReport(sim, JSONObject().put("id", t.getString("id")).put("status", "failed").put("error", error).put("at", now))
+                        Store.updateSim(t.getString("site"), sim) { it.copy(failedByApp = it.failedByApp + 1, lastError = error) }
                         return@withTracked null
                     }
                     val sent = t.optInt("sent") + 1
                     if (sent >= t.optInt("parts", 1)) {
-                        Store.queueReport(t.getString("site"), JSONObject().put("id", t.getString("id")).put("status", "sent").put("at", now))
-                        Store.update(t.getString("site")) { it.copy(sentByApp = it.sentByApp + 1) }
+                        Store.queueReport(sim, JSONObject().put("id", t.getString("id")).put("status", "sent").put("at", now))
+                        Store.updateSim(t.getString("site"), sim) { it.copy(sentByApp = it.sentByApp + 1) }
                     }
                     t.put("sent", sent)
                 }
@@ -39,12 +40,12 @@ class SmsStatusReceiver : BroadcastReceiver() {
                 val failed = deliveryFailed(intent)
                 Store.withTracked(key) { t ->
                     if (failed) {
-                        Store.queueReport(t.getString("site"), JSONObject().put("id", t.getString("id")).put("status", "failed").put("error", "NOT_DELIVERED").put("at", now))
+                        Store.queueReport(t.optString("sim"), JSONObject().put("id", t.getString("id")).put("status", "failed").put("error", "NOT_DELIVERED").put("at", now))
                         return@withTracked null
                     }
                     val delivered = t.optInt("delivered") + 1
                     if (delivered >= t.optInt("parts", 1)) {
-                        Store.queueReport(t.getString("site"), JSONObject().put("id", t.getString("id")).put("status", "delivered").put("at", now))
+                        Store.queueReport(t.optString("sim"), JSONObject().put("id", t.getString("id")).put("status", "delivered").put("at", now))
                         return@withTracked null
                     }
                     t.put("delivered", delivered)
@@ -89,12 +90,23 @@ class SmsInboxReceiver : BroadcastReceiver() {
         val from = parts.firstOrNull()?.originatingAddress ?: return
         val body = parts.joinToString("") { it.messageBody ?: "" }
         val at = (parts.firstOrNull()?.timestampMillis ?: System.currentTimeMillis()) / 1000
+        val subscription = intent.getIntExtra("subscription", intent.getIntExtra("android.telephony.extra.SUBSCRIPTION_INDEX", -1))
         var any = false
-        Store.sites.value.filter { it.hasSms && Store.sentTo(it.id, from) }.forEach {
-            Store.queueInbox(it.id, JSONObject().put("from", from).put("body", body.take(2000)).put("received_at", at))
+        Store.sites.value.filter { it.hasSms && Store.sentTo(it.id, from) }.forEach { site ->
+            val link = site.sims.firstOrNull { it.subscriptionId == subscription } ?: site.sims.first()
+            Store.queueInbox(link.id, JSONObject().put("from", from).put("body", body.take(2000)).put("received_at", at))
             any = true
         }
         if (any) GatewayService.poke(context)
+    }
+}
+
+/** Inexact alarm while on battery: wakes the gateway for its next check even in Doze, without keeping the phone awake. */
+class WakeReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        Store.init(context)
+        GatewayService.wakeBriefly(context)
+        if (GatewayService.running == null) GatewayService.startIfNeeded(context) else GatewayService.poke(context)
     }
 }
 

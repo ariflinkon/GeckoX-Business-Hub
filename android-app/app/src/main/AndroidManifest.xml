@@ -57,6 +57,7 @@
         </service>
 
         <receiver android:name=".gateway.SmsStatusReceiver" android:exported="false" />
+        <receiver android:name=".gateway.WakeReceiver" android:exported="false" />
 
         <receiver
             android:name=".gateway.SmsInboxReceiver"

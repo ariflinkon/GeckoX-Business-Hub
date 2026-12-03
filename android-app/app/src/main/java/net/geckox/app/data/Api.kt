@@ -66,10 +66,12 @@ object SmsApi {
     private fun base(site: String) = "$site/api/sms/v1"
 
     suspend fun pair(server: String, code: String, device: JSONObject) = Http.call("POST", base(server) + "/pair", body = device.put("code", code))
-    suspend fun heartbeat(s: Site, status: JSONObject) = Http.call("POST", base(s.url) + "/heartbeat", s.smsToken, status)
-    suspend fun claim(s: Site, max: Int) = Http.call("POST", base(s.url) + "/messages/claim", s.smsToken, JSONObject().put("max", max))
-    suspend fun report(s: Site, reports: List<JSONObject>) = Http.call("POST", base(s.url) + "/messages/report", s.smsToken, JSONObject().put("reports", JSONArray(reports)))
-    suspend fun inbox(s: Site, messages: List<JSONObject>) = Http.call("POST", base(s.url) + "/inbox", s.smsToken, JSONObject().put("messages", JSONArray(messages)))
+    suspend fun heartbeat(s: Site, sim: SimLink, status: JSONObject) = Http.call("POST", base(s.url) + "/heartbeat", sim.token, status)
+    suspend fun claim(s: Site, sim: SimLink, max: Int) = Http.call("POST", base(s.url) + "/messages/claim", sim.token, JSONObject().put("max", max))
+    suspend fun report(s: Site, sim: SimLink, reports: List<JSONObject>) =
+        Http.call("POST", base(s.url) + "/messages/report", sim.token, JSONObject().put("reports", JSONArray(reports)))
+    suspend fun inbox(s: Site, sim: SimLink, messages: List<JSONObject>) =
+        Http.call("POST", base(s.url) + "/inbox", sim.token, JSONObject().put("messages", JSONArray(messages)))
 }
 
 /** Business API: docs/mobile-app-api.md on the website. Every call acts as the admin who connected the phone. */
@@ -79,7 +81,7 @@ object AdminApi {
     suspend fun pair(server: String, code: String, device: JSONObject) = Http.call("POST", base(server) + "/pair", body = device.put("code", code))
     suspend fun me(s: Site) = Http.call("GET", base(s.url) + "/me", s.adminToken)
     suspend fun disconnect(s: Site) = Http.call("POST", base(s.url) + "/disconnect", s.adminToken)
-    suspend fun summary(s: Site, range: String) = Http.call("GET", base(s.url) + "/summary" + Http.q("range" to range), s.adminToken)
+    suspend fun summary(s: Site, p: Period) = Http.call("GET", base(s.url) + "/summary" + Http.q("range" to p.range, "from" to p.from, "to" to p.to), s.adminToken)
     suspend fun orders(s: Site, kind: String?, status: String?, q: String?, page: Int, userId: Long? = null) =
         Http.call("GET", base(s.url) + "/orders" + Http.q("kind" to kind, "status" to status, "q" to q, "page" to page, "user_id" to userId), s.adminToken)
     suspend fun order(s: Site, number: String) = Http.call("GET", base(s.url) + "/orders/" + URLEncoder.encode(number, "UTF-8"), s.adminToken)
@@ -90,6 +92,16 @@ object AdminApi {
     suspend fun createOrder(s: Site, body: JSONObject) = Http.call("POST", base(s.url) + "/orders", s.adminToken, body)
     suspend fun customers(s: Site, q: String?, page: Int, sort: String?) =
         Http.call("GET", base(s.url) + "/customers" + Http.q("q" to q, "page" to page, "sort" to sort), s.adminToken)
-    suspend fun campaigns(s: Site, channel: String, range: String) =
-        Http.call("GET", base(s.url) + "/campaigns" + Http.q("channel" to channel, "range" to range), s.adminToken)
+    suspend fun campaigns(s: Site, channel: String, p: Period) =
+        Http.call("GET", base(s.url) + "/campaigns" + Http.q("channel" to channel, "range" to p.range, "from" to p.from, "to" to p.to), s.adminToken)
+    suspend fun sendLink(s: Site, number: String, channel: String) =
+        Http.call("POST", base(s.url) + "/orders/" + URLEncoder.encode(number, "UTF-8") + "/send-link", s.adminToken, JSONObject().put("channel", channel))
+    suspend fun smsDevices(s: Site) = Http.call("GET", base(s.url) + "/sms-devices", s.adminToken)
+    suspend fun addSim(s: Site, body: JSONObject) = Http.call("POST", base(s.url) + "/sms-devices", s.adminToken, body)
+    suspend fun unpairSim(s: Site, deviceId: Long) = Http.call("POST", base(s.url) + "/sms-devices/$deviceId/unpair", s.adminToken, JSONObject())
+}
+
+/** A report period: a preset ("this_month", "30d"…) or "custom" with dates (yyyy-MM-dd). */
+data class Period(val range: String, val from: String? = null, val to: String? = null) {
+    val key get() = "$range|$from|$to"
 }

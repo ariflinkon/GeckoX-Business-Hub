@@ -37,7 +37,11 @@ Route::prefix('app/v1')->group(function () {
         Route::get('orders/{number}', [MobileAppController::class, 'order'])->name('api.app.order');
         Route::post('orders/{number}/approve', [MobileAppController::class, 'approve'])->middleware('throttle:30,1')->name('api.app.order.approve');
         Route::post('orders/{number}/reject', [MobileAppController::class, 'reject'])->middleware('throttle:30,1')->name('api.app.order.reject');
+        Route::post('orders/{number}/send-link', [MobileAppController::class, 'sendLink'])->middleware('throttle:20,1')->name('api.app.order.send-link');
         Route::get('catalog', [MobileAppController::class, 'catalog'])->name('api.app.catalog');
+        Route::get('sms-devices', [MobileAppController::class, 'smsDevices'])->name('api.app.sms-devices');
+        Route::post('sms-devices', [MobileAppController::class, 'addSmsDevice'])->middleware('throttle:10,1')->name('api.app.sms-devices.add');
+        Route::post('sms-devices/{id}/unpair', [MobileAppController::class, 'unpairSmsDevice'])->whereNumber('id')->name('api.app.sms-devices.unpair');
         Route::get('customers', [MobileAppController::class, 'customers'])->name('api.app.customers');
         Route::get('campaigns', [MobileAppController::class, 'campaigns'])->name('api.app.campaigns');
     });

@@ -1,10 +1,12 @@
 package net.geckox.app.ui
 
+import net.geckox.app.data.Period
 import net.geckox.app.data.tr
 import java.text.NumberFormat
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.TimeZone
 
 object Fmt {
     private val whole = NumberFormat.getIntegerInstance(Locale.US)
@@ -67,3 +69,22 @@ fun rangeLabel(r: String): String = when (r) {
     "all" -> tr("সব সময়", "All time")
     else -> r
 }
+
+/** "1 Nov – 15 Nov 2026" for a custom period, else the preset's name. */
+fun periodLabel(p: Period): String {
+    if (p.range != "custom" || p.from == null || p.to == null) return rangeLabel(p.range)
+    return try {
+        val inF = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+        val a = inF.parse(p.from)!!
+        val b = inF.parse(p.to)!!
+        SimpleDateFormat("d MMM", Locale.US).format(a) + " – " + SimpleDateFormat("d MMM yyyy", Locale.US).format(b)
+    } catch (e: Exception) {
+        "${p.from} – ${p.to}"
+    }
+}
+
+/** UTC millis from the date picker → yyyy-MM-dd. */
+fun pickerDate(ms: Long): String = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply { timeZone = TimeZone.getTimeZone("UTC") }.format(Date(ms))
+
+/** "+12%" / "−4%". */
+fun changeText(change: Int): String = (if (change >= 0) "▲ " else "▼ ") + Math.abs(change) + "%"

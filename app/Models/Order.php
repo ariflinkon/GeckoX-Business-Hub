@@ -113,6 +113,24 @@ class Order extends Model
         return $number;
     }
 
+    /** Short link that takes the customer straight to the payment gateway for this unpaid order. */
+    public function payUrl(): string
+    {
+        if (! $this->pay_token) {
+            do {
+                $token = Str::random(10);
+            } while (static::withTrashed()->where('pay_token', $token)->exists());
+            $this->forceFill(['pay_token' => $token])->saveQuietly();
+        }
+
+        return route('orders.pay', $this->pay_token);
+    }
+
+    public function canBePaidOnline(): bool
+    {
+        return ! $this->isPaid() && $this->payment_status !== 'refunded' && (float) $this->amount > 0 && ! $this->trashed();
+    }
+
     public function statusUrl(): string
     {
         return URL::signedRoute('orders.show', ['order' => $this->number]);
