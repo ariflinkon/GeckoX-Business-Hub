@@ -70,7 +70,14 @@ class PopupCampaign extends Model
     /** The popups for this request, best first (cached list; checked per page). */
     public static function forRequest(string $path, bool $signedIn): Collection
     {
-        $all = Cache::remember(self::CACHE_KEY, 600, fn () => static::query()->live()->with('coupon')->orderByDesc('priority')->orderByDesc('id')->get());
+        // The cache keeps plain arrays only (it refuses objects), so the rows are stored raw and turned back into models here.
+        $rows = Cache::remember(self::CACHE_KEY, 600, fn () => static::query()->live()->with('coupon')->orderByDesc('priority')->orderByDesc('id')->get()
+            ->map(fn (self $p) => ['popup' => $p->getAttributes(), 'coupon' => $p->coupon?->getAttributes()])->all());
+        $all = collect($rows)->map(function (array $row) {
+            $popup = (new static)->newFromBuilder($row['popup']);
+
+            return $popup->setRelation('coupon', $row['coupon'] ? (new Coupon)->newFromBuilder($row['coupon']) : null);
+        });
 
         return $all->filter(fn (self $p) => (! $p->starts_at || $p->starts_at->isPast()) && (! $p->ends_at || $p->ends_at->isFuture())
             && (! $p->coupon || $p->coupon->isLive())
