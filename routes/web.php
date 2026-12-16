@@ -9,6 +9,7 @@ use App\Http\Controllers\Site\FormController;
 use App\Http\Controllers\Site\MarketingController;
 use App\Http\Controllers\Site\PageController;
 use App\Http\Controllers\Site\PortalController;
+use App\Http\Controllers\Site\PromoController;
 use App\Http\Controllers\Site\QuoteController;
 use App\Http\Controllers\Site\SearchController;
 use App\Http\Controllers\Site\SeoController;
@@ -64,6 +65,10 @@ Route::middleware('site')->group(function () {
     Route::match(['get', 'post'], 'payment/eps/{status}', [CheckoutController::class, 'epsCallback'])
         ->whereIn('status', ['success', 'fail', 'cancel'])->name('payment.eps.callback');
 
+    // Popup campaigns: view / click counts, and a coupon applied from a popup (kept for the next checkout).
+    Route::post('promo/{popup}/hit', [PromoController::class, 'hit'])->whereNumber('popup')->middleware('throttle:60,1')->name('promo.hit');
+    Route::get('coupon/{code}', [PromoController::class, 'apply'])->where('code', '[A-Za-z0-9_\-]{1,40}')->middleware('throttle:30,1')->name('coupon.apply');
+
     Route::get('currency/{currency}', function (string $currency) {
         session(['currency' => in_array($currency, ['BDT', 'USD'], true) ? $currency : null]);
 
@@ -111,5 +116,5 @@ Route::middleware('site')->group(function () {
     });
 
     // Admin-built pages: /about, /contact, /studio, /technology, /privacy-policy, campaign landing pages…
-    Route::get('{slug}', [PageController::class, 'show'])->where('slug', '(?!admin|auth/|license-server|license-sso|livewire|filament|api/|uploads/|build/|storage/)[A-Za-z0-9\-_/]+')->name('page');
+    Route::get('{slug}', [PageController::class, 'show'])->where('slug', '(?!admin|auth/|coupon/|promo/|license-server|license-sso|livewire|filament|api/|uploads/|build/|storage/)[A-Za-z0-9\-_/]+')->name('page');
 });

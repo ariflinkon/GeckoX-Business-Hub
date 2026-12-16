@@ -478,3 +478,27 @@
     .gx-trust { background: color-mix(in oklab, var(--gx-accent-fixed) 18%, var(--gx-paper)); color: var(--gx-ink); }
     html[data-theme='dark'] .gx-trust { background: color-mix(in oklab, var(--gx-accent-fixed) 7%, var(--gx-paper)); }
 }
+
+/* Popup campaigns: centre modal, slide-in card (bottom corner) or a bar on top of the page */
+@layer components {
+    .gx-popup { position: fixed; z-index: 60; }
+    .gx-popup[data-style='modal'] { inset: 0; display: grid; place-items: center; padding: 1rem; }
+    .gx-popup[data-style='slide_in'] { right: 1rem; bottom: 1rem; left: 1rem; }
+    @media (min-width: 640px) { .gx-popup[data-style='slide_in'] { left: auto; width: 23rem; } }
+    .gx-popup[data-style='top_bar'] { inset: 0 0 auto 0; }
+    .gx-popup-backdrop { position: absolute; inset: 0; background: color-mix(in oklab, var(--gx-dark) 55%, transparent); backdrop-filter: blur(3px); opacity: 0; transition: opacity .25s; }
+    .gx-popup-card { position: relative; width: 100%; max-width: 27rem; overflow: hidden; border-radius: 16px; background: var(--gx-paper); color: var(--gx-ink);
+        box-shadow: 0 0 0 1px var(--gx-line), 0 30px 60px -24px rgba(0,0,0,.45); opacity: 0; transform: translateY(14px) scale(.98); transition: opacity .25s, transform .3s cubic-bezier(.22,.9,.24,1); }
+    .gx-popup[data-style='slide_in'] .gx-popup-card { max-width: none; }
+    .gx-popup-img { display: block; width: 100%; max-height: 11rem; object-fit: cover; }
+    .gx-popup-bar { position: relative; background: var(--gx-primary-fixed); color: #fff; transform: translateY(-100%); transition: transform .3s cubic-bezier(.22,.9,.24,1); }
+    .gx-popup-code { border: 1px dashed color-mix(in oklab, currentColor 55%, transparent); border-radius: 8px; padding: .25rem .6rem; font-family: var(--font-mono); font-weight: 600; letter-spacing: .06em; }
+    .gx-popup-x { position: absolute; top: .65rem; right: .65rem; display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 999px; color: inherit; opacity: .7; transition: opacity .15s, background .15s; }
+    .gx-popup-card > .gx-popup-x { background: color-mix(in oklab, var(--gx-paper) 85%, transparent); color: var(--gx-ink); z-index: 1; }
+    .gx-popup-bar > .gx-popup-x { top: 50%; transform: translateY(-50%); }
+    .gx-popup-x:hover { opacity: 1; }
+    .gx-popup.is-open .gx-popup-backdrop { opacity: 1; }
+    .gx-popup.is-open .gx-popup-card { opacity: 1; transform: none; }
+    .gx-popup.is-open .gx-popup-bar { transform: none; }
+    @media (prefers-reduced-motion: reduce) { .gx-popup-card, .gx-popup-bar, .gx-popup-backdrop { transition: none; } }
+}

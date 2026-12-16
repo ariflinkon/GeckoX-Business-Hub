@@ -108,11 +108,13 @@ class CheckoutController extends Controller
 
         $coupon = null;
         $couponError = null;
-        if ($code = $request->query('coupon', old('coupon'))) {
+        // A code typed in, from a reminder link, or applied from a popup campaign (kept in the session).
+        if ($code = $request->query('coupon', old('coupon', $request->session()->get('coupon')))) {
             $coupon = Coupon::findCode($code);
-            $problem = $coupon ? $coupon->problemFor($plan) : 'invalid';
+            $problem = $coupon ? $coupon->problemFor($plan, ['user' => $request->user(), 'renewal' => $renewal, 'currency' => 'BDT', 'amount_bdt' => (float) $plan->price_bdt]) : 'invalid';
             if ($problem) {
-                $couponError = __('site.checkout.coupon_'.$problem);
+                // A popup's coupon that does not fit this package is simply not shown.
+                $couponError = $request->query('coupon', old('coupon')) ? Coupon::message($problem) : null;
                 $coupon = null;
             }
         }
@@ -157,11 +159,13 @@ class CheckoutController extends Controller
         // Coupon and advance payment (e.g. 50% now, the rest on delivery).
         $subtotal = (float) $plan->price_bdt;
         $coupon = null;
+        $renewing = $this->renewLicense($request, $plan, $data['renew_license'] ?? null) !== null || $request->boolean('renew');
+        $couponCtx = fn ($user = null) => ['user' => $user, 'email' => $user?->email ?? ($data['email'] ?? $data['login_email'] ?? null), 'renewal' => $renewing, 'currency' => 'BDT', 'amount_bdt' => $subtotal];
         if (filled($data['coupon'] ?? null)) {
             $coupon = Coupon::findCode($data['coupon']);
-            $problem = $coupon ? $coupon->problemFor($plan) : 'invalid';
+            $problem = $coupon ? $coupon->problemFor($plan, $couponCtx(Auth::user())) : 'invalid';
             if ($problem) {
-                return back()->withInput()->withErrors(['coupon' => __('site.checkout.coupon_'.$problem)]);
+                return back()->withInput()->withErrors(['coupon' => Coupon::message($problem)]);
             }
         }
         $discount = $coupon ? $coupon->discountOn($subtotal) : 0;
@@ -193,6 +197,10 @@ class CheckoutController extends Controller
             Auth::login($user, true);
             TrackEvents::registered($user, 'checkout');
             $request->session()->regenerate();
+        }
+        // Customer rules (new / returning / listed, uses per customer) are checked again now that the buyer is known.
+        if ($coupon && ($problem = $coupon->problemFor($plan, $couponCtx($user)))) {
+            return back()->withInput($request->except('password', 'login_password'))->withErrors(['coupon' => Coupon::message($problem)]);
         }
         // Profile fields the customer filled in at checkout fill gaps on the account.
         $user->fill(array_filter([
@@ -238,7 +246,10 @@ class CheckoutController extends Controller
             app(Contacts::class)->touch(['email' => $order->email, 'phone' => $order->phone, 'name' => $order->customer_name, 'locale' => $order->locale, 'user_id' => $order->user_id, 'opt_in' => true]);
         }
 
-        $coupon?->increment('used_count');
+        $coupon?->redeem($order, $discount);
+        if ($coupon) {
+            $request->session()->forget('coupon');
+        }
 
         if ($order->payment_method === 'free') {
             $fulfillment->markPaid($order);
