@@ -439,3 +439,10 @@ document.querySelectorAll('[data-tabs]').forEach((root) => {
         else document.addEventListener('mouseout', (e) => { if (!e.relatedTarget && e.clientY <= 0) show(); });
     } else setTimeout(show, Number(el.dataset.delay || 0) * 1000);
 })();
+
+// Checkout coupon: Enter in the code box applies it (instead of submitting the whole order).
+document.querySelectorAll('[data-coupon-input]').forEach((input) => input.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    document.querySelector('[data-coupon-apply]')?.click();
+}));
