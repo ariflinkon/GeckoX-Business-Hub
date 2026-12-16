@@ -8,7 +8,12 @@
     <div class="flex flex-wrap items-center gap-2">
         @include('portal._badge', ['license' => $license])
         @if($license->download_url)<a href="{{ $license->download_url }}" class="btn btn-ghost btn-sm" rel="noopener" target="_blank"><x-site.icon name="arrow-down-tray" class="h-4 w-4" />{{ __('portal.download') }}</a>@endif
-        @if($license->renewable())<a href="#renew" class="btn btn-primary btn-sm">{{ __('portal.renew') }}</a>@endif
+        @if($license->renewable())
+            <a href="#renew" class="btn btn-primary btn-sm">{{ __('portal.renew') }}</a>
+            <a href="#renew" class="btn btn-ghost btn-sm">{{ __('portal.extend') }}</a>
+        @elseif($license->upgradeable())
+            <a href="#upgrade" class="btn btn-primary btn-sm">{{ __('portal.upgrade') }}</a>
+        @endif
     </div>
 @endsection
 @section('content')
@@ -69,22 +74,43 @@
         {{-- Renew --}}
         @if($license->renewable())
         <section id="renew" class="pt-card scroll-mt-24 p-5 sm:p-6">
-            <h2 class="font-display text-lg font-semibold">{{ __('portal.renew_title') }}</h2>
+            <h2 class="font-display text-lg font-semibold">{{ __('portal.extend_title') }}</h2>
             @if($renewPlans->isEmpty())
                 <p class="mt-2 text-sm text-muted">{{ __('portal.renew_none') }}</p>
                 <a href="{{ url('/contact') }}" class="btn btn-ghost btn-sm mt-4">{{ __('portal.nav.support') }}</a>
             @else
-                <p class="mt-1 text-sm text-muted">{{ __('portal.renew_lead') }}</p>
+                <p class="mt-1 text-sm text-muted">{{ __('portal.extend_lead') }}</p>
                 <div class="mt-4 grid gap-3 sm:grid-cols-2">
+                    {{-- Every length the product is sold in (3, 6, 8, 12, 24 months…), at the customer's own price when they have one. --}}
                     @foreach($renewPlans as $p)
-                        @php($price = (float) ($p->renewal_price_bdt ?: $p->price_bdt))
+                        @php($q = $quotes[$p->id] ?? null)
                         <a href="{{ route('checkout.show', ['plan' => $p->id, 'renew_license' => $license->license_id]) }}" class="group flex items-center justify-between gap-3 rounded-[var(--gx-radius)] border border-line p-4 transition hover:border-primary hover:bg-primary/5">
-                            <span><span class="block font-semibold">{{ $p->tr('name') }}</span><span class="text-sm text-muted">{{ __('site.period_name.'.$p->billing_period) }}</span></span>
-                            <span class="text-right"><span class="block font-display text-xl font-semibold">{{ money($price) }}</span><span class="text-xs font-semibold text-primary group-hover:underline">{{ __('portal.renew_now') }} →</span></span>
+                            <span><span class="block font-semibold">{{ $p->tr('name') }}</span><span class="text-sm text-muted">+ {{ trans_choice('portal.months', (int) $p->termMonths(), ['n' => bn_digits((string) $p->termMonths())]) }}</span>
+                                @if($q && $q['custom'])<span class="mt-1 block text-xs font-semibold text-primary">{{ __('portal.locked_rate') }}</span>@endif</span>
+                            <span class="text-right"><span class="block font-display text-xl font-semibold">{{ $q ? money($q['subtotal'], $q['currency']) : money($p->renewal_price_bdt ?: $p->price_bdt) }}</span>
+                                @if($q && $q['custom'] && $q['list'] > $q['subtotal'])<s class="block text-xs text-muted">{{ money($q['list'], $q['currency']) }}</s>@endif
+                                <span class="text-xs font-semibold text-primary group-hover:underline">{{ __('portal.renew_now') }} →</span></span>
                         </a>
                     @endforeach
                 </div>
             @endif
+        </section>
+        @endif
+
+        {{-- Trial → paid: the license server converts the trial when the order is paid. --}}
+        @if($license->upgradeable() && $upgradePlans->isNotEmpty())
+        <section id="upgrade" class="pt-card scroll-mt-24 p-5 sm:p-6">
+            <h2 class="font-display text-lg font-semibold">{{ __('portal.upgrade_title') }}</h2>
+            <p class="mt-1 text-sm text-muted">{{ __('portal.upgrade_lead') }}</p>
+            <div class="mt-4 grid gap-3 sm:grid-cols-2">
+                @foreach($upgradePlans as $p)
+                    @php($q = $quotes[$p->id] ?? null)
+                    <a href="{{ route('checkout.show', ['plan' => $p->id, 'upgrade' => $license->license_id]) }}" class="group flex items-center justify-between gap-3 rounded-[var(--gx-radius)] border border-line p-4 transition hover:border-primary hover:bg-primary/5">
+                        <span><span class="block font-semibold">{{ $p->tr('name') }}</span><span class="text-sm text-muted">{{ __('site.period_name.'.$p->billing_period) }}</span></span>
+                        <span class="text-right"><span class="block font-display text-xl font-semibold">{{ $q ? money($q['subtotal'], $q['currency']) : money($p->price_bdt) }}</span><span class="text-xs font-semibold text-primary group-hover:underline">{{ __('portal.upgrade_now') }} →</span></span>
+                    </a>
+                @endforeach
+            </div>
         </section>
         @endif
     </div>

@@ -34,7 +34,8 @@ class OrderFulfillment
 
     /**
      * The order line the Store API expects for this order:
-     *   renewal       → {renew: LIC-…, months}
+     *   renewal       → {renew: LIC-…, months}   (also a same-package re-purchase, routed as an extension)
+     *   trial upgrade → the new-license line plus {convert_trial: LIC-…}
      *   subscription  → {product, plan, months?, hosting?, trial?}
      *   device        → {product, license: lifetime | term:N | trial:MIN}
      */
@@ -45,12 +46,14 @@ class OrderFulfillment
         $item = ['line_id' => '1', 'qty' => 1, 'name' => mb_substr((string) $order->item_name, 0, 190)];
 
         if ($order->renew_license_id) {
-            $months = $plan?->license_months ?: (int) (preg_match('/^term:(\d+)$/', (string) $plan?->license_plan_code, $m) ? $m[1] : 0);
-            $months = $months ?: match ($plan?->billing_period) {
-                'monthly' => 1, 'quarterly' => 3, 'half_yearly' => 6, default => 12
-            };
+            // Any number of months the plan buys (3, 6, 8, 12, 24…); the server adds it to the current end, or to today if it has ended.
+            $months = (int) ($order->extend_months ?: $plan?->termMonths() ?: 12);
 
-            return $item + ['renew' => $order->renew_license_id, 'months' => $months];
+            return $item + ['renew' => $order->renew_license_id, 'months' => max(1, $months)];
+        }
+        // Trial → paid: the license server converts the trial (it shows as converted in its Trial Conversion report).
+        if ($order->upgrade_license_id) {
+            $item['convert_trial'] = $order->upgrade_license_id;
         }
 
         $code = (string) $product?->license_product_code;
@@ -78,6 +81,10 @@ class OrderFulfillment
         }
 
         $alreadyPaid = $order->isPaid();
+        if (in_array($order->status, ['cancelled', 'failed'], true)) {
+            // Paid after all (e.g. after the unpaid-order timeout): it is no longer cancelled.
+            $order->forceFill(['status' => 'pending', 'cancel_reason' => null, 'cancelled_at' => null]);
+        }
         $order->forceFill([
             'payment_status' => 'paid',
             'paid_at' => $order->paid_at ?? now(),
@@ -88,6 +95,12 @@ class OrderFulfillment
         $this->issueLicense($order);
 
         if (! $alreadyPaid) {
+            app(OrderLifecycle::class)->supersede($order);
+            try {
+                app(Pricing::class)->grandfather($order);
+            } catch (Throwable $e) {
+                report($e);
+            }
             app(SmsGateway::class)->creditPurchase($order);
             MarketingMessage::creditPurchase($order);
             $this->notify($order);

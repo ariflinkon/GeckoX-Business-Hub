@@ -13,7 +13,12 @@
                     <td class="text-sm">@include('portal._expiry', ['license' => $l])</td>
                     <td class="hidden md:table-cell text-sm">@if($l->max_devices){{ bn_digits($l->active_devices) }} / {{ bn_digits($l->max_devices) }}@else<span class="text-muted">—</span>@endif</td>
                     <td class="text-right whitespace-nowrap">
-                        @if($l->renewable() && in_array($l->state(), ['expiring', 'grace', 'expired'], true))<a href="{{ route('portal.license', $l->license_id) }}#renew" class="btn btn-primary btn-sm">{{ __('portal.renew') }}</a>@endif
+                        @if($l->renewable())
+                            <a href="{{ route('portal.license', $l->license_id) }}#renew" class="btn {{ in_array($l->state(), ['expiring', 'grace', 'expired'], true) ? 'btn-primary' : 'btn-ghost' }} btn-sm">{{ __('portal.renew') }}</a>
+                            <a href="{{ route('portal.license', $l->license_id) }}#renew" class="btn btn-ghost btn-sm hidden sm:inline-flex">{{ __('portal.extend') }}</a>
+                        @elseif($l->upgradeable())
+                            <a href="{{ route('portal.license', $l->license_id) }}#upgrade" class="btn btn-primary btn-sm">{{ __('portal.upgrade') }}</a>
+                        @endif
                         <a href="{{ route('portal.license', $l->license_id) }}" class="btn btn-ghost btn-sm">{{ __('portal.manage') }}</a>
                     </td>
                 </tr>

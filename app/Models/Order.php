@@ -25,6 +25,11 @@ class Order extends Model
         'amount' => 'decimal:2',
         'refunded_amount' => 'decimal:2',
         'refunded_at' => 'datetime',
+        'cancelled_at' => 'datetime',
+        'display_subtotal' => 'decimal:2',
+        'display_discount' => 'decimal:2',
+        'display_amount' => 'decimal:2',
+        'fx_rate' => 'decimal:6',
         'subtotal' => 'decimal:2',
         'discount' => 'decimal:2',
         'balance_due' => 'decimal:2',
@@ -50,6 +55,11 @@ class Order extends Model
     public function plan()
     {
         return $this->belongsTo(Plan::class);
+    }
+
+    public function customPrice()
+    {
+        return $this->belongsTo(CustomerPrice::class, 'custom_price_id');
     }
 
     public function quote()
@@ -129,6 +139,62 @@ class Order extends Model
     public function canBePaidOnline(): bool
     {
         return ! $this->isPaid() && $this->payment_status !== 'refunded' && (float) $this->amount > 0 && ! $this->trashed();
+    }
+
+    /** Back to the order form for the same plan (keeping the renewal or upgrade), for "Order again" / "Try again". */
+    public function reorderUrl(): string
+    {
+        if ($this->quote) {
+            return $this->quote->url().'#pay';
+        }
+        if (! $this->plan_id) {
+            return url('/');
+        }
+
+        return route('checkout.show', array_filter(['plan' => $this->plan_id, 'renew_license' => $this->renew_license_id, 'upgrade' => $this->upgrade_license_id]));
+    }
+
+    /** The currency the customer saw (Taka, Rupees or dollars); the amount charged is always $this->amount in Taka. */
+    public function shownCurrency(): string
+    {
+        return $this->display_currency ?: ($this->currency ?: 'BDT');
+    }
+
+    /** Amount in the customer's currency; $field is amount, subtotal or discount. */
+    public function shown(string $field = 'amount'): float
+    {
+        $display = ['amount' => 'display_amount', 'subtotal' => 'display_subtotal', 'discount' => 'display_discount'][$field] ?? 'display_amount';
+        if ($this->display_currency && $this->display_currency !== $this->currency && $this->{$display} !== null) {
+            return (float) $this->{$display};
+        }
+
+        return (float) $this->{$field};
+    }
+
+    public function shownInOtherCurrency(): bool
+    {
+        return $this->display_currency && $this->display_currency !== ($this->currency ?: 'BDT') && $this->display_amount !== null;
+    }
+
+    /**
+     * A paid order that should have a license from the license server but has none yet (delivery failed, server down,
+     * webhook lost). Admin → Orders lists them under "License missing" with a one-click re-sync.
+     */
+    public function needsLicense(): bool
+    {
+        if (! $this->isPaid() || $this->license_key || $this->license_ref || ! $this->plan?->requires_license) {
+            return false;
+        }
+        $product = $this->product ?? $this->plan?->product;
+
+        return ! $product || $product->sellsLicense() || $this->renew_license_id;
+    }
+
+    public function scopeLicenseMissing($q)
+    {
+        return $q->where('payment_status', 'paid')->whereNull('license_ref')->whereNull('license_key')
+            ->whereHas('plan', fn ($q) => $q->where('requires_license', true))
+            ->where(fn ($q) => $q->whereNotNull('renew_license_id')->orWhereHas('product', fn ($q) => $q->where('type', 'saas')->where(fn ($q) => $q->whereNull('delivery')->orWhere('delivery', '!=', 'download'))));
     }
 
     public function statusUrl(): string

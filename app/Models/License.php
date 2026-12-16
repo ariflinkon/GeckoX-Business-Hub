@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\URL;
 use Throwable;
 
 /** A customer's license as the License Panel reports it (cached; refreshed by webhooks and portal visits). */
@@ -71,19 +72,83 @@ class License extends Model
         return in_array($this->type, ['term', 'subscription'], true) && ! in_array($this->status, ['revoked'], true);
     }
 
-    /** Website plans that can renew this license (same product and the same panel plan for subscriptions). */
+    /**
+     * Website plans that can renew or extend this license: every paid plan of the same product that buys a length of time
+     * (3, 6, 8, 12, 24 months…). Subscriptions only take plans of the same panel plan; fixed-period licenses take the
+     * fixed-period plans. Sorted by length, so the customer can pick how long to add.
+     */
     public function renewPlans(): Collection
     {
         if (! $this->renewable()) {
             return collect();
         }
 
-        return Plan::query()->where('is_active', true)->where('is_trial', false)->where('price_bdt', '>', 0)
+        return Plan::query()->with('product')->where('is_active', true)->where('is_trial', false)->where('price_bdt', '>', 0)
             ->whereHas('product', fn ($q) => $q->where('license_product_code', $this->product_code))
-            ->when($this->isSubscription(),
-                fn ($q) => $q->where('license_plan', $this->plan_code),
-                fn ($q) => $q->where('license_plan_code', 'like', 'term:%'))
+            ->orderBy('sort')->get()
+            ->filter(fn (Plan $p) => $this->canBeExtendedBy($p))
+            ->sortBy(fn (Plan $p) => $p->termMonths())->values();
+    }
+
+    /** Whether buying this plan can add its time onto this license. */
+    public function canBeExtendedBy(Plan $plan): bool
+    {
+        if (! $this->renewable() || $plan->is_trial || $plan->termMonths() === null || $plan->product?->license_product_code !== $this->product_code) {
+            return false;
+        }
+        $subscriptionPlan = $plan->license_plan ?: (str_starts_with((string) $plan->license_plan_code, 'plan:') ? explode(':', (string) $plan->license_plan_code)[1] ?? null : null);
+        if ($this->isSubscription()) {
+            return $subscriptionPlan !== null ? $subscriptionPlan === $this->plan_code : $plan->product?->license_kind === 'subscription';
+        }
+
+        return $subscriptionPlan === null && $plan->product?->license_kind !== 'subscription';
+    }
+
+    public function isTrial(): bool
+    {
+        return $this->type === 'trial';
+    }
+
+    /** A trial that can still be turned into a paid license from the portal. */
+    public function upgradeable(): bool
+    {
+        return $this->isTrial() && ! in_array($this->status, ['converted', 'revoked'], true);
+    }
+
+    /** Paid plans of the same product a trial can be upgraded to (the license server converts the trial). */
+    public function upgradePlans(): Collection
+    {
+        if (! $this->upgradeable()) {
+            return collect();
+        }
+
+        return Plan::query()->with('product')->where('is_active', true)->where('is_trial', false)->where('price_bdt', '>', 0)
+            ->whereHas('product', fn ($q) => $q->where('license_product_code', $this->product_code)->where('is_active', true))
             ->orderBy('sort')->get();
+    }
+
+    /** The plan a one-click renewal uses: the same length as the license has now, else the shortest one offered. */
+    public function bestRenewPlan(): ?Plan
+    {
+        $plans = $this->renewPlans();
+
+        return $plans->first(fn (Plan $p) => $this->term_months && $p->termMonths() === (int) $this->term_months)
+            ?? $plans->first(fn (Plan $p) => $this->plan_code && $p->license_plan === $this->plan_code)
+            ?? $plans->first();
+    }
+
+    /**
+     * One-click link for reminders (e-mail, SMS, WhatsApp): signs the customer in and opens checkout for the renewal
+     * (or, for a trial, the upgrade), priced with their own custom price when they have one. Valid 30 days.
+     */
+    public function quickRenewUrl(int $days = 30): ?string
+    {
+        $user = $this->user;
+        if (! $user || $user->isStaff()) {
+            return route('portal.license', $this->license_id).'#renew';
+        }
+
+        return URL::temporarySignedRoute('renew.quick', now()->addDays($days), ['license' => $this->license_id, 'h' => $user->magicHash()]);
     }
 
     public function daysLeft(): ?int

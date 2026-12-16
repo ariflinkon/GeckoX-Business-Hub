@@ -3,8 +3,13 @@
     $product = $plan->product;
     $manual = collect(setting('payment.manual_methods', []));
     $user = auth()->user();
-    $usd = $plan->priceFor()['currency'] === 'USD';
-    $usdTotal = $usd ? \App\Models\Plan::usd($total, $discount > 0 ? null : $plan->price_usd) : null;
+    // $total / $discount are the Taka charged; $display is the visitor's currency (৳, ₹ or $), see CheckoutController::prepare().
+    $display ??= ['currency' => 'BDT', 'list' => (float) $plan->price_bdt, 'subtotal' => (float) $plan->price_bdt, 'discount' => $discount, 'total' => $total];
+    $cur = $display['currency'];
+    $foreign = $cur !== 'BDT' && $total > 0;
+    $customPrice ??= null;
+    $autoRenew ??= null;
+    $upgradeLicense ??= null;
     $extraFields = \App\Support\CheckoutFields::for($plan);
     $extraOpen = ! setting('checkout.collapsed', false) || collect($extraFields)->contains(fn ($f) => ! empty($f['required']) || old('f_'.$f['key']));
 @endphp
@@ -17,6 +22,7 @@
     <input type="hidden" name="cart_token" value="" data-cart-token>
     <input type="hidden" name="renew" value="{{ $renewal ? 1 : 0 }}">
     @if($renewLicense)<input type="hidden" name="renew_license" value="{{ $renewLicense->license_id }}">@endif
+    @if($upgradeLicense)<input type="hidden" name="upgrade_license" value="{{ $upgradeLicense->license_id }}">@endif
     <div class="space-y-6">
         @if($errors->any())
             <div class="rounded-[var(--gx-radius)] border border-red-300 bg-red-50 p-4 text-sm text-red-800"><ul class="list-disc pl-5">@foreach($errors->all() as $e)<li>{{ $e }}</li>@endforeach</ul></div>
@@ -27,6 +33,18 @@
                 <strong>{{ __('site.checkout.renewing', ['id' => $renewLicense->license_id]) }}</strong>
                 @if($renewLicense->expires_at)<span class="text-muted">{{ __('site.checkout.renew_expires', ['date' => $renewLicense->expires_at->format('d M Y')]) }}</span>@endif
             </div>
+        @endif
+        @if($autoRenew)
+            {{-- Same package bought again: added onto the license they already have, unless they want a separate one. --}}
+            <div class="rounded-[10px] bg-surface px-5 py-4 text-sm">
+                <p>{{ __($autoRenew->expires_at ? 'site.checkout.extends' : 'site.checkout.extends_no_date', ['id' => $autoRenew->license_id, 'date' => $autoRenew->expires_at?->format('d M Y'), 'months' => trans_choice('portal.months', (int) $plan->termMonths(), ['n' => bn_digits((string) $plan->termMonths())])]) }}</p>
+                <a href="{{ request()->fullUrlWithQuery(['new_license' => 1]) }}" class="mt-2 inline-block text-xs font-semibold text-primary underline-offset-4 hover:underline">{{ __('site.checkout.new_license') }}</a>
+            </div>
+        @elseif(request()->boolean('new_license'))
+            <input type="hidden" name="new_license" value="1">
+        @endif
+        @if($upgradeLicense)
+            <div class="rounded-[10px] bg-surface px-5 py-4 text-sm"><strong>{{ __('site.checkout.upgrading', ['id' => $upgradeLicense->license_id]) }}</strong></div>
         @endif
 
         <fieldset class="gx-step" data-account>
@@ -125,8 +143,9 @@
             <div class="mt-6 flex items-end justify-between gap-3 border-t border-line pt-5">
                 <span class="text-sm text-muted">{{ __('site.checkout.total') }}</span>
                 <span class="text-right">
-                    <span class="block font-display text-[2rem] font-semibold leading-none text-spark" style="letter-spacing:-.03em">{{ $total > 0 ? money($total) : __('site.checkout.free') }}</span>
-                    @if($usdTotal)<span class="mt-1.5 block text-xs text-muted">≈ {{ money($usdTotal, 'USD') }}</span>@endif
+                    <span class="block font-display text-[2rem] font-semibold leading-none text-spark" style="letter-spacing:-.03em">{{ $total > 0 ? money($display['total'], $cur) : __('site.checkout.free') }}</span>
+                    @if($foreign)<span class="mt-1.5 block text-xs text-muted">= {{ money($total) }}</span>@endif
+                    @if($customPrice)<span class="mt-2 inline-block rounded-full bg-spark/15 px-2.5 py-0.5 text-xs font-semibold text-spark" data-locked-rate>{{ __($customPrice->applies_to === 'all' ? 'site.checkout.locked_rate_all' : 'site.checkout.locked_rate') }}</span>@endif
                 </span>
             </div>
         </div>
@@ -139,12 +158,15 @@
         <dl class="space-y-2 border-t border-line pt-5 text-sm first:border-0 first:pt-0">
             <div class="flex justify-between"><dt class="text-muted">{{ __('site.checkout.billing') }}</dt><dd>{{ __('site.period_name.'.$plan->billing_period) }}</dd></div>
             @if($plan->delivery_days)<div class="flex justify-between"><dt class="text-muted">{{ __('site.checkout.delivery') }}</dt><dd>{{ __('site.checkout.delivery_days', ['days' => bn_digits((string) $plan->delivery_days)]) }}</dd></div>@endif
-            @if($discount > 0)
-                <div class="flex justify-between"><dt class="text-muted">{{ __('site.checkout.subtotal') }}</dt><dd>{{ money($plan->price_bdt) }}</dd></div>
-                <div class="flex justify-between text-primary"><dt>{{ __('site.checkout.discount') }} ({{ $coupon->code }})</dt><dd>−{{ money($discount) }}</dd></div>
+            @if($customPrice && $display['list'] > $display['subtotal'])
+                <div class="flex justify-between text-muted"><dt>{{ __('site.checkout.was') }}</dt><dd><s>{{ money($display['list'], $cur) }}</s></dd></div>
             @endif
-            <div class="flex items-baseline justify-between"><dt class="font-semibold">{{ __('site.checkout.total') }}</dt><dd class="font-display text-2xl font-semibold">{{ $total > 0 ? money($total) : __('site.checkout.free') }}</dd></div>
-            @if($usdTotal)<div class="text-right text-xs text-muted">{{ __('site.checkout.usd_charge', ['usd' => money($usdTotal, 'USD'), 'bdt' => money($total)]) }}</div>@endif
+            @if($discount > 0)
+                <div class="flex justify-between"><dt class="text-muted">{{ __('site.checkout.subtotal') }}</dt><dd>{{ money($display['subtotal'], $cur) }}</dd></div>
+                <div class="flex justify-between text-primary"><dt>{{ __('site.checkout.discount') }} ({{ $coupon->code }})</dt><dd>−{{ money($display['discount'], $cur) }}</dd></div>
+            @endif
+            <div class="flex items-baseline justify-between"><dt class="font-semibold">{{ __('site.checkout.total') }}</dt><dd class="font-display text-2xl font-semibold">{{ $total > 0 ? money($display['total'], $cur) : __('site.checkout.free') }}</dd></div>
+            @if($foreign)<div class="text-right text-xs text-muted">{{ __('site.checkout.charged_as', ['shown' => money($display['total'], $cur), 'bdt' => money($total)]) }}</div>@endif
         </dl>
         @if((float) $plan->price_bdt > 0)
             <div class="mt-5 border-t border-line pt-5">

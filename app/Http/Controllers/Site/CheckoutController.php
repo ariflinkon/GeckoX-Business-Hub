@@ -14,6 +14,8 @@ use App\Services\CartRecovery;
 use App\Services\EpsGateway;
 use App\Services\Marketing\Contacts;
 use App\Services\OrderFulfillment;
+use App\Services\OrderLifecycle;
+use App\Services\Pricing;
 use App\Services\Tracking;
 use App\Support\CheckoutFields;
 use App\Support\TrackEvents;
@@ -70,7 +72,8 @@ class CheckoutController extends Controller
     public function recover(Request $request, string $token)
     {
         $cart = CheckoutCart::with('plan.product')->where('token', $token)->firstOrFail();
-        if ($cart->status === 'converted' && $cart->order) {
+        // Only a paid order ends the checkout: an unpaid one never blocks ordering again with full payment options.
+        if ($cart->status === 'converted' && $cart->order?->isPaid()) {
             return redirect()->to($cart->order->statusUrl());
         }
         abort_unless($cart->plan?->is_active && $cart->plan->product?->is_active, 404);
@@ -99,27 +102,56 @@ class CheckoutController extends Controller
     {
         $plan->loadMissing('product');
         $methods = $this->methods($plan, $eps);
-        if ($request->user() && $request->isMethod('get')) {
+        $user = $request->user();
+        if ($user && $request->isMethod('get')) {
             app(CartRecovery::class)->capture($request, $plan, ['coupon' => $request->query('coupon')]);
         }
-        $renewLicense = $this->renewLicense($request, $plan);
-        $renewal = $renewLicense !== null || ($request->boolean('renew') && auth()->check());
+        [$renewLicense, $autoRenew, $upgradeLicense] = $this->licenseTargets($request, $plan);
+        $renewal = $renewLicense !== null || $autoRenew !== null || ($request->boolean('renew') && auth()->check());
         $trackEvents = [['event' => 'InitiateCheckout', 'data' => TrackEvents::plan($plan), 'id' => 'ic-'.$plan->id.'-'.substr(sha1($request->session()->getId()), 0, 12)]];
 
+        $quote = app(Pricing::class)->quote($plan, $user, $renewal);
+        $customPrice = $quote['custom'];
         $coupon = null;
         $couponError = null;
         if ($code = $request->query('coupon', old('coupon'))) {
             $coupon = Coupon::findCode($code);
-            $problem = $coupon ? $coupon->problemFor($plan) : 'invalid';
+            $problem = $coupon ? $coupon->problemFor($plan, $this->couponContext($user, $renewal, $quote)) : 'invalid';
             if ($problem) {
                 $couponError = __('site.checkout.coupon_'.$problem);
                 $coupon = null;
             }
         }
-        $discount = $coupon ? $coupon->discountOn((float) $plan->price_bdt) : 0;
-        $total = max(0, (float) $plan->price_bdt - $discount);
+        // $discount and $total are in Taka (what EPS / bKash charge); $display is what the visitor sees (৳, ₹ or $).
+        $discount = $coupon ? $coupon->discountOn($quote['subtotal_bdt'], 'BDT') : 0;
+        $total = max(0, $quote['subtotal_bdt'] - $discount);
+        $display = app(Pricing::class)->display($quote, $discount, $total);
 
-        return compact('plan', 'methods', 'renewal', 'renewLicense', 'trackEvents', 'coupon', 'couponError', 'discount', 'total');
+        return compact('plan', 'methods', 'renewal', 'renewLicense', 'autoRenew', 'upgradeLicense', 'trackEvents', 'coupon', 'couponError', 'discount', 'total', 'display', 'customPrice');
+    }
+
+    /** What the coupon rules may look at (customer, renewal or new purchase, currency and amount). */
+    protected function couponContext(?User $user, bool $renewal, array $quote): array
+    {
+        return ['user' => $user, 'renewal' => $renewal, 'currency' => $quote['currency'], 'amount' => $quote['subtotal'], 'amount_bdt' => $quote['subtotal_bdt']];
+    }
+
+    /**
+     * Which existing license this purchase is for:
+     *  [renew]   the license picked in the portal (?renew_license=LIC-…),
+     *  [auto]    else the customer's own license of the same product that this plan can extend: buying the same package
+     *            again adds its time onto that license instead of being refused (unless they tick "buy a separate license"),
+     *  [upgrade] a trial being turned into a paid license (?upgrade=LIC-…).
+     *
+     * @return array{0: ?License, 1: ?License, 2: ?License}
+     */
+    protected function licenseTargets(Request $request, Plan $plan, ?string $renewId = null, ?string $upgradeId = null): array
+    {
+        $renew = $this->renewLicense($request, $plan, $renewId);
+        $upgrade = $renew ? null : $this->upgradeLicense($request, $plan, $upgradeId);
+        $auto = ($renew || $upgrade || $request->boolean('new_license')) ? null : $this->sameProductLicense($plan);
+
+        return [$renew, $auto, $upgrade];
     }
 
     public function store(Request $request, Plan $plan, EpsGateway $eps, OrderFulfillment $fulfillment)
@@ -144,6 +176,8 @@ class CheckoutController extends Controller
             'manual_trx' => 'required_if:payment_method,manual|nullable|string|max:60',
             'password' => $guest && $mode === 'register' ? 'required|string|min:8|max:100' : 'nullable',
             'renew_license' => 'nullable|string|max:40',
+            'upgrade_license' => 'nullable|string|max:40',
+            'new_license' => 'nullable|boolean',
             'renew' => 'nullable|boolean',
             'coupon' => 'nullable|string|max:40',
             'pay_deposit' => 'nullable|boolean',
@@ -154,22 +188,14 @@ class CheckoutController extends Controller
         $data['company'] = $columns['company'] ?? (mb_substr(trim((string) $request->input('company')), 0, 190) ?: null);
         $data['domain'] = $columns['domain'] ?? (mb_substr(trim((string) $request->input('domain')), 0, 190) ?: null);
 
-        // Coupon and advance payment (e.g. 50% now, the rest on delivery).
-        $subtotal = (float) $plan->price_bdt;
+        // A coupon that can never apply is refused before an account is made; it is checked again for the customer below.
         $coupon = null;
         if (filled($data['coupon'] ?? null)) {
             $coupon = Coupon::findCode($data['coupon']);
-            $problem = $coupon ? $coupon->problemFor($plan) : 'invalid';
+            $problem = $coupon ? $coupon->problemFor($plan, $this->couponContext(Auth::user(), $request->boolean('renew'), app(Pricing::class)->quote($plan, Auth::user(), $request->boolean('renew')))) : 'invalid';
             if ($problem) {
                 return back()->withInput()->withErrors(['coupon' => __('site.checkout.coupon_'.$problem)]);
             }
-        }
-        $discount = $coupon ? $coupon->discountOn($subtotal) : 0;
-        $total = max(0, $subtotal - $discount);
-        $deposit = $plan->deposit_percent && $total > 0 && $request->boolean('pay_deposit');
-        $amount = $deposit ? round($total * $plan->deposit_percent / 100) : $total;
-        if ($amount <= 0) {
-            $data['payment_method'] = 'free';
         }
 
         $user = Auth::user();
@@ -200,7 +226,26 @@ class CheckoutController extends Controller
             'company' => $user->company ?: ($data['company'] ?? null),
         ]))->save();
 
-        $renewLicense = $this->renewLicense($request, $plan, $data['renew_license'] ?? null);
+        // Renewal / extension of a license they already have (picked, or the same package bought again), or a trial upgrade.
+        [$renewLicense, $autoRenew, $upgradeLicense] = $this->licenseTargets($request, $plan, $data['renew_license'] ?? null, $data['upgrade_license'] ?? null);
+        $extends = $renewLicense ?? $autoRenew;
+        $renewal = $extends !== null || $request->boolean('renew');
+
+        // Price for this customer (their own custom price first), coupon, and advance payment (e.g. 50% now, the rest on delivery).
+        $pricing = app(Pricing::class);
+        $quote = $pricing->quote($plan, $user, $renewal);
+        $subtotal = $quote['subtotal_bdt'];
+        if ($coupon && ($problem = $coupon->problemFor($plan, $this->couponContext($user, $renewal, $quote)))) {
+            return back()->withInput($request->except('password', 'login_password'))->withErrors(['coupon' => __('site.checkout.coupon_'.$problem)]);
+        }
+        $discount = $coupon ? $coupon->discountOn($subtotal, 'BDT') : 0;
+        $total = max(0, $subtotal - $discount);
+        $deposit = $plan->deposit_percent && $total > 0 && $request->boolean('pay_deposit');
+        $amount = $deposit ? round($total * $plan->deposit_percent / 100) : $total;
+        if ($amount <= 0) {
+            $data['payment_method'] = 'free';
+        }
+        $display = $pricing->display($quote, $discount, $amount);
 
         $order = Order::create([
             'number' => Order::generateNumber(),
@@ -217,9 +262,15 @@ class CheckoutController extends Controller
             'country' => $request->attributes->get('country') ?: 'BD',
             'locale' => app()->getLocale(),
             'currency' => 'BDT',
+            'display_currency' => $display['currency'],
+            'display_subtotal' => $display['subtotal'],
+            'display_discount' => $display['discount'],
+            'display_amount' => $display['charge'],
+            'fx_rate' => $display['fx_rate'],
             'subtotal' => $subtotal,
             'discount' => $discount,
             'coupon_code' => $coupon?->code,
+            'custom_price_id' => $quote['custom']?->id,
             'is_deposit' => $deposit,
             'balance_due' => $deposit ? $total - $amount : 0,
             'amount' => $amount,
@@ -227,13 +278,17 @@ class CheckoutController extends Controller
             'manual_method' => $data['manual_method'] ?? null,
             'manual_sender' => $data['manual_sender'] ?? null,
             'manual_trx' => isset($data['manual_trx']) ? strtoupper(trim($data['manual_trx'])) : null,
-            'is_renewal' => $renewLicense !== null || $request->boolean('renew'),
-            'renew_license_id' => $renewLicense?->license_id,
+            'is_renewal' => $renewal,
+            'renew_license_id' => $extends?->license_id,
+            'extend_months' => $extends ? $plan->termMonths() : null,
+            'upgrade_license_id' => $upgradeLicense?->license_id,
             'utm' => session('utm'),
             'tracking' => Tracking::browserIds($request) ?: null,
             'ip' => $request->ip(),
         ]);
         app(CartRecovery::class)->converted($order, $request->input('cart_token') ?: $request->session()->get('cart_token'));
+        // A new order never waits behind an old unpaid one: their older unpaid orders for this plan are closed.
+        app(OrderLifecycle::class)->supersede($order);
         if ($request->boolean('marketing_opt_in')) {
             app(Contacts::class)->touch(['email' => $order->email, 'phone' => $order->phone, 'name' => $order->customer_name, 'locale' => $order->locale, 'user_id' => $order->user_id, 'opt_in' => true]);
         }
@@ -256,13 +311,13 @@ class CheckoutController extends Controller
             return redirect()->away($eps->initialize($order));
         } catch (Throwable $e) {
             Log::error('EPS init failed for '.$order->number.': '.$e->getMessage());
-            $order->update(['payment_status' => 'failed', 'notes' => 'EPS init: '.$e->getMessage()]);
+            $order->update(['payment_status' => 'failed', 'status' => 'failed', 'cancel_reason' => 'gateway_fail', 'notes' => 'EPS init: '.$e->getMessage()]);
 
             return back()->withInput()->withErrors(['payment_method' => __('site.errors.payment')]);
         }
     }
 
-    /** A license of the signed-in customer that this plan can renew (same product), from ?renew=LIC-… */
+    /** A license of the signed-in customer that this plan can renew or extend (same product), from ?renew=LIC-… */
     protected function renewLicense(Request $request, Plan $plan, ?string $id = null): ?License
     {
         $id = strtoupper(trim((string) ($id ?? $request->query('renew_license', $request->query('renew')))));
@@ -275,6 +330,31 @@ class CheckoutController extends Controller
         }
 
         return $license;
+    }
+
+    /** The signed-in customer's trial this paid plan upgrades, from ?upgrade=LIC-… */
+    protected function upgradeLicense(Request $request, Plan $plan, ?string $id = null): ?License
+    {
+        $id = strtoupper(trim((string) ($id ?? $request->query('upgrade'))));
+        if (! Auth::check() || $plan->is_trial || (float) $plan->price_bdt <= 0 || ! preg_match('/^LIC-[A-Z0-9]{4,30}$/', $id)) {
+            return null;
+        }
+        $license = License::where('user_id', Auth::id())->where('license_id', $id)->first();
+
+        return $license && $license->upgradeable() && $license->product_code === $plan->product?->license_product_code ? $license : null;
+    }
+
+    /** The customer's existing license of this product that buying this plan again would extend (latest end date first). */
+    protected function sameProductLicense(Plan $plan): ?License
+    {
+        if (! Auth::check() || $plan->is_trial || ! $plan->requires_license || ! $plan->product?->sellsLicense() || $plan->termMonths() === null) {
+            return null;
+        }
+
+        return License::where('user_id', Auth::id())->where('product_code', $plan->product->license_product_code)
+            ->whereIn('type', ['term', 'subscription'])->whereNotIn('status', ['revoked', 'converted'])
+            ->orderByRaw('expires_at IS NULL')->orderByDesc('expires_at')->get()
+            ->first(fn (License $l) => $l->canBeExtendedBy($plan));
     }
 
     public function epsCallback(Request $request, string $status, EpsGateway $eps, OrderFulfillment $fulfillment)
@@ -309,8 +389,9 @@ class CheckoutController extends Controller
             $order->update(['payment_payload' => $payload, 'notes' => 'EPS verify: '.$e->getMessage()]);
         }
 
+        // Closed, cancelled or failed at EPS: the order says so at once, and the customer can pay again or order again.
         if ($status !== 'success') {
-            $order->update(['payment_status' => $status === 'cancel' ? 'cancelled' : 'failed']);
+            app(OrderLifecycle::class)->gatewayClosed($order, $status);
         }
 
         return redirect()->to($order->statusUrl());
@@ -336,7 +417,7 @@ class CheckoutController extends Controller
             return redirect()->to($order->statusUrl());
         }
         try {
-            $order->forceFill(['payment_method' => 'eps', 'payment_status' => 'pending'])->save();
+            $order->forceFill(['payment_method' => 'eps', 'payment_status' => 'pending', 'status' => 'pending', 'cancel_reason' => null, 'cancelled_at' => null])->save();
 
             return redirect()->away($eps->initialize($order));
         } catch (Throwable $e) {

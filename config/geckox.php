@@ -28,10 +28,13 @@ return [
     // for the admin's "Update USD rate now" so a bad feed never reprices the shop overnight.
     'usd_rate' => [
         'sources' => [
-            'open.er-api.com' => ['url' => 'https://open.er-api.com/v6/latest/USD', 'path' => 'rates.BDT'],
-            'currency-api' => ['url' => 'https://latest.currency-api.pages.dev/v1/currencies/usd.json', 'path' => 'usd.bdt'],
-            'currency-api (jsDelivr)' => ['url' => 'https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/usd.json', 'path' => 'usd.bdt'],
+            'open.er-api.com' => ['url' => 'https://open.er-api.com/v6/latest/USD', 'path' => 'rates.BDT', 'inr_path' => 'rates.INR'],
+            'currency-api' => ['url' => 'https://latest.currency-api.pages.dev/v1/currencies/usd.json', 'path' => 'usd.bdt', 'inr_path' => 'usd.inr'],
+            'currency-api (jsDelivr)' => ['url' => 'https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/usd.json', 'path' => 'usd.bdt', 'inr_path' => 'usd.inr'],
         ],
+        // Sane range for Taka per Indian Rupee (the INR rate is derived from the same source as the dollar rate).
+        'inr_min' => 0.5,
+        'inr_max' => 5,
         'min' => 50,
         'max' => 500,
         'max_jump' => 0.15,
@@ -174,6 +177,14 @@ return [
             'usd_auto' => true,              // update usd_rate from the market every morning (see usd_rate below)
             'usd_rate_adjust' => 0,          // ৳ added to (or, if negative, taken from) the market rate
             'usd_round' => 'whole',          // whole ($39) | 99 ($38.99)
+            // Indian Rupees: visitors in India see ₹ (a plan's own ₹ price, else Taka converted with this rate).
+            'inr_enabled' => true,
+            'inr_rate' => 1.4,               // Taka per ₹1; updated with the dollar rate every morning when usd_auto is on
+            'inr_round' => 'whole',          // whole (₹999) | 9 (rounded up to end in 9: ₹1,299)
+            // Unpaid online orders are cancelled after this many minutes (like WooCommerce's "Hold stock"); 0 = never.
+            'unpaid_timeout_minutes' => 60,
+            // Keep a customer's first purchase price for their renewals, even after the public price goes up.
+            'grandfather_renewals' => false,
             'quote_valid_days' => 14,
             'quote_deposit' => 50,
             'quote_vat' => 0,

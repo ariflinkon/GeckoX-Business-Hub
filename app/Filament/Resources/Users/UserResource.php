@@ -32,9 +32,9 @@ class UserResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            Grid::make(2)->schema([TextInput::make('name')->required(), TextInput::make('email')->email()->required()->unique(ignoreRecord: true)]),
+            Grid::make(2)->schema([TextInput::make('name')->label('Name (the person)')->required(), TextInput::make('email')->email()->required()->unique(ignoreRecord: true)]),
             Grid::make(3)->schema([
-                TextInput::make('phone'), TextInput::make('company'),
+                TextInput::make('phone'), TextInput::make('company')->label('Business name'),
                 Select::make('role')->options(User::ROLES)->default('customer')->required()->native(false)
                     ->disabled(fn ($record) => $record && auth()->user()?->is($record))
                     ->helperText(fn ($record) => $record && auth()->user()?->is($record)
@@ -51,7 +51,7 @@ class UserResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('name')->description(fn ($record) => $record->email)->searchable(['name', 'email', 'phone']),
+                TextColumn::make('name')->description(fn ($record) => trim($record->email.($record->company ? ' · '.$record->company : '')))->searchable(['name', 'email', 'phone', 'company']),
                 TextColumn::make('role')->badge()->color(fn ($state) => match ($state) {
                     'admin' => 'danger', 'editor' => 'warning', default => 'gray'
                 }),
@@ -71,6 +71,11 @@ class UserResource extends Resource
                         ->using(fn ($records) => $records->filter(fn ($u) => $u->canBeDeletedBy(auth()->user()))->each->delete()),
                 ]),
             ])->defaultSort('created_at', 'desc');
+    }
+
+    public static function getRelations(): array
+    {
+        return [RelationManagers\CustomPricesRelationManager::class];
     }
 
     public static function canViewAny(): bool

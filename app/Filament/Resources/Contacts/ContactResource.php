@@ -40,8 +40,11 @@ class ContactResource extends Resource
     {
         return $schema->components([
             Section::make()->columnSpanFull()->schema([
-                Grid::make(3)->schema([
-                    TextInput::make('name')->maxLength(120),
+                Grid::make(2)->schema([
+                    TextInput::make('name')->label('Name (the person)')->maxLength(120),
+                    TextInput::make('company')->label('Business name')->maxLength(190),
+                ]),
+                Grid::make(2)->schema([
                     TextInput::make('email')->email()->unique(ignoreRecord: true)->dehydrateStateUsing(fn ($state) => $state ? strtolower(trim($state)) : null),
                     TextInput::make('phone')->tel()->maxLength(30),
                 ]),
@@ -65,8 +68,8 @@ class ContactResource extends Resource
         return $table
             ->columns([
                 TextColumn::make('name')->label('Contact')->state(fn (Contact $c) => $c->name ?: ($c->email ?: $c->phone))
-                    ->description(fn (Contact $c) => $c->name ? trim(($c->email ?: '').($c->email && $c->phone ? ' · ' : '').($c->phone ?: '')) : ($c->email ? $c->phone : null))
-                    ->searchable(['name', 'email', 'phone']),
+                    ->description(fn (Contact $c) => trim(($c->company ? $c->company.' · ' : '').($c->name ? trim(($c->email ?: '').($c->email && $c->phone ? ' · ' : '').($c->phone ?: '')) : ($c->email ? (string) $c->phone : ''))) ?: null)
+                    ->searchable(['name', 'company', 'email', 'phone']),
                 TextColumn::make('sources')->label('From')->badge()->formatStateUsing(fn (string $state) => Contact::SOURCES[$state] ?? $state)
                     ->color(fn (string $state) => match ($state) {
                         'customer' => 'success', 'subscriber' => 'info', 'lead' => 'warning', 'cart' => 'danger', default => 'gray'

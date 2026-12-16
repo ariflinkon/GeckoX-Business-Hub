@@ -15,6 +15,9 @@ use App\Http\Controllers\Site\SeoController;
 use App\Http\Controllers\Site\SetupController;
 use App\Http\Controllers\Site\SocialAuthController;
 use App\Http\Controllers\Site\SupportController;
+use App\Http\Middleware\SetCurrency;
+use App\Support\Currency;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 Route::get('sitemap.xml', [SeoController::class, 'sitemap'])->name('sitemap');
@@ -64,13 +67,17 @@ Route::middleware('site')->group(function () {
     Route::match(['get', 'post'], 'payment/eps/{status}', [CheckoutController::class, 'epsCallback'])
         ->whereIn('status', ['success', 'fail', 'cancel'])->name('payment.eps.callback');
 
-    Route::get('currency/{currency}', function (string $currency) {
-        session(['currency' => in_array($currency, ['BDT', 'USD'], true) ? $currency : null]);
+    // ৳ / ₹ / $ switch: remembered in the session and a cookie (App\Support\Currency).
+    Route::get('currency/{currency}', function (Request $request, string $currency) {
+        if ($code = Currency::normalize($currency)) {
+            SetCurrency::remember($request, $code);
+        }
 
         return back();
     })->name('currency');
 
     Route::get('license-sso', LicensePanelSignInController::class)->middleware('throttle:20,1')->name('license-sso');
+    Route::get('renew/{license}', [PortalController::class, 'quickRenew'])->where('license', 'LIC-[A-Za-z0-9]+')->middleware('throttle:20,1')->name('renew.quick');
     Route::get('account/sign-in/{user}', [AccountController::class, 'magic'])->whereNumber('user')->middleware('throttle:10,1')->name('account.magic');
 
     Route::middleware('guest')->group(function () {

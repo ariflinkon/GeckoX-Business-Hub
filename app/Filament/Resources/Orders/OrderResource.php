@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Orders;
 use App\Mail\OrderCompleted;
 use App\Models\Order;
 use App\Services\OrderFulfillment;
+use App\Services\OrderLifecycle;
 use App\Support\AdminCache;
 use BackedEnum;
 use Filament\Actions;
@@ -20,6 +21,7 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
@@ -90,9 +92,21 @@ class OrderResource extends Resource
                     TextInput::make('payment_method')->disabled(),
                     Select::make('payment_status')->options(['pending' => 'Pending', 'paid' => 'Paid', 'failed' => 'Failed', 'cancelled' => 'Cancelled', 'refunded' => 'Refunded'])->native(false)
                         ->helperText('Use the "Mark paid" button to also issue the license.'),
-                    Select::make('status')->options(['pending' => 'Pending', 'processing' => 'Processing', 'completed' => 'Completed', 'cancelled' => 'Cancelled'])->native(false),
+                    Select::make('status')->options(self::STATUSES)->native(false),
                     TextInput::make('gateway_txn_id')->label('Gateway transaction'),
                 ]),
+                Grid::make(3)->schema([
+                    TextInput::make('cancel_reason')->label('Why it was closed')->disabled()->dehydrated(false)
+                        ->formatStateUsing(fn ($state) => OrderLifecycle::REASONS[$state] ?? $state),
+                    TextInput::make('cancelled_at')->label('Closed at')->disabled()->dehydrated(false),
+                ])->visible(fn (?Order $record) => (bool) $record?->cancel_reason),
+                Grid::make(3)->schema([
+                    TextInput::make('display_amount')->label('Customer saw')->disabled()->dehydrated(false)
+                        ->formatStateUsing(fn ($state, ?Order $record) => $record ? money($record->shown(), $record->shownCurrency()).' (charged '.money($record->amount).')' : null),
+                    TextInput::make('custom_price_id')->label('Custom price used')->disabled()->dehydrated(false)
+                        ->formatStateUsing(fn ($state, ?Order $record) => $record?->customPrice ? $record->customPrice->label() : null),
+                    TextInput::make('extend_months')->label('Months added to license')->disabled()->dehydrated(false),
+                ])->visible(fn (?Order $record) => $record && ($record->shownInOtherCurrency() || $record->custom_price_id || $record->extend_months)),
                 Grid::make(3)->schema([TextInput::make('manual_method'), TextInput::make('manual_sender'), TextInput::make('manual_trx')->label('Customer’s transaction ID')]),
             ])->columnSpanFull(),
             Section::make('License')->visible(static::KIND === 'product')->schema([
@@ -115,7 +129,8 @@ class OrderResource extends Resource
                 TextColumn::make('item_name')->label('Item')->wrap()->lineClamp(2)->tooltip(fn ($record) => $record->item_name)
                     ->extraHeaderAttributes(['style' => 'min-width: 17rem']),
                 TextColumn::make('amount')->money('BDT')->sortable()
-                    ->description(fn (Order $record) => (float) $record->refunded_amount > 0 ? 'refunded '.money($record->refunded_amount) : null),
+                    ->description(fn (Order $record) => (float) $record->refunded_amount > 0 ? 'refunded '.money($record->refunded_amount)
+                        : ($record->shownInOtherCurrency() ? 'shown as '.money($record->shown(), $record->shownCurrency()) : null)),
                 TextColumn::make('payment_method')->badge()->color('gray'),
                 TextColumn::make('payment_status')->badge()->color(fn ($state) => match ($state) {
                     'paid' => 'success', 'pending' => 'warning', 'refunded' => 'gray', default => 'danger'
@@ -133,7 +148,9 @@ class OrderResource extends Resource
             ->filters([
                 SelectFilter::make('payment_status')->options(['pending' => 'Pending', 'paid' => 'Paid', 'failed' => 'Failed', 'cancelled' => 'Cancelled', 'refunded' => 'Refunded']),
                 SelectFilter::make('payment_method')->options(['eps' => 'EPS', 'manual' => 'Manual', 'free' => 'Free']),
-                SelectFilter::make('status')->options(['pending' => 'Pending', 'processing' => 'Processing', 'completed' => 'Completed', 'cancelled' => 'Cancelled']),
+                SelectFilter::make('status')->options(self::STATUSES),
+                Filter::make('license_missing')->label('Paid, license missing')->visible(static::KIND === 'product')
+                    ->query(fn (Builder $q) => $q->licenseMissing()),
             ])
             ->recordActions([...self::orderActions(), Actions\EditAction::make()->hidden(fn (Order $record) => $record->trashed()), ...self::trashActions()])
             ->toolbarActions([
@@ -222,6 +239,8 @@ class OrderResource extends Resource
     }
 
     /** Shared between the table rows and the edit page header. */
+    public const STATUSES = ['pending' => 'Pending', 'processing' => 'Processing', 'completed' => 'Completed', 'failed' => 'Failed', 'cancelled' => 'Cancelled'];
+
     public static function orderActions(): array
     {
         return [
@@ -235,8 +254,9 @@ class OrderResource extends Resource
                         ? Notification::make()->title('Paid, but the license was not issued')->body($record->license_error)->warning()->send()
                         : Notification::make()->title('Order completed')->body($record->license_key ? 'License: '.$record->license_key : null)->success()->send();
                 }),
-            Actions\Action::make('issueLicense')->label('Retry license')->icon('heroicon-o-key')->color('warning')
-                ->visible(fn (Order $record) => $record->isPaid() && ! $record->license_key && ! $record->license_ref && $record->plan?->requires_license)
+            // Re-sends the order to the license server: it answers with what it already delivered (orders are idempotent), or issues it now.
+            Actions\Action::make('issueLicense')->label('Re-sync / Issue license')->icon('heroicon-o-key')->color('warning')
+                ->visible(fn (Order $record) => $record->needsLicense() || ($record->isPaid() && $record->license_error && ! $record->license_key && ! $record->license_ref))
                 ->action(function (Order $record) {
                     app(OrderFulfillment::class)->issueLicense($record);
                     $record->refresh();

@@ -24,10 +24,15 @@
                 @endforeach
             </div>
         @endif
-        @if(setting('payment.usd_enabled', true) && (float) setting('payment.usd_rate', 0) > 0)
+        {{-- ৳ / ₹ / $ switch: only currencies that are on and have a rate (Admin → Payments → Currency). --}}
+        @php
+            $switch = collect(\App\Support\Currency::available())->filter(fn ($c) => \App\Support\Currency::rate($c) > 0);
+        @endphp
+        @if($switch->count() > 1)
             <div class="gx-seg gx-seg-sm" role="group" aria-label="{{ __('site.checkout.currency') }}">
-                <a href="{{ route('currency', 'BDT') }}" rel="nofollow" aria-pressed="{{ $currency === 'BDT' ? 'true' : 'false' }}">৳ BDT</a>
-                <a href="{{ route('currency', 'USD') }}" rel="nofollow" aria-pressed="{{ $currency === 'USD' ? 'true' : 'false' }}">$ USD</a>
+                @foreach($switch as $c)
+                    <a href="{{ route('currency', $c) }}" rel="nofollow" aria-pressed="{{ $currency === $c ? 'true' : 'false' }}">{{ currency_symbol($c) }} {{ $c }}</a>
+                @endforeach
             </div>
         @endif
     </div>
@@ -86,7 +91,7 @@
         </div>
     @endforeach
     <p class="mt-7 text-center text-xs text-muted">
-        {{ $currency === 'USD' ? __('site.plans.usd_note') : __('site.checkout.currency_note', ['currency' => 'BDT (৳)']) }}
+        {{ match ($currency) { 'USD' => __('site.plans.usd_note'), 'INR' => __('site.plans.inr_note'), default => __('site.checkout.currency_note', ['currency' => 'BDT (৳)']) } }}
         @if($product->sellsLicense()){{ __('site.checkout.license') }}@endif
     </p>
 </div>

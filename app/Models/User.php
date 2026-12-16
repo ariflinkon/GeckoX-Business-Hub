@@ -42,6 +42,12 @@ class User extends Authenticatable implements FilamentUser
         return $this->hasMany(Order::class)->latest();
     }
 
+    /** This customer's own prices for plans (renewal rates kept after a price rise, special deals). */
+    public function customPrices()
+    {
+        return $this->hasMany(CustomerPrice::class);
+    }
+
     /** Portal pages an order e-mail may sign the customer straight into. */
     public const MAGIC_TARGETS = ['account.dashboard', 'portal.orders', 'portal.licenses'];
 
