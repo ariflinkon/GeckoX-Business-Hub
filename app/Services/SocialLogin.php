@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\User;
+use App\Services\Mail\AccountMail;
 use Illuminate\Support\Str;
 use Laravel\Socialite\Contracts\User as SocialUser;
 
@@ -85,6 +86,9 @@ class SocialLogin
             'avatar_url' => $user->avatar_url ?: ($profile->getAvatar() ? mb_substr((string) $profile->getAvatar(), 0, 500) : null),
             'email_verified_at' => $user->email_verified_at ?? ($email !== '' && $email === strtolower($user->email) ? now() : null),
         ], fn ($v) => $v !== null))->save();
+        if ($user->wasRecentlyCreated) {
+            AccountMail::registered($user, app()->getLocale());
+        }
 
         return $user;
     }

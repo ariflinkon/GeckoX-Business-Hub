@@ -5,11 +5,9 @@ namespace App\Filament\Pages\Settings;
 use App\Filament\Resources\SmsDevices\Widgets\SendersTable;
 use App\Filament\Support\Fields;
 use App\Models\SmsDevice;
-use App\Services\Marketing\Sender;
 use App\Services\SmsGateway;
 use BackedEnum;
 use Filament\Actions\Action;
-use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\TimePicker;
 use Filament\Forms\Components\Toggle;
@@ -21,12 +19,11 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Components\Text;
-use Illuminate\Support\Facades\Crypt;
 
 /**
- * Outreach → Settings: one page with a tab per channel (WhatsApp, SMS, e-mail), each with its senders (WhatsApp numbers,
- * SMS phones) listed and managed in the tab. The values stay in their own
- * settings groups: "sms" for SMS and WhatsApp, "marketing" for e-mail.
+ * Outreach → Settings: one page with a tab per channel (WhatsApp, SMS), each with its senders (WhatsApp numbers, SMS
+ * phones) listed and managed in the tab. E-mail (order and campaign sending, the five API providers with failover, limits,
+ * spam check) has its own page: Outreach → Settings → Email (MailSettings).
  */
 class SmsSettings extends MultiGroupSettingsPage
 {
@@ -44,26 +41,14 @@ class SmsSettings extends MultiGroupSettingsPage
 
     public static function groups(): array
     {
-        return ['sms', 'marketing'];
+        return ['sms'];
     }
 
-    /** A "Send test" button inside each channel's tab: WhatsApp and SMS go through the Outbox, e-mail straight away. */
+    /** A "Send test" button inside each channel's tab: WhatsApp and SMS go through the Outbox. */
     protected function testButton(string $channel): Actions
     {
-        $label = ['whatsapp' => 'Send test WhatsApp', 'sms' => 'Send test SMS', 'email' => 'Send test e-mail'][$channel];
+        $label = ['whatsapp' => 'Send test WhatsApp', 'sms' => 'Send test SMS'][$channel];
         $action = Action::make('test_'.$channel)->label($label)->icon('heroicon-o-paper-airplane')->color('gray')->modalHeading($label);
-
-        if ($channel === 'email') {
-            return Actions::make([$action
-                ->schema([TextInput::make('to')->label('Send to')->email()->required()->default(fn () => auth()->user()?->email)])
-                ->action(function (array $data, Sender $sender) {
-                    $provider = $sender->available() ?? (string) setting('marketing.provider', 'smtp');
-                    $name = Sender::PROVIDERS[$provider] ?? $provider;
-                    $r = $sender->send($provider, $data['to'], null, 'Test from '.t(setting('general.site_name')), '<p>This marketing e-mail went out through <b>'.e($name).'</b>.</p>', 'This marketing e-mail went out through '.$name.'.');
-                    $r['ok'] ? Notification::make()->title('Sent through '.$name)->success()->send()
-                        : Notification::make()->title('Not sent')->body($r['error'])->danger()->send();
-                })])->key('test-email');
-        }
 
         return Actions::make([$action
             ->schema([TextInput::make('to')->label('Phone number')->tel()->required()->placeholder('01XXXXXXXXX')->default(fn () => auth()->user()?->phone)])
@@ -87,7 +72,6 @@ class SmsSettings extends MultiGroupSettingsPage
             Tabs::make('channels')->persistTabInQueryString('channel')->columnSpanFull()->tabs([
                 Tab::make('WhatsApp')->id('whatsapp')->icon('heroicon-o-chat-bubble-left-right')->schema($this->whatsapp()),
                 Tab::make('SMS')->id('sms')->icon('heroicon-o-chat-bubble-left')->schema($this->sms()),
-                Tab::make('E-mail')->id('email')->icon('heroicon-o-envelope')->schema($this->email()),
             ]),
         ];
     }
@@ -160,62 +144,5 @@ class SmsSettings extends MultiGroupSettingsPage
             ]),
             $this->testButton('sms'),
         ];
-    }
-
-    protected function email(): array
-    {
-        $key = function (string $p, string $label, string $help) {
-            $saved = (bool) setting("marketing.{$p}_key_enc");
-
-            return TextInput::make("marketing.{$p}_key")->label($label)->password()->revealable()->helperText($help)
-                ->dehydrated(fn ($state) => filled($state))->placeholder($saved ? 'Saved — leave empty to keep' : 'Paste the API key');
-        };
-        $limits = fn (string $p) => Grid::make(2)->schema([
-            TextInput::make("marketing.{$p}_per_minute")->label('Per minute (0 = no limit)')->numeric()->minValue(0),
-            TextInput::make("marketing.{$p}_per_day")->label('Per day (0 = no limit)')->numeric()->minValue(0),
-        ]);
-
-        return [
-            Section::make('Sending')->description('Campaigns and automations go out a few every minute, never above the limits below. When the main service reaches its limit, the fallback takes over; otherwise the rest waits for the next minute or day. Order and license e-mails do not count here.')->schema([
-                Grid::make(2)->schema([
-                    Select::make('marketing.provider')->label('Main service')->options(Sender::PROVIDERS)->required(),
-                    Select::make('marketing.fallback')->label('Fallback service')->options(Sender::PROVIDERS)->placeholder('None'),
-                ]),
-                Grid::make(3)->schema([
-                    TextInput::make('marketing.from_email')->label('From address')->email()->placeholder(config('mail.from.address'))
-                        ->helperText('Must be your domain, verified in Brevo / SendLayer.'),
-                    TextInput::make('marketing.reply_to')->label('Replies go to')->email(),
-                    Toggle::make('marketing.checkout_opt_in')->label('Show "send me offers" on the order form')->inline(false),
-                ]),
-                Fields::text('marketing.from_name', 'From name'),
-                Grid::make(2)->schema([
-                    Toggle::make('marketing.track_opens')->label('Count opens'),
-                    Toggle::make('marketing.track_clicks')->label('Count link clicks'),
-                ]),
-            ]),
-            $this->quiet('email', 'No campaign or automation e-mails between these times (your time zone). Order and license e-mails always go. Leave empty to send any time.'),
-            Section::make('Site mail server')->description('Your own mailbox, set in Settings → E-mail (with the spam check). Hostinger allows 1,000 to 3,000 e-mails a day per mailbox. Keep the daily limit well below that, so order e-mails always get through.')->schema([$limits('smtp')]),
-            Section::make('Brevo')->collapsed(! setting('marketing.brevo_key_enc'))->schema([
-                $key('brevo', 'API key', 'Brevo → SMTP & API → API keys. Free plan: 300 e-mails a day.'),
-                $limits('brevo'),
-            ]),
-            Section::make('SendLayer')->collapsed(! setting('marketing.sendlayer_key_enc'))->schema([
-                $key('sendlayer', 'API key', 'SendLayer → Settings → API keys.'),
-                $limits('sendlayer'),
-            ]),
-            $this->testButton('email'),
-        ];
-    }
-
-    protected function mutateBeforeSave(array $data): array
-    {
-        foreach (['brevo', 'sendlayer'] as $p) {
-            if (filled($data['marketing']["{$p}_key"] ?? null)) {
-                $data['marketing']["{$p}_key_enc"] = Crypt::encryptString(trim((string) $data['marketing']["{$p}_key"]));
-            }
-            unset($data['marketing']["{$p}_key"]);
-        }
-
-        return $data;
     }
 }

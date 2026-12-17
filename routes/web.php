@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\LicenseServerController;
 use App\Http\Controllers\Site\AccountController;
 use App\Http\Controllers\Site\CheckoutController;
 use App\Http\Controllers\Site\ContentController;
+use App\Http\Controllers\Site\EmailVerificationController;
 use App\Http\Controllers\Site\FormController;
 use App\Http\Controllers\Site\MarketingController;
 use App\Http\Controllers\Site\PageController;
@@ -99,7 +100,14 @@ Route::middleware('site')->group(function () {
     // Google / Facebook send the person back here (also when already signed in on another tab).
     Route::get('auth/{provider}/callback', [SocialAuthController::class, 'callback'])->whereIn('provider', ['google', 'facebook'])->middleware('throttle:20,1')->name('social.callback');
 
+    // E-mail verification (only asked for when Outreach → Settings → Email requires it).
+    Route::get('email/verify/{id}/{hash}', [EmailVerificationController::class, 'verify'])->whereNumber('id')->middleware('throttle:10,1')->name('verification.verify');
     Route::middleware('auth')->group(function () {
+        Route::get('account/verify-email', [EmailVerificationController::class, 'notice'])->name('verification.notice');
+        Route::post('account/verify-email', [EmailVerificationController::class, 'resend'])->middleware('throttle:4,1')->name('verification.send');
+    });
+
+    Route::middleware(['auth', 'verified.when_required'])->group(function () {
         // Customer portal
         Route::get('account', [PortalController::class, 'dashboard'])->name('account.dashboard');
         Route::get('account/licenses', [PortalController::class, 'licenses'])->name('portal.licenses');

@@ -5,8 +5,15 @@ namespace App\Services\Marketing;
 use App\Models\Automation;
 use App\Models\Broadcast;
 use App\Models\Contact;
+use App\Models\Lead;
+use App\Models\License;
 use App\Models\MarketingMessage;
 use App\Models\Order;
+use App\Models\Quote;
+use App\Services\Mail\EmailDesign;
+use App\Services\Mail\EmailHtml;
+use App\Services\Mail\EmailTemplateLibrary;
+use App\Services\Mail\EmailTemplates;
 use App\Services\SmsGateway;
 use Illuminate\Support\Str;
 use Throwable;
@@ -111,8 +118,8 @@ class Campaigns
         ], [$m->broadcast_id ? 'campaign-'.$m->broadcast_id : 'automation-'.$m->automation_id]);
 
         $m->forceFill($result['ok']
-            ? ['status' => 'sent', 'provider' => $provider, 'provider_id' => mb_substr((string) $result['id'], 0, 190) ?: null, 'sent_at' => now(), 'error' => null]
-            : ['status' => 'failed', 'provider' => $provider, 'error' => $result['error']])->save();
+            ? ['status' => 'sent', 'provider' => $result['provider'] ?? $provider, 'provider_id' => mb_substr((string) $result['id'], 0, 190) ?: null, 'sent_at' => now(), 'error' => null]
+            : ['status' => 'failed', 'provider' => $result['provider'] ?? $provider, 'error' => $result['error']])->save();
         if ($result['ok']) {
             $contact->forceFill(['last_emailed_at' => now()])->saveQuietly();
         }
@@ -123,24 +130,73 @@ class Campaigns
     /** @return array{0:string,1:string,2:string} subject, html, plain text */
     public function render(Broadcast|Automation $source, MarketingMessage $m): array
     {
-        $locale = $m->contact->locale ?: 'en';
+        $locale = $m->contact->locale === 'bn' ? 'bn' : ($m->contact->locale ?: 'en');
         $subject = $this->fill($source->tr('subject', $locale), $m);
         $body = $this->fill($source->tr('body', $locale), $m);
-        $body = preg_replace('/(src|href)="\/(?!\/)/', '$1="'.url('/').'/', $body);
-        if (setting('marketing.track_clicks', true)) {
-            $body = preg_replace_callback('/href="(https?:\/\/[^"]+)"/i', fn ($x) => 'href="'.e(self::clickUrl($m, html_entity_decode($x[1]))).'"', $body);
-        }
         $preheader = $source instanceof Broadcast ? $this->fill($source->tr('preheader', $locale), $m) : '';
+        $unsubscribe = $m->unsubscribeUrl();
+        $pixel = setting('marketing.track_opens', true) && $m->exists ? route('marketing.open', $m->token) : null;
+        $extra = $this->refVars($m, $locale);
+        $coupon = (string) ($source->coupon_code ?? '');
 
-        $html = view('mail.marketing', [
-            'locale' => $locale, 'subject' => $subject, 'body' => $body, 'preheader' => $preheader,
-            'unsubscribe' => $m->unsubscribeUrl(),
-            'pixel' => setting('marketing.track_opens', true) && $m->exists ? route('marketing.open', $m->token) : null,
-        ])->render();
-        $text = trim(html_entity_decode(strip_tags(preg_replace(['/<br\s*\/?>/i', '/<\/(p|h\d|li|tr)>/i', '/<a [^>]*href="([^"]+)"[^>]*>(.*?)<\/a>/i'], ["\n", "\n\n", '$2 ($1)'], $body))));
-        $text .= "\n\n".($locale === 'bn' ? 'আর ইমেইল চান না? ' : 'Unsubscribe: ').$m->unsubscribeUrl();
+        // A ready-made or edited design (Outreach → Email templates); the message written here goes in its {content}.
+        $key = (string) ($source->email_template ?? '');
+        if ($key !== '' && isset(EmailTemplateLibrary::keys()[$key])) {
+            $out = EmailTemplates::render($key, $locale === 'bn' ? 'bn' : 'en', [
+                'full_name' => $m->contact->name, 'customer_email' => (string) $m->contact->email, 'coupon' => strtoupper($coupon), 'link' => url('/'),
+            ] + $extra, fn (array $p) => [
+                'content' => $body,
+                'coupon_box' => EmailTemplates::couponBox($coupon, $p, $locale),
+                'unsubscribe_footer' => EmailTemplates::unsubscribeFooter($unsubscribe, $pixel, $p, $locale),
+            ], ['subject' => $subject !== '' ? $subject : null, 'preheader' => $preheader !== '' ? $preheader : null]);
+            [$subject, $html] = [$out['subject'], $out['html']];
+        } else {
+            $subject = EmailTemplates::fillText($subject, $extra + ['coupon' => strtoupper($coupon)]);
+            $p = EmailDesign::palette((string) setting('mail.template_theme', 'light'));
+            $html = EmailDesign::wrap(
+                '<div style="font-size:15px;line-height:24px;color:'.$p['ink'].'">'.$body.'</div>'.EmailTemplates::couponBox($coupon, $p, $locale),
+                $p['theme'], 'card', $locale, $preheader ?: null, EmailTemplates::unsubscribeFooter($unsubscribe, $pixel, $p, $locale));
+        }
+        $html = preg_replace('/(src|href)="\/(?!\/)/', '$1="'.url('/').'/', $html);
+        if (setting('marketing.track_clicks', true)) {
+            $html = preg_replace_callback('/href="(https?:\/\/[^"]+)"/i', function ($x) use ($m, $unsubscribe) {
+                $url = html_entity_decode($x[1]);
+
+                return $url === $unsubscribe ? $x[0] : 'href="'.e(self::clickUrl($m, $url)).'"';
+            }, $html);
+        }
+        $text = EmailHtml::toText($html);
+        if (! str_contains($text, $unsubscribe)) {
+            $text .= "\n\n".($locale === 'bn' ? 'আর ইমেইল চান না? ' : 'Unsubscribe: ').$unsubscribe;
+        }
 
         return [$subject, $html, $text];
+    }
+
+    /**
+     * Placeholders that come from what the message is about (its "ref"): a license (expiry reminders, trials),
+     * an order (after purchase), an enquiry or a quotation.
+     */
+    public function refVars(MarketingMessage $m, string $locale): array
+    {
+        [$type, $id] = array_pad(explode('-', (string) $m->ref, 3), 2, null);
+        $id = (int) $id;
+        $date = fn ($d) => $d ? $d->translatedFormat('d M Y') : '';
+
+        return match ($type) {
+            'license' => ($l = License::with('user')->find($id)) ? [
+                'product' => (string) ($l->product_name ?: $l->product_code), 'license' => (string) $l->license_id,
+                'date' => $date($l->expires_at), 'days' => (string) max(0, (int) $l->daysLeft()),
+                'link' => route('portal.license', $l->license_id).($l->type === 'trial' ? '' : '#renew'),
+            ] : [],
+            'order' => ($o = Order::with('plan.product')->find($id)) ? [
+                'product' => (string) ($o->plan?->product?->tr('name', $locale) ?: $o->item_name), 'order_number' => (string) $o->number,
+                'link' => route('account.dashboard'),
+            ] : [],
+            'quote' => ($q = Quote::find($id)) ? ['quote_number' => (string) $q->number, 'link' => $q->url()] : [],
+            'lead' => ['link' => url('/contact')],
+            default => [],
+        };
     }
 
     /** Web addresses in an SMS / WhatsApp text, in order (up to 10). */
@@ -213,6 +269,9 @@ class Campaigns
                     'welcome' => $this->welcome($a),
                     'after_purchase' => $this->afterPurchase($a),
                     'win_back' => $this->winBack($a),
+                    'trial_started', 'trial_expiring', 'trial_expired', 'license_expiring', 'license_expired' => $this->licenseTrigger($a),
+                    'lead_follow_up' => $this->leadFollowUp($a),
+                    'quote_follow_up' => $this->quoteFollowUp($a),
                     default => 0,
                 };
             } catch (Throwable $e) {
@@ -270,6 +329,75 @@ class Campaigns
             ->reject(fn ($c) => MarketingMessage::where('automation_id', $a->id)->where('contact_id', $c->id)->where('ref', 'since-'.$c->last_order_at->toDateString())->exists());
 
         return $this->queueFor($a, $contacts->map(fn ($c) => [$c->id, 'since-'.$c->last_order_at->toDateString()])->values()->all());
+    }
+
+    /**
+     * Trials and term licenses (synced from the License Panel): trial started, trial ending in N days, trial ended
+     * N days ago without a paid license, license ending in N days (7 / 3 / 1), license ended N days ago.
+     */
+    protected function licenseTrigger(Automation $a): int
+    {
+        $days = max(0, (int) $a->delay_days);
+        $q = License::query()->with('user')->whereNotNull('user_id');
+        $q = match ($a->trigger) {
+            'trial_started' => $q->where('type', 'trial')->where('issued_at', '>=', $a->active_since)->where('issued_at', '<=', now()->subDays($days)),
+            'trial_expiring' => $q->where('type', 'trial')->where('status', 'active')->where('expires_at', '>', now())->where('expires_at', '<=', now()->addDays(max(1, $days))),
+            'trial_expired' => $q->where('type', 'trial')->where('expires_at', '>=', $a->active_since->copy()->subDays($days))->where('expires_at', '<=', now()->subDays($days)),
+            'license_expiring' => $q->whereIn('type', ['term', 'subscription'])->where('status', 'active')->where('expires_at', '>', now())->where('expires_at', '<=', now()->addDays(max(1, $days))),
+            default => $q->whereIn('type', ['term', 'subscription'])->whereNotIn('status', ['revoked', 'converted'])
+                ->where('expires_at', '>=', $a->active_since->copy()->subDays($days))->where('expires_at', '<=', now()->subDays($days)),
+        };
+        $suffix = fn (License $l) => match ($a->trigger) {
+            'trial_started' => '',
+            'trial_expiring' => '-soon',
+            'trial_expired' => '-end',
+            default => '-'.$l->expires_at?->format('ymd'), // a renewed license is reminded again before its new end
+        };
+        $licenses = $q->orderBy('id')->limit(300)->get();
+        if ($a->trigger === 'trial_expired') {
+            // Only people who did not buy a paid license for the same product.
+            $licenses = $licenses->reject(fn (License $l) => License::where('user_id', $l->user_id)->where('product_code', $l->product_code)->where('type', '!=', 'trial')->exists());
+        }
+
+        return $this->queueRefs($a, $licenses->map(fn (License $l) => [$l->user?->email, $l->user_id, 'license-'.$l->id.$suffix($l)])->all());
+    }
+
+    protected function leadFollowUp(Automation $a): int
+    {
+        $leads = Lead::query()->whereIn('status', ['new', 'contacted'])->whereNotNull('email')
+            ->where('created_at', '>=', $a->active_since)->where('created_at', '<=', now()->subDays(max(0, (int) $a->delay_days)))
+            ->orderBy('id')->limit(300)->get();
+
+        return $this->queueRefs($a, $leads->map(fn (Lead $l) => [$l->email, null, 'lead-'.$l->id])->all());
+    }
+
+    protected function quoteFollowUp(Automation $a): int
+    {
+        $quotes = Quote::query()->whereIn('status', ['sent', 'viewed'])->whereNotNull('email')
+            ->where('sent_at', '>=', $a->active_since)->where('sent_at', '<=', now()->subDays(max(0, (int) $a->delay_days)))
+            ->orderBy('id')->limit(300)->get();
+
+        return $this->queueRefs($a, $quotes->map(fn (Quote $q) => [$q->email, null, 'quote-'.$q->id])->all());
+    }
+
+    /** @param list<array{0:?string,1:?int,2:string}> $rows e-mail, account, reference: each reference gets one message per automation */
+    protected function queueRefs(Automation $a, array $rows): int
+    {
+        if (! $rows) {
+            return 0;
+        }
+        $done = MarketingMessage::where('automation_id', $a->id)->whereIn('ref', array_column($rows, 2))->pluck('ref')->flip();
+        $pairs = [];
+        foreach ($rows as [$email, $userId, $ref]) {
+            if (isset($done[$ref]) || count($pairs) >= 200) {
+                continue;
+            }
+            $done[$ref] = true;
+            $c = $this->reachable($a)->where(fn ($q) => $q->where('email', strtolower((string) $email))->when($userId, fn ($q) => $q->orWhere('user_id', $userId)))->first();
+            $pairs[] = [$c?->id, $ref];
+        }
+
+        return $this->queueFor($a, $pairs);
     }
 
     /** @param list<array{0:?int,1:?string}> $pairs contact id + reference */

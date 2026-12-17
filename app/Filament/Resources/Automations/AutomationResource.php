@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Automations;
 
 use App\Filament\Resources\Broadcasts\RelationManagers\RecipientsRelationManager;
+use App\Filament\Support\EmailDesignFields;
 use App\Filament\Support\Fields;
 use App\Models\Automation;
 use App\Models\Product;
@@ -47,11 +48,20 @@ class AutomationResource extends Resource
                 Grid::make(3)->schema([
                     TextInput::make('name')->required()->maxLength(120),
                     Select::make('trigger')->label('When')->options(Automation::TRIGGERS)->required()->live(),
-                    TextInput::make('delay_days')->label(fn (Get $get) => $get('trigger') === 'win_back' ? 'Days without a purchase' : 'Days after')->numeric()->minValue(0)->default(0)->required()
+                    TextInput::make('delay_days')->label(fn (Get $get) => match (true) {
+                        $get('trigger') === 'win_back' => 'Days without a purchase',
+                        in_array($get('trigger'), Automation::DAYS_BEFORE, true) => 'Days before the end',
+                        default => 'Days after',
+                    })->numeric()->minValue(0)->default(0)->required()
                         ->helperText(fn (Get $get) => match ($get('trigger')) {
                             'welcome' => '0 = right after they join.',
-                            'after_purchase' => 'E.g. 3 for setup tips, 25 for a "how is it going" note.',
+                            'after_purchase' => 'E.g. 1 for setup tips, 14 for a review request.',
                             'win_back' => 'E.g. 120. Sent once per quiet spell; a new purchase starts a new one.',
+                            'trial_started' => '0 = as soon as the trial shows up from the License Panel.',
+                            'trial_expiring', 'license_expiring' => 'E.g. 7, 3 or 1. Make one automation per reminder.',
+                            'trial_expired', 'license_expired' => 'Days after it ended, e.g. 1.',
+                            'lead_follow_up' => 'Days after the enquiry, while it is still New or Contacted.',
+                            'quote_follow_up' => 'Days after the quotation was sent, while it is not accepted or declined.',
                             default => null,
                         }),
                 ]),
@@ -67,7 +77,8 @@ class AutomationResource extends Resource
                 ]),
             ]),
             Section::make('E-mail')->columnSpanFull()->visible(fn (Get $get) => $get('channel') === 'email')
-                ->description('Placeholders: {name} (first name), {full_name}, {email}. An unsubscribe link is added at the bottom.')->schema([
+                ->description('Placeholders: {name} (first name), {full_name}, {email}, {coupon}; for licenses, trials and orders also {product}, {date}, {days}, {link}. An unsubscribe link is added at the bottom.')->schema([
+                    EmailDesignFields::make(),
                     Fields::text('subject', 'Subject', true),
                     Fields::rich('body', 'Message'),
                 ]),
@@ -96,6 +107,13 @@ class AutomationResource extends Resource
 
                     return $a->channel === 'email' && $sent ? round($a->messages()->whereNotNull('opened_at')->count() * 100 / $sent).'%' : '—';
                 }),
+                TextColumn::make('clicked')->label('Clicked')->alignEnd()->state(function (Automation $a) {
+                    $sent = $a->messages()->where('status', 'sent')->count();
+
+                    return $sent ? round($a->messages()->whereNotNull('clicked_at')->count() * 100 / $sent).'%' : '—';
+                }),
+                TextColumn::make('bought')->label('Bought')->alignEnd()->tooltip('Paid orders within a few days of the message')
+                    ->state(fn (Automation $a) => number_format($a->messages()->whereNotNull('order_id')->count())),
                 ToggleColumn::make('is_active')->label('On'),
             ])
             ->recordActions([EditAction::make(), self::testAction()])

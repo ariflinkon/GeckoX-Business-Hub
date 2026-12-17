@@ -3,13 +3,13 @@
 namespace App\Mail;
 
 use App\Models\License;
+use App\Services\Mail\EmailDesign;
+use App\Services\Mail\EmailTemplates;
 use App\Services\Pricing;
-use Illuminate\Mail\Mailable;
-use Illuminate\Mail\Mailables\Content;
-use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Support\Str;
 
-class RenewalReminderMail extends Mailable
+/** "Your license ends soon": the text from Outreach → Templates inside the "License renewal reminder" design. */
+class RenewalReminderMail extends TemplatedMail
 {
     public string $lang;
 
@@ -17,6 +17,7 @@ class RenewalReminderMail extends Mailable
     {
         // The language of the customer's last order, Bangla otherwise.
         $this->lang = $license->order?->locale === 'en' ? 'en' : 'bn';
+        parent::__construct($this->compose());
     }
 
     protected function vars(): array
@@ -29,29 +30,37 @@ class RenewalReminderMail extends Mailable
         ];
     }
 
-    public function envelope(): Envelope
+    protected function compose(): array
     {
-        return new Envelope(subject: strtr(t(setting('license.renew_subject'), $this->lang), $this->vars()));
-    }
-
-    public function content(): Content
-    {
+        $l = $this->lang;
+        $vars = $this->vars();
+        $text = strtr(t(setting('license.renew_text'), $l), $vars);
+        // A trial is offered its paid plans; a paid license its renewal plans.
         $plans = $this->license->upgradeable() ? $this->license->upgradePlans() : $this->license->renewPlans();
         // Each plan at this customer's own price (a kept renewal rate wins over the public price), in their currency.
         $pricing = app(Pricing::class);
         $currency = $this->license->order?->display_currency ?: 'BDT';
-        $prices = $plans->mapWithKeys(function ($p) use ($pricing, $currency) {
+        $prices = $plans->mapWithKeys(function ($p) use ($pricing, $currency, $l) {
             $q = $pricing->quote($p, $this->license->user, ! $this->license->upgradeable(), $currency);
 
-            return [$p->id => money($q['subtotal'], $q['currency']).($q['custom'] ? ($this->lang === 'bn' ? ' (আপনার নির্ধারিত রেট)' : ' (your locked rate)') : '')];
+            return [$p->id => money($q['subtotal'], $q['currency']).($q['custom'] ? ($l === 'bn' ? ' (আপনার নির্ধারিত রেট)' : ' (your locked rate)') : '')];
         })->all();
+        // Signed one-click link: signs the customer in and opens checkout for this license (/renew/LIC-…).
+        $link = $this->license->quickRenewUrl();
 
-        return new Content(view: 'mail.renewal', with: [
-            'l' => $this->lang, 'license' => $this->license,
-            'text' => strtr(t(setting('license.renew_text'), $this->lang), $this->vars()),
-            'plans' => $plans,
-            'prices' => $prices,
-            'link' => $this->license->quickRenewUrl(),
-        ]);
+        return EmailTemplates::render('license_expiring', $l, [
+            'full_name' => (string) $this->license->user?->name,
+            'customer_email' => (string) $this->license->user?->email,
+            'product' => (string) $vars['{product}'],
+            'license' => (string) $this->license->license_id,
+            'date' => (string) $vars['{date}'],
+            'days' => (string) max(0, (int) $this->license->daysLeft()),
+            'renew_url' => $link,
+        ], fn (array $p) => [
+            'message' => $text !== '' ? EmailDesign::p(nl2br(e($text)), $p) : '',
+            'renew_plans' => $plans->isNotEmpty() ? EmailDesign::rows($plans->mapWithKeys(fn ($plan) => [
+                e($plan->tr('name', $l)) => '<strong>'.e($prices[$plan->id] ?? money($plan->renewal_price_bdt ?: $plan->price_bdt)).'</strong>',
+            ])->all(), $p) : '',
+        ], ['subject' => strtr(t(setting('license.renew_subject'), $l), $vars) ?: null]);
     }
 }
