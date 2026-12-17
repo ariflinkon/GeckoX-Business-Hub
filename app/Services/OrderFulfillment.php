@@ -154,7 +154,7 @@ class OrderFulfillment
             return;
         }
         if (! $this->store->configured()) {
-            $order->update(['status' => 'processing', 'license_error' => 'Add the Store API key in Settings → License server, then retry.']);
+            $order->update(['status' => 'processing', 'license_error' => 'Add the Store API key in System Settings → License server, then retry.']);
 
             return;
         }

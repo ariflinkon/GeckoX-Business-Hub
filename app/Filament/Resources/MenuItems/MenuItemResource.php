@@ -27,7 +27,7 @@ class MenuItemResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-bars-3';
 
-    protected static string|UnitEnum|null $navigationGroup = 'Website';
+    protected static string|UnitEnum|null $navigationGroup = 'Website & Content';
 
     protected static ?string $navigationParentItem = 'Website pages';
 

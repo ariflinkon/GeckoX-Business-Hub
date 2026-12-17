@@ -17,7 +17,7 @@ use Throwable;
  *   X-GX-Signature = hex HMAC-SHA256(secret, METHOD\nPATH_AND_QUERY\nTS\nNONCE\nhex(SHA-256(body)))
  *
  * Credentials come from the environment (GX_STORE_KEY_ID, GX_STORE_SECRET, GX_WEBHOOK_SECRET) or,
- * when those are empty, from Admin → Settings → License server, where they are stored encrypted.
+ * when those are empty, from Admin → System Settings → License server, where they are stored encrypted.
  */
 class StoreApi
 {
@@ -76,7 +76,7 @@ class StoreApi
     public function call(string $method, string $path, ?array $body = null, array $query = []): array
     {
         if (! $this->configured()) {
-            throw new StoreApiException('NOT_CONFIGURED', 'Add the Store API key in Admin → Settings → License server.', 0);
+            throw new StoreApiException('NOT_CONFIGURED', 'Add the Store API key in Admin → System Settings → License server.', 0);
         }
         $method = strtoupper($method);
         $pathAndQuery = self::PREFIX.$path.($query ? '?'.http_build_query($query, '', '&', PHP_QUERY_RFC3986) : '');

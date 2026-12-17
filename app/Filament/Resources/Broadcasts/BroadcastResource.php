@@ -36,9 +36,9 @@ class BroadcastResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-paper-airplane';
 
-    protected static string|UnitEnum|null $navigationGroup = 'Outreach Hub';
+    protected static string|UnitEnum|null $navigationGroup = 'Outreach';
 
-    protected static ?int $navigationSort = 20;
+    protected static ?int $navigationSort = 10;
 
     protected static ?string $modelLabel = 'campaign';
 
@@ -65,7 +65,7 @@ class BroadcastResource extends Resource
                         ->icons(['email' => 'heroicon-o-envelope', 'sms' => 'heroicon-o-chat-bubble-left', 'whatsapp' => 'heroicon-o-chat-bubble-left-right']),
                     Select::make('segment_id')->label('Send to')->relationship('segment', 'name')->required()->live()
                         ->createOptionForm([TextInput::make('name')->required()])
-                        ->helperText(fn (Get $get) => ($s = Segment::find($get('segment_id'))) ? number_format(app(Audience::class)->query((array) $s->rules, $get('channel') === 'email' ? 'email' : 'sms')->count()).' people right now' : 'Make segments in Outreach Hub → Contacts → Segments.'),
+                        ->helperText(fn (Get $get) => ($s = Segment::find($get('segment_id'))) ? number_format(app(Audience::class)->query((array) $s->rules, $get('channel') === 'email' ? 'email' : 'sms')->count()).' people right now' : 'Make segments in Outreach → Contacts → Segments.'),
                 ]),
             ]),
             Section::make('E-mail')->columnSpanFull()->disabled($locked)->visible(fn (Get $get) => $get('channel') === 'email')

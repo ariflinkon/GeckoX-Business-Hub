@@ -21,7 +21,7 @@ use Throwable;
 
 class PaymentSettings extends SettingsPage
 {
-    protected static string|\UnitEnum|null $navigationGroup = 'Sales';
+    protected static string|\UnitEnum|null $navigationGroup = 'Sales & Orders';
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-credit-card';
 
@@ -70,7 +70,7 @@ class PaymentSettings extends SettingsPage
                     Fields::text('instructions', 'Instructions'),
                 ])->defaultItems(0)->collapsible(),
             ]),
-            Section::make('Quotations')->description('Starting values for every new quotation (Sales → Quotations). You can change them on each quotation.')->schema([
+            Section::make('Quotations')->description('Starting values for every new quotation (Sales & Orders → Service orders → Quotations). You can change them on each quotation.')->schema([
                 Grid::make(3)->schema([
                     TextInput::make('quote_valid_days')->label('Valid for (days)')->numeric()->minValue(1)->maxValue(365),
                     TextInput::make('quote_deposit')->label('Advance to start (%)')->numeric()->minValue(0)->maxValue(100)->helperText('0 = full payment up front.'),

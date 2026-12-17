@@ -24,7 +24,7 @@ Artisan::command('inspire', function () {
 
 Artisan::command('geckox:sync-catalog', function (CatalogSync $sync, StoreApi $api) {
     if (! $api->configured()) {
-        return $this->warn('Store API key not set (Admin → Settings → License server).');
+        return $this->warn('Store API key not set (Admin → System Settings → License server).');
     }
     $s = $sync->run();
     $this->info("Products: {$s['created']} new, {$s['updated']} updated, {$s['hidden']} hidden · plans: {$s['plans_created']} new");

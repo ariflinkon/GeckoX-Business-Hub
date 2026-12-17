@@ -38,7 +38,7 @@ class QuoteResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-document-text';
 
-    protected static string|UnitEnum|null $navigationGroup = 'Sales';
+    protected static string|UnitEnum|null $navigationGroup = 'Sales & Orders';
 
     protected static ?string $navigationParentItem = 'Service orders';
 

@@ -15,7 +15,7 @@ class AuthenticateAppToken
         $token = (string) $request->bearerToken();
         $row = str_starts_with($token, 'gxapp_') ? AppToken::with('user')->where('token_hash', SmsDevice::hashToken($token))->first() : null;
         if (! $row || ! $row->user?->isAdmin()) {
-            return response()->json(['ok' => false, 'error' => ['code' => 'UNAUTHORIZED', 'message' => 'This phone is disconnected. Connect it again from the admin (Settings → Mobile app).']], 401);
+            return response()->json(['ok' => false, 'error' => ['code' => 'UNAUTHORIZED', 'message' => 'This phone is disconnected. Connect it again from the admin (Outreach → Settings → Mobile app).']], 401);
         }
         if (! $row->last_used_at || $row->last_used_at->lt(now()->subMinute())) {
             $row->forceFill(['last_used_at' => now(), 'last_ip' => $request->ip()])->saveQuietly();

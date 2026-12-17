@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Filament\Resources\Coupons\CouponResource;
 use App\Filament\Resources\PopupCampaigns\PopupCampaignResource;
+use App\Models\Contact;
 use App\Models\Coupon;
 use App\Models\Order;
 use App\Models\Plan;
@@ -99,7 +100,7 @@ class CouponTargetingTest extends TestCase
     {
         $plan = $this->plan();
         $segment = Segment::create(['name' => 'Everyone opted in', 'rules' => ['consent' => 'customers']]);
-        \App\Models\Contact::create(['email' => 'seg@example.com', 'name' => 'Seg', 'email_opt_in' => true]);
+        Contact::create(['email' => 'seg@example.com', 'name' => 'Seg', 'email_opt_in' => true]);
         $c = $this->coupon(['code' => 'SEG', 'customers' => 'listed', 'segment_ids' => [$segment->id]]);
 
         $this->assertNull($c->problemFor($plan, ['email' => 'seg@example.com']));

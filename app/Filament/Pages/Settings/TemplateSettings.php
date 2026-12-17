@@ -14,13 +14,13 @@ use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Components\Text;
 
 /**
- * Outreach Hub → Templates: the automatic messages customers get, with a tab per channel (WhatsApp, SMS, e-mail) and
+ * Outreach → Templates: the automatic messages customers get, with a tab per channel (WhatsApp, SMS, e-mail) and
  * the same two moments in each: after payment, and before a license ends. The texts stay in their own settings groups
  * (sms.templates…, license.renew_…).
  */
 class TemplateSettings extends MultiGroupSettingsPage
 {
-    protected static string|\UnitEnum|null $navigationGroup = 'Outreach Hub';
+    protected static string|\UnitEnum|null $navigationGroup = 'Outreach';
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-document-text';
 
@@ -103,7 +103,7 @@ class TemplateSettings extends MultiGroupSettingsPage
                     ]),
                 ]),
             ]),
-            Text::make('Cart reminders are written in Sales → Product orders → Cart recovery. Campaign and automation messages are written in each campaign.'),
+            Text::make('Cart reminders are written in Sales & Orders → Product orders → Cart recovery. Campaign and automation messages are written in each campaign.'),
         ];
     }
 }

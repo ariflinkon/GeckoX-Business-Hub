@@ -31,7 +31,7 @@ use Livewire\Attributes\Url;
 use UnitEnum;
 
 /**
- * Outreach Hub → Reports: one report per channel (WhatsApp, SMS, e-mail) behind a switch. Each row is one message: who it
+ * Outreach → Reports: one report per channel (WhatsApp, SMS, e-mail) behind a switch. Each row is one message: who it
  * went to, whether it was delivered / seen (WhatsApp blue ticks) or opened (e-mail), whether its tracked link was clicked
  * and whether the person bought afterwards. Every filter also drives the numbers at the top and the export.
  */
@@ -41,11 +41,11 @@ class MessageReports extends Page implements HasTable
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-chat-bubble-left-right';
 
-    protected static string|UnitEnum|null $navigationGroup = 'Outreach Hub';
+    protected static string|UnitEnum|null $navigationGroup = 'Outreach';
 
-    protected static ?int $navigationSort = 10;
+    protected static ?int $navigationSort = 55;
 
-    protected static ?string $navigationLabel = 'Reports';
+    protected static ?string $navigationLabel = 'Message reports';
 
     protected static ?string $title = 'Reports';
 

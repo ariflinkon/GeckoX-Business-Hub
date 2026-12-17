@@ -16,7 +16,7 @@ use UnitEnum;
 /** Base for the settings screens. Each screen edits one JSON group in the settings table. */
 abstract class SettingsPage extends Page
 {
-    protected static string|UnitEnum|null $navigationGroup = 'Settings';
+    protected static string|UnitEnum|null $navigationGroup = 'System Settings';
 
     public ?array $data = [];
 

@@ -10,13 +10,15 @@ use Filament\Schemas\Components\Section;
 
 class SeoSettings extends SettingsPage
 {
+    protected static string|\UnitEnum|null $navigationGroup = 'Website & Content';
+
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-magnifying-glass';
 
     protected static ?string $navigationLabel = 'SEO';
 
     protected static ?string $title = 'SEO';
 
-    protected static ?int $navigationSort = 7;
+    protected static ?int $navigationSort = 21;
 
     public static function group(): string
     {

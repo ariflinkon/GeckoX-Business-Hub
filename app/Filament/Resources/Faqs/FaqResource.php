@@ -22,7 +22,7 @@ class FaqResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-question-mark-circle';
 
-    protected static string|UnitEnum|null $navigationGroup = 'Website';
+    protected static string|UnitEnum|null $navigationGroup = 'Website & Content';
 
     protected static ?string $navigationParentItem = 'Website pages';
 

@@ -32,7 +32,7 @@ class AutomationResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-bolt';
 
-    protected static string|UnitEnum|null $navigationGroup = 'Outreach Hub';
+    protected static string|UnitEnum|null $navigationGroup = 'Outreach';
 
     protected static ?string $navigationParentItem = 'Campaigns';
 

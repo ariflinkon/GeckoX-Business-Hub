@@ -24,9 +24,9 @@ class CampaignResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-megaphone';
 
-    protected static string|UnitEnum|null $navigationGroup = 'Ads & tracking';
+    protected static string|UnitEnum|null $navigationGroup = 'Outreach';
 
-    protected static ?int $navigationSort = 6;
+    protected static ?int $navigationSort = 15;
 
     protected static ?string $modelLabel = 'Ad campaign';
 

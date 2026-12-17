@@ -81,7 +81,9 @@ class PopupCampaign extends Model
 
         return $all->filter(fn (self $p) => (! $p->starts_at || $p->starts_at->isPast()) && (! $p->ends_at || $p->ends_at->isFuture())
             && (! $p->coupon || $p->coupon->isLive())
-            && match ($p->audience) { 'guests' => ! $signedIn, 'customers' => $signedIn, default => true }
+            && match ($p->audience) {
+                'guests' => ! $signedIn, 'customers' => $signedIn, default => true
+            }
             && $p->matchesPath($path))->values();
     }
 }
