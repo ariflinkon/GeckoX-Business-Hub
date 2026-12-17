@@ -25,7 +25,7 @@ Route::prefix('sms/v1')->group(function () {
     });
 });
 
-// GeckoX mobile app, business side (docs/mobile-app-api.md): an admin connects the phone from Settings → Mobile app.
+// GeckoX mobile app, business side (docs/mobile-app-api.md): an admin connects the phone from Outreach → Channel Settings → SMS → Connect a phone.
 Route::prefix('app/v1')->group(function () {
     Route::post('pair', [MobileAppController::class, 'pair'])->middleware('throttle:10,1')->name('api.app.pair');
     Route::middleware([AuthenticateAppToken::class, 'throttle:120,1'])->group(function () {

@@ -24,7 +24,7 @@ use Filament\Tables\Table;
 use UnitEnum;
 
 /**
- * Sales & Orders → Coupons → Popup campaigns: promotional popups on the website (centre modal, slide-in or top bar), each
+ * Outreach → Coupons → Popup campaigns: promotional popups on the website (centre modal, slide-in or top bar), each
  * usually tied to a coupon the visitor can copy or have applied to checkout in one click.
  */
 class PopupCampaignResource extends Resource
@@ -33,11 +33,11 @@ class PopupCampaignResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-megaphone';
 
-    protected static string|UnitEnum|null $navigationGroup = 'Sales & Orders';
+    protected static string|UnitEnum|null $navigationGroup = 'Outreach';
 
     protected static ?string $navigationParentItem = 'Coupons';
 
-    protected static ?int $navigationSort = 31;
+    protected static ?int $navigationSort = 26;
 
     protected static ?string $navigationLabel = 'Popup campaigns';
 

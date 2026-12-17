@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\AppToken;
 use App\Models\Broadcast;
+use App\Models\CheckoutCart;
 use App\Models\MarketingMessage;
 use App\Models\Order;
 use App\Models\Plan;
@@ -14,8 +15,8 @@ use App\Models\SmsMessage;
 use App\Models\User;
 use App\Services\EpsGateway;
 use App\Services\OrderFulfillment;
-use App\Services\SmsGateway;
 use App\Services\Reports;
+use App\Services\SmsGateway;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -24,7 +25,7 @@ use Illuminate\Support\Str;
 
 /**
  * API for the GeckoX Android app's business side (docs/mobile-app-api.md): an admin connects the phone with a QR from
- * Settings → Mobile app, then sees orders (product and service), customers, sales and campaign reports, approves pending
+ * Outreach → Channel Settings → SMS → Connect a phone, then sees orders (product and service), customers, sales and campaign reports, approves pending
  * orders and creates new ones. Every call acts as that admin; the admin can disconnect the phone at any time.
  */
 class MobileAppController extends Controller
@@ -42,7 +43,7 @@ class MobileAppController extends Controller
         $row = AppToken::with('user')->where('pairing_code_hash', SmsDevice::hashToken(SmsDevice::normalizeCode($data['code'])))
             ->where('pairing_expires_at', '>', now())->first();
         if (! $row || ! $row->user?->isAdmin()) {
-            return $this->error('BAD_CODE', 'This code is wrong or has expired. Show a new QR in the admin (Outreach → Settings → Mobile app).', 422);
+            return $this->error('BAD_CODE', 'This code is wrong or has expired. Show a new QR in the admin (Outreach → Channel Settings → SMS → Connect a phone).', 422);
         }
         $token = 'gxapp_'.Str::random(48);
         $row->forceFill([
@@ -293,7 +294,7 @@ class MobileAppController extends Controller
                 sum(read_at is not null) as seen, sum(status = 'failed') as failed, sum(status in ('queued','sending')) as waiting,
                 count(distinct order_id) as bought")->first();
             $totals = array_map('intval', $row?->only(['total', 'sent', 'delivered', 'seen', 'failed', 'waiting', 'bought']) ?? []);
-            $totals['clicked'] = (clone $base)->whereHasMorph('related', [MarketingMessage::class, \App\Models\CheckoutCart::class], fn ($m) => $m->whereNotNull('clicked_at'))->count();
+            $totals['clicked'] = (clone $base)->whereHasMorph('related', [MarketingMessage::class, CheckoutCart::class], fn ($m) => $m->whereNotNull('clicked_at'))->count();
         }
 
         $campaigns = Broadcast::query()->where('channel', $channel)
@@ -320,7 +321,7 @@ class MobileAppController extends Controller
             return $this->error('NOT_PENDING', 'This order does not need a payment.', 409);
         }
         if (! $sms->enabled($channel)) {
-            return $this->error('CHANNEL_OFF', ($channel === 'sms' ? 'SMS' : 'WhatsApp').' sending is switched off in Outreach → Settings.', 422);
+            return $this->error('CHANNEL_OFF', ($channel === 'sms' ? 'SMS' : 'WhatsApp').' sending is switched off in Outreach → Channel Settings.', 422);
         }
         $site = t(setting('general.site_name'), 'bn') ?: config('app.name');
         $text = $site.': '.$order->customer_name.', আপনার অর্ডার '.$order->number.' ('.mb_substr((string) $order->item_name, 0, 60).') — '

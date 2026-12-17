@@ -212,8 +212,8 @@ class SmsGatewayTest extends TestCase
         $mm->forceFill(['clicked_at' => now()])->save();
 
         $admin = User::factory()->create(['role' => 'admin']);
-        $this->actingAs($admin)->get('/panel/outreach-reports?channel=whatsapp')->assertOk()->assertSee('Seen')->assertSee('8801711000005')->assertSee('Rahim');
-        $this->actingAs($admin)->get('/panel/outreach-reports?channel=sms')->assertOk()->assertSee('SMS has no read receipts');
+        $this->actingAs($admin)->get('/panel/outreach-message-log?channel=whatsapp')->assertOk()->assertSee('Seen')->assertSee('8801711000005')->assertSee('Rahim');
+        $this->actingAs($admin)->get('/panel/outreach-message-log?channel=sms')->assertOk()->assertSee('SMS has no read receipts');
         Livewire::actingAs($admin)->test(MessageReports::class, ['channel' => 'whatsapp'])
             ->assertCanSeeTableRecords([$msg])
             ->filterTable('clicked', true)->assertCanSeeTableRecords([$msg])
@@ -263,8 +263,8 @@ class SmsGatewayTest extends TestCase
         $page = new MessageReports;
         $page->channel = 'sms';
         $this->assertEquals(['bought' => 1, 'numbers' => 1], array_intersect_key($page->stats(), ['bought' => 0, 'numbers' => 0]));
-        $this->actingAs($admin)->get('/panel/outreach-reports?channel=sms')->assertOk()->assertSee('Bought')->assertSee($order->number);
-        $this->actingAs($admin)->get('/panel/outreach-reports?channel=all')->assertOk(); // old links land on WhatsApp
+        $this->actingAs($admin)->get('/panel/outreach-message-log?channel=sms')->assertOk()->assertSee('Bought')->assertSee($order->number);
+        $this->actingAs($admin)->get('/panel/outreach-message-log?channel=all')->assertOk(); // old links land on WhatsApp
     }
 
     public function test_the_email_report_shows_opens_clicks_and_purchases(): void
@@ -292,7 +292,7 @@ class SmsGatewayTest extends TestCase
         $page = new MessageReports;
         $page->channel = 'email';
         $this->assertEquals(['opened' => 1, 'clicked' => 1, 'bought' => 1, 'people' => 2], array_intersect_key($page->stats(), ['opened' => 0, 'clicked' => 0, 'bought' => 0, 'people' => 0]));
-        $this->actingAs($admin)->get('/panel/outreach-reports?channel=email')->assertOk()->assertSee('buyer@example.com')->assertSee('Opened')->assertSee('Unsubscribed');
+        $this->actingAs($admin)->get('/panel/outreach-message-log?channel=email')->assertOk()->assertSee('buyer@example.com')->assertSee('Opened')->assertSee('Unsubscribed');
     }
 
     public function test_built_in_whatsapp_server_gets_its_own_token_and_shows_its_qr_in_the_admin(): void
@@ -395,10 +395,9 @@ class SmsGatewayTest extends TestCase
         $this->assertTrue($gateway->quietHours($day, 'email'));
         $this->assertFalse($gateway->quietHours($night, 'email'));
 
-        // Each channel's settings have their own quiet hours: WhatsApp and SMS here, e-mail on the e-mail page.
+        // Each channel's tab has its own quiet hours: WhatsApp, SMS and Email.
         $this->actingAs(User::factory()->create(['role' => 'admin']))->get('/panel/outreach-settings')->assertOk()
-            ->assertSeeInOrder(['Quiet hours', 'Quiet hours']);
-        $this->get('/panel/mail-settings')->assertOk()->assertSee('Quiet hours');
+            ->assertSeeInOrder(['Quiet hours', 'Quiet hours', 'Quiet hours']);
     }
 
     public function test_marketing_waits_out_quiet_hours_with_the_reason_shown_and_can_be_sent_now_or_deleted(): void

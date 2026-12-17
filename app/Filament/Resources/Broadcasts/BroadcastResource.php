@@ -3,9 +3,10 @@
 namespace App\Filament\Resources\Broadcasts;
 
 use App\Filament\Resources\Broadcasts\RelationManagers\RecipientsRelationManager;
-use App\Filament\Support\EmailDesignFields;
 use App\Filament\Support\Fields;
+use App\Filament\Support\TemplateFields;
 use App\Models\Broadcast;
+use App\Models\MessageTemplate;
 use App\Models\Segment;
 use App\Services\Marketing\Audience;
 use App\Services\Marketing\Campaigns;
@@ -69,16 +70,18 @@ class BroadcastResource extends Resource
                         ->helperText(fn (Get $get) => ($s = Segment::find($get('segment_id'))) ? number_format(app(Audience::class)->query((array) $s->rules, $get('channel') === 'email' ? 'email' : 'sms')->count()).' people right now' : 'Make segments in Outreach → Contacts → Segments.'),
                 ]),
             ]),
+            Section::make('Template')->columnSpanFull()->disabled($locked)
+                ->description('Placeholders: {name} (first name), {full_name}, {email}, {coupon}, {site_name}, {link}.')
+                ->schema([TemplateFields::make()]),
             Section::make('E-mail')->columnSpanFull()->disabled($locked)->visible(fn (Get $get) => $get('channel') === 'email')
-                ->description('Placeholders: {name} (first name), {full_name}, {email}, {coupon}; for licenses, trials and orders also {product}, {date}, {days}, {link}. An unsubscribe link and your address are added at the bottom.')->schema([
-                    EmailDesignFields::make(),
+                ->description('An unsubscribe link and your address are added at the bottom.')->schema([
                     Fields::text('subject', 'Subject', true),
                     Fields::text('preheader', 'Preview text (shown after the subject in the inbox)'),
                     Fields::rich('body', 'Message'),
                 ]),
             Section::make('Text')->columnSpanFull()->disabled($locked)->visible(fn (Get $get) => in_array($get('channel'), ['sms', 'whatsapp'], true))
-                ->description('Placeholders: {name}. SMS: 160 English or 70 Bangla characters per part; the STOP line from SMS settings is added.')->schema([
-                    Fields::textarea('sms_text', 'Message', true, 4),
+                ->description('SMS: one SMS holds 160 English or 70 Bangla characters; longer texts go as several parts.')->schema([
+                    TemplateFields::text(),
                 ]),
             Section::make('When')->columnSpanFull()->disabled($locked)->schema([
                 DateTimePicker::make('scheduled_at')->label('Send at (optional)')->seconds(false)->minDate(now()->startOfDay())
@@ -116,7 +119,7 @@ class BroadcastResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('name')->searchable()->description(fn (Broadcast $b) => $b->channel === 'email' ? $b->tr('subject') : mb_strimwidth($b->tr('sms_text'), 0, 60, '…')),
+                TextColumn::make('name')->searchable()->description(fn (Broadcast $b) => $b->channel === 'email' ? $b->tr('subject') : mb_strimwidth($b->tr('sms_text') ?: MessageTemplate::textFor($b->channel, $b->template, app()->getLocale()), 0, 60, '…')),
                 TextColumn::make('channel')->badge()->formatStateUsing(fn (string $state) => Campaigns::CHANNELS[$state] ?? $state)
                     ->color(fn (string $state) => match ($state) {
                         'email' => 'info', 'whatsapp' => 'success', default => 'gray'

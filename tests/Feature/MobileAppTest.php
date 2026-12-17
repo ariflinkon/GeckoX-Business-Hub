@@ -2,14 +2,18 @@
 
 namespace Tests\Feature;
 
-use App\Filament\Pages\MobileApp;
+use App\Filament\Pages\Settings\ChannelSettings;
 use App\Models\AppToken;
 use App\Models\Broadcast;
 use App\Models\Order;
 use App\Models\Plan;
 use App\Models\Product;
 use App\Models\SmsDevice;
+use App\Models\SmsMessage;
 use App\Models\User;
+use App\Services\SmsGateway;
+use App\Support\Settings;
+use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
@@ -136,7 +140,7 @@ class MobileAppTest extends TestCase
         $this->actingAs($admin);
         Filament::setCurrentPanel('admin');
 
-        $page = Livewire::test(MobileApp::class)->callAction('connect', ['sms' => true, 'sms_name' => 'Office phone'])->assertHasNoErrors();
+        $page = Livewire::test(ChannelSettings::class)->callAction(TestAction::make('connect')->schemaComponent('connect-phone', 'form'), ['sms' => true, 'sms_name' => 'Office phone'])->assertHasNoErrors();
         $this->assertNotNull($page->get('qrSvg'));
         $this->assertStringStartsWith('A', $page->get('code'));
         $device = SmsDevice::where('name', 'Office phone')->firstOrFail();
@@ -166,9 +170,9 @@ class MobileAppTest extends TestCase
 
         // Texting the link needs the channel switched on.
         $this->withToken($token)->postJson('/api/app/v1/orders/'.$number.'/send-link', ['channel' => 'sms'])->assertStatus(422)->assertJsonPath('error.code', 'CHANNEL_OFF');
-        app(\App\Support\Settings::class)->setGroup('sms', ['enabled' => true] + app(\App\Support\Settings::class)->group('sms'));
+        app(Settings::class)->setGroup('sms', ['enabled' => true] + app(Settings::class)->group('sms'));
         $this->withToken($token)->postJson('/api/app/v1/orders/'.$number.'/send-link', ['channel' => 'sms'])->assertOk();
-        $this->assertStringContainsString('/p/', \App\Models\SmsMessage::latest('id')->value('body'));
+        $this->assertStringContainsString('/p/', SmsMessage::latest('id')->value('body'));
 
         // Paid orders have no link.
         $this->withToken($token)->postJson('/api/app/v1/orders/'.$number.'/approve')->assertOk()->assertJsonPath('order.pay_url', null);
@@ -183,13 +187,13 @@ class MobileAppTest extends TestCase
     public function test_app_adds_more_sims_that_send_with_their_own_limits(): void
     {
         [, $token] = $this->connected();
-        app(\App\Support\Settings::class)->setGroup('sms', ['enabled' => true, 'quiet_from' => '', 'quiet_to' => ''] + app(\App\Support\Settings::class)->group('sms'));
+        app(Settings::class)->setGroup('sms', ['enabled' => true, 'quiet_from' => '', 'quiet_to' => ''] + app(Settings::class)->group('sms'));
         $a = $this->withToken($token)->postJson('/api/app/v1/sms-devices', ['sim_slot' => 0, 'operator' => 'GP', 'per_day' => 1, 'device_model' => 'Galaxy'])->assertCreated();
         $b = $this->withToken($token)->postJson('/api/app/v1/sms-devices', ['sim_slot' => 1, 'operator' => 'Robi', 'per_day' => 5])->assertCreated();
         $this->assertSame('Galaxy · SIM 1 GP', $a->json('device.name'));
         $this->withToken($token)->getJson('/api/app/v1/sms-devices')->assertOk()->assertJsonCount(2, 'devices');
 
-        $sms = app(\App\Services\SmsGateway::class);
+        $sms = app(SmsGateway::class);
         foreach (range(1, 3) as $i) {
             $sms->queue('0171100000'.$i, 'Notice '.$i, 'transactional');
         }

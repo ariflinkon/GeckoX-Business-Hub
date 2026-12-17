@@ -17,7 +17,8 @@ use Throwable;
 use UnitEnum;
 
 /**
- * Customers' licenses as the license server reports them (read-only copy).
+ * Sales & Orders → Product orders → Licenses: customers' paid licenses (lifetime, fixed period, subscription) as the
+ * license server reports them (read-only copy). Trials have their own list next to it (Trials).
  * Changes are made on the license server; one click opens the same license there.
  */
 class LicenseResource extends Resource
@@ -33,6 +34,16 @@ class LicenseResource extends Resource
     protected static ?int $navigationSort = 2;
 
     protected static ?string $recordTitleAttribute = 'license_id';
+
+    protected static ?string $navigationLabel = 'Licenses';
+
+    protected static ?string $pluralModelLabel = 'Licenses';
+
+    /** Paid licenses only: trials are listed under Trials. */
+    public static function getEloquentQuery(): Builder
+    {
+        return parent::getEloquentQuery()->where('type', '!=', 'trial');
+    }
 
     public static function canCreate(): bool
     {
@@ -57,26 +68,32 @@ class LicenseResource extends Resource
                 TextColumn::make('synced_at')->label('Synced')->since()->sortable()->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
-                SelectFilter::make('status')->options(['active' => 'Active', 'suspended' => 'Suspended', 'revoked' => 'Revoked', 'expired' => 'Expired', 'converted' => 'Converted']),
-                SelectFilter::make('type')->options(['lifetime' => 'Lifetime', 'term' => 'Fixed period', 'trial' => 'Trial', 'subscription' => 'Subscription']),
-                SelectFilter::make('product_code')->label('Product')->options(fn () => License::query()->distinct()->orderBy('product_code')->pluck('product_code', 'product_code')->all()),
+                SelectFilter::make('status')->options(['active' => 'Active', 'suspended' => 'Suspended', 'revoked' => 'Revoked', 'expired' => 'Expired']),
+                SelectFilter::make('type')->options(['lifetime' => 'Lifetime', 'term' => 'Fixed period', 'subscription' => 'Subscription']),
+                SelectFilter::make('product_code')->label('Product')->options(fn () => License::query()->where('type', '!=', 'trial')->distinct()->orderBy('product_code')->pluck('product_code', 'product_code')->all()),
                 Filter::make('expiring')->label('Ends in the next 30 days')
                     ->query(fn (Builder $query) => $query->whereBetween('expires_at', [now(), now()->addDays(30)])->where('status', 'active')),
             ])
-            ->recordActions([
-                Action::make('open')->label('Open on license server')->icon('heroicon-o-arrow-top-right-on-square')
-                    ->url(fn (License $r) => route('license-server', ['to' => '/admin/search', 'q' => $r->license_id]), shouldOpenInNewTab: true),
-                Action::make('refresh')->label('Refresh')->icon('heroicon-o-arrow-path')->color('gray')
-                    ->action(function (License $r) {
-                        try {
-                            app(LicenseSync::class)->refresh($r->user);
-                            Notification::make()->title('Refreshed from the license server')->success()->send();
-                        } catch (Throwable $e) {
-                            Notification::make()->title('Refresh failed')->body($e->getMessage())->danger()->send();
-                        }
-                    }),
-            ])
+            ->recordActions(static::recordButtons())
             ->defaultSort('issued_at', 'desc');
+    }
+
+    /** "Open on license server" and "Refresh", shared with the Trials list. */
+    public static function recordButtons(): array
+    {
+        return [
+            Action::make('open')->label('Open on license server')->icon('heroicon-o-arrow-top-right-on-square')
+                ->url(fn (License $r) => route('license-server', ['to' => '/admin/search', 'q' => $r->license_id]), shouldOpenInNewTab: true),
+            Action::make('refresh')->label('Refresh')->icon('heroicon-o-arrow-path')->color('gray')
+                ->action(function (License $r) {
+                    try {
+                        app(LicenseSync::class)->refresh($r->user);
+                        Notification::make()->title('Refreshed from the license server')->success()->send();
+                    } catch (Throwable $e) {
+                        Notification::make()->title('Refresh failed')->body($e->getMessage())->danger()->send();
+                    }
+                }),
+        ];
     }
 
     public static function getPages(): array

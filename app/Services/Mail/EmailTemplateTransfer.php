@@ -3,13 +3,15 @@
 namespace App\Services\Mail;
 
 use App\Models\EmailTemplate;
+use App\Models\MessageTemplate;
+use App\Services\Templates\TemplateCatalog;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
 /**
- * Import / export of e-mail templates (ported from the Shebafile store).
+ * Import / export of templates for every channel (ported from the Shebafile store).
  *
  * Default format: pre-inlined JSON. One template or many, each with key, theme, layout, subject, preheader and HTML
  * per language. The HTML is already inline-styled, so importing is a native json_decode plus a quick sanitise per body
@@ -18,10 +20,15 @@ use InvalidArgumentException;
  * {"format":"geckox-email-templates","version":1,"templates":[
  *   {"key":"order_completed","active":true,"theme":"dark","layout":"card","subject":{"bn":"…","en":"…"},"preheader":{…},"html":{"bn":"…","en":"…"}}
  * ]}
+ *
+ * SMS and WhatsApp templates carry "channel" and a text "body" per language; own templates ("custom_…" keys) also a
+ * "name" and "category". Items without a channel are e-mails, so older exports import as before.
  */
 class EmailTemplateTransfer
 {
     public const FORMAT = 'geckox-email-templates';
+
+    public const VERSION = 2;
 
     /** @return array{created: int, updated: int, skipped: list<string>} */
     public function importJson(string $json): array
@@ -37,21 +44,24 @@ class EmailTemplateTransfer
             default => [],
         };
 
-        $keys = EmailTemplateLibrary::keys();
         $result = ['created' => 0, 'updated' => 0, 'skipped' => []];
-        DB::transaction(function () use ($items, $keys, &$result) {
+        DB::transaction(function () use ($items, &$result) {
             foreach ($items as $i => $item) {
                 $key = is_array($item) ? (string) ($item['key'] ?? '') : '';
-                if (! isset($keys[$key])) {
+                $channel = is_array($item) ? (string) ($item['channel'] ?? 'email') : '';
+                $known = isset(TemplateCatalog::CHANNELS[$channel])
+                    && (isset(TemplateCatalog::library($channel)[$key]) || preg_match('/^custom_[a-z0-9_]{1,53}$/', $key));
+                if (! $known) {
                     $result['skipped'][] = $key !== '' ? $key : '#'.($i + 1);
 
                     continue;
                 }
-                $created = $this->save($key, $item);
+                $created = $this->save($key, $item, $channel);
                 $result[$created ? 'created' : 'updated']++;
             }
         });
         Cache::forget(EmailTemplate::CACHE_KEY);
+        Cache::forget(MessageTemplate::CACHE_KEY);
 
         return $result;
     }
@@ -59,7 +69,7 @@ class EmailTemplateTransfer
     /** One HTML body (uploaded .html file or pasted) for one e-mail. $locale 'both' uses it for Bangla and English. */
     public function importHtml(string $key, string $html, string $locale = 'both', array $subject = []): EmailTemplate
     {
-        if (! isset(EmailTemplateLibrary::keys()[$key])) {
+        if (! isset(EmailTemplateLibrary::keys()[$key]) && ! EmailTemplate::query()->where('key', $key)->exists()) {
             throw new InvalidArgumentException('Unknown e-mail: '.$key);
         }
         $html = EmailHtml::prepare($html);
@@ -83,13 +93,13 @@ class EmailTemplateTransfer
     /** Pre-inlined JSON of the given templates (all saved ones when null), ready to import here or on another site. */
     public function export(?Collection $templates = null): string
     {
-        $templates ??= EmailTemplate::query()->orderBy('key')->get();
+        $templates ??= MessageTemplate::query()->orderBy('channel')->orderBy('key')->get();
 
         return json_encode([
             'format' => self::FORMAT,
-            'version' => 1,
+            'version' => self::VERSION,
             'exported_at' => now()->toIso8601String(),
-            'templates' => $templates->map(fn (EmailTemplate $t) => $t->toExport())->values()->all(),
+            'templates' => $templates->map(fn (MessageTemplate $t) => $t->toExport())->values()->all(),
         ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     }
 
@@ -126,7 +136,7 @@ class EmailTemplateTransfer
     }
 
     /** Returns true when the template was new. */
-    public function save(string $key, array $item): bool
+    public function save(string $key, array $item, string $channel = 'email'): bool
     {
         $lang = function ($value): ?array {
             if (is_string($value)) {
@@ -140,8 +150,21 @@ class EmailTemplateTransfer
             return $value ?: null;
         };
 
-        $template = EmailTemplate::query()->firstOrNew(['key' => $key]);
+        $template = MessageTemplate::query()->firstOrNew(['channel' => $channel, 'key' => $key]);
         $isNew = ! $template->exists;
+        if (str_starts_with($key, 'custom_')) {
+            $template->name = mb_substr(trim((string) ($item['name'] ?? '')), 0, 120) ?: ($template->name ?: $key);
+            $template->category = isset(TemplateCatalog::CATEGORIES[$item['category'] ?? '']) ? $item['category'] : ($template->category ?: TemplateCatalog::CUSTOM);
+        }
+        if ($channel !== 'email') {
+            $template->fill(['is_active' => (bool) ($item['active'] ?? $item['is_active'] ?? true)]);
+            if ($body = $lang($item['body'] ?? $item['text'] ?? null)) {
+                $template->body = array_map(fn ($t) => trim(strip_tags((string) $t)), $body);
+            }
+            $template->save();
+
+            return $isNew;
+        }
         $fields = [
             'theme' => isset(EmailDesign::THEMES[$item['theme'] ?? '']) ? $item['theme'] : ($template->theme ?: 'light'),
             'layout' => isset(EmailDesign::LAYOUTS[$item['layout'] ?? '']) ? $item['layout'] : ($template->layout ?: 'card'),

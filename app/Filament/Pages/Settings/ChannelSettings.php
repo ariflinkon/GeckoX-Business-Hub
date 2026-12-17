@@ -2,11 +2,19 @@
 
 namespace App\Filament\Pages\Settings;
 
+use App\Filament\Pages\Settings\Concerns\ConfiguresEmail;
 use App\Filament\Resources\SmsDevices\Widgets\SendersTable;
 use App\Filament\Support\Fields;
+use App\Models\AppToken;
+use App\Models\Setting;
 use App\Models\SmsDevice;
 use App\Services\SmsGateway;
+use App\Support\Settings;
 use BackedEnum;
+use chillerlan\QRCode\Common\EccLevel;
+use chillerlan\QRCode\Output\QROutputInterface;
+use chillerlan\QRCode\QRCode;
+use chillerlan\QRCode\QROptions;
 use Filament\Actions\Action;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\TimePicker;
@@ -19,29 +27,69 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Components\Text;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\View;
 
 /**
- * Outreach → Settings: one page with a tab per channel (WhatsApp, SMS), each with its senders (WhatsApp numbers, SMS
- * phones) listed and managed in the tab. E-mail (order and campaign sending, the five API providers with failover, limits,
- * spam check) has its own page: Outreach → Settings → Email (MailSettings).
+ * Outreach → Channel Settings: one page, a tab per channel, so each channel is connected and set up in one place.
+ *  - WhatsApp: the own WhatsApp numbers (QR link), limits and quiet hours.
+ *  - SMS: the Android phones that send through their SIM, connected with one QR from the GeckoX app (the same QR also
+ *    gives the app its orders, reports and approvals), plus limits, retries, quiet hours and the STOP words.
+ *  - Email: the order and campaign sending services (own mailbox, PHP mail, API providers with failover), the senders,
+ *    limits, tracking, the spam check and admin notifications.
+ * Message texts are not here: they are in Outreach → Templates.
  */
-class SmsSettings extends MultiGroupSettingsPage
+class ChannelSettings extends MultiGroupSettingsPage
 {
+    use ConfiguresEmail;
+
     protected static string|\UnitEnum|null $navigationGroup = 'Outreach';
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-cog-6-tooth';
 
-    protected static ?string $navigationLabel = 'Settings';
+    protected static ?string $navigationLabel = 'Channel Settings';
 
-    protected static ?string $title = 'Outreach settings';
+    protected static ?string $title = 'Channel settings';
 
     protected static ?int $navigationSort = 60;
 
     protected static ?string $slug = 'outreach-settings';
 
+    /** The phone pairing QR shown in the SMS tab after "Connect a phone". */
+    public ?string $qrSvg = null;
+
+    public ?string $code = null;
+
+    public ?string $smsCode = null;
+
     public static function groups(): array
     {
-        return ['sms'];
+        return ['sms', 'mail', 'marketing'];
+    }
+
+    public function mount(): void
+    {
+        parent::mount();
+        $this->mountEmail();
+    }
+
+    protected function mutateBeforeSave(array $data): array
+    {
+        return $this->mutateEmailBeforeSave($data);
+    }
+
+    public function save(): void
+    {
+        $state = $this->mutateBeforeSave($this->form->getState());
+        $oldTheme = (string) setting('mail.template_theme', 'light');
+        $settings = app(Settings::class);
+        foreach (static::groups() as $group) {
+            // Keep keys this screen does not show.
+            $stored = json_decode((string) Setting::where('key', $group)->value('value'), true) ?: [];
+            $settings->setGroup($group, array_replace_recursive($stored, $state[$group] ?? []));
+        }
+        $this->afterEmailSave($oldTheme, $state);
+        Notification::make()->title('Saved')->success()->send();
     }
 
     /** A "Send test" button inside each channel's tab: WhatsApp and SMS go through the Outbox. */
@@ -72,6 +120,7 @@ class SmsSettings extends MultiGroupSettingsPage
             Tabs::make('channels')->persistTabInQueryString('channel')->columnSpanFull()->tabs([
                 Tab::make('WhatsApp')->id('whatsapp')->icon('heroicon-o-chat-bubble-left-right')->schema($this->whatsapp()),
                 Tab::make('SMS')->id('sms')->icon('heroicon-o-chat-bubble-left')->schema($this->sms()),
+                Tab::make('Email')->id('email')->icon('heroicon-o-envelope')->schema([...$this->emailFields(), $this->emailTestButton()]),
             ]),
         ];
     }
@@ -102,7 +151,7 @@ class SmsSettings extends MultiGroupSettingsPage
                 TextInput::make('sms.whatsapp_per_day')->label('New number: messages per day')->numeric()->minValue(1),
             ]),
             $this->quiet('whatsapp', 'No marketing WhatsApp messages between these times (your time zone). Service notices still go. Clear both for no quiet hours.'),
-            Text::make('The STOP list and retries are shared with SMS (SMS tab). Message texts are in Outreach → Templates.'),
+            Text::make('The STOP list and retries are shared with SMS (SMS tab). Message texts are in Outreach → Templates (WhatsApp tab).'),
             $this->testButton('whatsapp'),
         ];
     }
@@ -111,7 +160,17 @@ class SmsSettings extends MultiGroupSettingsPage
     {
         return [
             Toggle::make('sms.enabled')->label('Send SMS')
-                ->helperText('From your own Android phones (GeckoX SMS app), listed below. Not used for sign-up or sign-in.'),
+                ->helperText('From your own Android phones (GeckoX app), through their SIM. Not used for sign-up or sign-in.'),
+            Section::make('Connect a phone')
+                ->description('Open the GeckoX app → Add website → scan the QR. The phone then sends this site\'s SMS through its SIM, and the app shows orders, customers and reports and can approve orders.')
+                ->schema([
+                    View::make('filament.channel-settings-phones')->viewData(fn () => [
+                        'phones' => AppToken::with('user:id,name')->whereNotNull('token_hash')->latest('last_used_at')->get(),
+                        'server' => url('/'), 'minutes' => (int) setting('sms.pairing_minutes', 15),
+                        'qrSvg' => $this->qrSvg, 'code' => $this->code, 'smsCode' => $this->smsCode,
+                    ]),
+                    $this->connectButton(),
+                ]),
             Livewire::make(SendersTable::class, ['channel' => 'sms'])->key('senders-sms'),
             Section::make('Phones')->schema([
                 Grid::make(3)->schema([
@@ -140,9 +199,50 @@ class SmsSettings extends MultiGroupSettingsPage
                     TextInput::make('sms.stop_keywords')->label('Opt-out words (comma separated)'),
                     TextInput::make('sms.start_keywords')->label('Opt-in again words'),
                 ]),
-                Fields::text('sms.marketing_footer', 'Added under every marketing SMS'),
+                Fields::text('sms.marketing_footer', 'Line added under every marketing text (optional)', false,
+                    'Leave empty to keep each SMS to the template alone. A footer adds length: a 70-character Bangla SMS becomes two.'),
             ]),
+            Text::make('Message texts are in Outreach → Templates (SMS tab).'),
             $this->testButton('sms'),
         ];
+    }
+
+    /** "Connect a phone": a one-time QR for the GeckoX app, optionally making the phone an SMS sender (its SIM). */
+    protected function connectButton(): Actions
+    {
+        return Actions::make([
+            Action::make('connect')->label('Connect a phone')->icon('heroicon-o-qr-code')
+                ->modalHeading('Connect the GeckoX app')->modalWidth('md')->modalSubmitActionLabel('Show QR code')
+                ->schema([
+                    Toggle::make('sms')->label('Also send SMS from this phone (its SIM)')->default(true)->live()
+                        ->helperText('Adds the phone to the SMS senders below.'),
+                    TextInput::make('sms_name')->label('SMS sender name')->default('Mobile phone')->maxLength(80)
+                        ->visible(fn (Get $get) => (bool) $get('sms'))->required(fn (Get $get) => (bool) $get('sms')),
+                ])
+                ->action(fn (array $data) => $this->connect((bool) ($data['sms'] ?? false), $data['sms_name'] ?? null)),
+        ])->key('connect-phone');
+    }
+
+    public function connect(bool $sms, ?string $smsName): void
+    {
+        [, $this->code] = AppToken::startPairing(auth()->user());
+        $this->smsCode = null;
+        if ($sms) {
+            $name = trim((string) $smsName) ?: 'Mobile phone';
+            $device = SmsDevice::where('channel', 'sms')->where('name', $name)->whereNull('token_hash')->first()
+                ?? SmsDevice::create(['name' => $name, 'channel' => 'sms',
+                    'per_minute' => (int) setting('sms.default_per_minute', 6), 'per_day' => (int) setting('sms.default_per_day', 200),
+                    'allow_marketing' => true, 'is_active' => true]);
+            $this->smsCode = $device->startPairing();
+        }
+        $payload = json_encode(array_filter(['type' => 'geckox-app', 'v' => 1, 'server' => url('/'), 'code' => $this->code, 'sms_code' => $this->smsCode]), JSON_UNESCAPED_SLASHES);
+        $svg = (new QRCode(new QROptions(['outputType' => QROutputInterface::MARKUP_SVG, 'outputBase64' => false, 'eccLevel' => EccLevel::M, 'addQuietzone' => true])))->render($payload);
+        $this->qrSvg = preg_replace('/^<\?xml[^>]*>\s*/', '', $svg);
+    }
+
+    public function disconnect(int $id): void
+    {
+        AppToken::whereKey($id)->delete();
+        Notification::make()->title('Phone disconnected')->success()->send();
     }
 }

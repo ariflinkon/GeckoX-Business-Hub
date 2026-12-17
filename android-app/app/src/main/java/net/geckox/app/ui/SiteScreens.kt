@@ -85,8 +85,8 @@ fun AddSiteScreen(nav: Nav) {
     val scanner = rememberLauncherForActivityResult(ScanContract()) { result ->
         val text = result.contents ?: return@rememberLauncherForActivityResult
         val invite = Pairing.parseQr(text)
-        if (invite == null) error = tr("এটা GeckoX-এর QR না। অ্যাডমিনের Settings → Mobile app-এর QR স্ক্যান করুন।",
-            "This is not a GeckoX QR. Scan the one in the admin under Settings → Mobile app.")
+        if (invite == null) error = tr("এটা GeckoX-এর QR না। অ্যাডমিনের Outreach → Channel Settings → SMS → Connect a phone-এর QR স্ক্যান করুন।",
+            "This is not a GeckoX QR. Scan the one in the admin under Outreach → Channel Settings → SMS → Connect a phone.")
         else start(invite, false)
     }
 
@@ -94,8 +94,8 @@ fun AddSiteScreen(nav: Nav) {
         Column(Modifier.padding(pad).fillMaxSize().verticalScroll(rememberScrollState())) {
             Centered(maxWidth = 560.dp) {
                 Column(Modifier.padding(horizontal = gutter(), vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                    Text(tr("ওয়েবসাইটের অ্যাডমিনে Settings → Mobile app → Connect a phone চাপুন, তারপর QR স্ক্যান করুন। একাধিক ওয়েবসাইট যুক্ত করা যায়।",
-                        "In the website admin open Settings → Mobile app → Connect a phone, then scan the QR. You can connect several websites."),
+                    Text(tr("ওয়েবসাইটের অ্যাডমিনে Outreach → Channel Settings → SMS → Connect a phone চাপুন, তারপর QR স্ক্যান করুন। একাধিক ওয়েবসাইট যুক্ত করা যায়।",
+                        "In the website admin open Outreach → Channel Settings → SMS → Connect a phone, then scan the QR. You can connect several websites."),
                         style = MaterialTheme.typography.bodyLarge)
                     GxButton(tr("QR স্ক্যান করুন", "Scan QR"), {
                         scanner.launch(ScanOptions().setDesiredBarcodeFormats(ScanOptions.QR_CODE).setBeepEnabled(false).setOrientationLocked(false)
@@ -210,7 +210,7 @@ fun SiteDetailScreen(nav: Nav, siteId: String) {
                         if (s.hasAdmin) {
                             StatRow(tr("অ্যাডমিন", "Admin"), s.adminName ?: "—")
                             GxText(tr("এই ফোন থেকে বিচ্ছিন্ন করুন", "Disconnect from this phone"), { confirm = "admin" }, color = MaterialTheme.colorScheme.error)
-                        } else Muted(tr("যুক্ত নেই। অ্যাডমিনের Settings → Mobile app-এর QR স্ক্যান করুন।", "Not connected. Scan the QR in Settings → Mobile app."))
+                        } else Muted(tr("যুক্ত নেই। অ্যাডমিনের Outreach → Channel Settings → SMS → Connect a phone-এর QR স্ক্যান করুন।", "Not connected. Scan the QR in Outreach → Channel Settings → SMS → Connect a phone."))
                     }
                     GxText(tr("ওয়েবসাইটটি অ্যাপ থেকে মুছুন", "Remove this website from the app"), { confirm = "all" }, color = MaterialTheme.colorScheme.error)
                 }
@@ -332,8 +332,8 @@ private fun AddSimDialog(site: Site, phoneSims: List<Sim>, onDismiss: () -> Unit
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 when {
-                    !site.hasAdmin -> Text(tr("অ্যাপ থেকে সিম যোগ করতে ওয়েবসাইটের সাথে অর্ডার ও রিপোর্টের সংযোগ লাগবে। না থাকলে অ্যাডমিনে Settings → Mobile app → Connect a phone-এ \"Also send SMS\" চালু রেখে QR স্ক্যান করুন।",
-                        "Adding a SIM from the app needs the website's business connection. Otherwise scan the admin QR (Settings → Mobile app) with \"Also send SMS\" on."))
+                    !site.hasAdmin -> Text(tr("অ্যাপ থেকে সিম যোগ করতে ওয়েবসাইটের সাথে অর্ডার ও রিপোর্টের সংযোগ লাগবে। না থাকলে অ্যাডমিনে Outreach → Channel Settings → SMS → Connect a phone-এ \"Also send SMS\" চালু রেখে QR স্ক্যান করুন।",
+                        "Adding a SIM from the app needs the website's business connection. Otherwise scan the admin QR (Outreach → Channel Settings → SMS → Connect a phone) with \"Also send SMS\" on."))
                     free.isEmpty() && !canDefault -> Text(tr("এই ফোনের সব সিম এই ওয়েবসাইটের জন্য ইতিমধ্যে যুক্ত।", "Every SIM of this phone already sends for this website."))
                     else -> {
                         if (free.isNotEmpty()) SimChoice(free, pick) { pick = it }

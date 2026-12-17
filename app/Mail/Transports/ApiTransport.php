@@ -28,7 +28,7 @@ abstract class ApiTransport extends AbstractTransport
     protected function doSend(SentMessage $message): void
     {
         if ($this->key === '') {
-            throw new TransportException(static::class.': no API key set (Outreach → Settings → Email).');
+            throw new TransportException(static::class.': no API key set (Outreach → Channel Settings → Email).');
         }
         $email = MessageConverter::toEmail($message->getOriginalMessage());
         $response = $this->post($email, $message);

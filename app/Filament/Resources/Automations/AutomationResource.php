@@ -3,8 +3,8 @@
 namespace App\Filament\Resources\Automations;
 
 use App\Filament\Resources\Broadcasts\RelationManagers\RecipientsRelationManager;
-use App\Filament\Support\EmailDesignFields;
 use App\Filament\Support\Fields;
+use App\Filament\Support\TemplateFields;
 use App\Models\Automation;
 use App\Models\Product;
 use App\Services\Marketing\Campaigns;
@@ -26,7 +26,7 @@ use Filament\Tables\Columns\ToggleColumn;
 use Filament\Tables\Table;
 use UnitEnum;
 
-/** Messages that go out by themselves: welcome, after a purchase, win back. */
+/** Messages that go out by themselves on any channel, from a template: after payment, renewal and trial reminders, welcome, win back … */
 class AutomationResource extends Resource
 {
     protected static ?string $model = Automation::class;
@@ -55,7 +55,7 @@ class AutomationResource extends Resource
                     })->numeric()->minValue(0)->default(0)->required()
                         ->helperText(fn (Get $get) => match ($get('trigger')) {
                             'welcome' => '0 = right after they join.',
-                            'after_purchase' => 'E.g. 1 for setup tips, 14 for a review request.',
+                            'after_purchase' => 'E.g. 0 for the payment confirmation (right after payment), 1 for setup tips, 14 for a review request.',
                             'win_back' => 'E.g. 120. Sent once per quiet spell; a new purchase starts a new one.',
                             'trial_started' => '0 = as soon as the trial shows up from the License Panel.',
                             'trial_expiring', 'license_expiring' => 'E.g. 7, 3 or 1. Make one automation per reminder.',
@@ -76,14 +76,16 @@ class AutomationResource extends Resource
                         ->helperText('Only people who join, buy or go quiet after you switch it on get it; nobody from before.'),
                 ]),
             ]),
+            Section::make('Template')->columnSpanFull()
+                ->description('Placeholders: {name} (first name), {full_name}, {email}, {coupon}; for licenses, trials and orders also {product}, {category}, {date}, {days}, {link}; after a purchase {order_number} and {amount}. Right after payment and before a license or trial ends, texts go out as service notices.')
+                ->schema([TemplateFields::make()]),
             Section::make('E-mail')->columnSpanFull()->visible(fn (Get $get) => $get('channel') === 'email')
-                ->description('Placeholders: {name} (first name), {full_name}, {email}, {coupon}; for licenses, trials and orders also {product}, {date}, {days}, {link}. An unsubscribe link is added at the bottom.')->schema([
-                    EmailDesignFields::make(),
+                ->description('An unsubscribe link is added at the bottom.')->schema([
                     Fields::text('subject', 'Subject', true),
                     Fields::rich('body', 'Message'),
                 ]),
             Section::make('Text')->columnSpanFull()->visible(fn (Get $get) => in_array($get('channel'), ['sms', 'whatsapp'], true))->schema([
-                Fields::textarea('sms_text', 'Message', true, 4),
+                TemplateFields::text(),
             ]),
         ]);
     }
@@ -93,10 +95,13 @@ class AutomationResource extends Resource
         return $table
             ->columns([
                 TextColumn::make('name')->searchable()->description(fn (Automation $a) => Automation::TRIGGERS[$a->trigger] ?? $a->trigger),
-                TextColumn::make('delay_days')->label('Timing')->formatStateUsing(fn (int $state, Automation $a) => match ($a->trigger) {
-                    'win_back' => "after {$state} quiet days",
+                TextColumn::make('delay_days')->label('Timing')->formatStateUsing(fn (int $state, Automation $a) => match (true) {
+                    $a->trigger === 'win_back' => "after {$state} quiet days",
+                    in_array($a->trigger, Automation::DAYS_BEFORE, true) => "{$state} days before",
                     default => $state ? "{$state} days after" : 'right away',
                 }),
+                TextColumn::make('template')->label('Template')->placeholder('Own text')->toggleable()
+                    ->formatStateUsing(fn (?string $state, Automation $a) => $state ? (collect(TemplateFields::options($a->channel))->collapse()[$state] ?? $state) : null),
                 TextColumn::make('channel')->badge()->formatStateUsing(fn (string $state) => Campaigns::CHANNELS[$state] ?? $state)
                     ->color(fn (string $state) => match ($state) {
                         'email' => 'info', 'whatsapp' => 'success', default => 'gray'

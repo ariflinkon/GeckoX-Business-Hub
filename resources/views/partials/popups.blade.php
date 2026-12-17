@@ -1,4 +1,4 @@
-{{-- Popup campaigns (Admin → Sales & Orders → Coupons → Popup campaigns). Page, audience and dates are checked here;
+{{-- Popup campaigns (Admin → Outreach → Coupons → Popup campaigns). Page, audience and dates are checked here;
      trigger, device and how often it shows are up to resources/js/app.js. At most one shows per page view. --}}
 @php
     $popups = request()->routeIs('checkout.*', 'orders.*', 'portal.*') ? collect() : \App\Models\PopupCampaign::forRequest(request()->path(), auth()->check())->take(3);

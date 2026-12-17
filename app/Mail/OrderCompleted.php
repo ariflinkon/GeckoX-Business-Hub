@@ -8,7 +8,7 @@ use App\Services\Mail\EmailTemplates;
 
 /**
  * The purchase confirmation, sent the moment an order is paid: order summary, license key (or download), a one-click
- * link into the customer's account and the invoice. Design: Outreach → Email templates → "Purchase confirmation".
+ * link into the customer's account and the invoice. Design: Outreach → Templates → Email → "Purchase confirmation".
  */
 class OrderCompleted extends TemplatedMail
 {

@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Mail\CartRecoveryMail;
 use App\Models\CheckoutCart;
+use App\Models\MessageTemplate;
 use App\Models\Order;
 use App\Models\Plan;
 use Carbon\CarbonInterface;
@@ -14,7 +15,8 @@ use Throwable;
 /**
  * Abandoned checkouts. The order form saves a cart as soon as it has an e-mail or phone;
  * paying turns it into "Bought". Carts left open get the reminder steps set in
- * Admin → Settings → Cart recovery (e-mail and/or SMS, optional coupon), then become "Lost".
+ * Outreach → Cart recovery → Reminder steps (e-mail, SMS and / or WhatsApp, each from a template in
+ * Outreach → Templates, optional coupon), then become "Lost".
  */
 class CartRecovery
 {
@@ -133,14 +135,36 @@ class CartRecovery
                 report($e);
             }
         }
-        $text = strtr((string) t($step['sms_text'] ?? null, $cart->locale), $vars);
         foreach (['sms', 'whatsapp'] as $channel) {
-            if (! empty($step[$channel]) && $cart->phone && $this->sms->queue($cart->phone, $text, 'marketing', ['related' => $cart, 'user' => $cart->user, 'channel' => $channel])) {
+            $text = $this->text($cart, $step, $channel, $vars);
+            if (! empty($step[$channel]) && $cart->phone && $text !== '' && $this->sms->queue($cart->phone, $text, 'marketing', ['related' => $cart, 'user' => $cart->user, 'channel' => $channel])) {
                 $texted++;
             }
         }
 
         return [$mailed, $texted];
+    }
+
+    /**
+     * The SMS / WhatsApp text of a step: the step's own text when it has one, else its template from Outreach → Templates
+     * (by default "Cart reminder 1, 2, 3" for steps 1, 2, 3).
+     */
+    public function text(CheckoutCart $cart, array $step, string $channel, array $vars): string
+    {
+        $locale = $cart->locale === 'en' ? 'en' : 'bn';
+        $text = trim((string) t($step['sms_text'] ?? null, $locale));
+        if ($text === '') {
+            $text = MessageTemplate::textFor($channel, $step[$channel.'_template'] ?? self::defaultTemplate((int) $cart->step), $locale);
+        }
+        $text = strtr($text, $vars + ['{site_name}' => t(setting('general.site_name'), $locale) ?: (string) config('app.name')]);
+
+        return trim((string) preg_replace('/\{[a-z][a-z0-9_]{1,40}\}/', '', $text));
+    }
+
+    /** "cart_reminder_1" … "_3" for the step about to be sent (0-based). */
+    public static function defaultTemplate(int $step): string
+    {
+        return 'cart_reminder_'.min(3, max(1, $step + 1));
     }
 
     /** Placeholders for the e-mail and SMS texts. */

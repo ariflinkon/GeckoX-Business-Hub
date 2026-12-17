@@ -7,7 +7,7 @@ use App\Models\License;
 use App\Models\User;
 use App\Services\CustomerNames;
 use App\Services\LicenseSync;
-use App\Services\Renewals;
+use App\Services\Marketing\Campaigns;
 use App\Services\StoreApi;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
@@ -72,11 +72,10 @@ class LicenseWebhookController extends Controller
                     License::where('user_id', $user->id)->where('license_id', $event['data']['license_id'])->delete();
                 }
                 $sync->refresh($user);
-                // Expiry pipeline: reminders with a one-click renewal (or trial upgrade) link, at the customer's own price.
-                $licenseId = (string) ($event['data']['license']['license_id'] ?? $event['data']['license_id'] ?? '');
-                if (in_array($type, ['license.expiring', 'license.expired', 'trial.expired'], true) && $licenseId !== ''
-                    && ($license = License::where('user_id', $user->id)->where('license_id', $licenseId)->first())) {
-                    app(Renewals::class)->fromWebhook($license, $type, (array) ($event['data'] ?? []));
+                // Expiry pipeline: the license and trial automations (Outreach → Campaigns → Automations) pick the change up
+                // now, with a one-click renewal (or trial upgrade) link at the customer's own price; the next run sends them.
+                if (in_array($type, ['license.expiring', 'license.expired', 'trial.expired', 'trial.started', 'license.created'], true)) {
+                    app(Campaigns::class)->licenseChanged();
                 }
             }
             DB::table('license_webhook_events')->where('event_id', $id)->update(['processed_at' => now(), 'updated_at' => now()]);

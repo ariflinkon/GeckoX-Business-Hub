@@ -9,7 +9,7 @@ use Filament\Tables\Table;
 use Filament\Widgets\TableWidget;
 
 /**
- * The WhatsApp numbers or SMS phones, listed inside Outreach → Settings (WhatsApp / SMS tab), with buttons to add,
+ * The WhatsApp numbers or SMS phones, listed inside Outreach → Channel Settings (WhatsApp / SMS tab), with buttons to add,
  * link, pair and edit them. Replaces the separate "SMS & WhatsApp senders" menu item.
  */
 class SendersTable extends TableWidget

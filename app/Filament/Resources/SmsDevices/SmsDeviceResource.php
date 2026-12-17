@@ -39,7 +39,7 @@ class SmsDeviceResource extends Resource
 
     protected static ?int $navigationSort = 30;
 
-    /** Managed inside Outreach → Settings (WhatsApp and SMS tabs); the add / edit pages stay. */
+    /** Managed inside Outreach → Channel Settings (WhatsApp and SMS tabs); the add / edit pages stay. */
     protected static bool $shouldRegisterNavigation = false;
 
     protected static ?string $modelLabel = 'sender';
@@ -115,7 +115,7 @@ class SmsDeviceResource extends Resource
         ];
     }
 
-    /** Row buttons, shared by this list and the senders tables inside Outreach → Settings. */
+    /** Row buttons, shared by this list and the senders tables inside Outreach → Channel Settings. */
     public static function rowActions(): array
     {
         return [

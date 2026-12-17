@@ -21,6 +21,6 @@ class ListCheckoutCarts extends ListRecords
 
     protected function getHeaderActions(): array
     {
-        return [$this->spreadsheetActions(), Action::make('settings')->label('Reminder settings')->icon('heroicon-o-cog-6-tooth')->color('gray')->url(RecoverySettings::getUrl())];
+        return [$this->spreadsheetActions(), Action::make('settings')->label('Reminder steps')->icon('heroicon-o-cog-6-tooth')->color('gray')->url(RecoverySettings::getUrl())];
     }
 }

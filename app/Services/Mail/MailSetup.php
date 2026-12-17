@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Crypt;
 use Throwable;
 
 /**
- * Where the site's e-mail goes out (Outreach → Settings → Email):
+ * Where the site's e-mail goes out (Outreach → Channel Settings → Email):
  *  - smtp: your own mailbox (Hostinger e-mail), like WordPress's WP Mail SMTP: best inbox rate;
  *  - php: PHP mail(), what WordPress does by default, sent by the website's server;
  *  - providers: e-mail APIs (Brevo, Sender.net, Mailjet, Mailtrap, Resend) in the admin's priority order, with

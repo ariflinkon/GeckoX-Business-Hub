@@ -29,7 +29,7 @@ use Illuminate\Support\Str;
 use UnitEnum;
 
 /**
- * Sales & Orders → Coupons: discount codes with a targeting matrix (which products, categories, packages, billing cycles,
+ * Outreach → Coupons: discount codes with a targeting matrix (which products, categories, packages, billing cycles,
  * new purchase or renewal, which customers) and limits (total, per customer, minimum order per currency, schedule).
  */
 class CouponResource extends Resource
@@ -38,9 +38,9 @@ class CouponResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-ticket';
 
-    protected static string|UnitEnum|null $navigationGroup = 'Sales & Orders';
+    protected static string|UnitEnum|null $navigationGroup = 'Outreach';
 
-    protected static ?int $navigationSort = 30;
+    protected static ?int $navigationSort = 25;
 
     protected static ?string $modelLabel = 'Coupon';
 

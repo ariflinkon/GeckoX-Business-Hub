@@ -161,8 +161,8 @@ fun NoAdmin(nav: Nav, smsOnly: Boolean) {
         Empty(
             tr("অর্ডার ও রিপোর্ট দেখতে ওয়েবসাইট যুক্ত করুন", "Connect a website to see orders and reports"),
             (if (smsOnly) tr("SMS গেটওয়ের অবস্থা \"আরও\" পাতায় আছে। ", "The SMS gateway's status is on the More page. ") else "") +
-                tr("ওয়েবসাইটের অ্যাডমিনে Settings → Mobile app → Connect a phone চাপুন, তারপর QR স্ক্যান করুন।",
-                    "In the website admin open Settings → Mobile app → Connect a phone, then scan the QR."),
+                tr("ওয়েবসাইটের অ্যাডমিনে Outreach → Channel Settings → SMS → Connect a phone চাপুন, তারপর QR স্ক্যান করুন।",
+                    "In the website admin open Outreach → Channel Settings → SMS → Connect a phone, then scan the QR."),
         ) {
             GxButton(tr("QR স্ক্যান করে যুক্ত করুন", "Scan QR to connect"), { nav.push(Route.AddSite) }, icon = { Icon(Icons.Outlined.QrCodeScanner, null) })
         }

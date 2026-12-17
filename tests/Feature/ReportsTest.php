@@ -2,13 +2,13 @@
 
 namespace Tests\Feature;
 
-use App\Mail\RenewalReminderMail;
+use App\Models\Automation;
 use App\Models\License;
 use App\Models\Order;
 use App\Models\Plan;
 use App\Models\User;
+use App\Services\Marketing\Campaigns;
 use App\Services\OrderFulfillment;
-use App\Services\Renewals;
 use App\Services\Reports;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
@@ -66,9 +66,14 @@ class ReportsTest extends TestCase
         $this->assertEquals(12000, $r['arr']);
         $this->assertSame(1, $r['due']);
 
-        $this->assertSame(1, app(Renewals::class)->run()['emails']);
-        Mail::assertSent(RenewalReminderMail::class, fn ($m) => $m->hasTo('buyer@example.com'));
-        $this->assertSame(0, app(Renewals::class)->run()['emails'], 'once per license and step');
+        // Renewal reminders are automations (Outreach → Campaigns → Automations) using the license_expiring template.
+        Automation::where('trigger', 'license_expiring')->delete();
+        $a = Automation::create(['name' => 'Renewal reminder: 14 days before', 'trigger' => 'license_expiring', 'delay_days' => 14, 'channel' => 'email',
+            'template' => 'license_expiring', 'is_active' => true, 'subject' => ['en' => '', 'bn' => ''], 'body' => ['en' => '', 'bn' => '']]);
+        app(Campaigns::class)->tick();
+        app(Campaigns::class)->tick();
+        $this->assertSame(['sent'], $a->messages()->pluck('status')->all(), 'once per license and step');
+        $this->assertSame('buyer@example.com', $a->messages()->first()->contact->email);
     }
 
     public function test_reports_page_opens_for_admins_only(): void

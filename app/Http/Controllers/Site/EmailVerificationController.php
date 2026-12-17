@@ -9,7 +9,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
 /**
- * E-mail verification on sign-up (modeled on the Shebafile store), used when Outreach → Settings → Email →
+ * E-mail verification on sign-up (modeled on the Shebafile store), used when Outreach → Channel Settings → Email →
  * "Require e-mail verification" is on. The link in the e-mail confirms the address and signs the customer in.
  */
 class EmailVerificationController extends Controller

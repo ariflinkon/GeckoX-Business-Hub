@@ -138,21 +138,21 @@ return [
             'steps' => [
                 [
                     'after_minutes' => 60, 'email' => true, 'sms' => false, 'whatsapp' => false, 'coupon' => null,
+                    'email_template' => 'cart_reminder_1', 'sms_template' => 'cart_reminder_1', 'whatsapp_template' => 'cart_reminder_1',
                     'subject' => ['en' => 'Your {product} order is saved', 'bn' => '{product}-এর অর্ডারটি সেভ করা আছে'],
                     'text' => ['en' => "Hi {name}, you started an order for {product} ({plan}) but did not finish it. Everything you typed is saved, so it takes one click to continue.\n\nIf something stopped you, such as the payment or a question about the plan, just reply to this e-mail.", 'bn' => "{name}, আপনি {product} ({plan})-এর অর্ডার শুরু করেছিলেন কিন্তু শেষ করেননি। যা লিখেছিলেন সব সেভ আছে, এক ক্লিকেই আবার শুরু করতে পারবেন।\n\nপেমেন্ট বা প্ল্যান নিয়ে কোনো সমস্যা হলে এই ইমেইলের উত্তর দিন।"],
-                    'sms_text' => ['en' => '{product}: your order is saved. Finish it here: {link}', 'bn' => '{product}: আপনার অর্ডার সেভ আছে। এখানে শেষ করুন: {link}'],
                 ],
                 [
                     'after_minutes' => 1440, 'email' => true, 'sms' => true, 'whatsapp' => false, 'coupon' => null,
+                    'email_template' => 'cart_reminder_2', 'sms_template' => 'cart_reminder_2', 'whatsapp_template' => 'cart_reminder_2',
                     'subject' => ['en' => 'Questions about {product}?', 'bn' => '{product} নিয়ে কোনো প্রশ্ন আছে?'],
                     'text' => ['en' => "Hi {name}, if you are not sure which plan fits, call or WhatsApp us and a real person will help, in Bangla or English.\n\nYour order for {product} ({plan}, {amount}) is still saved.", 'bn' => "{name}, কোন প্ল্যানটা আপনার জন্য ঠিক তা নিয়ে দ্বিধা থাকলে ফোন বা WhatsApp করুন, একজন মানুষ বাংলা বা ইংরেজিতে সাহায্য করবেন।\n\n{product} ({plan}, {amount})-এর অর্ডারটি এখনো সেভ আছে।"],
-                    'sms_text' => ['en' => 'Questions about {product}? Call or WhatsApp us. Your order: {link}', 'bn' => '{product} নিয়ে প্রশ্ন থাকলে ফোন বা WhatsApp করুন। আপনার অর্ডার: {link}'],
                 ],
                 [
                     'after_minutes' => 4320, 'email' => true, 'sms' => false, 'whatsapp' => false, 'coupon' => null,
+                    'email_template' => 'cart_reminder_3', 'sms_template' => 'cart_reminder_3', 'whatsapp_template' => 'cart_reminder_3',
                     'subject' => ['en' => 'Last reminder about your {product} order', 'bn' => '{product}-এর অর্ডার নিয়ে শেষ রিমাইন্ডার'],
                     'text' => ['en' => 'Hi {name}, this is our last note about your {product} order. We keep it saved for a few more days; after that you can always start a new one.', 'bn' => '{name}, {product}-এর অর্ডার নিয়ে এটাই আমাদের শেষ বার্তা। আরও কয়েক দিন অর্ডারটি সেভ থাকবে; এরপরও চাইলে নতুন করে অর্ডার করতে পারবেন।'],
-                    'sms_text' => ['en' => '', 'bn' => ''],
                 ],
             ],
         ],
@@ -223,14 +223,6 @@ return [
             // geckox = the older signed shop integration (same protocol as its WooCommerce plugin)
             // generic = any REST API, configured with a JSON template below
             'driver' => 'store',
-            // Renewal reminder e-mails before a fixed-period license or subscription ends (SMS days are in the SMS settings).
-            'renew_email' => true,
-            'renew_days' => '14,3',
-            'renew_subject' => ['en' => 'Your {product} license ends on {date}', 'bn' => 'আপনার {product} লাইসেন্সের মেয়াদ {date} তারিখে শেষ হবে'],
-            'renew_text' => [
-                'en' => 'Your {product} license ({license}) ends on {date}. Renew before then so the software keeps working without a break. The new period is added to the current end date, so you lose no days by renewing early.',
-                'bn' => 'আপনার {product} লাইসেন্সের ({license}) মেয়াদ {date} তারিখে শেষ হবে। সফটওয়্যার যাতে বিরতি ছাড়াই চলে, তার আগেই রিনিউ করুন। নতুন মেয়াদ বর্তমান শেষ তারিখের পর থেকে যোগ হয়, তাই আগে রিনিউ করলেও কোনো দিন নষ্ট হয় না।',
-            ],
             'base_url' => 'https://license.geckox.net',
             'shop_path' => '/api/v1/integrations/woocommerce',
             'shop_secret' => null,
@@ -274,7 +266,7 @@ return [
             'bing_verification' => null,
             'noindex' => false,
         ],
-        // Campaign and automation e-mail (Outreach → Settings → Email).
+        // Campaign and automation e-mail (Outreach → Channel Settings → Email).
         'marketing' => [
             'provider' => 'smtp',            // smtp (= same as order e-mail) | mailbox | php | providers
             'quiet_from' => null,            // no campaign or automation e-mails between these times (empty = any time)
@@ -290,7 +282,7 @@ return [
             'track_clicks' => true,
             'checkout_opt_in' => true,       // show "send me offers" on the order form (unticked)
         ],
-        // E-mail setup (Outreach → Settings → Email). API keys and the mailbox password are saved encrypted (*_enc).
+        // E-mail setup (Outreach → Channel Settings → Email). API keys and the mailbox password are saved encrypted (*_enc).
         'mail' => [
             'driver' => null,                // smtp | php | providers | env (empty = from the old "mailer" switch)
             'providers' => [],               // per provider: enabled, priority, daily_limit, monthly_limit, contact_limit
@@ -333,18 +325,8 @@ return [
             'whatsapp_quiet_to' => '09:00',
             'stop_keywords' => 'stop,unsubscribe,বন্ধ',
             'start_keywords' => 'start,চালু',
-            'reminder_days' => '7,1',        // renewal reminder SMS this many days before a license ends
-            'marketing_footer' => ['en' => 'Reply STOP to opt out', 'bn' => 'বন্ধ করতে STOP লিখে পাঠান'],
-            'templates' => [
-                'order_paid' => ['enabled' => false, 'sms' => true, 'whatsapp' => false, 'text' => [
-                    'en' => 'Hi {name}, payment for {product} (order {order}) is received. Your license: {portal}',
-                    'bn' => '{name}, {product}-এর পেমেন্ট পেয়েছি (অর্ডার {order})। লাইসেন্স দেখুন: {portal}',
-                ]],
-                'license_expiring' => ['enabled' => false, 'sms' => true, 'whatsapp' => false, 'text' => [
-                    'en' => '{product} license ends on {date}. Renew: {link}',
-                    'bn' => '{product}-এর লাইসেন্সের মেয়াদ শেষ {date}। নবায়ন করুন: {link}',
-                ]],
-            ],
+            // Added under every marketing SMS / WhatsApp. Empty by default: SMS carry only the message (one SMS each).
+            'marketing_footer' => ['en' => '', 'bn' => ''],
         ],
     ],
 ];

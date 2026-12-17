@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\SmsText;
 use Illuminate\Database\Eloquent\Model;
 
 class SmsMessage extends Model
@@ -45,10 +46,6 @@ class SmsMessage extends Model
     /** Number of SMS parts: GSM-7 160/153, anything else (e.g. Bangla) 70/67. */
     public static function partsFor(string $body): int
     {
-        $unicode = preg_match('/[^\x{0020}-\x{007E}\n\r£¥èéùìòÇØøÅåΔ_ΦΓΛΩΠΨΣΘΞÆæßÉ¤¡ÄÖÑÜ§¿äöñüà€\[\]{}\\\\^~|]/u', $body) === 1;
-        $len = mb_strlen($body);
-        [$single, $multi] = $unicode ? [70, 67] : [160, 153];
-
-        return $len <= $single ? 1 : (int) ceil($len / $multi);
+        return SmsText::parts($body);
     }
 }
