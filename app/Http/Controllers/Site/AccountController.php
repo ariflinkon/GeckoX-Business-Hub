@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Site;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Services\Mail\AccountMail;
 use App\Support\TrackEvents;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\Request;
@@ -49,8 +50,10 @@ class AccountController extends Controller
         Auth::login($user);
         TrackEvents::registered($user, 'email');
         $request->session()->regenerate();
+        // Instant e-mail: the confirmation link when verification is required, otherwise the welcome e-mail.
+        AccountMail::registered($user, app()->getLocale());
 
-        return redirect()->route('account.dashboard');
+        return redirect()->route(AccountMail::verificationRequired($user) ? 'verification.notice' : 'account.dashboard');
     }
 
     /**
@@ -66,6 +69,10 @@ class AccountController extends Controller
         if (Auth::id() !== $user->id) {
             Auth::login($user, true);
             $request->session()->regenerate();
+        }
+        // The link arrived by e-mail, so the address is confirmed.
+        if (! $user->hasVerifiedEmail()) {
+            $user->markEmailAsVerified();
         }
 
         return redirect()->route($to);

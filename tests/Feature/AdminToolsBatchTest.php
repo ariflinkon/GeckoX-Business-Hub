@@ -11,7 +11,7 @@ use App\Models\CheckoutCart;
 use App\Models\Order;
 use App\Models\SmsMessage;
 use App\Models\User;
-use App\Services\MailServer;
+use App\Services\Mail\MailSetup;
 use App\Support\Settings;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
@@ -34,7 +34,7 @@ class AdminToolsBatchTest extends TestCase
         $this->actingAs(User::factory()->create(['role' => 'admin', 'email' => 'boss@geckox.net']));
         Filament::setCurrentPanel(Filament::getPanel('admin'));
         // No real DNS in tests: geckox.net has Hostinger MX and SPF, but no DKIM or DMARC yet.
-        $this->app->bind(MailServer::class, fn () => new MailServer(fn (string $name, int $type) => match (true) {
+        $this->app->bind(MailSetup::class, fn () => new MailSetup(fn (string $name, int $type) => match (true) {
             $name === 'geckox.net' && $type === DNS_MX => [['target' => 'mx1.hostinger.com']],
             $name === 'geckox.net' && $type === DNS_TXT => [['txt' => 'v=spf1 include:_spf.mail.hostinger.com ~all']],
             default => [],
@@ -80,29 +80,29 @@ class AdminToolsBatchTest extends TestCase
 
     public function test_own_mail_server_is_set_in_admin_with_a_spam_check(): void
     {
-        $this->get('/panel/mail-settings')->assertOk()->assertSee('Mail server')->assertSee('Spam check')
+        $this->get('/panel/mail-settings')->assertOk()->assertSee('Sending service')->assertSee('Spam check')->assertSee('E-mail API providers', false)
             ->assertSee('DKIM')->assertSee('_dmarc')->assertSee('v=DMARC1; p=quarantine');
 
         Livewire::test(MailSettings::class)->fillForm([
-            'mailer' => 'smtp', 'smtp_host' => 'smtp.hostinger.com', 'smtp_encryption' => 'ssl', 'smtp_port' => 465,
-            'smtp_username' => 'hello@geckox.net', 'smtp_password' => 'secret-pass', 'from_name' => 'GeckoX',
+            'mail.driver' => 'smtp', 'mail.smtp_host' => 'smtp.hostinger.com', 'mail.smtp_encryption' => 'ssl', 'mail.smtp_port' => 465,
+            'mail.smtp_username' => 'hello@geckox.net', 'mail.smtp_password' => 'secret-pass', 'mail.from_name' => 'GeckoX',
         ])->call('save')->assertHasNoFormErrors();
         $saved = app(Settings::class)->group('mail');
         $this->assertArrayNotHasKey('smtp_password', $saved);
         $this->assertSame('secret-pass', Crypt::decryptString($saved['smtp_password_enc']));
 
-        MailServer::refresh();
+        MailSetup::refresh();
         $this->assertSame('smtp', config('mail.default'));
         $this->assertSame('smtps', config('mail.mailers.smtp.scheme'));
         $this->assertSame('hello@geckox.net', config('mail.from.address'));
         $this->assertSame('secret-pass', config('mail.mailers.smtp.password'));
 
         // Saving again without a password keeps the saved one.
-        Livewire::test(MailSettings::class)->fillForm(['mailer' => 'smtp', 'smtp_host' => 'smtp.hostinger.com', 'smtp_username' => 'hello@geckox.net'])
+        Livewire::test(MailSettings::class)->fillForm(['mail.driver' => 'smtp', 'mail.smtp_host' => 'smtp.hostinger.com', 'mail.smtp_username' => 'hello@geckox.net'])
             ->call('save')->assertHasNoFormErrors();
         $this->assertSame('secret-pass', Crypt::decryptString(app(Settings::class)->group('mail')['smtp_password_enc']));
 
-        $rows = collect(app(MailServer::class)->check('geckox.net', true))->keyBy('key');
+        $rows = collect(app(MailSetup::class)->check('geckox.net', true))->keyBy('key');
         $this->assertTrue($rows['spf']['ok']);
         $this->assertFalse($rows['dkim']['ok']);
         $this->assertFalse($rows['dmarc']['ok']);
@@ -116,7 +116,8 @@ class AdminToolsBatchTest extends TestCase
     {
         $s = app(Settings::class);
         $s->setGroup('sms', ['whatsapp_enabled' => true, 'enabled' => true] + $s->group('sms'));
-        $this->get('/panel/outreach-settings')->assertOk()->assertSee('Send test WhatsApp')->assertSee('Send test SMS')->assertSee('Send test e-mail');
+        $this->get('/panel/outreach-settings')->assertOk()->assertSee('Send test WhatsApp')->assertSee('Send test SMS')->assertDontSee('Send test e-mail');
+        $this->get('/panel/mail-settings')->assertOk()->assertSee('Send test e-mail');
 
         Livewire::test(SmsSettings::class)->callAction(TestAction::make('test_whatsapp')->schemaComponent('test-whatsapp', 'form'), ['to' => '01711000020']);
         $this->assertSame('whatsapp', SmsMessage::where('to', '8801711000020')->value('channel'));

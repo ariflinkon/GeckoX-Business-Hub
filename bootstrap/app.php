@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\CachePublicPage;
 use App\Http\Middleware\CaptureAttribution;
+use App\Http\Middleware\EnsureEmailIsVerifiedWhenRequired;
 use App\Http\Middleware\HandleRedirects;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SetLocale;
@@ -24,6 +25,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // Pixel cookies are read server-side for Conversions API; keep them unencrypted.
         $middleware->encryptCookies(except: ['_fbp', '_fbc', '_ttp', '_ga']);
         $middleware->validateCsrfTokens(except: ['payment/eps/*', 'api/*', 'checkout/continue/*/stop', 'm/u/*']);
+        $middleware->alias(['verified.when_required' => EnsureEmailIsVerifiedWhenRequired::class]);
         $middleware->appendToGroup('site', [HandleRedirects::class, SetLocale::class, CaptureAttribution::class, CachePublicPage::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

@@ -22,7 +22,7 @@ use App\Models\Service;
 use App\Models\Setting;
 use App\Models\TeamMember;
 use App\Models\Testimonial;
-use App\Services\MailServer;
+use App\Services\Mail\MailSetup;
 use App\Services\Marketing\Contacts;
 use App\Support\AdminCache;
 use App\Support\IconSprite;
@@ -43,8 +43,12 @@ class AppServiceProvider extends ServiceProvider
         $this->app->scoped(IconSprite::class);
         // Registered after Filament's own binding, so the panel uses the lighter asset list.
         $this->app->scoped(AssetManager::class, fn () => new LeanAssetManager);
-        // The admin's own mail server (Settings → E-mail), read only when the site first sends mail.
-        $this->app->afterResolving('mail.manager', fn () => MailServer::apply());
+        // The admin's mail setup (Outreach → Settings → Email: SMTP, PHP mail or the five API providers with
+        // failover), read only when the site first sends mail.
+        $this->app->afterResolving('mail.manager', function ($mail) {
+            MailSetup::register($mail);
+            MailSetup::apply();
+        });
     }
 
     public function boot(): void

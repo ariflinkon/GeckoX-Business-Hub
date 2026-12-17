@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Broadcasts;
 
 use App\Filament\Resources\Broadcasts\RelationManagers\RecipientsRelationManager;
+use App\Filament\Support\EmailDesignFields;
 use App\Filament\Support\Fields;
 use App\Models\Broadcast;
 use App\Models\Segment;
@@ -69,7 +70,8 @@ class BroadcastResource extends Resource
                 ]),
             ]),
             Section::make('E-mail')->columnSpanFull()->disabled($locked)->visible(fn (Get $get) => $get('channel') === 'email')
-                ->description('Placeholders: {name} (first name), {full_name}, {email}. An unsubscribe link and your address are added at the bottom.')->schema([
+                ->description('Placeholders: {name} (first name), {full_name}, {email}, {coupon}; for licenses, trials and orders also {product}, {date}, {days}, {link}. An unsubscribe link and your address are added at the bottom.')->schema([
+                    EmailDesignFields::make(),
                     Fields::text('subject', 'Subject', true),
                     Fields::text('preheader', 'Preview text (shown after the subject in the inbox)'),
                     Fields::rich('body', 'Message'),

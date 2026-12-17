@@ -3,24 +3,73 @@
 namespace App\Mail;
 
 use App\Models\Order;
-use Illuminate\Bus\Queueable;
-use Illuminate\Mail\Mailable;
-use Illuminate\Mail\Mailables\Content;
-use Illuminate\Mail\Mailables\Envelope;
+use App\Services\Mail\EmailDesign;
+use App\Services\Mail\EmailTemplates;
 
-class OrderCompleted extends Mailable
+/**
+ * The purchase confirmation, sent the moment an order is paid: order summary, license key (or download), a one-click
+ * link into the customer's account and the invoice. Design: Outreach → Email templates → "Purchase confirmation".
+ */
+class OrderCompleted extends TemplatedMail
 {
-    use Queueable;
-
-    public function __construct(public Order $order) {}
-
-    public function envelope(): Envelope
+    public function __construct(public Order $order)
     {
-        return new Envelope(subject: __('site.mail.order_subject', ['number' => $this->order->number], $this->order->locale));
+        parent::__construct(static::compose($order));
     }
 
-    public function content(): Content
+    public static function compose(Order $order): array
     {
-        return new Content(view: 'mail.order-completed');
+        $locale = $order->locale === 'en' ? 'en' : 'bn';
+        $previous = app()->getLocale();
+        app()->setLocale($locale);
+        try {
+            $product = $order->product ?? $order->plan?->product;
+            $licensed = $product ? $product->sellsLicense() : (bool) $order->plan?->requires_license;
+            $portal = $order->user?->magicLoginUrl($order->license_key ? 'portal.licenses' : 'portal.orders');
+            $download = $order->downloadUrl();
+            $note = $product ? $product->tr('download_note') : null;
+            $tr = fn (string $key, array $r = []) => __($key, $r, $locale);
+
+            $vars = [
+                'full_name' => $order->customer_name,
+                'customer_email' => $order->email,
+                'order_number' => $order->number,
+                'item' => $order->item_name,
+                'amount' => money($order->amount, $order->currency ?: 'BDT'),
+                'date' => ($order->paid_at ?? now())->translatedFormat('d M Y'),
+                'valid_until' => $order->license_expires_at?->translatedFormat('d M Y') ?? '',
+                'portal_url' => $portal ?: $order->statusUrl(),
+                'order_url' => $order->statusUrl(),
+                'invoice_url' => $order->invoiceUrl(),
+            ];
+
+            $blocks = function (array $p) use ($order, $licensed, $download, $note, $tr, $portal) {
+                $license = '';
+                if ($licensed && ! $order->isService()) {
+                    $license = $order->license_key
+                        ? EmailDesign::label(e($tr('site.order.license_key')), $p).EmailDesign::code(e($order->license_key), $p)
+                        : EmailDesign::box(e($tr('site.order.license_pending')), $p);
+                }
+                $downloadBox = $download
+                    ? EmailDesign::label(e($tr('site.mail.download_title')), $p).EmailDesign::p(e($tr('site.mail.download_text')), $p)
+                        .EmailDesign::button(e($tr('site.mail.download_button')).' ↓', e($download), $p)
+                        .($note ? EmailDesign::small(nl2br(e($note)), $p) : '')
+                    : '';
+                $rows = [e($tr('site.order.number')) => e($order->number), e($tr('site.order.amount')) => e(money($order->amount, $order->currency ?: 'BDT'))];
+                if ($order->license_expires_at) {
+                    $rows[e($tr('site.order.valid_until'))] = e($order->license_expires_at->translatedFormat('d M Y'));
+                }
+
+                return [
+                    'license_box' => $license,
+                    'download_box' => $downloadBox,
+                    'order_summary' => EmailDesign::rows($rows, $p).($portal ? EmailDesign::small(e($tr('site.mail.portal_note')), $p) : ''),
+                ];
+            };
+
+            return EmailTemplates::render('order_completed', $locale, $vars, $blocks);
+        } finally {
+            app()->setLocale($previous);
+        }
     }
 }

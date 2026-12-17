@@ -12,6 +12,7 @@ use App\Models\Plan;
 use App\Models\User;
 use App\Services\CartRecovery;
 use App\Services\EpsGateway;
+use App\Services\Mail\AccountMail;
 use App\Services\Marketing\Contacts;
 use App\Services\OrderFulfillment;
 use App\Services\Tracking;
@@ -193,6 +194,7 @@ class CheckoutController extends Controller
             Auth::login($user, true);
             TrackEvents::registered($user, 'checkout');
             $request->session()->regenerate();
+            AccountMail::registered($user, app()->getLocale());
         }
         // Profile fields the customer filled in at checkout fill gaps on the account.
         $user->fill(array_filter([

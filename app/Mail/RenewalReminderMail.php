@@ -3,12 +3,12 @@
 namespace App\Mail;
 
 use App\Models\License;
-use Illuminate\Mail\Mailable;
-use Illuminate\Mail\Mailables\Content;
-use Illuminate\Mail\Mailables\Envelope;
+use App\Services\Mail\EmailDesign;
+use App\Services\Mail\EmailTemplates;
 use Illuminate\Support\Str;
 
-class RenewalReminderMail extends Mailable
+/** "Your license ends soon": the text from Outreach → Templates inside the "License renewal reminder" design. */
+class RenewalReminderMail extends TemplatedMail
 {
     public string $lang;
 
@@ -16,6 +16,7 @@ class RenewalReminderMail extends Mailable
     {
         // The language of the customer's last order, Bangla otherwise.
         $this->lang = $license->order?->locale === 'en' ? 'en' : 'bn';
+        parent::__construct($this->compose());
     }
 
     protected function vars(): array
@@ -28,18 +29,27 @@ class RenewalReminderMail extends Mailable
         ];
     }
 
-    public function envelope(): Envelope
+    protected function compose(): array
     {
-        return new Envelope(subject: strtr(t(setting('license.renew_subject'), $this->lang), $this->vars()));
-    }
+        $l = $this->lang;
+        $vars = $this->vars();
+        $text = strtr(t(setting('license.renew_text'), $l), $vars);
+        $plans = $this->license->renewPlans();
+        $link = route('portal.license', $this->license->license_id).'#renew';
 
-    public function content(): Content
-    {
-        return new Content(view: 'mail.renewal', with: [
-            'l' => $this->lang, 'license' => $this->license,
-            'text' => strtr(t(setting('license.renew_text'), $this->lang), $this->vars()),
-            'plans' => $this->license->renewPlans(),
-            'link' => route('portal.license', $this->license->license_id).'#renew',
-        ]);
+        return EmailTemplates::render('license_expiring', $l, [
+            'full_name' => (string) $this->license->user?->name,
+            'customer_email' => (string) $this->license->user?->email,
+            'product' => (string) $vars['{product}'],
+            'license' => (string) $this->license->license_id,
+            'date' => (string) $vars['{date}'],
+            'days' => (string) max(0, (int) $this->license->daysLeft()),
+            'renew_url' => $link,
+        ], fn (array $p) => [
+            'message' => $text !== '' ? EmailDesign::p(nl2br(e($text)), $p) : '',
+            'renew_plans' => $plans->isNotEmpty() ? EmailDesign::rows($plans->mapWithKeys(fn ($plan) => [
+                e($plan->tr('name', $l)) => '<strong>'.e(money($plan->renewal_price_bdt ?: $plan->price_bdt)).'</strong>',
+            ])->all(), $p) : '',
+        ], ['subject' => strtr(t(setting('license.renew_subject'), $l), $vars) ?: null]);
     }
 }

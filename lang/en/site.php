@@ -83,6 +83,9 @@ return [
         'login' => 'Log in', 'register' => 'Create account', 'logout' => 'Log out', 'no_account' => 'New here?', 'have_account' => 'Already have an account?',
         'login_intro' => 'Access your licenses, invoices and renewals.', 'browse' => 'Browse products',
         'forgot' => 'Forgot password?', 'reset' => 'Reset password', 'reset_sent' => 'If that email exists, a reset link is on its way.', 'send_link' => 'Email me a reset link',
+        'verify_title' => 'Confirm your e-mail', 'verify_text' => 'We sent a confirmation link to :email. Open it to use your account. It can take a minute to arrive; check spam too.',
+        'verify_resend' => 'Send the link again', 'verify_sent' => 'A new confirmation link is on its way.', 'verified' => 'Thanks, your e-mail is confirmed.',
+        'verify_bad' => 'That confirmation link has expired or is not valid. Sign in and ask for a new one.', 'verify_wrong' => 'Use the e-mail address you signed up with.',
     ],
     'ui' => [
         'panel' => 'What a client sees each week', 'live' => ':n people on the shop now', 'example' => 'Example', 'report' => 'Campaign report', 'last7' => 'Last 7 days',

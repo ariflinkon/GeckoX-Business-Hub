@@ -395,9 +395,10 @@ class SmsGatewayTest extends TestCase
         $this->assertTrue($gateway->quietHours($day, 'email'));
         $this->assertFalse($gateway->quietHours($night, 'email'));
 
-        // The settings page has quiet hours in each channel's tab.
+        // Each channel's settings have their own quiet hours: WhatsApp and SMS here, e-mail on the e-mail page.
         $this->actingAs(User::factory()->create(['role' => 'admin']))->get('/panel/outreach-settings')->assertOk()
-            ->assertSeeInOrder(['Quiet hours', 'Quiet hours', 'Quiet hours']);
+            ->assertSeeInOrder(['Quiet hours', 'Quiet hours']);
+        $this->get('/panel/mail-settings')->assertOk()->assertSee('Quiet hours');
     }
 
     public function test_marketing_waits_out_quiet_hours_with_the_reason_shown_and_can_be_sent_now_or_deleted(): void
