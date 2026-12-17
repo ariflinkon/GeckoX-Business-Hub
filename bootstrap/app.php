@@ -2,8 +2,10 @@
 
 use App\Http\Middleware\CachePublicPage;
 use App\Http\Middleware\CaptureAttribution;
+use App\Http\Middleware\EnsureEmailIsVerifiedWhenRequired;
 use App\Http\Middleware\HandleRedirects;
 use App\Http\Middleware\SecurityHeaders;
+use App\Http\Middleware\SetCurrency;
 use App\Http\Middleware\SetLocale;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -22,9 +24,10 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->trustProxies(at: '*');
         $middleware->append(SecurityHeaders::class);
         // Pixel cookies are read server-side for Conversions API; keep them unencrypted.
-        $middleware->encryptCookies(except: ['_fbp', '_fbc', '_ttp', '_ga']);
-        $middleware->validateCsrfTokens(except: ['payment/eps/*', 'api/*', 'checkout/continue/*/stop', 'm/u/*']);
-        $middleware->appendToGroup('site', [HandleRedirects::class, SetLocale::class, CaptureAttribution::class, CachePublicPage::class]);
+        $middleware->encryptCookies(except: ['_fbp', '_fbc', '_ttp', '_ga', 'gx_currency']);
+        $middleware->validateCsrfTokens(except: ['payment/eps/*', 'api/*', 'checkout/continue/*/stop', 'm/u/*', 'promo/*']);
+        $middleware->alias(['verified.when_required' => EnsureEmailIsVerifiedWhenRequired::class]);
+        $middleware->appendToGroup('site', [HandleRedirects::class, SetLocale::class, SetCurrency::class, CaptureAttribution::class, CachePublicPage::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

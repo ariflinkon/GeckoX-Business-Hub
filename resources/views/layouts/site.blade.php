@@ -71,6 +71,7 @@
     @if(setting('general.show_chat_button'))
         @include('partials.chat-button')
     @endif
+    @include('partials.popups')
     @include('partials.track-events')
     @stack('scripts')
     {!! app(\App\Support\IconSprite::class)->render() !!}

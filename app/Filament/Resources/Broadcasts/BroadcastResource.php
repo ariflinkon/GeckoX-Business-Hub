@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Broadcasts;
 
 use App\Filament\Resources\Broadcasts\RelationManagers\RecipientsRelationManager;
+use App\Filament\Support\EmailDesignFields;
 use App\Filament\Support\Fields;
 use App\Models\Broadcast;
 use App\Models\Segment;
@@ -36,9 +37,9 @@ class BroadcastResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-paper-airplane';
 
-    protected static string|UnitEnum|null $navigationGroup = 'Outreach Hub';
+    protected static string|UnitEnum|null $navigationGroup = 'Outreach';
 
-    protected static ?int $navigationSort = 20;
+    protected static ?int $navigationSort = 10;
 
     protected static ?string $modelLabel = 'campaign';
 
@@ -65,11 +66,12 @@ class BroadcastResource extends Resource
                         ->icons(['email' => 'heroicon-o-envelope', 'sms' => 'heroicon-o-chat-bubble-left', 'whatsapp' => 'heroicon-o-chat-bubble-left-right']),
                     Select::make('segment_id')->label('Send to')->relationship('segment', 'name')->required()->live()
                         ->createOptionForm([TextInput::make('name')->required()])
-                        ->helperText(fn (Get $get) => ($s = Segment::find($get('segment_id'))) ? number_format(app(Audience::class)->query((array) $s->rules, $get('channel') === 'email' ? 'email' : 'sms')->count()).' people right now' : 'Make segments in Outreach Hub → Contacts → Segments.'),
+                        ->helperText(fn (Get $get) => ($s = Segment::find($get('segment_id'))) ? number_format(app(Audience::class)->query((array) $s->rules, $get('channel') === 'email' ? 'email' : 'sms')->count()).' people right now' : 'Make segments in Outreach → Contacts → Segments.'),
                 ]),
             ]),
             Section::make('E-mail')->columnSpanFull()->disabled($locked)->visible(fn (Get $get) => $get('channel') === 'email')
-                ->description('Placeholders: {name} (first name), {full_name}, {email}. An unsubscribe link and your address are added at the bottom.')->schema([
+                ->description('Placeholders: {name} (first name), {full_name}, {email}, {coupon}; for licenses, trials and orders also {product}, {date}, {days}, {link}. An unsubscribe link and your address are added at the bottom.')->schema([
+                    EmailDesignFields::make(),
                     Fields::text('subject', 'Subject', true),
                     Fields::text('preheader', 'Preview text (shown after the subject in the inbox)'),
                     Fields::rich('body', 'Message'),

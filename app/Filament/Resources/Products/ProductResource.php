@@ -114,8 +114,13 @@ class ProductResource extends Resource
                         Grid::make(4)->schema([
                             TextInput::make('price_bdt')->label('Price (৳)')->numeric()->required()->default(0)->prefix('৳'),
                             TextInput::make('compare_price_bdt')->label('Old price (৳, optional)')->numeric()->prefix('৳'),
-                            TextInput::make('price_usd')->label('Price for international visitors ($)')->numeric()->prefix('$'),
+                            TextInput::make('price_usd')->label('Price outside Bangladesh and India ($)')->numeric()->prefix('$'),
                             Select::make('billing_period')->options(['monthly' => 'Monthly', 'quarterly' => '3 months', 'half_yearly' => '6 months', 'yearly' => 'Yearly', 'lifetime' => 'Lifetime', 'one_time' => 'One-time'])->default('monthly')->required()->native(false),
+                        ]),
+                        Grid::make(4)->schema([
+                            TextInput::make('price_inr')->label('Price for India (₹, optional)')->numeric()->minValue(0)->prefix('₹')
+                                ->helperText('Empty = the Taka price converted with the rate in Payments.'),
+                            TextInput::make('compare_price_inr')->label('Old price (₹, optional)')->numeric()->minValue(0)->prefix('₹'),
                         ]),
                         Grid::make(2)->schema([
                             TextInput::make('deposit_percent')->label('Allow advance payment (%)')->numeric()->minValue(10)->maxValue(90)->suffix('%')

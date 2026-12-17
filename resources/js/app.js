@@ -368,3 +368,81 @@ document.querySelectorAll('[data-tabs]').forEach((root) => {
         panels.forEach((p) => { p.hidden = p.dataset.panel !== t.dataset.tab; });
     }));
 });
+
+// Popup campaigns (partials/popups): the first popup that fits this device, its schedule and how often it may show
+// appears on its trigger (page load, delay, scroll depth or exit intent). Views and clicks are counted with a beacon.
+(() => {
+    const popups = [...document.querySelectorAll('[data-popup]')];
+    if (!popups.length) return;
+    const store = (() => { try { localStorage.setItem('gx-t', '1'); localStorage.removeItem('gx-t'); return localStorage; } catch { return null; } })();
+    const mobile = matchMedia('(max-width: 767px)').matches;
+    const now = Date.now();
+    const seen = (el) => {
+        const id = el.dataset.popup, f = el.dataset.frequency;
+        if (f === 'always') return false;
+        if (f === 'session') { try { return sessionStorage.getItem('gx-popup-' + id) === '1'; } catch { return false; } }
+        const at = Number(store?.getItem('gx-popup-' + id) || 0);
+        if (!at) return false;
+        return f === 'once' || now - at < Number(el.dataset.days || 1) * 864e5;
+    };
+    const fits = (el) => {
+        const d = el.dataset.devices;
+        if ((d === 'mobile' && !mobile) || (d === 'desktop' && mobile)) return false;
+        if (el.dataset.starts && now < Number(el.dataset.starts)) return false;
+        if (el.dataset.ends && now > Number(el.dataset.ends)) return false;
+        return !seen(el);
+    };
+    const el = popups.find(fits);
+    if (!el) return;
+    const beacon = (type) => {
+        const body = new FormData(); body.append('type', type);
+        navigator.sendBeacon?.(el.dataset.hit, body) || fetch(el.dataset.hit, { method: 'POST', body, keepalive: true }).catch(() => {});
+    };
+    const remember = () => {
+        const id = el.dataset.popup;
+        try { sessionStorage.setItem('gx-popup-' + id, '1'); } catch {}
+        store?.setItem('gx-popup-' + id, String(Date.now()));
+    };
+    let shown = false;
+    const show = () => {
+        if (shown || document.querySelector('.gx-popup.is-open')) return;
+        shown = true;
+        el.hidden = false;
+        requestAnimationFrame(() => el.classList.add('is-open'));
+        if (el.dataset.style === 'modal') document.documentElement.classList.add('overflow-hidden');
+        remember();
+        beacon('view');
+        el.querySelector('[data-popup-close]')?.focus({ preventScroll: true });
+    };
+    const close = () => {
+        el.classList.remove('is-open');
+        document.documentElement.classList.remove('overflow-hidden');
+        setTimeout(() => { el.hidden = true; }, 250);
+    };
+    el.addEventListener('click', (e) => {
+        if (e.target.closest('[data-popup-close]')) close();
+        if (e.target.closest('[data-popup-click]')) beacon('click');
+    });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && el.classList.contains('is-open')) close(); });
+    const t = el.dataset.trigger;
+    if (t === 'load') show();
+    else if (t === 'scroll') {
+        const want = Number(el.dataset.scroll || 50) / 100;
+        const onScroll = () => {
+            const max = document.documentElement.scrollHeight - innerHeight;
+            if (max <= 0 || scrollY / max >= want) { removeEventListener('scroll', onScroll); show(); }
+        };
+        addEventListener('scroll', onScroll, { passive: true });
+    } else if (t === 'exit') {
+        // Desktop: the pointer leaves through the top of the window. Phones have no such moment: show after 20 s instead.
+        if (mobile) setTimeout(show, 20000);
+        else document.addEventListener('mouseout', (e) => { if (!e.relatedTarget && e.clientY <= 0) show(); });
+    } else setTimeout(show, Number(el.dataset.delay || 0) * 1000);
+})();
+
+// Checkout coupon: Enter in the code box applies it (instead of submitting the whole order).
+document.querySelectorAll('[data-coupon-input]').forEach((input) => input.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    document.querySelector('[data-coupon-apply]')?.click();
+}));

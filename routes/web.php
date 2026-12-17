@@ -5,16 +5,21 @@ use App\Http\Controllers\Admin\LicenseServerController;
 use App\Http\Controllers\Site\AccountController;
 use App\Http\Controllers\Site\CheckoutController;
 use App\Http\Controllers\Site\ContentController;
+use App\Http\Controllers\Site\EmailVerificationController;
 use App\Http\Controllers\Site\FormController;
 use App\Http\Controllers\Site\MarketingController;
 use App\Http\Controllers\Site\PageController;
 use App\Http\Controllers\Site\PortalController;
+use App\Http\Controllers\Site\PromoController;
 use App\Http\Controllers\Site\QuoteController;
 use App\Http\Controllers\Site\SearchController;
 use App\Http\Controllers\Site\SeoController;
 use App\Http\Controllers\Site\SetupController;
 use App\Http\Controllers\Site\SocialAuthController;
 use App\Http\Controllers\Site\SupportController;
+use App\Http\Middleware\SetCurrency;
+use App\Support\Currency;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 Route::get('sitemap.xml', [SeoController::class, 'sitemap'])->name('sitemap');
@@ -64,13 +69,21 @@ Route::middleware('site')->group(function () {
     Route::match(['get', 'post'], 'payment/eps/{status}', [CheckoutController::class, 'epsCallback'])
         ->whereIn('status', ['success', 'fail', 'cancel'])->name('payment.eps.callback');
 
-    Route::get('currency/{currency}', function (string $currency) {
-        session(['currency' => in_array($currency, ['BDT', 'USD'], true) ? $currency : null]);
+    // Popup campaigns: view / click counts, and a coupon applied from a popup (kept for the next checkout).
+    Route::post('promo/{popup}/hit', [PromoController::class, 'hit'])->whereNumber('popup')->middleware('throttle:60,1')->name('promo.hit');
+    Route::get('coupon/{code}', [PromoController::class, 'apply'])->where('code', '[A-Za-z0-9_\-]{1,40}')->middleware('throttle:30,1')->name('coupon.apply');
+
+    // ৳ / ₹ / $ switch: remembered in the session and a cookie (App\Support\Currency).
+    Route::get('currency/{currency}', function (Request $request, string $currency) {
+        if ($code = Currency::normalize($currency)) {
+            SetCurrency::remember($request, $code);
+        }
 
         return back();
     })->name('currency');
 
     Route::get('license-sso', LicensePanelSignInController::class)->middleware('throttle:20,1')->name('license-sso');
+    Route::get('renew/{license}', [PortalController::class, 'quickRenew'])->where('license', 'LIC-[A-Za-z0-9]+')->middleware('throttle:20,1')->name('renew.quick');
     Route::get('account/sign-in/{user}', [AccountController::class, 'magic'])->whereNumber('user')->middleware('throttle:10,1')->name('account.magic');
 
     Route::middleware('guest')->group(function () {
@@ -87,7 +100,14 @@ Route::middleware('site')->group(function () {
     // Google / Facebook send the person back here (also when already signed in on another tab).
     Route::get('auth/{provider}/callback', [SocialAuthController::class, 'callback'])->whereIn('provider', ['google', 'facebook'])->middleware('throttle:20,1')->name('social.callback');
 
+    // E-mail verification (only asked for when Outreach → Settings → Email requires it).
+    Route::get('email/verify/{id}/{hash}', [EmailVerificationController::class, 'verify'])->whereNumber('id')->middleware('throttle:10,1')->name('verification.verify');
     Route::middleware('auth')->group(function () {
+        Route::get('account/verify-email', [EmailVerificationController::class, 'notice'])->name('verification.notice');
+        Route::post('account/verify-email', [EmailVerificationController::class, 'resend'])->middleware('throttle:4,1')->name('verification.send');
+    });
+
+    Route::middleware(['auth', 'verified.when_required'])->group(function () {
         // Customer portal
         Route::get('account', [PortalController::class, 'dashboard'])->name('account.dashboard');
         Route::get('account/licenses', [PortalController::class, 'licenses'])->name('portal.licenses');
@@ -111,5 +131,5 @@ Route::middleware('site')->group(function () {
     });
 
     // Admin-built pages: /about, /contact, /studio, /technology, /privacy-policy, campaign landing pages…
-    Route::get('{slug}', [PageController::class, 'show'])->where('slug', '(?!admin|auth/|license-server|license-sso|livewire|filament|api/|uploads/|build/|storage/)[A-Za-z0-9\-_/]+')->name('page');
+    Route::get('{slug}', [PageController::class, 'show'])->where('slug', '(?!admin|auth/|coupon/|promo/|license-server|license-sso|livewire|filament|api/|uploads/|build/|storage/)[A-Za-z0-9\-_/]+')->name('page');
 });

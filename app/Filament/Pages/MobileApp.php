@@ -24,11 +24,13 @@ use UnitEnum;
  */
 class MobileApp extends Page
 {
+    protected static ?string $navigationParentItem = 'Settings';
+
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-device-phone-mobile';
 
-    protected static string|UnitEnum|null $navigationGroup = 'Settings';
+    protected static string|UnitEnum|null $navigationGroup = 'Outreach';
 
-    protected static ?int $navigationSort = 95;
+    protected static ?int $navigationSort = 62;
 
     protected static ?string $navigationLabel = 'Mobile app';
 
@@ -56,7 +58,7 @@ class MobileApp extends Page
                 ->modalHeading('Connect the GeckoX app')->modalWidth('md')->modalSubmitActionLabel('Show QR code')
                 ->schema([
                     Toggle::make('sms')->label('Also send SMS from this phone (its SIM)')->default(true)->live()
-                        ->helperText('Makes the phone an SMS sender in Outreach Hub → SMS & WhatsApp senders.'),
+                        ->helperText('Makes the phone an SMS sender in Outreach → Settings → SMS.'),
                     TextInput::make('sms_name')->label('SMS sender name')->default('Mobile phone')->maxLength(80)
                         ->visible(fn (Get $get) => (bool) $get('sms'))->required(fn (Get $get) => (bool) $get('sms')),
                 ])

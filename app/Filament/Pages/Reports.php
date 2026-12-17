@@ -17,7 +17,7 @@ class Reports extends Page
 {
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-chart-bar-square';
 
-    protected static string|UnitEnum|null $navigationGroup = 'Sales';
+    protected static string|UnitEnum|null $navigationGroup = 'Sales & Orders';
 
     protected static ?int $navigationSort = 0;
 

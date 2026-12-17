@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Filament\Pages\Settings\MailSettings;
 use App\Filament\Pages\Settings\SmsSettings;
 use App\Filament\Pages\Settings\TemplateSettings;
 use App\Filament\Resources\Automations\Pages\ListAutomations;
@@ -68,14 +69,20 @@ class OutreachHubTest extends TestCase
 
     public function test_settings_are_one_page_with_a_tab_per_channel(): void
     {
-        $this->get('/panel/outreach-settings')->assertOk()->assertSee('WhatsApp')->assertSee('SMS')->assertSee('E-mail');
+        // WhatsApp and SMS share one page; e-mail has its own page (Outreach → Settings → Email).
+        $this->get('/panel/outreach-settings')->assertOk()->assertSee('WhatsApp')->assertSee('SMS')->assertDontSee('data.marketing.provider');
         Livewire::test(SmsSettings::class)
             ->set('data.sms.whatsapp_per_minute', 2)
-            ->set('data.marketing.brevo_key', 'brevo-secret')
             ->call('save')->assertHasNoErrors();
         $this->assertEquals(2, setting('sms.whatsapp_per_minute'));
-        $this->assertSame('brevo-secret', Crypt::decryptString(setting('marketing.brevo_key_enc')));
-        $this->assertNull(setting('marketing.brevo_key'));
         $this->assertNotEmpty(setting('sms.templates.order_paid.text')); // other screens' values are kept
+
+        Livewire::test(MailSettings::class)
+            ->set('data.marketing.provider', 'providers')
+            ->set('data.mail.brevo_key', 'brevo-secret')
+            ->call('save')->assertHasNoErrors();
+        $this->assertSame('brevo-secret', Crypt::decryptString(setting('mail.brevo_key_enc')));
+        $this->assertNull(setting('mail.brevo_key'));
+        $this->assertEquals(2, setting('sms.whatsapp_per_minute')); // the SMS group is untouched
     }
 }

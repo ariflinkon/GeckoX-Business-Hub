@@ -75,7 +75,32 @@ class Renewals
         return (bool) $this->sms->template('license_expiring', $l->user->phone, [
             'product' => $l->product_name ?: $l->product_code,
             'date' => $l->expires_at->format('d M Y'),
-            'link' => route('portal.license', $l->license_id).'#renew',
+            'link' => $l->quickRenewUrl(),
         ], ['user' => $l->user, 'related' => $l]);
+    }
+
+    /**
+     * The license server says a license is about to end (license.expiring: 14, 7, 3 and 1 days before) or has ended
+     * (license.expired, trial.expired). The customer gets the e-mail and the SMS / WhatsApp template with a one-click
+     * renewal (or trial upgrade) link; each step goes out once, whether it came from here or from the daily run.
+     */
+    public function fromWebhook(License $l, string $type, array $data): array
+    {
+        $r = ['emails' => 0, 'texts' => 0];
+        if (! setting('license.webhook_reminders', true) || ! $l->user || ! $l->expires_at) {
+            return $r;
+        }
+        $days = $type === 'license.expiring' ? max(0, (int) ($data['days_left'] ?? $l->daysLeft() ?? 0)) : 0;
+        if (! $l->renewable() && ! $l->upgradeable()) {
+            return $r;
+        }
+        if (setting('license.renew_email', true) && $this->email($l, $days)) {
+            $r['emails']++;
+        }
+        if ($this->text($l, $days)) {
+            $r['texts']++;
+        }
+
+        return $r;
     }
 }

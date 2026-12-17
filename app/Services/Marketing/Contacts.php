@@ -29,11 +29,14 @@ class Contacts
             }
         };
 
-        User::created($safe(fn (self $c, User $u) => $u->role === 'admin' ? null : $c->touch(['email' => $u->email, 'phone' => $u->phone, 'name' => $u->name, 'user_id' => $u->id], 'account')));
+        User::created($safe(fn (self $c, User $u) => $u->role === 'admin' ? null : $c->touch(['email' => $u->email, 'phone' => $u->phone, 'name' => $u->name, 'company' => $u->company, 'user_id' => $u->id], 'account')));
+        // A corrected name or business on the account (portal profile, admin) reaches the contact too.
+        User::updated($safe(fn (self $c, User $u) => $u->role !== 'admin' && $u->wasChanged(['name', 'company'])
+            ? $c->touch(['email' => $u->email, 'name' => $u->name, 'company' => $u->company, 'user_id' => $u->id], 'account') : null));
         Subscriber::saved($safe(fn (self $c, Subscriber $s) => ($s->is_active ?? true)
             ? $c->touch(['email' => $s->email, 'locale' => $s->locale, 'opt_in' => true], 'subscriber')
             : (($contact = Contact::where('email', strtolower($s->email))->first()) ? $c->unsubscribe($contact) : null)));
-        Lead::created($safe(fn (self $c, Lead $l) => $c->touch(['email' => $l->email, 'phone' => $l->phone, 'name' => $l->name, 'locale' => $l->locale], 'lead')));
+        Lead::created($safe(fn (self $c, Lead $l) => $c->touch(['email' => $l->email, 'phone' => $l->phone, 'name' => $l->name, 'company' => $l->company, 'locale' => $l->locale], 'lead')));
         CheckoutCart::created($safe(fn (self $c, CheckoutCart $k) => $c->touch(['email' => $k->email, 'phone' => $k->phone, 'name' => $k->name, 'locale' => $k->locale, 'user_id' => $k->user_id], 'cart')));
         Order::saved($safe(function (self $c, Order $o) {
             if ($o->payment_status === 'paid' && $o->wasChanged('payment_status') || ($o->wasRecentlyCreated && $o->payment_status === 'paid')) {
@@ -45,7 +48,11 @@ class Contacts
     /**
      * Find or create the contact and merge what we learned.
      *
-     * @param  array{email?:?string, phone?:?string, name?:?string, locale?:?string, user_id?:?int, opt_in?:bool}  $d
+     * The person's name and their business are kept apart: "name" is always the person, "company" the business.
+     * A name from the account or an order (the person typed it themselves) replaces one from an enquiry or cart, and a
+     * name that only repeats the business name is replaced as soon as a real one is known.
+     *
+     * @param  array{email?:?string, phone?:?string, name?:?string, company?:?string, locale?:?string, user_id?:?int, opt_in?:bool}  $d
      */
     public function touch(array $d, ?string $source = null): ?Contact
     {
@@ -62,7 +69,18 @@ class Contacts
 
         $contact->email ??= $email;
         $contact->phone ??= $phone;
-        $contact->name = $contact->name ?: (mb_substr(trim((string) ($d['name'] ?? '')), 0, 120) ?: null);
+        $company = mb_substr(trim((string) ($d['company'] ?? '')), 0, 190) ?: null;
+        $name = mb_substr(trim((string) ($d['name'] ?? '')), 0, 120) ?: null;
+        if ($name && $company && self::same($name, $company)) {
+            $name = null;                               // the business name typed where the person's name belongs
+        }
+        $trusted = in_array($source, ['account', 'customer'], true);
+        if ($name && (! $contact->name || $trusted || self::same($contact->name, $contact->company ?? $company))) {
+            $contact->name = $name;
+        }
+        if ($company && (! $contact->company || $trusted)) {
+            $contact->company = $company;
+        }
         $contact->user_id ??= $d['user_id'] ?? null;
         if ($source) {
             $contact->sources = array_values(array_unique([...($contact->sources ?? []), $source]));
@@ -81,7 +99,7 @@ class Contacts
     /** A paid order: the buyer is a customer, with fresh totals. */
     public function recordOrder(Order $order): ?Contact
     {
-        $contact = $this->touch(['email' => $order->email, 'phone' => $order->phone, 'name' => $order->customer_name, 'locale' => $order->locale, 'user_id' => $order->user_id], 'customer');
+        $contact = $this->touch(['email' => $order->email, 'phone' => $order->phone, 'name' => $order->customer_name, 'company' => $order->company, 'locale' => $order->locale, 'user_id' => $order->user_id], 'customer');
         if (! $contact) {
             return null;
         }
@@ -93,6 +111,14 @@ class Contacts
         ])->save();
 
         return $contact;
+    }
+
+    /** Same text, ignoring case, spaces and punctuation ("Rahim Store" = "rahim store."). */
+    public static function same(?string $a, ?string $b): bool
+    {
+        $norm = fn (?string $v) => preg_replace('/[^\p{L}\p{N}]+/u', '', mb_strtolower(trim((string) $v)));
+
+        return $norm($a) !== '' && $norm($a) === $norm($b);
     }
 
     public function unsubscribe(Contact $contact, ?MarketingMessage $message = null): void
@@ -108,7 +134,7 @@ class Contacts
     public function backfill(): int
     {
         $before = Contact::count();
-        User::where('role', '!=', 'admin')->each(fn (User $u) => $this->touch(['email' => $u->email, 'phone' => $u->phone, 'name' => $u->name, 'user_id' => $u->id], 'account'));
+        User::where('role', '!=', 'admin')->each(fn (User $u) => $this->touch(['email' => $u->email, 'phone' => $u->phone, 'name' => $u->name, 'company' => $u->company, 'user_id' => $u->id], 'account'));
         Subscriber::where('is_active', true)->each(fn (Subscriber $s) => $this->touch(['email' => $s->email, 'locale' => $s->locale, 'opt_in' => true], 'subscriber'));
         Lead::query()->each(fn (Lead $l) => $this->touch(['email' => $l->email, 'phone' => $l->phone, 'name' => $l->name, 'locale' => $l->locale], 'lead'));
         CheckoutCart::query()->each(fn (CheckoutCart $k) => $this->touch(['email' => $k->email, 'phone' => $k->phone, 'name' => $k->name, 'locale' => $k->locale], 'cart'));

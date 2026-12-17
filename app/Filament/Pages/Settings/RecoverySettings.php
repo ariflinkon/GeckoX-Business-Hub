@@ -12,7 +12,7 @@ use Filament\Schemas\Components\Section;
 
 class RecoverySettings extends SettingsPage
 {
-    protected static string|\UnitEnum|null $navigationGroup = 'Sales';
+    protected static string|\UnitEnum|null $navigationGroup = 'Sales & Orders';
 
     protected static ?string $navigationParentItem = 'Product orders';
 

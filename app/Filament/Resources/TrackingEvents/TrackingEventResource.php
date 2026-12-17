@@ -20,7 +20,7 @@ class TrackingEventResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-signal';
 
-    protected static string|UnitEnum|null $navigationGroup = 'Ads & tracking';
+    protected static string|UnitEnum|null $navigationGroup = 'Outreach';
 
     protected static ?string $navigationParentItem = 'Ad Campaigns';
 

@@ -29,7 +29,7 @@ use Livewire\Attributes\Url;
 use UnitEnum;
 
 /**
- * Outreach Hub → Outbox: one outbox for every channel, with a switch for WhatsApp, SMS and e-mail
+ * Outreach → Outbox: one outbox for every channel, with a switch for WhatsApp, SMS and e-mail
  * (ajl's rule: never a separate outbox menu per channel).
  */
 class Outbox extends Page implements HasTable
@@ -38,7 +38,7 @@ class Outbox extends Page implements HasTable
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-inbox-stack';
 
-    protected static string|UnitEnum|null $navigationGroup = 'Outreach Hub';
+    protected static string|UnitEnum|null $navigationGroup = 'Outreach';
 
     protected static ?int $navigationSort = 40;
 

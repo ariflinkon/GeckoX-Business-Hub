@@ -28,10 +28,13 @@ return [
     // for the admin's "Update USD rate now" so a bad feed never reprices the shop overnight.
     'usd_rate' => [
         'sources' => [
-            'open.er-api.com' => ['url' => 'https://open.er-api.com/v6/latest/USD', 'path' => 'rates.BDT'],
-            'currency-api' => ['url' => 'https://latest.currency-api.pages.dev/v1/currencies/usd.json', 'path' => 'usd.bdt'],
-            'currency-api (jsDelivr)' => ['url' => 'https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/usd.json', 'path' => 'usd.bdt'],
+            'open.er-api.com' => ['url' => 'https://open.er-api.com/v6/latest/USD', 'path' => 'rates.BDT', 'inr_path' => 'rates.INR'],
+            'currency-api' => ['url' => 'https://latest.currency-api.pages.dev/v1/currencies/usd.json', 'path' => 'usd.bdt', 'inr_path' => 'usd.inr'],
+            'currency-api (jsDelivr)' => ['url' => 'https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/usd.json', 'path' => 'usd.bdt', 'inr_path' => 'usd.inr'],
         ],
+        // Sane range for Taka per Indian Rupee (the INR rate is derived from the same source as the dollar rate).
+        'inr_min' => 0.5,
+        'inr_max' => 5,
         'min' => 50,
         'max' => 500,
         'max_jump' => 0.15,
@@ -174,6 +177,14 @@ return [
             'usd_auto' => true,              // update usd_rate from the market every morning (see usd_rate below)
             'usd_rate_adjust' => 0,          // ৳ added to (or, if negative, taken from) the market rate
             'usd_round' => 'whole',          // whole ($39) | 99 ($38.99)
+            // Indian Rupees: visitors in India see ₹ (a plan's own ₹ price, else Taka converted with this rate).
+            'inr_enabled' => true,
+            'inr_rate' => 1.4,               // Taka per ₹1; updated with the dollar rate every morning when usd_auto is on
+            'inr_round' => 'whole',          // whole (₹999) | 9 (rounded up to end in 9: ₹1,299)
+            // Unpaid online orders are cancelled after this many minutes (like WooCommerce's "Hold stock"); 0 = never.
+            'unpaid_timeout_minutes' => 60,
+            // Keep a customer's first purchase price for their renewals, even after the public price goes up.
+            'grandfather_renewals' => false,
             'quote_valid_days' => 14,
             'quote_deposit' => 50,
             'quote_vat' => 0,
@@ -263,30 +274,32 @@ return [
             'bing_verification' => null,
             'noindex' => false,
         ],
-        // Marketing e-mail (Admin → Settings → Marketing e-mail). API keys are saved encrypted (*_key_enc).
+        // Campaign and automation e-mail (Outreach → Settings → Email).
         'marketing' => [
-            'provider' => 'smtp',            // smtp | brevo | sendlayer
+            'provider' => 'smtp',            // smtp (= same as order e-mail) | mailbox | php | providers
             'quiet_from' => null,            // no campaign or automation e-mails between these times (empty = any time)
             'quiet_to' => null,
-            'fallback' => null,              // used when the main service is at its limit
-            'from_email' => null,            // empty = MAIL_FROM_ADDRESS in .env
+            'fallback' => null,              // used when the main choice is at its limit
+            'from_email' => null,            // empty = the order e-mail From address
             'from_name' => null,
             'reply_to' => null,
-            // Hostinger mailboxes allow 1,000–3,000 e-mails a day; leave room for order e-mails.
+            // The website's own server (mailbox / PHP mail): Hostinger allows 1,000–3,000 a day; leave room for order e-mails.
             'smtp_per_minute' => 10,
             'smtp_per_day' => 700,
-            'brevo_per_minute' => 0,
-            'brevo_per_day' => 300,          // Brevo free plan
-            'sendlayer_per_minute' => 0,
-            'sendlayer_per_day' => 0,
             'track_opens' => true,
             'track_clicks' => true,
             'checkout_opt_in' => true,       // show "send me offers" on the order form (unticked)
         ],
+        // E-mail setup (Outreach → Settings → Email). API keys and the mailbox password are saved encrypted (*_enc).
         'mail' => [
+            'driver' => null,                // smtp | php | providers | env (empty = from the old "mailer" switch)
+            'providers' => [],               // per provider: enabled, priority, daily_limit, monthly_limit, contact_limit
             'admin_email' => 'hello@geckox.net',
             'notify_leads' => true,
             'notify_orders' => true,
+            'welcome_email' => true,         // instant "your account is ready" e-mail after sign-up
+            'require_verification' => false, // new accounts must confirm their e-mail before using the portal
+            'template_theme' => 'light',     // light | dark: the look of the built-in e-mail templates
         ],
         // One-click sign up / sign in. Ids and secrets are entered in Admin → Settings → Sign-in (secrets encrypted) or .env.
         'auth' => [

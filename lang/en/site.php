@@ -63,6 +63,12 @@ return [
         'sender' => 'Sender number', 'trx' => 'Transaction ID', 'total' => 'Total', 'secure' => 'Payments are processed by EPS, a Bangladesh Bank–licensed gateway.',
         'currency_note' => 'Prices in :currency.', 'currency' => 'Currency', 'free' => 'Free', 'billing' => 'Billing', 'license' => 'License delivered by email instantly after payment.',
         'unavailable' => 'Online payment is not configured yet. Please contact us to order.',
+        'locked_rate' => 'Your locked renewal rate', 'locked_rate_all' => 'Your special price', 'was' => 'Public price',
+        'charged_as' => 'About :shown. Charged as :bdt in Taka; your bank converts it.',
+        'extends' => 'You already have this product (:id, until :date). Paying adds :months to that license instead of buying a second one.',
+        'extends_no_date' => 'You already have this product (:id). Paying adds :months to that license instead of buying a second one.',
+        'new_license' => 'Buy a separate new license instead',
+        'upgrading' => 'Upgrading trial :id to a paid license',
     ],
     'order' => [
         'balance_due' => 'Balance due on delivery', 'invoice' => 'Download invoice', 'discount' => 'Discount',
@@ -73,7 +79,7 @@ return [
         'paid' => 'Payment received. Thank you!', 'pending' => 'Waiting for payment confirmation.',
         'manual_pending' => 'We received your payment details. We verify manual payments within a few working hours and email your license.',
         'manual_title' => 'Payment details received',
-        'failed' => 'Payment was not completed.', 'cancelled' => 'Payment was cancelled.', 'try_again' => 'Try again',
+        'failed' => 'Payment was not completed.', 'cancelled' => 'Payment was cancelled.', 'try_again' => 'Try again', 'pay_now' => 'Complete payment', 'order_again' => 'Start a new order', 'closed_reason' => ['superseded' => 'Replaced by a newer order.', 'unpaid_timeout' => 'Closed because it was not paid in time. You can order again any time.', 'gateway_cancel' => 'You left the payment page before paying.', 'gateway_fail' => 'The payment did not go through.'], 'shown_as' => 'Shown as :shown, charged :bdt',
         'copy' => 'Copy', 'copied' => 'Copied', 'manage' => 'Manage licenses', 'renew' => 'Renew',
         'statuses' => ['pending' => 'Pending', 'paid' => 'Paid', 'failed' => 'Failed', 'cancelled' => 'Cancelled', 'refunded' => 'Refunded', 'processing' => 'Processing', 'completed' => 'Completed'],
     ],
@@ -83,6 +89,9 @@ return [
         'login' => 'Log in', 'register' => 'Create account', 'logout' => 'Log out', 'no_account' => 'New here?', 'have_account' => 'Already have an account?',
         'login_intro' => 'Access your licenses, invoices and renewals.', 'browse' => 'Browse products',
         'forgot' => 'Forgot password?', 'reset' => 'Reset password', 'reset_sent' => 'If that email exists, a reset link is on its way.', 'send_link' => 'Email me a reset link',
+        'verify_title' => 'Confirm your e-mail', 'verify_text' => 'We sent a confirmation link to :email. Open it to use your account. It can take a minute to arrive; check spam too.',
+        'verify_resend' => 'Send the link again', 'verify_sent' => 'A new confirmation link is on its way.', 'verified' => 'Thanks, your e-mail is confirmed.',
+        'verify_bad' => 'That confirmation link has expired or is not valid. Sign in and ask for a new one.', 'verify_wrong' => 'Use the e-mail address you signed up with.',
     ],
     'ui' => [
         'panel' => 'What a client sees each week', 'live' => ':n people on the shop now', 'example' => 'Example', 'report' => 'Campaign report', 'last7' => 'Last 7 days',
@@ -101,7 +110,7 @@ return [
         'kind_device' => 'Activated on your computer or phone', 'kind_subscription' => 'Plan subscription',
         'delivery_text' => 'Licence key by email, the moment you pay', 'payment_text' => 'bKash, Nagad, Rocket or card', 'support_text' => 'Phone and WhatsApp, in Bangla or English',
     ],
-    'plans' => ['included' => 'What you get', 'if_monthly' => 'if paid monthly', 'usd_note' => 'Prices in US dollars. You pay the same amount in Taka through EPS, with any international card.'],
+    'plans' => ['inr_note' => 'Prices in Indian Rupees. You pay the same amount in Taka through EPS, with any international card.', 'included' => 'What you get', 'if_monthly' => 'if paid monthly', 'usd_note' => 'Prices in US dollars. You pay the same amount in Taka through EPS, with any international card.'],
     'products_menu' => [
         'all' => 'All products', 'all_desc' => 'Ready-made software on subscription. Licensed the moment you pay.',
         'other' => 'More products', 'see_all' => 'See all :count', 'filter_all' => 'All',
@@ -148,6 +157,7 @@ return [
         'payment' => 'We could not start the payment. Please try again or choose another method.',
     ],
     'invoice' => [
+        'charged_bdt' => 'Charged in Taka (Bangladesh)',
         'title' => 'Invoice', 'bill_to' => 'Billed to', 'item' => 'Item', 'amount' => 'Amount', 'paid' => 'Paid', 'reg' => 'Trade licence', 'basis' => 'BASIS membership', 'basis_short' => 'member no.',
         'note' => 'This invoice was generated electronically and is valid without a signature.', 'print' => 'Print or save as PDF',
     ],

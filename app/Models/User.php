@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\Mail\AccountMail;
 use Database\Factories\UserFactory;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Panel;
@@ -40,6 +41,12 @@ class User extends Authenticatable implements FilamentUser
     public function orders()
     {
         return $this->hasMany(Order::class)->latest();
+    }
+
+    /** This customer's own prices for plans (renewal rates kept after a price rise, special deals). */
+    public function customPrices()
+    {
+        return $this->hasMany(CustomerPrice::class);
     }
 
     /** Portal pages an order e-mail may sign the customer straight into. */
@@ -84,6 +91,12 @@ class User extends Authenticatable implements FilamentUser
     public function canBeDeletedBy(?self $by): bool
     {
         return $by && ! $by->is($this) && ! ($this->role === 'admin' && static::where('role', 'admin')->whereKeyNot($this->getKey())->doesntExist());
+    }
+
+    /** Password reset link in the site's own e-mail design (Outreach → Email templates → Password reset). */
+    public function sendPasswordResetNotification($token): void
+    {
+        AccountMail::passwordReset($this, $token);
     }
 
     public function isAdmin(): bool

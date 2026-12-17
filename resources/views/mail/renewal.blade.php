@@ -6,7 +6,7 @@
 @if($plans->isNotEmpty())
 <table>
     @foreach($plans as $p)
-        <tr><td>{{ $p->tr('name', $l) }}</td><td><strong>{{ money($p->renewal_price_bdt ?: $p->price_bdt) }}</strong></td></tr>
+        <tr><td>{{ $p->tr('name', $l) }}</td><td><strong>{{ $prices[$p->id] ?? money($p->renewal_price_bdt ?: $p->price_bdt) }}</strong></td></tr>
     @endforeach
 </table>
 @endif

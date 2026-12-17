@@ -42,7 +42,7 @@ class MobileAppController extends Controller
         $row = AppToken::with('user')->where('pairing_code_hash', SmsDevice::hashToken(SmsDevice::normalizeCode($data['code'])))
             ->where('pairing_expires_at', '>', now())->first();
         if (! $row || ! $row->user?->isAdmin()) {
-            return $this->error('BAD_CODE', 'This code is wrong or has expired. Show a new QR in the admin (Settings → Mobile app).', 422);
+            return $this->error('BAD_CODE', 'This code is wrong or has expired. Show a new QR in the admin (Outreach → Settings → Mobile app).', 422);
         }
         $token = 'gxapp_'.Str::random(48);
         $row->forceFill([
@@ -272,7 +272,7 @@ class MobileAppController extends Controller
     }
 
     /**
-     * GET /api/app/v1/campaigns?channel=whatsapp|sms|email&range= — the channel's numbers (as in Outreach Hub → Reports)
+     * GET /api/app/v1/campaigns?channel=whatsapp|sms|email&range= — the channel's numbers (as in Outreach → Reports)
      * and each campaign with its own numbers.
      */
     public function campaigns(Request $request)
@@ -320,7 +320,7 @@ class MobileAppController extends Controller
             return $this->error('NOT_PENDING', 'This order does not need a payment.', 409);
         }
         if (! $sms->enabled($channel)) {
-            return $this->error('CHANNEL_OFF', ($channel === 'sms' ? 'SMS' : 'WhatsApp').' sending is switched off in Outreach Hub → Settings.', 422);
+            return $this->error('CHANNEL_OFF', ($channel === 'sms' ? 'SMS' : 'WhatsApp').' sending is switched off in Outreach → Settings.', 422);
         }
         $site = t(setting('general.site_name'), 'bn') ?: config('app.name');
         $text = $site.': '.$order->customer_name.', আপনার অর্ডার '.$order->number.' ('.mb_substr((string) $order->item_name, 0, 60).') — '

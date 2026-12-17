@@ -5,7 +5,9 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\License;
 use App\Models\User;
+use App\Services\CustomerNames;
 use App\Services\LicenseSync;
+use App\Services\Renewals;
 use App\Services\StoreApi;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
@@ -15,7 +17,9 @@ use Throwable;
 /**
  * Receives signed events from the License Panel (activation, renewal, suspension, expiry…).
  * Answers 2xx quickly; anything else is retried by the panel with back-off.
- * The handler is deliberately simple: on any event it re-reads that customer's licenses.
+ * The handler is deliberately simple: on any event it re-reads that customer's licenses. Expiry events
+ * (license.expiring at 14/7/3/1 days, license.expired, trial.expired) also send the renewal reminders, and
+ * customer.sync_requested sends the listed customers' profiles back to the panel.
  */
 class LicenseWebhookController extends Controller
 {
@@ -49,6 +53,15 @@ class LicenseWebhookController extends Controller
             return response()->noContent();
         }
 
+        // The panel asks for fresh customer profiles (its "sync customers" button): send them again with PUT /customers.
+        if ($type === 'customer.sync_requested') {
+            $ids = collect((array) ($event['data']['customers'] ?? []))->map(fn ($c) => preg_match('/^u(\d+)$/', (string) ($c['external_id'] ?? ''), $m) ? (int) $m[1] : null)->filter()->take(100)->all();
+            $sent = app(CustomerNames::class)->push($ids);
+            DB::table('license_webhook_events')->where('event_id', $id)->update(['processed_at' => now(), 'updated_at' => now(), 'error' => $sent < count($ids) ? ($sent.' of '.count($ids).' sent') : null]);
+
+            return response()->noContent();
+        }
+
         $user = preg_match('/^u(\d+)$/', $externalId, $m) ? User::find((int) $m[1]) : null;
         try {
             if ($user) {
@@ -59,6 +72,12 @@ class LicenseWebhookController extends Controller
                     License::where('user_id', $user->id)->where('license_id', $event['data']['license_id'])->delete();
                 }
                 $sync->refresh($user);
+                // Expiry pipeline: reminders with a one-click renewal (or trial upgrade) link, at the customer's own price.
+                $licenseId = (string) ($event['data']['license']['license_id'] ?? $event['data']['license_id'] ?? '');
+                if (in_array($type, ['license.expiring', 'license.expired', 'trial.expired'], true) && $licenseId !== ''
+                    && ($license = License::where('user_id', $user->id)->where('license_id', $licenseId)->first())) {
+                    app(Renewals::class)->fromWebhook($license, $type, (array) ($event['data'] ?? []));
+                }
             }
             DB::table('license_webhook_events')->where('event_id', $id)->update(['processed_at' => now(), 'updated_at' => now()]);
         } catch (Throwable $e) {

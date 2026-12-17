@@ -61,6 +61,8 @@ class Plans extends Dataset
             Field::money('price_bdt')->required(),
             Field::money('compare_price_bdt'),
             Field::money('price_usd'),
+            Field::money('price_inr'),
+            Field::money('compare_price_inr'),
             $software ? Field::money('renewal_price_bdt') : null,
             Field::choice('billing_period', self::PERIODS),
             Field::int('duration_days'),

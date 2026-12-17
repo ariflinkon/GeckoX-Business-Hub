@@ -5,10 +5,13 @@ namespace App\Http\Controllers\Site;
 use App\Http\Controllers\Controller;
 use App\Models\License;
 use App\Models\Order;
+use App\Models\Plan;
 use App\Services\LicenseSync;
+use App\Services\Pricing;
 use App\Services\StoreApi;
 use App\Services\StoreApiException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rules\Password;
@@ -78,12 +81,46 @@ class PortalController extends Controller
             }
         }
 
+        $renewPlans = $license->renewPlans();
+        $upgradePlans = $license->upgradePlans();
+        // Prices in the visitor's currency, with the customer's own (e.g. kept renewal) price when they have one.
+        $pricing = app(Pricing::class);
+        $quotes = $renewPlans->mapWithKeys(fn (Plan $p) => [$p->id => $pricing->quote($p, $user, true)])->all()
+            + $upgradePlans->mapWithKeys(fn (Plan $p) => [$p->id => $pricing->quote($p, $user, false)])->all();
+
         return view('portal.license', [
             'user' => $user,
             'license' => $license,
-            'renewPlans' => $license->renewPlans(),
+            'renewPlans' => $renewPlans,
+            'upgradePlans' => $upgradePlans,
+            'quotes' => $quotes,
             'orders' => Order::where('user_id', $user->id)->where(fn ($q) => $q->where('renew_license_id', $license->license_id)->orWhere('id', $license->order_id))->latest()->get(),
         ]);
+    }
+
+    /**
+     * One-click renewal link from a reminder (e-mail, SMS, WhatsApp): signs the customer in and opens checkout for the
+     * renewal, or for a trial the upgrade. Signed, valid 30 days, and void once the password changes (like the order e-mail link).
+     */
+    public function quickRenew(Request $request, string $licenseId)
+    {
+        $license = License::with('user')->where('license_id', strtoupper($licenseId))->firstOrFail();
+        $user = $license->user;
+        if (! $request->hasValidSignature() || ! $user || $user->isStaff() || ! hash_equals($user->magicHash(), (string) $request->query('h'))) {
+            return redirect()->route('login')->with('status', __('site.mail.magic_expired'));
+        }
+        if (Auth::id() !== $user->id) {
+            Auth::login($user, true);
+            $request->session()->regenerate();
+        }
+        if ($license->upgradeable() && ($plan = $license->upgradePlans()->first())) {
+            return redirect()->route('checkout.show', ['plan' => $plan->id, 'upgrade' => $license->license_id]);
+        }
+        if ($plan = $license->bestRenewPlan()) {
+            return redirect()->route('checkout.show', ['plan' => $plan->id, 'renew_license' => $license->license_id]);
+        }
+
+        return redirect()->route('portal.license', $license->license_id);
     }
 
     public function resetKey(Request $request, string $licenseId)

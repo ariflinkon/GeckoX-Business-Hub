@@ -34,17 +34,26 @@
                 @elseif($state === 'manual_pending')
                     <p class="text-muted">{{ __('site.order.manual_pending') }}</p>
                 @elseif(in_array($state, ['failed', 'cancelled']))
-                    <a href="{{ $order->quote ? $order->quote->url().'#pay' : ($order->plan_id ? route('checkout.show', $order->plan_id) : url('/')) }}" class="btn btn-dark">{{ __('site.order.try_again') }}</a>
+                    @if($order->cancel_reason)<p class="mb-4 text-muted">{{ __('site.order.closed_reason.'.$order->cancel_reason) }}</p>@endif
+                    <div class="flex flex-wrap gap-3">
+                        <a href="{{ $order->reorderUrl() }}" class="btn btn-dark">{{ __('site.order.try_again') }}</a>
+                    </div>
                 @else
+                    {{-- Unpaid online order: never a dead end, the customer can pay it or start again with every payment option. --}}
                     <p class="text-muted">{{ __('site.order.pending') }}</p>
+                    @if($order->canBePaidOnline() && ! $order->quote_id)
+                        <div class="mt-5 flex flex-wrap gap-3">
+                            <a href="{{ $order->reorderUrl() }}" class="btn btn-dark">{{ __('site.order.order_again') }}</a>
+                        </div>
+                    @endif
                 @endif
 
                 <dl class="mt-8 grid gap-4 border-t border-line pt-6 sm:grid-cols-2 text-sm">
                     <div><dt class="text-muted text-sm">{{ __('site.order.number') }}</dt><dd class="font-semibold">{{ $order->number }}</dd></div>
-                    <div><dt class="text-muted text-sm">{{ __('site.order.amount') }}</dt><dd class="font-semibold">{{ money($order->amount, $order->currency) }}</dd></div>
+                    <div><dt class="text-muted text-sm">{{ __('site.order.amount') }}</dt><dd class="font-semibold">{{ money($order->shown(), $order->shownCurrency()) }}@if($order->shownInOtherCurrency())<span class="block text-xs font-normal text-muted">{{ __('site.order.shown_as', ['shown' => money($order->shown(), $order->shownCurrency()), 'bdt' => money($order->amount)]) }}</span>@endif</dd></div>
                     <div class="sm:col-span-2"><dt class="text-muted text-sm">{{ __('site.pages.products') }}</dt><dd class="font-semibold">@if($order->plan){{ $order->plan->product?->tr('name') ?? $order->item_name }} · {{ $order->plan->tr('name') }}@else{{ $order->item_name }}@endif</dd></div>
                     @if($order->license_expires_at)<div><dt class="text-muted text-sm">{{ __('site.order.valid_until') }}</dt><dd class="font-semibold">{{ bn_digits($order->license_expires_at->translatedFormat('d M Y')) }}</dd></div>@endif
-                    @if((float) $order->discount > 0)<div><dt class="text-muted text-sm">{{ __('site.order.discount') }}</dt><dd class="font-semibold">−{{ money($order->discount) }} ({{ $order->coupon_code }})</dd></div>@endif
+                    @if((float) $order->discount > 0)<div><dt class="text-muted text-sm">{{ __('site.order.discount') }}</dt><dd class="font-semibold">−{{ money($order->shown('discount'), $order->shownCurrency()) }} ({{ $order->coupon_code }})</dd></div>@endif
                     @if((float) $order->balance_due > 0)<div><dt class="text-muted text-sm">{{ __('site.order.balance_due') }}</dt><dd class="font-semibold">{{ money($order->balance_due) }}</dd></div>@endif
                     <div><dt class="text-muted text-sm">{{ __('site.order.status') }}</dt><dd class="font-semibold">{{ __('site.order.statuses.'.$order->payment_status) }}</dd></div>
                 </dl>

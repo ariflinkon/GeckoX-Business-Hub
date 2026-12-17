@@ -24,7 +24,7 @@ class UsdRate
             return ['ok' => false, 'message' => 'Automatic exchange rate is off.'];
         }
 
-        [$market, $source] = $this->market();
+        [$market, $source, $inrPerUsd] = $this->market();
         if ($market === null) {
             Log::warning('USD rate: no source answered with a usable BDT rate; the rate was left as it is.');
 
@@ -41,13 +41,17 @@ class UsdRate
             return ['ok' => false, 'message' => "The new rate ৳{$rate} is far from the current ৳{$old}, so it was not applied automatically."];
         }
 
+        // Taka per Rupee from the same source (Taka per dollar ÷ Rupees per dollar), kept only inside its sane range.
+        $inr = $inrPerUsd ? round($market / $inrPerUsd, 4) : null;
+        $inrOk = $inr !== null && $inr >= (float) config('geckox.usd_rate.inr_min', 0.5) && $inr <= (float) config('geckox.usd_rate.inr_max', 5);
+
         $this->save(['usd_rate' => $rate, 'usd_rate_market' => $market, 'usd_rate_source' => $source,
-            'usd_rate_checked_at' => now()->toIso8601String(), 'usd_rate_held' => null]);
+            'usd_rate_checked_at' => now()->toIso8601String(), 'usd_rate_held' => null] + ($inrOk ? ['inr_rate' => $inr] : []));
 
         return ['ok' => true, 'rate' => $rate, 'market' => $market, 'source' => $source, 'message' => "৳{$rate} for \$1 (market ৳{$market}, {$source})."];
     }
 
-    /** @return array{0: ?float, 1: ?string} the first source's BDT-per-USD rate inside the sane range */
+    /** @return array{0: ?float, 1: ?string, 2: ?float} the first source's BDT-per-USD rate inside the sane range, and its INR-per-USD rate */
     protected function market(): array
     {
         [$min, $max] = [(float) config('geckox.usd_rate.min', 50), (float) config('geckox.usd_rate.max', 500)];
@@ -61,11 +65,13 @@ class UsdRate
                 continue;
             }
             if ($v >= $min && $v <= $max) {
-                return [round($v, 2), (string) $name];
+                $inr = isset($src['inr_path']) ? (float) data_get($res->json(), $src['inr_path']) : 0.0;
+
+                return [round($v, 2), (string) $name, $inr > 0 ? $inr : null];
             }
         }
 
-        return [null, null];
+        return [null, null, null];
     }
 
     /** Writes only these keys into the payment group (the rest stays as the admin saved it). */

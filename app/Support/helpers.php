@@ -1,5 +1,6 @@
 <?php
 
+use App\Support\Currency;
 use App\Support\Settings;
 
 if (! function_exists('setting')) {
@@ -53,26 +54,19 @@ if (! function_exists('bn_digits')) {
 }
 
 if (! function_exists('current_currency')) {
+    /** BDT, INR or USD for this visitor (see App\Support\Currency for the rules). */
     function current_currency(): string
     {
-        if (! setting('payment.usd_enabled', true)) {
-            return 'BDT';
-        }
+        $request = request();
 
-        // 1. the visitor's own choice (৳ / $ switch)  2. their country: Bangladesh → Taka, anywhere else → dollars
-        // 3. country unknown: Bangla pages in Taka, English pages in dollars
-        if ($chosen = session('currency')) {
-            return $chosen;
-        }
-        $country = request()->attributes->get('country');
-        if (request()->attributes->get('bot')) {
-            return 'BDT';                       // search engines index the Bangladesh prices
-        }
-        if ($country) {
-            return $country === 'BD' ? 'BDT' : 'USD';
-        }
+        return $request->attributes->get('currency') ?: Currency::resolve($request);
+    }
+}
 
-        return is_bn() ? 'BDT' : 'USD';
+if (! function_exists('currency_symbol')) {
+    function currency_symbol(string $currency): string
+    {
+        return Currency::symbol($currency);
     }
 }
 
@@ -80,11 +74,13 @@ if (! function_exists('money')) {
     function money(float|int|string|null $amount, string $currency = 'BDT'): string
     {
         $amount = (float) $amount;
+        $negative = $amount < 0;
+        $amount = abs($amount);
         $decimals = fmod($amount, 1.0) == 0.0 ? 0 : 2;
         if ($currency === 'USD') {
-            return '$'.number_format($amount, $decimals);
+            return ($negative ? '-' : '').'$'.number_format($amount, $decimals);
         }
-        // South-Asian grouping: 1,25,000
+        // South-Asian grouping, used for both Taka and Rupees: 1,25,000
         $int = (string) (int) floor($amount);
         $last3 = substr($int, -3);
         $rest = substr($int, 0, -3);
@@ -93,7 +89,7 @@ if (! function_exists('money')) {
             $formatted .= '.'.str_pad((string) round(fmod($amount, 1.0) * 100), 2, '0', STR_PAD_LEFT);
         }
 
-        return '৳'.bn_digits($formatted);
+        return ($negative ? '-' : '').($currency === 'INR' ? '₹'.$formatted : '৳'.bn_digits($formatted));
     }
 }
 

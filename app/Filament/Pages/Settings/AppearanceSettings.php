@@ -15,13 +15,15 @@ use Filament\Schemas\Components\Section;
 
 class AppearanceSettings extends SettingsPage
 {
+    protected static string|\UnitEnum|null $navigationGroup = 'Website & Content';
+
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-swatch';
 
     protected static ?string $navigationLabel = 'Theme & colours';
 
     protected static ?string $title = 'Theme & colours';
 
-    protected static ?int $navigationSort = 2;
+    protected static ?int $navigationSort = 20;
 
     public static function group(): string
     {

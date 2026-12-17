@@ -5,10 +5,12 @@ use App\Models\SmsDevice;
 use App\Models\TrackingEvent;
 use App\Services\CartRecovery;
 use App\Services\CatalogSync;
+use App\Services\CustomerNames;
 use App\Services\FontKit;
 use App\Services\Marketing\Campaigns;
 use App\Services\Marketing\Contacts;
 use App\Services\OrderFulfillment;
+use App\Services\OrderLifecycle;
 use App\Services\Renewals;
 use App\Services\SmsGateway;
 use App\Services\StoreApi;
@@ -24,7 +26,7 @@ Artisan::command('inspire', function () {
 
 Artisan::command('geckox:sync-catalog', function (CatalogSync $sync, StoreApi $api) {
     if (! $api->configured()) {
-        return $this->warn('Store API key not set (Admin → Settings → License server).');
+        return $this->warn('Store API key not set (Admin → System Settings → License server).');
     }
     $s = $sync->run();
     $this->info("Products: {$s['created']} new, {$s['updated']} updated, {$s['hidden']} hidden · plans: {$s['plans_created']} new");
@@ -33,6 +35,22 @@ Artisan::command('geckox:sync-catalog', function (CatalogSync $sync, StoreApi $a
 Artisan::command('geckox:retry-licenses', function (OrderFulfillment $f) {
     $this->info($f->retryPending().' license deliveries completed on retry');
 })->purpose('Retry paid orders whose license could not be delivered');
+
+Artisan::command('orders:cancel-expired-pending', function (OrderLifecycle $orders) {
+    if (! $orders->timeout()) {
+        return $this->line('Unpaid orders are never cancelled automatically (Admin → Payments → "Cancel unpaid orders after" is 0).');
+    }
+    $r = $orders->expire();
+    $this->info("Unpaid orders older than {$orders->timeout()} minutes: {$r['cancelled']} cancelled, {$r['paid']} found paid at EPS");
+})->purpose('Cancel online orders left unpaid longer than the timeout in Admin → Payments (like WooCommerce)');
+
+Artisan::command('geckox:fix-customer-names {--dry-run : Only list what would change} {--no-push : Do not send corrected profiles to the license server} {--all : Send every customer with a license or paid order to the license server}', function (CustomerNames $names) {
+    $r = $names->fix(dryRun: (bool) $this->option('dry-run'), push: ! $this->option('no-push'), pushAll: (bool) $this->option('all'));
+    foreach ($r['changes'] as $line) {
+        $this->line($line);
+    }
+    $this->info(($this->option('dry-run') ? 'Would fix' : 'Fixed')." {$r['users']} accounts and {$r['contacts']} contacts; {$r['pushed']} sent to the license server".($r['failed'] ? ", {$r['failed']} failed" : '').'.');
+})->purpose('One-time clean-up: keep the person\'s name and the business name apart on accounts, contacts and the license server');
 
 Artisan::command('geckox:sms-maintain', function (SmsGateway $sms) {
     $r = $sms->maintain();
@@ -77,6 +95,7 @@ $task('geckox:whatsapp')->everyMinute()->withoutOverlapping(5);
 $task('geckox:marketing')->everyMinute()->withoutOverlapping();
 $task('geckox:cart-recovery')->everyFiveMinutes()->withoutOverlapping();
 $task('geckox:retry-licenses')->everyTenMinutes()->withoutOverlapping();
+$task('orders:cancel-expired-pending')->everyFiveMinutes()->withoutOverlapping();
 $task('geckox:sync-catalog')->hourly()->withoutOverlapping()
     ->when(fn () => (bool) setting('license.auto_sync_catalog', true) && setting('license.driver', 'store') === 'store');
 $task('geckox:usd-rate')->dailyAt('06:00')->timezone($tz)->withoutOverlapping()

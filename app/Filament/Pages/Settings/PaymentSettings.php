@@ -21,7 +21,7 @@ use Throwable;
 
 class PaymentSettings extends SettingsPage
 {
-    protected static string|\UnitEnum|null $navigationGroup = 'Sales';
+    protected static string|\UnitEnum|null $navigationGroup = 'Sales & Orders';
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-credit-card';
 
@@ -70,7 +70,7 @@ class PaymentSettings extends SettingsPage
                     Fields::text('instructions', 'Instructions'),
                 ])->defaultItems(0)->collapsible(),
             ]),
-            Section::make('Quotations')->description('Starting values for every new quotation (Sales → Quotations). You can change them on each quotation.')->schema([
+            Section::make('Quotations')->description('Starting values for every new quotation (Sales & Orders → Service orders → Quotations). You can change them on each quotation.')->schema([
                 Grid::make(3)->schema([
                     TextInput::make('quote_valid_days')->label('Valid for (days)')->numeric()->minValue(1)->maxValue(365),
                     TextInput::make('quote_deposit')->label('Advance to start (%)')->numeric()->minValue(0)->maxValue(100)->helperText('0 = full payment up front.'),
@@ -91,6 +91,22 @@ class PaymentSettings extends SettingsPage
                     TextInput::make('usd_rate_adjust')->label('Add to the market rate (৳)')->numeric()->step('0.01')->prefix('৳')->minValue(-50)->maxValue(50)
                         ->visible(fn (Get $get) => (bool) $get('usd_auto'))->helperText('For example 2 to cover card conversion fees. Use a minus number to go below the market. 0 = market rate.'),
                     Select::make('usd_round')->label('Round converted prices')->options(['whole' => 'Up to whole dollars ($39)', '99' => 'To .99 ($38.99)'])->native(false),
+                ]),
+                Toggle::make('inr_enabled')->label('Show prices in Indian Rupees (₹) to visitors in India')
+                    ->helperText('Bangladesh → ৳ Taka, India → ₹ Rupees, every other country → $ dollars. A plan\'s own ₹ price wins; otherwise the Taka price is converted. Checkout still charges the Taka amount.'),
+                Grid::make(2)->schema([
+                    TextInput::make('inr_rate')->label('Exchange rate (৳ for ₹1)')->numeric()->minValue(0)->step('0.0001')->prefix('৳')
+                        ->disabled(fn (Get $get) => (bool) $get('usd_auto'))
+                        ->helperText(fn (Get $get) => $get('usd_auto') ? 'Updated each morning together with the dollar rate.' : 'Used for plans without their own ₹ price. 0 = those plans show in Taka.'),
+                    Select::make('inr_round')->label('Round converted ₹ prices')->options(['whole' => 'Up to whole rupees (₹1,286)', '9' => 'Up to a price ending in 9 (₹1,289)'])->native(false),
+                ]),
+            ]),
+            Section::make('Unpaid orders and renewal prices')->schema([
+                Grid::make(2)->schema([
+                    TextInput::make('unpaid_timeout_minutes')->label('Cancel unpaid online orders after (minutes)')->numeric()->minValue(0)->maxValue(10080)->suffix('min')
+                        ->helperText('Like WooCommerce: an EPS order not paid in this time is cancelled (EPS is asked once more first). Customers can always order again; a new order also closes their older unpaid order for the same plan. Manual bKash/Nagad orders wait for you. 0 = never.'),
+                    Toggle::make('grandfather_renewals')->label('Keep each customer\'s first purchase price for their renewals')
+                        ->helperText('After a first paid purchase, its price is saved as the customer\'s renewal rate (Users → edit → Custom prices), so a later price rise does not reach existing customers. You can change or switch off each one.'),
                 ]),
             ]),
         ];

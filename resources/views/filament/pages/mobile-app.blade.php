@@ -43,7 +43,7 @@
             @empty
                 <p>No phone connected yet.</p>
             @endforelse
-            <p style="margin-top:.9rem;font-size:.8rem">Lost a phone? Disconnect it here, and unpair it in Outreach Hub → SMS & WhatsApp senders.</p>
+            <p style="margin-top:.9rem;font-size:.8rem">Lost a phone? Disconnect it here, and unpair it in Outreach → Settings → SMS.</p>
         </div>
     </div>
 </x-filament-panels::page>
