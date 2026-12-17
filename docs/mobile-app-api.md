@@ -1,6 +1,6 @@
 # GeckoX mobile app: business API
 
-**সংক্ষেপে (বাংলা):** অ্যাডমিনে **Settings → Mobile app → Connect a phone** চাপুন, অ্যাপে QR স্ক্যান করুন। অ্যাপে প্রোডাক্ট ও সার্ভিস অর্ডার, কাস্টমার, সেলস রিপোর্ট আর WhatsApp/SMS/ই-মেইল ক্যাম্পেইন রিপোর্ট দেখা যায়, পেন্ডিং অর্ডার অনুমোদন আর নতুন অর্ডার তৈরি করা যায়। একই QR চাইলে ফোনটিকে SMS পাঠানোর ফোনও বানায়। এক অ্যাপে একাধিক ওয়েবসাইট যুক্ত করা যায়। ফোন হারালে ওই পেজে Disconnect চাপুন।
+**সংক্ষেপে (বাংলা):** অ্যাডমিনে **Outreach → Channel Settings → SMS → Connect a phone** চাপুন, অ্যাপে QR স্ক্যান করুন। অ্যাপে প্রোডাক্ট ও সার্ভিস অর্ডার, কাস্টমার, সেলস রিপোর্ট আর WhatsApp/SMS/ই-মেইল ক্যাম্পেইন রিপোর্ট দেখা যায়, পেন্ডিং অর্ডার অনুমোদন আর নতুন অর্ডার তৈরি করা যায়। একই QR চাইলে ফোনটিকে SMS পাঠানোর ফোনও বানায়। এক অ্যাপে একাধিক ওয়েবসাইট যুক্ত করা যায়। ফোন হারালে ওই পেজে Disconnect চাপুন।
 
 The Android app lives in `android-app/` (Kotlin + Compose). GitHub Actions (`.github/workflows/android-app.yml`) builds the APK.
 The SMS side uses [sms-gateway-api.md](sms-gateway-api.md); this page is the business side.

@@ -5,11 +5,14 @@ namespace App\Services\Marketing;
 use App\Models\Automation;
 use App\Models\Broadcast;
 use App\Models\Contact;
+use App\Models\EmailTemplate;
 use App\Models\Lead;
 use App\Models\License;
 use App\Models\MarketingMessage;
+use App\Models\MessageTemplate;
 use App\Models\Order;
 use App\Models\Quote;
+use App\Models\User;
 use App\Services\Mail\EmailDesign;
 use App\Services\Mail\EmailHtml;
 use App\Services\Mail\EmailTemplateLibrary;
@@ -23,6 +26,9 @@ use Throwable;
  * scheduled campaigns start, automations pick up whoever is due, and queued messages go out
  * as fast as the e-mail service limits allow. SMS and WhatsApp are handed to the own gateway,
  * which has its own per-phone limits, quiet hours and STOP list.
+ *
+ * Every message can come from Outreach → Templates: an e-mail design (the text written in the campaign goes in its
+ * {content}) or an SMS / WhatsApp text (used when the campaign has no own text).
  */
 class Campaigns
 {
@@ -78,8 +84,10 @@ class Campaigns
             ->orderByRaw('automation_id is null')->orderBy('id')->limit(500)->get()
             ->each(function (MarketingMessage $m) use (&$texts) {
                 $source = $m->broadcast ?? $m->automation;
-                $text = $source ? $this->shorten($this->fill((string) t($source->sms_text, $m->contact->locale), $m), $m) : '';
-                $queued = $m->contact->phone && $text !== '' ? $this->sms->queue($m->contact->phone, $text, 'marketing', ['channel' => $m->channel, 'related' => $m, 'user' => $m->contact->user_id]) : null;
+                $text = $source ? $this->shorten($this->textFor($source, $m), $m) : '';
+                // Order confirmations and renewal reminders are service notices: they skip quiet hours and the marketing footer.
+                $purpose = $m->automation?->isService() ? 'transactional' : 'marketing';
+                $queued = $m->contact->phone && $text !== '' ? $this->sms->queue($m->contact->phone, $text, $purpose, ['channel' => $m->channel, 'related' => $m, 'user' => $m->contact->user_id]) : null;
                 $m->forceFill($queued
                     ? ['status' => 'sent', 'provider' => $m->channel, 'provider_id' => $queued->uuid, 'sent_at' => now()]
                     : ['status' => 'skipped', 'error' => 'No number, empty text, gateway off or the person replied STOP'])->save();
@@ -106,7 +114,7 @@ class Campaigns
     {
         $contact = $m->contact;
         $source = $m->broadcast ?? $m->automation;
-        if (! $source || ! $contact?->email || $contact->unsubscribed_at) {
+        if (! $source || ! $contact?->email || ($contact->unsubscribed_at && ! ($source instanceof Automation && $source->isService()))) {
             $m->forceFill(['status' => 'skipped', 'error' => 'Unsubscribed or no e-mail'])->save();
 
             return false;
@@ -139,14 +147,17 @@ class Campaigns
         $extra = $this->refVars($m, $locale);
         $coupon = (string) ($source->coupon_code ?? '');
 
-        // A ready-made or edited design (Outreach → Email templates); the message written here goes in its {content}.
-        $key = (string) ($source->email_template ?? '');
-        if ($key !== '' && isset(EmailTemplateLibrary::keys()[$key])) {
+        // A ready-made or own design (Outreach → Templates → Email); the message written here goes in its {content}.
+        $key = (string) ($source->template ?? '');
+        if ($key !== '' && (isset(EmailTemplateLibrary::keys()[$key]) || EmailTemplate::active($key))) {
+            $license = $this->refLicense($m);
             $out = EmailTemplates::render($key, $locale === 'bn' ? 'bn' : 'en', [
                 'full_name' => $m->contact->name, 'customer_email' => (string) $m->contact->email, 'coupon' => strtoupper($coupon), 'link' => url('/'),
-            ] + $extra, fn (array $p) => [
+            ] + $extra + ['renew_url' => $extra['link'] ?? url('/')], fn (array $p) => [
                 'content' => $body,
+                'message' => $body,
                 'coupon_box' => EmailTemplates::couponBox($coupon, $p, $locale),
+                'renew_plans' => $license ? RenewalOffer::block($license, $locale, $p) : '',
                 'unsubscribe_footer' => EmailTemplates::unsubscribeFooter($unsubscribe, $pixel, $p, $locale),
             ], ['subject' => $subject !== '' ? $subject : null, 'preheader' => $preheader !== '' ? $preheader : null]);
             [$subject, $html] = [$out['subject'], $out['html']];
@@ -173,6 +184,14 @@ class Campaigns
         return [$subject, $html, $text];
     }
 
+    /** The license a message is about (license and trial automations), if any. */
+    protected function refLicense(MarketingMessage $m): ?License
+    {
+        [$type, $id] = array_pad(explode('-', (string) $m->ref, 3), 2, null);
+
+        return $type === 'license' && $id ? License::with(['user', 'order', 'product.category'])->find((int) $id) : null;
+    }
+
     /**
      * Placeholders that come from what the message is about (its "ref"): a license (expiry reminders, trials),
      * an order (after purchase), an enquiry or a quotation.
@@ -184,13 +203,16 @@ class Campaigns
         $date = fn ($d) => $d ? $d->translatedFormat('d M Y') : '';
 
         return match ($type) {
-            'license' => ($l = License::with('user')->find($id)) ? [
+            'license' => ($l = $this->refLicense($m)) ? [
                 'product' => (string) ($l->product_name ?: $l->product_code), 'license' => (string) $l->license_id,
                 'date' => $date($l->expires_at), 'days' => (string) max(0, (int) $l->daysLeft()),
-                'link' => route('portal.license', $l->license_id).($l->type === 'trial' ? '' : '#renew'),
+                'category' => (string) $l->product?->category?->tr('name', $locale),
+                'link' => RenewalOffer::link($l),
             ] : [],
-            'order' => ($o = Order::with('plan.product')->find($id)) ? [
+            'order' => ($o = Order::with('plan.product.category')->find($id)) ? [
                 'product' => (string) ($o->plan?->product?->tr('name', $locale) ?: $o->item_name), 'order_number' => (string) $o->number,
+                'item' => (string) $o->item_name, 'amount' => money($o->amount, $o->currency ?: 'BDT'),
+                'category' => (string) $o->plan?->product?->category?->tr('name', $locale),
                 'link' => route('account.dashboard'),
             ] : [],
             'quote' => ($q = Quote::find($id)) ? ['quote_number' => (string) $q->number, 'link' => $q->url()] : [],
@@ -239,6 +261,29 @@ class Campaigns
         return strtr($text, ['{name}' => e($first), '{first_name}' => e($first), '{full_name}' => e($c->name ?: $first), '{email}' => e((string) $c->email)]);
     }
 
+    /**
+     * The SMS / WhatsApp text of one message: the campaign's own text, or else its template from Outreach → Templates,
+     * with every placeholder filled (name, coupon, site, and what the message is about: product, date, link …).
+     */
+    public function textFor(Broadcast|Automation $source, MarketingMessage $m): string
+    {
+        $locale = $m->contact->locale === 'en' ? 'en' : 'bn';
+        $text = trim((string) t($source->sms_text, $locale));
+        if ($text === '') {
+            $text = MessageTemplate::textFor($m->channel ?: $source->channel, $source->template, $locale);
+        }
+        if ($text === '') {
+            return '';
+        }
+        $text = $this->fill($text, $m);
+        $vars = $m->exists || $m->ref ? $this->refVars($m, $locale) : [];
+
+        return html_entity_decode(EmailTemplates::fillText($text, EmailTemplates::globals($vars + [
+            'full_name' => (string) $m->contact->name, 'customer_email' => (string) $m->contact->email,
+            'coupon' => strtoupper((string) ($source->coupon_code ?? '')), 'link' => url('/'),
+        ], $locale)), ENT_QUOTES);
+    }
+
     /** Send a sample to the admin. The sample is not counted in the campaign. */
     public function test(Broadcast|Automation $source, string $to): array
     {
@@ -247,7 +292,11 @@ class Campaigns
         $m = new MarketingMessage(['channel' => $channel, 'token' => 'test']);
         $m->setRelation('contact', $contact);
         if ($channel !== 'email') {
-            $queued = $this->sms->queue($to, $this->fill((string) t($source->sms_text), $m), 'transactional', ['channel' => $channel, 'force' => true]);
+            $text = $this->textFor($source, $m);
+            if ($text === '') {
+                return ['ok' => false, 'error' => 'There is no text: write one or pick a template'];
+            }
+            $queued = $this->sms->queue($to, $text, 'transactional', ['channel' => $channel, 'force' => true]);
 
             return ['ok' => (bool) $queued, 'error' => $queued ? null : 'Not a valid number'];
         }
@@ -284,7 +333,8 @@ class Campaigns
 
     protected function reachable(Automation $a)
     {
-        $q = Contact::query()->whereNull('unsubscribed_at');
+        // Service messages (payment confirmation, renewal reminders) still reach people who opted out of offers.
+        $q = Contact::query()->when(! $a->isService(), fn ($q) => $q->whereNull('unsubscribed_at'));
 
         return $a->channel === 'email' ? $q->whereNotNull('email') : $q->whereNotNull('phone');
     }
@@ -362,6 +412,22 @@ class Campaigns
         return $this->queueRefs($a, $licenses->map(fn (License $l) => [$l->user?->email, $l->user_id, 'license-'.$l->id.$suffix($l)])->all());
     }
 
+    /** A license changed on the License Panel (webhook): queue the license and trial reminders now; the next run sends them. */
+    public function licenseChanged(): int
+    {
+        $n = 0;
+        Automation::where('is_active', true)->whereIn('trigger', ['trial_started', 'trial_expiring', 'trial_expired', 'license_expiring', 'license_expired'])->get()
+            ->each(function (Automation $a) use (&$n) {
+                try {
+                    $n += $this->licenseTrigger($a);
+                } catch (Throwable $e) {
+                    report($e);
+                }
+            });
+
+        return $n;
+    }
+
     protected function leadFollowUp(Automation $a): int
     {
         $leads = Lead::query()->whereIn('status', ['new', 'contacted'])->whereNotNull('email')
@@ -394,6 +460,10 @@ class Campaigns
             }
             $done[$ref] = true;
             $c = $this->reachable($a)->where(fn ($q) => $q->where('email', strtolower((string) $email))->when($userId, fn ($q) => $q->orWhere('user_id', $userId)))->first();
+            if (! $c && $a->isService() && $a->channel === 'email' && $email) {
+                // A license holder who is not on the contact list yet still gets their service e-mail (renewal reminder).
+                $c = $this->contacts->touch(['email' => $email, 'user_id' => $userId, 'name' => $userId ? User::whereKey($userId)->value('name') : null], 'customer');
+            }
             $pairs[] = [$c?->id, $ref];
         }
 

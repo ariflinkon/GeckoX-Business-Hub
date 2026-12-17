@@ -140,5 +140,5 @@ Answer: `{ "ok": true, "stored": 1, "actions": ["unsubscribed"] }`.
 
 - Tables: `sms_devices`, `sms_messages`, `sms_inbox`, `sms_optouts`.
 - Code: `App\Services\SmsGateway` (queue, claim, report, receive, maintain), `App\Http\Controllers\Api\SmsDeviceController`.
-- The website queues SMS with `app(SmsGateway::class)->queue($phone, $text, 'transactional')` or from an admin template with `->template('order_paid', $phone, [...])`.
+- The website queues SMS with `app(SmsGateway::class)->queue($phone, $text, 'transactional')`; payment confirmations, renewal reminders and other lifecycle texts are automations (Outreach → Campaigns → Automations) that use the SMS and WhatsApp templates in Outreach → Templates.
 - Cron (every minute) runs `geckox:sms-maintain`: re-queues unreported claims and expires old messages.

@@ -44,7 +44,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->scoped(IconSprite::class);
         // Registered after Filament's own binding, so the panel uses the lighter asset list.
         $this->app->scoped(AssetManager::class, fn () => new LeanAssetManager);
-        // The admin's mail setup (Outreach → Settings → Email: SMTP, PHP mail or the five API providers with
+        // The admin's mail setup (Outreach → Channel Settings → Email: SMTP, PHP mail or the five API providers with
         // failover), read only when the site first sends mail.
         $this->app->afterResolving('mail.manager', function ($mail) {
             MailSetup::register($mail);

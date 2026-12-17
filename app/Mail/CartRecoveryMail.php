@@ -3,12 +3,13 @@
 namespace App\Mail;
 
 use App\Models\CheckoutCart;
+use App\Services\CartRecovery;
 use App\Services\Mail\EmailDesign;
 use App\Services\Mail\EmailTemplates;
 
 /**
- * An abandoned-checkout reminder. Step 1, 2 and 3 each have their own design (gentle nudge, value & support, last call
- * with coupon) in Outreach → Email templates; the subject and text written in Sales → Cart recovery go inside it.
+ * An abandoned-checkout reminder. Each step uses an e-mail template from Outreach → Templates (by default steps 1, 2
+ * and 3: gentle nudge, value & support, last call with coupon); the subject and text written in the step go inside it.
  */
 class CartRecoveryMail extends TemplatedMail
 {
@@ -24,17 +25,18 @@ class CartRecoveryMail extends TemplatedMail
     {
         $locale = $cart->locale === 'en' ? 'en' : 'bn';
         $bn = $locale === 'bn';
-        $n = min(3, max(1, (int) $cart->step + 1));
+        $key = (string) ($step['email_template'] ?? '') ?: CartRecovery::defaultTemplate((int) $cart->step);
         $plain = collect($vars)->mapWithKeys(fn ($v, $k) => [trim($k, '{}') => (string) $v])->all();
         $subject = strtr((string) t($step['subject'] ?? null, $locale), $vars);
         $text = strtr((string) t($step['text'] ?? null, $locale), $vars);
         $coupon = (string) ($step['coupon'] ?? '');
 
-        return EmailTemplates::render('cart_reminder_'.$n, $locale, ['full_name' => $cart->name, 'customer_email' => $cart->email] + $plain, function (array $p) use ($cart, $locale, $bn, $text, $coupon) {
+        return EmailTemplates::render($key, $locale, ['full_name' => $cart->name, 'customer_email' => $cart->email] + $plain, function (array $p) use ($cart, $locale, $bn, $text, $coupon) {
             $stop = '<a href="'.e($cart->stopUrl()).'" style="color:'.$p['muted'].'">'.($bn ? 'বন্ধ করুন' : 'Stop them').'</a>';
 
             return [
                 'message' => $text !== '' ? EmailDesign::p(nl2br(e($text)), $p) : '',
+                'content' => $text !== '' ? EmailDesign::p(nl2br(e($text)), $p) : '',
                 'cart_summary' => EmailDesign::rows([
                     $bn ? 'প্রোডাক্ট' : 'Product' => '<strong>'.e($cart->plan->product->tr('name', $locale)).'</strong>',
                     $bn ? 'প্ল্যান' : 'Plan' => e($cart->plan->tr('name', $locale)),

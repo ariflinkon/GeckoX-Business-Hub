@@ -21,7 +21,7 @@ use Throwable;
  */
 class EmailProviders
 {
-    /** Defaults: free-plan limits (all editable in Outreach → Settings → Email). 0 = no limit. API keys are saved encrypted as mail.<secret>_enc. */
+    /** Defaults: free-plan limits (all editable in Outreach → Channel Settings → Email). 0 = no limit. API keys are saved encrypted as mail.<secret>_enc. */
     public const PROVIDERS = [
         'brevo' => ['label' => 'Brevo', 'daily' => 300, 'monthly' => 9000, 'contacts' => 2000, 'secrets' => ['brevo_key']],
         'sender' => ['label' => 'Sender.net', 'daily' => 150, 'monthly' => 4000, 'contacts' => 2500, 'secrets' => ['sender_key']],

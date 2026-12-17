@@ -4,7 +4,7 @@ namespace Tests\Feature;
 
 use App\Filament\Resources\Users\Pages\EditUser;
 use App\Filament\Resources\Users\RelationManagers\CustomPricesRelationManager;
-use App\Mail\RenewalReminderMail;
+use App\Models\Automation;
 use App\Models\CheckoutCart;
 use App\Models\Contact;
 use App\Models\CustomerPrice;
@@ -13,6 +13,7 @@ use App\Models\Order;
 use App\Models\Plan;
 use App\Models\Product;
 use App\Models\User;
+use App\Services\Marketing\Campaigns;
 use App\Services\Marketing\Contacts;
 use App\Services\OrderFulfillment;
 use App\Services\OrderLifecycle;
@@ -266,17 +267,26 @@ class OrdersRenewalsPricingTest extends TestCase
         $json = ['license_id' => $license->license_id, 'product' => 'PSEM', 'type' => 'term', 'status' => 'active', 'term_months' => 12, 'expires_at' => now()->addDays(7)->timestamp];
         Http::fake(['license.test/*' => Http::response(['ok' => true, 'licenses' => [$json]])]);
 
+        Automation::where('trigger', 'license_expiring')->delete();
+        $a = Automation::create(['name' => 'Renewal reminder: 7 days before', 'trigger' => 'license_expiring', 'delay_days' => 7, 'channel' => 'email',
+            'template' => 'license_expiring', 'is_active' => true, 'subject' => ['en' => '', 'bn' => ''], 'body' => ['en' => '', 'bn' => '']]);
+
         $body = json_encode(['id' => 'evt_exp7', 'type' => 'license.expiring', 'data' => ['customer' => ['external_id' => 'u'.$user->id], 'license' => $json, 'days_left' => 7]]);
         $ts = (string) time();
         $server = ['HTTP_X_GX_TIMESTAMP' => $ts, 'HTTP_X_GX_SIGNATURE' => hash_hmac('sha256', $ts.'.'.$body, 'hook-secret'), 'CONTENT_TYPE' => 'application/json'];
         $this->call('POST', '/api/license/webhook', [], [], [], $server, $body)->assertNoContent();
 
-        $link = null;
-        Mail::assertSent(RenewalReminderMail::class, function (RenewalReminderMail $m) use (&$link) {
-            $link = $m->link;
-
-            return str_contains(implode(' ', $m->prices), '1,500') && str_contains($m->rendered['html'], e($m->link));
-        });
+        // The webhook queues the reminder (the license holder is reached even without being on the list); the next run sends it.
+        $m = $a->messages()->firstOrFail();
+        $this->assertSame('license-'.$license->id.'-'.$license->fresh()->expires_at->format('ymd'), $m->ref);
+        app(Campaigns::class)->tick();
+        $this->assertSame('sent', $m->fresh()->status);
+        [, $html] = app(Campaigns::class)->render($a, $m->fresh());
+        $this->assertStringContainsString('1,500', $html);
+        // Links are click-tracked; the tracked link leads to the one-click renewal.
+        $this->assertSame(1, preg_match('#href="([^"]*%2Frenew%2F[^"]*)"#', $html, $found), 'one-click renewal link');
+        parse_str((string) parse_url(html_entity_decode($found[1]), PHP_URL_QUERY), $query);
+        $link = $query['u'];
         auth()->logout();
         $this->get($link)->assertRedirect(route('checkout.show', ['plan' => $this->yearly->id, 'renew_license' => $license->license_id]));
         $this->assertAuthenticatedAs($user);

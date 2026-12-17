@@ -2,10 +2,10 @@
 
 namespace Tests\Feature;
 
-use App\Filament\Pages\Settings\MailSettings;
+use App\Filament\Pages\Settings\ChannelSettings;
 use App\Filament\Resources\Automations\Pages\ListAutomations;
-use App\Filament\Resources\EmailTemplates\Pages\EditEmailTemplate;
-use App\Filament\Resources\EmailTemplates\Pages\ListEmailTemplates;
+use App\Filament\Resources\Templates\Pages\EditTemplate;
+use App\Filament\Resources\Templates\Pages\ListTemplates;
 use App\Mail\TemplatedMail;
 use App\Models\Automation;
 use App\Models\EmailTemplate;
@@ -202,16 +202,16 @@ class EmailSystemTest extends TestCase
         Filament::setCurrentPanel(Filament::getPanel('admin'));
         Mail::fake();
 
-        $this->get('/panel/email-templates')->assertOk()->assertSee('Purchase confirmation')->assertSee('Cart reminder');
+        $this->get('/panel/outreach-templates?tab=email')->assertOk()->assertSee('Purchase confirmation')->assertSee('Cart reminder');
         $record = EmailTemplate::where('key', 'order_completed')->firstOrFail();
-        $this->get('/panel/email-templates/'.$record->id.'/edit')->assertOk()->assertSee('Preview');
+        $this->get('/panel/outreach-templates/'.$record->id.'/edit')->assertOk()->assertSee('Preview');
 
-        Livewire::test(EditEmailTemplate::class, ['record' => $record->id])
+        Livewire::test(EditTemplate::class, ['record' => $record->id])
             ->fillForm(['theme' => 'dark', 'html.en' => '<p class="gx-p">Thanks {name}, order {order_number}.</p>'])
             ->call('save')->assertHasNoFormErrors();
         $this->assertSame('dark', $record->fresh()->theme);
 
-        Livewire::test(ListEmailTemplates::class)
+        Livewire::test(ListTemplates::class)->set('activeTab', 'email')
             ->callTableAction('test', $record, ['to' => 'me@example.com', 'locale' => 'en'])->assertHasNoTableActionErrors();
         Mail::assertSent(TemplatedMail::class, fn (TemplatedMail $m) => $m->hasTo('me@example.com') && str_contains($m->rendered['html'], 'Thanks'));
     }
@@ -220,10 +220,10 @@ class EmailSystemTest extends TestCase
     {
         $this->actingAs(User::factory()->create(['role' => 'admin']));
         Filament::setCurrentPanel(Filament::getPanel('admin'));
-        $this->get('/panel/email-templates')->assertOk(); // creates the rows
+        $this->get('/panel/outreach-templates?tab=email')->assertOk(); // creates the rows
         app(EmailTemplateTransfer::class)->importHtml('account_welcome', '<p>Own design</p>');
 
-        Livewire::test(MailSettings::class)->set('data.mail.template_theme', 'dark')->call('save')->assertHasNoErrors();
+        Livewire::test(ChannelSettings::class)->set('data.mail.template_theme', 'dark')->call('save')->assertHasNoErrors();
 
         $this->assertSame('dark', EmailTemplate::where('key', 'order_completed')->value('theme'));
         $this->assertSame('light', EmailTemplate::where('key', 'account_welcome')->value('theme'));
@@ -234,14 +234,21 @@ class EmailSystemTest extends TestCase
         $this->actingAs(User::factory()->create(['role' => 'admin']));
         Filament::setCurrentPanel(Filament::getPanel('admin'));
 
-        Livewire::test(ListAutomations::class)->callAction('presets', ['presets' => array_keys(Automation::PRESETS)])->assertHasNoActionErrors();
-        $this->assertSame(count(Automation::PRESETS), Automation::whereNotNull('email_template')->count());
-        $this->assertSame(0, Automation::whereNotNull('email_template')->where('is_active', true)->count());
+        $all = ['channels' => ['email', 'sms', 'whatsapp'], 'presets' => array_keys(Automation::PRESETS)];
+        $active = Automation::where('is_active', true)->count(); // renewal reminders that were already on stay on
+        Livewire::test(ListAutomations::class)->callAction('presets', $all)->assertHasNoActionErrors();
+        $emailOnly = count(array_filter(Automation::PRESETS, fn ($p) => ! isset($p['channels']) || in_array('email', $p['channels'], true)));
+        $this->assertSame($emailOnly, Automation::where('channel', 'email')->whereNotNull('template')->count());
+        $this->assertSame(count(Automation::PRESETS), Automation::where('channel', 'sms')->whereNotNull('template')->count());
+        $this->assertSame(count(Automation::PRESETS), Automation::where('channel', 'whatsapp')->whereNotNull('template')->count());
+        $this->assertSame($active, Automation::where('is_active', true)->count());
         $this->assertTrue(Automation::where('trigger', 'license_expiring')->where('delay_days', 1)->exists());
+        $this->assertTrue(Automation::where('channel', 'sms')->where('trigger', 'after_purchase')->where('delay_days', 0)->where('template', 'order_completed')->exists());
 
         // Adding them again changes nothing.
-        Livewire::test(ListAutomations::class)->callAction('presets', ['presets' => array_keys(Automation::PRESETS)]);
-        $this->assertSame(count(Automation::PRESETS), Automation::whereNotNull('email_template')->count());
+        $before = Automation::count();
+        Livewire::test(ListAutomations::class)->callAction('presets', $all);
+        $this->assertSame($before, Automation::count());
     }
 
     public function test_cart_reminders_have_three_different_angles(): void
@@ -259,7 +266,7 @@ class EmailSystemTest extends TestCase
         $license = License::create(['user_id' => $user->id, 'license_id' => 'LIC-EXP1', 'product_code' => 'PSEM', 'type' => 'term',
             'status' => 'active', 'expires_at' => now()->addDays(2)]);
         $a = Automation::create(['name' => 'License ends in 3 days', 'trigger' => 'license_expiring', 'delay_days' => 3, 'channel' => 'email',
-            'email_template' => 'license_expiring_soon', 'is_active' => true, 'subject' => ['en' => '', 'bn' => ''], 'body' => ['en' => '', 'bn' => '']]);
+            'template' => 'license_expiring_soon', 'is_active' => true, 'subject' => ['en' => '', 'bn' => ''], 'body' => ['en' => '', 'bn' => '']]);
         Mail::fake();
 
         app(Campaigns::class)->tick();

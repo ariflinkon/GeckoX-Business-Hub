@@ -1,18 +1,15 @@
 <?php
 
-namespace App\Filament\Pages\Settings;
+namespace App\Filament\Pages\Settings\Concerns;
 
 use App\Filament\Support\Fields;
 use App\Mail\AdminNotification;
 use App\Mail\Transports\ProviderChainTransport;
 use App\Models\EmailTemplate;
-use App\Models\Setting;
 use App\Services\Mail\EmailDesign;
 use App\Services\Mail\EmailProviders;
 use App\Services\Mail\MailSetup;
 use App\Services\Marketing\Sender;
-use App\Support\Settings;
-use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Select;
@@ -22,6 +19,7 @@ use Filament\Forms\Components\Toggle;
 use Filament\Forms\Components\ToggleButtons;
 use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Actions;
+use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Text;
@@ -33,34 +31,17 @@ use Illuminate\Support\Facades\Mail;
 use Throwable;
 
 /**
- * Outreach → Settings → Email: everything about sending e-mail in one place.
+ * The Email tab of Outreach → Channel Settings: everything about sending e-mail in one place.
  *  - which service sends order / account e-mail: own mailbox (SMTP), PHP mail(), or five API providers (Brevo,
  *    Sender.net, Mailjet, Mailtrap, Resend) in priority order, each with daily, monthly and unique-contact limits and
  *    automatic failover (ported from the Shebafile store);
- *  - which service sends campaigns and automations, with its own limits, tracking and quiet hours;
+ *  - which service sends campaigns and automations, with its own sender, limits, tracking and quiet hours;
  *  - account e-mails (welcome, e-mail verification), the look of the built-in templates, the DNS spam check and
  *    admin notifications.
  * Values live in the "mail" and "marketing" settings groups; passwords and API keys are saved encrypted.
  */
-class MailSettings extends MultiGroupSettingsPage
+trait ConfiguresEmail
 {
-    protected static ?string $navigationParentItem = 'Settings';
-
-    protected static string|\UnitEnum|null $navigationGroup = 'Outreach';
-
-    protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-envelope';
-
-    protected static ?string $navigationLabel = 'E-mail';
-
-    protected static ?string $title = 'E-mail';
-
-    protected static ?int $navigationSort = 61;
-
-    public static function groups(): array
-    {
-        return ['mail', 'marketing'];
-    }
-
     public static function driverOptions(): array
     {
         return [
@@ -81,9 +62,9 @@ class MailSettings extends MultiGroupSettingsPage
         ];
     }
 
-    public function mount(): void
+    /** E-mail values as the form shows them: the effective driver, provider limits, campaign service choices. */
+    protected function mountEmail(): void
     {
-        parent::mount();
         $this->data['mail']['driver'] = MailSetup::driver();
         foreach (EmailProviders::all() as $key => $p) {
             $this->data['mail']['providers'][$key] = ['enabled' => $p['enabled'], 'priority' => $p['priority'], 'daily_limit' => $p['daily'], 'monthly_limit' => $p['monthly'], 'contact_limit' => $p['contacts']];
@@ -94,7 +75,8 @@ class MailSettings extends MultiGroupSettingsPage
         }
     }
 
-    protected function fields(): array
+    /** @return list<Component> */
+    protected function emailFields(): array
     {
         $uses = fn (string $driver) => fn (Get $get) => $get('mail.driver') === $driver
             || in_array($driver === 'smtp' ? 'mailbox' : $driver, [$get('marketing.provider'), $get('marketing.fallback')], true);
@@ -146,22 +128,25 @@ class MailSettings extends MultiGroupSettingsPage
                         ]))->values()->all(),
                 ]),
 
-            Section::make('Sender')->schema([
-                Grid::make(3)->schema([
-                    TextInput::make('mail.from_address')->label('From address')->email()->placeholder('Same as the mailbox')
-                        ->helperText('Must be on your own domain (verified in each API provider). With SMTP: the mailbox itself or an alias.'),
-                    TextInput::make('mail.from_name')->label('From name')->placeholder((string) config('app.name')),
-                    TextInput::make('mail.reply_to')->label('Replies go to')->email()->helperText('Optional.'),
+            Section::make('Senders')->description('Who e-mails come from. Each address must be on your own domain (verified in each API provider; with SMTP: the mailbox itself or an alias).')->schema([
+                Section::make('Order, account and license e-mails')->compact()->schema([
+                    Grid::make(3)->schema([
+                        TextInput::make('mail.from_address')->label('From address')->email()->placeholder('Same as the mailbox'),
+                        TextInput::make('mail.from_name')->label('From name')->placeholder((string) config('app.name')),
+                        TextInput::make('mail.reply_to')->label('Replies go to')->email()->helperText('Optional.'),
+                    ]),
+                ]),
+                Section::make('Campaigns and automations')->compact()->schema([
+                    Grid::make(2)->schema([
+                        TextInput::make('marketing.from_email')->label('From address')->email()->placeholder('Same as order e-mail'),
+                        TextInput::make('marketing.reply_to')->label('Replies go to')->email(),
+                    ]),
+                    Fields::text('marketing.from_name', 'From name'),
                 ]),
             ]),
 
             Section::make('Campaigns and automations')->collapsible()->schema([
-                Grid::make(3)->schema([
-                    TextInput::make('marketing.from_email')->label('From address (campaigns)')->email()->placeholder('Same as order e-mail'),
-                    TextInput::make('marketing.reply_to')->label('Replies go to')->email(),
-                    Toggle::make('marketing.checkout_opt_in')->label('Show "send me offers" on the order form')->inline(false),
-                ]),
-                Fields::text('marketing.from_name', 'From name (campaigns)'),
+                Toggle::make('marketing.checkout_opt_in')->label('Show "send me offers" on the order form'),
                 Grid::make(4)->schema([
                     Toggle::make('marketing.track_opens')->label('Count opens')->inline(false),
                     Toggle::make('marketing.track_clicks')->label('Count link clicks')->inline(false),
@@ -186,7 +171,7 @@ class MailSettings extends MultiGroupSettingsPage
                         ->icons(['light' => 'heroicon-o-sun', 'dark' => 'heroicon-o-moon'])
                         ->helperText('Light or dark version for e-mails you have not designed yourself.'),
                 ]),
-                Text::make('Edit, preview, test, import or export every e-mail (light and dark designs) in Outreach → Email templates.'),
+                Text::make('Edit, preview, test, import or export every e-mail (light and dark designs) in Outreach → Templates → Email.'),
             ]),
 
             Section::make('Spam check')
@@ -229,7 +214,7 @@ class MailSettings extends MultiGroupSettingsPage
         };
     }
 
-    protected function mutateBeforeSave(array $data): array
+    protected function mutateEmailBeforeSave(array $data): array
     {
         $mail = $data['mail'] ?? [];
         if (filled($mail['smtp_password'] ?? null)) {
@@ -269,18 +254,9 @@ class MailSettings extends MultiGroupSettingsPage
         return $data;
     }
 
-    public function save(): void
+    /** After saving: the site-wide template version follows to every e-mail still on its built-in design, and the mail setup reloads. */
+    protected function afterEmailSave(string $oldTheme, array $state): void
     {
-        $state = $this->mutateBeforeSave($this->form->getState());
-        $settings = app(Settings::class);
-        $oldTheme = (string) setting('mail.template_theme', 'light');
-        foreach (static::groups() as $group) {
-            $stored = json_decode((string) Setting::where('key', $group)->value('value'), true) ?: [];
-            // Provider settings are replaced whole (a cleared limit must not fall back to the stored one).
-            $merged = array_replace_recursive($stored, $state[$group] ?? []);
-            $settings->setGroup($group, $merged);
-        }
-        // The site-wide version follows to every e-mail that still uses its built-in design (no own HTML).
         $theme = (string) ($state['mail']['template_theme'] ?? $oldTheme);
         if ($theme !== $oldTheme && isset(EmailDesign::THEMES[$theme])) {
             EmailTemplate::query()->get()->filter(fn (EmailTemplate $t) => blank(array_filter((array) $t->html)))
@@ -289,13 +265,13 @@ class MailSettings extends MultiGroupSettingsPage
         }
         MailSetup::refresh();
         app(MailSetup::class)->check(null, true);
-        Notification::make()->title('Saved')->success()->send();
     }
 
-    protected function getHeaderActions(): array
+    /** "Send test e-mail" inside the Email tab: through the order service or the campaign service. */
+    protected function emailTestButton(): Actions
     {
-        return [
-            Action::make('test')->label('Send test e-mail')->icon('heroicon-o-paper-airplane')->color('gray')
+        return Actions::make([
+            Action::make('test_email')->label('Send test e-mail')->icon('heroicon-o-paper-airplane')->color('gray')
                 ->schema([
                     TextInput::make('to')->label('Send to')->email()->required()->default(fn () => setting('mail.admin_email') ?: auth()->user()?->email)
                         ->helperText('Tip: send to a Gmail address and check that it lands in the inbox, not spam.'),
@@ -323,6 +299,6 @@ class MailSettings extends MultiGroupSettingsPage
                         Notification::make()->title('E-mail failed')->body(mb_substr($e->getMessage(), 0, 300))->danger()->persistent()->send();
                     }
                 }),
-        ];
+        ])->key('test-email');
     }
 }

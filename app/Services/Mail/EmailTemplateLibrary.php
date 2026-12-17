@@ -2,10 +2,12 @@
 
 namespace App\Services\Mail;
 
+use App\Services\Templates\TemplateCatalog;
+
 /**
  * The ready-made e-mail designs: every e-mail the site sends, in English and Bangla, built from a few blocks so each
  * one exists as a light and a dark version of both layouts (see EmailDesign). Admins load one into the editor
- * (Outreach → Email templates → Load a ready-made design), change it, or import their own.
+ * (Outreach → Templates → Email → Load a ready-made design), change it, or import their own.
  *
  * Block specs: ['label', text], ['h1', text], ['p', text], ['muted', text], ['small', text], ['box', html],
  * ['button', label, url], ['code', text], ['raw', html or {placeholder}], ['divider'].
@@ -13,15 +15,12 @@ namespace App\Services\Mail;
 class EmailTemplateLibrary
 {
     /** Order, account and license e-mails: sent by the site itself. */
-    public const TRANSACTIONAL = 'transactional';
+    public const TRANSACTIONAL = TemplateCatalog::TRANSACTIONAL;
 
-    /** Abandoned checkout reminders (Sales → Cart recovery steps 1, 2, 3). */
-    public const CART = 'cart';
+    /** Abandoned checkout reminders (Outreach → Cart recovery steps 1, 2, 3). */
+    public const CART = TemplateCatalog::CART;
 
-    /** Automations and campaigns: they carry an unsubscribe link. */
-    public const MARKETING = 'marketing';
-
-    public const CATEGORIES = [self::TRANSACTIONAL => 'Order & account', self::CART => 'Cart recovery', self::MARKETING => 'Automations & campaigns'];
+    public const CATEGORIES = TemplateCatalog::CATEGORIES;
 
     /** @return array<string, array{label: string, category: string, vars: list<string>, blocks: list<string>, hint: string}> */
     public static function keys(): array
@@ -57,10 +56,12 @@ class EmailTemplateLibrary
         return EmailDesign::wrap($d['body'], $theme, $layout, $locale, '{preheader}', $footer);
     }
 
-    /** Campaign, automation and cart e-mails carry an unsubscribe / stop line at the bottom. */
-    public static function hasFooter(string $key): bool
+    /** Campaign, automation and cart e-mails carry an unsubscribe / stop line at the bottom (so do own templates, unless they are "Order & account"). */
+    public static function hasFooter(string $key, ?string $category = null): bool
     {
-        return in_array(self::content()[$key]['category'] ?? null, [self::MARKETING, self::CART], true);
+        $category = self::content()[$key]['category'] ?? $category ?? (str_starts_with($key, 'custom_') ? TemplateCatalog::CUSTOM : null);
+
+        return TemplateCatalog::isMarketing($category);
     }
 
     public static function blocks(array $specs, array $p): string
@@ -118,7 +119,7 @@ class EmailTemplateLibrary
             ],
             'account_welcome' => [
                 'label' => 'Welcome: account created', 'category' => self::TRANSACTIONAL,
-                'hint' => 'Sent right after someone creates an account (Outreach → Settings → Email can switch it off).',
+                'hint' => 'Sent right after someone creates an account (Outreach → Channel Settings → Email can switch it off).',
                 'vars' => ['portal_url', 'products_url'],
                 'en' => ['subject' => 'Welcome to {site_name}, {name}', 'preheader' => 'Your account is ready: licenses, downloads and support in one place.', 'body' => [
                     ['label', 'Welcome'],
@@ -197,7 +198,7 @@ class EmailTemplateLibrary
             // ------------------------------------------------------------ abandoned checkout (3 angles)
             'cart_reminder_1' => [
                 'label' => 'Cart reminder 1: gentle nudge (30–60 min)', 'category' => self::CART,
-                'hint' => 'First reminder. {message} is the step text from Sales → Cart recovery.',
+                'hint' => 'First reminder. {message} is the step text from Outreach → Cart recovery → Reminder steps.',
                 'vars' => ['product', 'plan', 'amount', 'link'], 'blocks' => ['message', 'cart_summary', 'coupon_box'],
                 'en' => ['subject' => 'Your {product} order is saved', 'preheader' => 'One click and you are back where you left off.', 'body' => [
                     ['label', 'Your order is saved'],
@@ -239,7 +240,7 @@ class EmailTemplateLibrary
             ],
             'cart_reminder_3' => [
                 'label' => 'Cart reminder 3: last call + coupon (48–72 h)', 'category' => self::CART,
-                'hint' => 'Last reminder. Add a coupon to the step in Sales → Cart recovery to show {coupon_box}.',
+                'hint' => 'Last reminder. Add a coupon to the step in Outreach → Cart recovery → Reminder steps to show {coupon_box}.',
                 'vars' => ['product', 'plan', 'amount', 'link', 'coupon'], 'blocks' => ['message', 'cart_summary', 'coupon_box'],
                 'en' => ['subject' => 'Last reminder: your {product} order', 'preheader' => 'Your saved order will not wait much longer.', 'body' => [
                     ['label', 'Last reminder'],
@@ -257,8 +258,8 @@ class EmailTemplateLibrary
                 ]],
             ],
 
-            // ------------------------------------------------------------ automations & campaigns
-            'trial_started' => self::marketing('Trial started: onboarding guide', ['product', 'date', 'link'],
+            // ------------------------------------------------------------ automations & campaigns: product flow, customer flow, funnel
+            'trial_started' => self::marketing(TemplateCatalog::PRODUCT_FLOW, 'Trial started: onboarding guide', ['product', 'date', 'link'],
                 ['en' => ['Your {product} trial is ready', 'Here is how to get the most out of it.', [
                     ['label', 'Trial started'],
                     ['h1', 'Your {product} trial is ready, {name}'],
@@ -276,7 +277,7 @@ class EmailTemplateLibrary
                     ['button', 'আমার অ্যাকাউন্ট খুলুন', '{link}'],
                     ['small', 'আটকে গেলে এই ইমেইলের উত্তর দিন, আমরা সেটআপে সাহায্য করব।'],
                 ]]]),
-            'trial_expiring' => self::marketing('Trial ending soon: upgrade', ['product', 'date', 'days', 'link'],
+            'trial_expiring' => self::marketing(TemplateCatalog::PRODUCT_FLOW, 'Trial ending soon: upgrade', ['product', 'date', 'days', 'link'],
                 ['en' => ['Your {product} trial ends in {days} days', 'Upgrade now and keep everything you set up.', [
                     ['label', 'Trial ending soon'],
                     ['h1', '{days} days left on your {product} trial'],
@@ -292,7 +293,7 @@ class EmailTemplateLibrary
                     ['button', 'পেইড প্ল্যানে আপগ্রেড', '{link}'],
                     ['small', 'কোন প্ল্যান ঠিক বুঝতে পারছেন না? উত্তর দিন, আমরা সাজেস্ট করব।'],
                 ]]]),
-            'trial_expired' => self::marketing('Trial expired: win-back offer', ['product', 'date', 'link', 'coupon'],
+            'trial_expired' => self::marketing(TemplateCatalog::PRODUCT_FLOW, 'Trial expired: win-back offer', ['product', 'date', 'link', 'coupon'],
                 ['en' => ['Your {product} trial has ended', 'Your data is safe. Pick up where you left off.', [
                     ['label', 'Trial ended'],
                     ['h1', 'Your {product} trial has ended'],
@@ -308,7 +309,7 @@ class EmailTemplateLibrary
                     ['button', 'এখনই আপগ্রেড করুন', '{link}'],
                     ['small', 'কিছু কম মনে হয়েছে? উত্তর দিয়ে জানান, আমরা প্রতিটি উত্তর পড়ি।'],
                 ]]]),
-            'license_expiring_soon' => self::marketing('License expiring (7 / 3 / 1 days)', ['product', 'license', 'date', 'days', 'link'],
+            'license_expiring_soon' => self::marketing(TemplateCatalog::PRODUCT_FLOW, 'License expiring (7 / 3 / 1 days)', ['product', 'license', 'date', 'days', 'link'],
                 ['en' => ['{product} expires in {days} days', 'Renew in one click at your current rate.', [
                     ['label', 'Renewal'],
                     ['h1', '{product} expires in {days} days'],
@@ -324,7 +325,7 @@ class EmailTemplateLibrary
                     ['button', 'এখনই রিনিউ করুন', '{link}'],
                     ['small', 'আপনার অ্যাকাউন্টে সেভ করা দামেই রিনিউ হবে।'],
                 ]]]),
-            'license_expired' => self::marketing('License expired: renew', ['product', 'license', 'date', 'link', 'coupon'],
+            'license_expired' => self::marketing(TemplateCatalog::PRODUCT_FLOW, 'License expired: renew', ['product', 'license', 'date', 'link', 'coupon'],
                 ['en' => ['Your {product} license has expired', 'Renew to switch it back on. Your data is safe.', [
                     ['label', 'License expired'],
                     ['h1', 'Your {product} license has expired'],
@@ -340,7 +341,7 @@ class EmailTemplateLibrary
                     ['button', 'লাইসেন্স রিনিউ করুন', '{link}'],
                     ['small', 'সিদ্ধান্ত নিতে সময় লাগছে? উত্তর দিন, আমরা সাহায্য করব।'],
                 ]]]),
-            'onboarding' => self::marketing('After purchase: getting started', ['product', 'order_number', 'link'],
+            'onboarding' => self::marketing(TemplateCatalog::CUSTOMER_FLOW, 'After purchase: getting started', ['product', 'order_number', 'link'],
                 ['en' => ['Getting started with {product}', 'Three quick steps to set it up right.', [
                     ['label', 'Getting started'],
                     ['h1', 'Make the most of {product}'],
@@ -358,7 +359,7 @@ class EmailTemplateLibrary
                     ['button', 'আমার অ্যাকাউন্ট খুলুন', '{link}'],
                     ['small', 'যেকোনো সময় এই ইমেইলের উত্তর দিন: একজন মানুষ উত্তর দেবেন।'],
                 ]]]),
-            'review_request' => self::marketing('Review / feedback request', ['product', 'link'],
+            'review_request' => self::marketing(TemplateCatalog::CUSTOMER_FLOW, 'Review / feedback request', ['product', 'link'],
                 ['en' => ['How is {product} working for you?', 'Two minutes of feedback helps us a lot.', [
                     ['h1', 'How is {product} working for you, {name}?'],
                     ['p', 'You have been using {product} for a while now. Would you share how it is going? Good or bad, it helps us improve and helps other businesses decide.'],
@@ -372,7 +373,7 @@ class EmailTemplateLibrary
                     ['button', 'মতামত দিন', '{link}'],
                     ['small', 'কোনো সমস্যা হচ্ছে? এই ইমেইলের উত্তর দিন, আগে সেটা ঠিক করি।'],
                 ]]]),
-            'lead_follow_up' => self::marketing('Lead follow-up', ['link'],
+            'lead_follow_up' => self::marketing(TemplateCatalog::FUNNEL, 'Lead follow-up', ['link'],
                 ['en' => ['Following up on your enquiry', 'Happy to answer any question, in Bangla or English.', [
                     ['h1', 'Thanks for getting in touch, {name}'],
                     ['p', 'We wanted to make sure your enquiry got the attention it deserves. If it is easier, reply with a good time to call, or send us a WhatsApp message.'],
@@ -386,7 +387,7 @@ class EmailTemplateLibrary
                     ['button', 'আমাদের সাথে কথা বলুন', '{link}'],
                     ['small', 'GeckoX স্টুডিও (মার্কেটিং) ও GeckoX টেকনোলজি (সফটওয়্যার, অ্যাপ, ওয়েবসাইট)।'],
                 ]]]),
-            'quote_follow_up' => self::marketing('Quote follow-up', ['quote_number', 'link'],
+            'quote_follow_up' => self::marketing(TemplateCatalog::FUNNEL, 'Quote follow-up', ['quote_number', 'link'],
                 ['en' => ['Your quotation {quote_number}', 'Any questions about the proposal? We are here.', [
                     ['h1', 'Did you get a chance to look at quotation {quote_number}?'],
                     ['p', 'Hi {name}, we are happy to adjust the scope, timeline or payment schedule so it fits your business.'],
@@ -400,7 +401,7 @@ class EmailTemplateLibrary
                     ['button', 'কোটেশন দেখুন', '{link}'],
                     ['small', 'যেকোনো প্রশ্ন এই ইমেইলের উত্তরে লিখুন।'],
                 ]]]),
-            'promo_coupon' => self::marketing('Seasonal / promotional coupon', ['link', 'coupon'],
+            'promo_coupon' => self::marketing(TemplateCatalog::FUNNEL, 'Seasonal / promotional coupon', ['link', 'coupon'],
                 ['en' => ['A special offer for you, {name}', 'Use the code inside before it expires.', [
                     ['label', 'Limited-time offer'],
                     ['h1', 'Save on GeckoX software this season'],
@@ -414,7 +415,7 @@ class EmailTemplateLibrary
                     ['button', 'এখনই কিনুন', '{link}'],
                     ['small', 'অফার চলাকালীন নতুন কেনাকাটা ও রিনিউ দুটোতেই চেকআউটে কোডটি কাজ করবে।'],
                 ]]]),
-            'win_back' => self::marketing('Win back: no purchase for a while', ['link', 'coupon'],
+            'win_back' => self::marketing(TemplateCatalog::CUSTOMER_FLOW, 'Win back: no purchase for a while', ['link', 'coupon'],
                 ['en' => ['We have new things for you, {name}', 'See what is new at GeckoX.', [
                     ['h1', 'It has been a while, {name}'],
                     ['p', 'We have added new features and products since your last visit. Here is a quick look, and a little thank-you for coming back.'],
@@ -426,7 +427,7 @@ class EmailTemplateLibrary
                     ['raw', '{content}'], ['raw', '{coupon_box}'],
                     ['button', 'নতুন কী আছে দেখুন', '{link}'],
                 ]]]),
-            'newsletter_welcome' => self::marketing('Welcome: newsletter sign-up', ['link'],
+            'newsletter_welcome' => self::marketing(TemplateCatalog::CUSTOMER_FLOW, 'Welcome: newsletter sign-up', ['link'],
                 ['en' => ['Welcome to the {site_name} newsletter', 'Practical tips on software, ads and selling online.', [
                     ['h1', 'Thanks for joining, {name}'],
                     ['p', 'Expect practical guides on ads, tracking, websites and business software, plus early access to offers. Never more than a couple of e-mails a month.'],
@@ -438,13 +439,59 @@ class EmailTemplateLibrary
                     ['raw', '{content}'],
                     ['button', '{site_name} দেখুন', '{link}'],
                 ]]]),
+
+            // ------------------------------------------------------------ product category
+            'category_launch' => self::marketing(TemplateCatalog::PRODUCT_CATEGORY, 'New in a category: product launch', ['category', 'product', 'link', 'coupon'],
+                ['en' => ['New in {category}: {product}', 'Made for the way you already work.', [
+                    ['label', 'New in {category}'],
+                    ['h1', 'Meet {product}'],
+                    ['p', 'Hi {name}, you have shown interest in our {category} software, so you hear it first: <strong>{product}</strong> is out now.'],
+                    ['raw', '{content}'], ['raw', '{coupon_box}'],
+                    ['button', 'See {product}', '{link}'],
+                    ['small', 'Questions about the right plan? Reply to this e-mail.'],
+                ]], 'bn' => ['{category}-এ নতুন: {product}', 'আপনার কাজের ধরন মাথায় রেখে তৈরি।', [
+                    ['label', '{category}-এ নতুন'],
+                    ['h1', 'পরিচিত হোন {product}-এর সাথে'],
+                    ['p', '{name}, আপনি আমাদের {category} সফটওয়্যারে আগ্রহ দেখিয়েছেন, তাই সবার আগে আপনাকে জানাচ্ছি: <strong>{product}</strong> এখন পাওয়া যাচ্ছে।'],
+                    ['raw', '{content}'], ['raw', '{coupon_box}'],
+                    ['button', '{product} দেখুন', '{link}'],
+                    ['small', 'কোন প্ল্যান ঠিক হবে জানতে এই ইমেইলের উত্তর দিন।'],
+                ]]]),
+            'category_offer' => self::marketing(TemplateCatalog::PRODUCT_CATEGORY, 'Category offer: discount on a category', ['category', 'link', 'coupon'],
+                ['en' => ['Save on all {category} software', 'One code, every product in {category}.', [
+                    ['label', '{category} offer'],
+                    ['h1', 'Everything in {category}, for less'],
+                    ['p', 'Hi {name}, for a short time every product in <strong>{category}</strong> is on offer, new purchases and renewals alike.'],
+                    ['raw', '{content}'], ['raw', '{coupon_box}'],
+                    ['button', 'Browse {category}', '{link}'],
+                ]], 'bn' => ['{category}-এর সব সফটওয়্যারে ছাড়', 'একটি কোড, {category}-এর সব প্রোডাক্টে।', [
+                    ['label', '{category} অফার'],
+                    ['h1', '{category}-এর সবকিছু এখন কম দামে'],
+                    ['p', '{name}, অল্প সময়ের জন্য <strong>{category}</strong>-এর প্রতিটি প্রোডাক্টে অফার চলছে, নতুন কেনা ও রিনিউ দুটোতেই।'],
+                    ['raw', '{content}'], ['raw', '{coupon_box}'],
+                    ['button', '{category} দেখুন', '{link}'],
+                ]]]),
+            'cross_sell' => self::marketing(TemplateCatalog::PRODUCT_CATEGORY, 'Cross-sell: goes well with what they bought', ['product', 'category', 'link', 'coupon'],
+                ['en' => ['Goes well with your {product}', 'More from {category} that works with what you have.', [
+                    ['label', 'Recommended for you'],
+                    ['h1', 'Get more from {product}'],
+                    ['p', 'Hi {name}, customers who use {product} often add these from <strong>{category}</strong>. They share your data, so there is nothing to set up twice.'],
+                    ['raw', '{content}'], ['raw', '{coupon_box}'],
+                    ['button', 'See the add-ons', '{link}'],
+                ]], 'bn' => ['আপনার {product}-এর সাথে মানানসই', '{category}-এর আরও কিছু, যা আপনার সফটওয়্যারের সাথে কাজ করে।', [
+                    ['label', 'আপনার জন্য সাজেশন'],
+                    ['h1', '{product} থেকে আরও বেশি পান'],
+                    ['p', '{name}, যারা {product} ব্যবহার করেন তারা প্রায়ই <strong>{category}</strong> থেকে এগুলো যোগ করেন। ডেটা একসাথে চলে, তাই দ্বিতীয়বার সেটআপ লাগে না।'],
+                    ['raw', '{content}'], ['raw', '{coupon_box}'],
+                    ['button', 'অ্যাড-অন দেখুন', '{link}'],
+                ]]]),
         ];
     }
 
     /** @param array{en: array{0:string,1:string,2:array}, bn: array{0:string,1:string,2:array}} $copy subject, preheader, blocks */
-    protected static function marketing(string $label, array $vars, array $copy): array
+    protected static function marketing(string $category, string $label, array $vars, array $copy): array
     {
-        $out = ['label' => $label, 'category' => self::MARKETING, 'vars' => $vars, 'blocks' => ['content', 'coupon_box'],
+        $out = ['label' => $label, 'category' => $category, 'vars' => $vars, 'blocks' => ['content', 'coupon_box'],
             'hint' => 'For automations and campaigns: choose it as the design. {content} is the message written there.'];
         foreach (['en', 'bn'] as $l) {
             [$subject, $preheader, $body] = $copy[$l];

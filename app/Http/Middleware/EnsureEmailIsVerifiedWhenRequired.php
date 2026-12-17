@@ -7,7 +7,7 @@ use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
-/** Like Laravel's `verified`, but only when Outreach → Settings → Email requires verification (and never for staff). */
+/** Like Laravel's `verified`, but only when Outreach → Channel Settings → Email requires verification (and never for staff). */
 class EnsureEmailIsVerifiedWhenRequired
 {
     public function handle(Request $request, Closure $next): Response

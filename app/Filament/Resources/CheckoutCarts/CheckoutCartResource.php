@@ -18,24 +18,22 @@ use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use UnitEnum;
 
-/** Unfinished checkouts and their reminder steps (Settings → Cart recovery). */
+/** Outreach → Cart recovery: unfinished checkouts, with their reminder steps (e-mail, SMS, WhatsApp templates) one click away. */
 class CheckoutCartResource extends Resource
 {
     protected static ?string $model = CheckoutCart::class;
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-shopping-cart';
 
-    protected static string|UnitEnum|null $navigationGroup = 'Sales & Orders';
+    protected static string|UnitEnum|null $navigationGroup = 'Outreach';
 
-    protected static ?string $navigationParentItem = 'Product orders';
-
-    protected static ?int $navigationSort = 3;
+    protected static ?int $navigationSort = 20;
 
     protected static ?string $modelLabel = 'unfinished checkout';
 
     protected static ?string $pluralModelLabel = 'Unfinished checkouts';
 
-    protected static ?string $navigationLabel = 'Abandoned carts';
+    protected static ?string $navigationLabel = 'Cart recovery';
 
     public static function canCreate(): bool
     {
@@ -82,7 +80,7 @@ class CheckoutCartResource extends Resource
                         $steps = array_values((array) setting('recovery.steps', []));
                         [$mail, $sms] = $carts->remind($c, $steps[$c->step]);
                         $c->forceFill(['step' => $c->step + 1, 'reminded_at' => now()])->save();
-                        Notification::make()->title("Sent: {$mail} e-mail, {$sms} SMS")->success()->send();
+                        Notification::make()->title("Sent: {$mail} e-mail, {$sms} SMS / WhatsApp")->success()->send();
                     }),
                 Action::make('lost')->label('Mark lost')->icon('heroicon-o-x-mark')->color('gray')
                     ->visible(fn (CheckoutCart $c) => $c->status === 'open')

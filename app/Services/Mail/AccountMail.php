@@ -12,7 +12,7 @@ use Throwable;
 
 /**
  * Account e-mails, sent at once (not queued): welcome after sign-up, the "confirm your e-mail" link when
- * Outreach → Settings → Email → "Require e-mail verification" is on, and the password reset link.
+ * Outreach → Channel Settings → Email → "Require e-mail verification" is on, and the password reset link.
  */
 class AccountMail
 {

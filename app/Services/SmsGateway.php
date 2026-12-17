@@ -23,7 +23,7 @@ use Illuminate\Support\Str;
  * SMS are only for promotions and service notices (never sign-up / sign-in codes: accounts use e-mail, Google or Facebook).
  * Service notices go before marketing.
  * Each phone has its own per-minute and per-day limit; several phones share the queue.
- * All numbers and limits come from Admin → Settings → SMS gateway (sms.* settings).
+ * All numbers and limits come from Outreach → Channel Settings → SMS (sms.* settings).
  */
 class SmsGateway
 {
@@ -104,25 +104,6 @@ class SmsGateway
             'skip_quiet_hours' => ! empty($options['now']),
             'expires_at' => $options['expires_at'] ?? now()->addMinutes(max(1, $ttl)),
         ]);
-    }
-
-    /** Queue a message from an editable template in Admin → Outreach → Templates. */
-    public function template(string $name, string $to, array $vars = [], array $options = []): ?SmsMessage
-    {
-        if (! setting("sms.templates.$name.enabled", false)) {
-            return null;
-        }
-        $locale = $options['locale'] ?? app()->getLocale();
-        $text = (string) t(setting("sms.templates.$name.text"), $locale);
-        // WhatsApp can have its own text; empty means the same as the SMS.
-        $waText = (string) t(setting("sms.templates.$name.whatsapp_text"), $locale) ?: $text;
-        $fill = fn (string $t) => strtr($t, collect($vars)->mapWithKeys(fn ($v, $k) => ['{'.$k.'}' => (string) $v])->all());
-
-        $purpose = $options['purpose'] ?? 'transactional';
-        $wa = setting("sms.templates.$name.whatsapp", false) && $waText !== '' ? $this->queue($to, $fill($waText), $purpose, ['channel' => 'whatsapp'] + $options) : null;
-        $sms = setting("sms.templates.$name.sms", true) && $text !== '' ? $this->queue($to, $fill($text), $purpose, ['channel' => 'sms'] + $options) : null;
-
-        return $sms ?? $wa;
     }
 
     // ------------------------------------------------------------------ phone side

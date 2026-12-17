@@ -93,7 +93,7 @@ class User extends Authenticatable implements FilamentUser
         return $by && ! $by->is($this) && ! ($this->role === 'admin' && static::where('role', 'admin')->whereKeyNot($this->getKey())->doesntExist());
     }
 
-    /** Password reset link in the site's own e-mail design (Outreach → Email templates → Password reset). */
+    /** Password reset link in the site's own e-mail design (Outreach → Templates → Email → Password reset). */
     public function sendPasswordResetNotification($token): void
     {
         AccountMail::passwordReset($this, $token);

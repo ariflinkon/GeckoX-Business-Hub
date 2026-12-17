@@ -1,6 +1,5 @@
 <?php
 
-use App\Models\License;
 use App\Models\SmsDevice;
 use App\Models\TrackingEvent;
 use App\Services\CartRecovery;
@@ -11,7 +10,6 @@ use App\Services\Marketing\Campaigns;
 use App\Services\Marketing\Contacts;
 use App\Services\OrderFulfillment;
 use App\Services\OrderLifecycle;
-use App\Services\Renewals;
 use App\Services\SmsGateway;
 use App\Services\StoreApi;
 use App\Services\UsdRate;
@@ -73,12 +71,6 @@ Artisan::command('geckox:whatsapp {--stop : Switch the built-in servers off unti
     $this->line('Keep-alive cron job (hPanel, every minute): '.WhatsappRunner::cronCommand());
 })->purpose('Prepare the built-in WhatsApp servers for whatsapp-server/run.sh and report their state');
 
-Artisan::command('geckox:license-reminders', function (Renewals $renewals) {
-    // At the reminder points set in Admin: e-mail (License settings) and SMS / WhatsApp (SMS settings).
-    $r = $renewals->run();
-    $this->info("{$r['emails']} e-mails, {$r['texts']} texts");
-})->purpose('Renewal reminders before licenses end');
-
 Artisan::command('geckox:cart-recovery', function (CartRecovery $carts) {
     $r = $carts->run();
     $this->info("Cart recovery: {$r['emails']} e-mails, {$r['sms']} SMS, {$r['bought']} bought elsewhere, {$r['lost']} marked lost");
@@ -100,7 +92,6 @@ $task('geckox:sync-catalog')->hourly()->withoutOverlapping()
     ->when(fn () => (bool) setting('license.auto_sync_catalog', true) && setting('license.driver', 'store') === 'store');
 $task('geckox:usd-rate')->dailyAt('06:00')->timezone($tz)->withoutOverlapping()
     ->when(fn () => (bool) setting('payment.usd_auto', true));
-$task('geckox:license-reminders')->dailyAt('10:00')->timezone($tz)->withoutOverlapping();
 $task('model:prune', ['--model' => [TrackingEvent::class]])->daily()->withoutOverlapping();
 // Last, because it works for up to 50 seconds.
 $task('queue:work', ['--stop-when-empty' => true, '--max-time' => 50, '--tries' => 3])->everyMinute()->withoutOverlapping()

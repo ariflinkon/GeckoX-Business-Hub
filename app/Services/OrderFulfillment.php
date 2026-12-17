@@ -10,7 +10,6 @@ use App\Support\TrackEvents;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Str;
 use Throwable;
 
 /**
@@ -269,19 +268,7 @@ class OrderFulfillment
         } catch (Throwable $e) {
             Log::warning('Order email failed: '.$e->getMessage());
         }
-
-        // SMS through our own phones (template and on/off in Admin → Settings → SMS gateway).
-        try {
-            app(SmsGateway::class)->template('order_paid', (string) $order->phone, [
-                'name' => Str::words((string) $order->customer_name, 1, ''),
-                'order' => $order->number,
-                'amount' => money($order->amount),
-                'product' => $order->plan?->product?->tr('name', $order->locale ?: 'bn') ?? $order->item_name,
-                'portal' => route('account.dashboard'),
-                'download' => (string) $order->downloadUrl(),
-            ], ['locale' => $order->locale ?: 'bn', 'user' => $order->user_id, 'related' => $order]);
-        } catch (Throwable $e) {
-            Log::warning('Order SMS failed: '.$e->getMessage());
-        }
+        // The SMS / WhatsApp confirmation is an automation ("After a purchase / payment", 0 days) with its template from
+        // Outreach → Templates, so it can be written, switched off or sent on any channel like every other message.
     }
 }

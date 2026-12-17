@@ -204,8 +204,9 @@ class MarketingTest extends TestCase
         $this->get('/panel/marketing-campaigns/'.$b->id.'/edit')->assertOk();
         $this->get('/panel/automations')->assertOk()->assertSee('Welcome');
         $this->get('/panel/automations/'.Automation::first()->id.'/edit')->assertOk();
-        $this->get('/panel/mail-settings')->assertOk()->assertSee('Campaigns and automations go through');
-        $this->get('/panel/email-templates')->assertOk()->assertSee('Purchase confirmation');
+        $this->get('/panel/outreach-settings?channel=email')->assertOk()->assertSee('Campaigns and automations go through');
+        $this->get('/panel/outreach-templates?tab=email')->assertOk()->assertSee('Purchase confirmation');
+        $this->get('/panel/outreach-reports')->assertOk()->assertSee('Channels compared');
     }
 
     public function test_text_campaign_links_become_short_tracked_links(): void

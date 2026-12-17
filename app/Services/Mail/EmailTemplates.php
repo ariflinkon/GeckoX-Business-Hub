@@ -7,8 +7,8 @@ use Illuminate\Support\Str;
 
 /**
  * Builds a finished e-mail (subject, HTML, text) from a template key: the admin's template when there is an active
- * one (Outreach → Email templates), otherwise the built-in design (EmailTemplateLibrary) in the theme chosen in
- * Outreach → Settings → Email. Templates are stored pre-inlined, so sending only fills {placeholders}: no CSS work.
+ * one (Outreach → Templates → Email), otherwise the built-in design (EmailTemplateLibrary) in the theme chosen in
+ * Outreach → Channel Settings → Email. Templates are stored pre-inlined, so sending only fills {placeholders}: no CSS work.
  */
 class EmailTemplates
 {
@@ -43,7 +43,7 @@ class EmailTemplates
         if ($doc === '') {
             $doc = EmailTemplateLibrary::document($key, $locale, $theme, $layout);
         } elseif (! EmailHtml::isDocument($doc)) {
-            $doc = EmailDesign::wrap($doc, $theme, $layout, $locale, '{preheader}', EmailTemplateLibrary::hasFooter($key) ? '{unsubscribe_footer}' : null);
+            $doc = EmailDesign::wrap($doc, $theme, $layout, $locale, '{preheader}', EmailTemplateLibrary::hasFooter($key, $row['category'] ?? null) ? '{unsubscribe_footer}' : null);
         }
 
         $text = self::globals($vars, $locale);
@@ -98,7 +98,7 @@ class EmailTemplates
             'valid_until' => now()->addYear()->format('d M Y'), 'portal_url' => url('/account'), 'order_url' => url('/'), 'invoice_url' => url('/'),
             'products_url' => url('/products'), 'verify_url' => url('/'), 'reset_url' => url('/'), 'expire_minutes' => '60',
             'product' => 'GeckoX POS', 'plan' => $bn ? '১ বছর' : '1 year', 'license' => 'LIC-8F3K2Q', 'days' => '7', 'renew_url' => url('/account'),
-            'link' => url('/'), 'coupon' => 'SAVE15', 'quote_number' => 'Q-2612-004',
+            'link' => url('/'), 'coupon' => 'SAVE15', 'quote_number' => 'Q-2612-004', 'category' => $bn ? 'বিজনেস সফটওয়্যার' : 'Business software',
         ];
         $blocks = function (array $p) use ($bn) {
             $label = fn ($en, $b) => $bn ? $b : $en;

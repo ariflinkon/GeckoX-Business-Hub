@@ -31,7 +31,7 @@ use Livewire\Attributes\Url;
 use UnitEnum;
 
 /**
- * Outreach → Reports: one report per channel (WhatsApp, SMS, e-mail) behind a switch. Each row is one message: who it
+ * Outreach → Reports → Message log: one log per channel (WhatsApp, SMS, e-mail) behind a switch. Each row is one message: who it
  * went to, whether it was delivered / seen (WhatsApp blue ticks) or opened (e-mail), whether its tracked link was clicked
  * and whether the person bought afterwards. Every filter also drives the numbers at the top and the export.
  */
@@ -43,13 +43,16 @@ class MessageReports extends Page implements HasTable
 
     protected static string|UnitEnum|null $navigationGroup = 'Outreach';
 
-    protected static ?int $navigationSort = 55;
+    protected static ?int $navigationSort = 2;
 
-    protected static ?string $navigationLabel = 'Message reports';
+    protected static ?string $navigationLabel = 'Message log';
 
-    protected static ?string $title = 'Reports';
+    protected static ?string $title = 'Message log';
 
-    protected static ?string $slug = 'outreach-reports';
+    protected static ?string $slug = 'outreach-message-log';
+
+    /** Opened from Outreach → Reports ("Message log"), so it has no menu item of its own. */
+    protected static bool $shouldRegisterNavigation = false;
 
     protected string $view = 'filament.pages.message-reports';
 
@@ -108,15 +111,21 @@ class MessageReports extends Page implements HasTable
     /** @return array{0:?CarbonImmutable,1:?CarbonImmutable} */
     public function period(): array
     {
+        return self::periodFor($this->range, $this->from, $this->to);
+    }
+
+    /** @return array{0:?CarbonImmutable,1:?CarbonImmutable} the start and end of a period picked in ranges() */
+    public static function periodFor(string $range, ?string $from = null, ?string $to = null): array
+    {
         $now = CarbonImmutable::now();
         $date = fn (?string $d) => $d && preg_match('/^\d{4}-\d{2}-\d{2}$/', $d) ? CarbonImmutable::parse($d) : null;
 
-        return match ($this->range) {
+        return match ($range) {
             'today' => [$now->startOfDay(), $now->endOfDay()],
             '7d' => [$now->subDays(6)->startOfDay(), $now->endOfDay()],
             'all' => [null, null],
-            'custom' => [$date($this->from)?->startOfDay(), $date($this->to)?->endOfDay()],
-            default => ReportData::period(array_key_exists($this->range, ReportData::RANGES) ? $this->range : '30d'),
+            'custom' => [$date($from)?->startOfDay(), $date($to)?->endOfDay()],
+            default => ReportData::period(array_key_exists($range, ReportData::RANGES) ? $range : '30d'),
         };
     }
 
@@ -400,6 +409,11 @@ class MessageReports extends Page implements HasTable
                         }, false);
                 }),
         ];
+    }
+
+    public function getBreadcrumbs(): array
+    {
+        return [OutreachReports::getUrl(['channel' => $this->channel, 'range' => $this->range]) => 'Reports', 'Message log'];
     }
 
     public function getViewData(): array

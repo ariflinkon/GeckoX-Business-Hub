@@ -2,8 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Filament\Pages\Settings\MailSettings;
-use App\Filament\Pages\Settings\SmsSettings;
+use App\Filament\Pages\Settings\ChannelSettings;
 use App\Filament\Resources\Campaigns\Pages\CreateCampaign;
 use App\Filament\Resources\CheckoutCarts\Pages\ListCheckoutCarts;
 use App\Filament\Resources\Orders\Pages\ListOrders;
@@ -80,10 +79,10 @@ class AdminToolsBatchTest extends TestCase
 
     public function test_own_mail_server_is_set_in_admin_with_a_spam_check(): void
     {
-        $this->get('/panel/mail-settings')->assertOk()->assertSee('Sending service')->assertSee('Spam check')->assertSee('E-mail API providers', false)
+        $this->get('/panel/outreach-settings?channel=email')->assertOk()->assertSee('Sending service')->assertSee('Spam check')->assertSee('E-mail API providers', false)
             ->assertSee('DKIM')->assertSee('_dmarc')->assertSee('v=DMARC1; p=quarantine');
 
-        Livewire::test(MailSettings::class)->fillForm([
+        Livewire::test(ChannelSettings::class)->fillForm([
             'mail.driver' => 'smtp', 'mail.smtp_host' => 'smtp.hostinger.com', 'mail.smtp_encryption' => 'ssl', 'mail.smtp_port' => 465,
             'mail.smtp_username' => 'hello@geckox.net', 'mail.smtp_password' => 'secret-pass', 'mail.from_name' => 'GeckoX',
         ])->call('save')->assertHasNoFormErrors();
@@ -98,7 +97,7 @@ class AdminToolsBatchTest extends TestCase
         $this->assertSame('secret-pass', config('mail.mailers.smtp.password'));
 
         // Saving again without a password keeps the saved one.
-        Livewire::test(MailSettings::class)->fillForm(['mail.driver' => 'smtp', 'mail.smtp_host' => 'smtp.hostinger.com', 'mail.smtp_username' => 'hello@geckox.net'])
+        Livewire::test(ChannelSettings::class)->fillForm(['mail.driver' => 'smtp', 'mail.smtp_host' => 'smtp.hostinger.com', 'mail.smtp_username' => 'hello@geckox.net'])
             ->call('save')->assertHasNoFormErrors();
         $this->assertSame('secret-pass', Crypt::decryptString(app(Settings::class)->group('mail')['smtp_password_enc']));
 
@@ -109,19 +108,19 @@ class AdminToolsBatchTest extends TestCase
         $this->assertTrue($rows['from']['ok']);
 
         Mail::fake();
-        Livewire::test(MailSettings::class)->callAction('test', ['to' => 'me@example.com'])->assertNotified('Sent to me@example.com');
+        Livewire::test(ChannelSettings::class)->callAction(TestAction::make('test_email')->schemaComponent('test-email', 'form'), ['to' => 'me@example.com'])->assertNotified('Sent to me@example.com');
     }
 
     public function test_each_channel_tab_has_its_own_test_button(): void
     {
         $s = app(Settings::class);
         $s->setGroup('sms', ['whatsapp_enabled' => true, 'enabled' => true] + $s->group('sms'));
-        $this->get('/panel/outreach-settings')->assertOk()->assertSee('Send test WhatsApp')->assertSee('Send test SMS')->assertDontSee('Send test e-mail');
-        $this->get('/panel/mail-settings')->assertOk()->assertSee('Send test e-mail');
+        // One page, one tab per channel, each with its own test button.
+        $this->get('/panel/outreach-settings')->assertOk()->assertSee('Send test WhatsApp')->assertSee('Send test SMS')->assertSee('Send test e-mail');
 
-        Livewire::test(SmsSettings::class)->callAction(TestAction::make('test_whatsapp')->schemaComponent('test-whatsapp', 'form'), ['to' => '01711000020']);
+        Livewire::test(ChannelSettings::class)->callAction(TestAction::make('test_whatsapp')->schemaComponent('test-whatsapp', 'form'), ['to' => '01711000020']);
         $this->assertSame('whatsapp', SmsMessage::where('to', '8801711000020')->value('channel'));
-        Livewire::test(SmsSettings::class)->callAction(TestAction::make('test_sms')->schemaComponent('test-sms', 'form'), ['to' => '01711000021']);
+        Livewire::test(ChannelSettings::class)->callAction(TestAction::make('test_sms')->schemaComponent('test-sms', 'form'), ['to' => '01711000021']);
         $this->assertSame('sms', SmsMessage::where('to', '8801711000021')->value('channel'));
     }
 }

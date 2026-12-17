@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Mail;
 use Throwable;
 
 /**
- * Sends one marketing e-mail (campaigns, automations) through the service chosen in Outreach → Settings → Email:
+ * Sends one marketing e-mail (campaigns, automations) through the service chosen in Outreach → Channel Settings → Email:
  * the same service as order e-mail, the site's own mailbox, PHP mail() or the e-mail API providers (Brevo, Sender.net,
  * Mailjet, Mailtrap, Resend, with their own limits and failover). The website's own server is kept under the
  * per-minute and per-day limits set there (Hostinger mailboxes allow 1,000–3,000 a day). When the main choice is full,

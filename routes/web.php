@@ -22,6 +22,16 @@ use App\Support\Currency;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
+// Old admin addresses (bookmarks, old e-mails, the app): E-mail templates, E-mail settings and Mobile app moved into
+// Outreach → Templates and Outreach → Channel Settings.
+Route::prefix(trim((string) config('geckox.admin_path', 'panel'), '/'))->group(function () {
+    $admin = '/'.trim((string) config('geckox.admin_path', 'panel'), '/');
+    Route::redirect('email-templates', $admin.'/outreach-templates?tab=email', 301);
+    Route::get('email-templates/{id}/edit', fn (string $id) => redirect($admin.'/outreach-templates/'.$id.'/edit', 301))->whereNumber('id');
+    Route::redirect('mail-settings', $admin.'/outreach-settings?channel=email', 301);
+    Route::redirect('mobile-app', $admin.'/outreach-settings?channel=sms', 301);
+});
+
 Route::get('sitemap.xml', [SeoController::class, 'sitemap'])->name('sitemap');
 Route::get('robots.txt', [SeoController::class, 'robots']);
 
@@ -100,7 +110,7 @@ Route::middleware('site')->group(function () {
     // Google / Facebook send the person back here (also when already signed in on another tab).
     Route::get('auth/{provider}/callback', [SocialAuthController::class, 'callback'])->whereIn('provider', ['google', 'facebook'])->middleware('throttle:20,1')->name('social.callback');
 
-    // E-mail verification (only asked for when Outreach → Settings → Email requires it).
+    // E-mail verification (only asked for when Outreach → Channel Settings → Email requires it).
     Route::get('email/verify/{id}/{hash}', [EmailVerificationController::class, 'verify'])->whereNumber('id')->middleware('throttle:10,1')->name('verification.verify');
     Route::middleware('auth')->group(function () {
         Route::get('account/verify-email', [EmailVerificationController::class, 'notice'])->name('verification.notice');
