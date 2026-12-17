@@ -25,7 +25,7 @@ class TestimonialResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-chat-bubble-bottom-center-text';
 
-    protected static string|UnitEnum|null $navigationGroup = 'Website';
+    protected static string|UnitEnum|null $navigationGroup = 'Website & Content';
 
     protected static ?string $navigationParentItem = 'Case Studies';
 

@@ -22,7 +22,7 @@ class SubscriberResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-at-symbol';
 
-    protected static string|UnitEnum|null $navigationGroup = 'Outreach Hub';
+    protected static string|UnitEnum|null $navigationGroup = 'Outreach';
 
     protected static ?string $navigationParentItem = 'Contacts';
 

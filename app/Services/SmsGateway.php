@@ -106,7 +106,7 @@ class SmsGateway
         ]);
     }
 
-    /** Queue a message from an editable template in Admin → Outreach Hub → Templates. */
+    /** Queue a message from an editable template in Admin → Outreach → Templates. */
     public function template(string $name, string $to, array $vars = [], array $options = []): ?SmsMessage
     {
         if (! setting("sms.templates.$name.enabled", false)) {

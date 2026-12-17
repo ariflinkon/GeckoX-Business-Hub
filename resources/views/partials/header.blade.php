@@ -33,18 +33,18 @@
                             <svg class="h-4 w-4 opacity-60 transition group-hover/mm:rotate-180" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M5.3 7.3a1 1 0 0 1 1.4 0L10 10.6l3.3-3.3a1 1 0 1 1 1.4 1.4l-4 4a1 1 0 0 1-1.4 0l-4-4a1 1 0 0 1 0-1.4Z"/></svg>
                         </button>
 
-                        {{-- Mega panel: what this section is (a full-height tinted column on the left), its links in groups, and a help line --}}
+                        {{-- Mega panel: a full-height tinted column on the left (what this section is), the link columns on the right,
+                             and under the right-hand columns only a help line in the panel's own colour (no separate band). --}}
                         @php($lead = $aside->first())
+                        @php($isProducts = $item->source === 'products')
                         <div class="invisible absolute inset-x-0 top-full -translate-y-1 opacity-0 transition duration-200 group-hover/mm:visible group-hover/mm:translate-y-0 group-hover/mm:opacity-100 group-focus-within/mm:visible group-focus-within/mm:translate-y-0 group-focus-within/mm:opacity-100">
                             <div class="gx-mega border-y border-line bg-paper shadow-[0_24px_40px_-28px_rgba(0,0,0,.3)]" data-tone="{{ $tone($item) }}">
                                 <div class="gx-mega-scroll">
-                                @php($wide = $item->source === 'products')
-                                <div class="container-x grid gap-8 py-7" style="grid-template-columns: {{ $wide ? '' : '250px' }} repeat({{ max(1, $groups->count()) }}, minmax(0, 1fr))">
-                                    @unless($wide)
+                                <div class="container-x gx-mega-grid">
                                     <div class="gx-mega-intro">
                                         <p class="font-display text-[26px] font-semibold leading-tight text-ink" style="letter-spacing:-.02em">{{ $item->tr('label') }}</p>
                                         @if($lead && ($desc = $lead->tr('description')))<p class="mt-3 text-sm leading-relaxed text-muted">{{ $desc }}</p>@endif
-                                        @if($lead)
+                                        @if($lead && ! $isProducts)
                                             <a href="{{ $lead->href() }}" class="group/lead mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-primary">{{ $lead->tr('label') }} <span class="transition group-hover/lead:translate-x-0.5" aria-hidden="true">→</span></a>
                                         @endif
                                         @if($aside->count() > 1)
@@ -55,42 +55,34 @@
                                             </ul>
                                         @endif
                                     </div>
-                                    @endunless
-                                    @foreach($groups as $groupName => $links)
-                                        <div class="gx-mega-col" style="--col: {{ $loop->index }}">
-                                            <p class="mb-2 flex items-center gap-2 px-2.5 text-xs font-semibold text-ink"><span class="gx-mega-dot" aria-hidden="true"></span>{{ $groupName }}</p>
-                                            <ul class="space-y-0.5">
-                                                @foreach($links as $child)
-                                                    <li>@include('partials.mega-link', ['link' => $child])</li>
-                                                @endforeach
-                                            </ul>
+                                    <div class="gx-mega-main">
+                                        <div class="grid gap-8 py-7" style="grid-template-columns: repeat({{ max(1, $groups->count()) }}, minmax(0, 1fr))">
+                                            @foreach($groups as $groupName => $links)
+                                                <div class="gx-mega-col" style="--col: {{ $loop->index }}">
+                                                    <p class="mb-2 flex items-center gap-2 px-2.5 text-xs font-semibold text-ink"><span class="gx-mega-dot" aria-hidden="true"></span>{{ $groupName }}</p>
+                                                    <ul class="space-y-0.5">
+                                                        @foreach($links as $child)
+                                                            <li>@include('partials.mega-link', ['link' => $child])</li>
+                                                        @endforeach
+                                                    </ul>
+                                                </div>
+                                            @endforeach
                                         </div>
-                                    @endforeach
-                                </div>
-                                </div>
-                                @if($wide)
-                                {{-- Products: a hairline, then one thin light-shade line with the way to all products --}}
-                                <div class="gx-mega-bar">
-                                    <div class="container-x flex h-11 items-center gap-7 overflow-hidden whitespace-nowrap text-sm">
-                                        @if($lead)
-                                            <a href="{{ $lead->href() }}" class="group/all inline-flex shrink-0 items-center gap-1.5 font-semibold">{{ $lead->tr('label') }} <span class="transition group-hover/all:translate-x-0.5" aria-hidden="true">→</span></a>
-                                        @endif
-                                        @foreach($aside->slice(1) as $child)
-                                            <a href="{{ $child->href() }}" @if($child->new_tab) target="_blank" rel="noopener" @endif class="font-medium opacity-75 transition hover:opacity-100">{{ $child->tr('label') }}</a>
-                                        @endforeach
+                                        <div class="gx-mega-foot flex items-center justify-between gap-6 px-2.5 text-xs">
+                                            <span class="text-muted">{{ $isProducts ? __('promo.mega.products_help') : __('site.nav.mega_help') }}</span>
+                                            <span class="flex shrink-0 items-center gap-6">
+                                                @if($isProducts)
+                                                    @if($lead)<a href="{{ $lead->href() }}" class="group/all inline-flex items-center gap-1.5 font-semibold text-primary">{{ $lead->tr('label') }} <span class="transition group-hover/all:translate-x-0.5" aria-hidden="true">→</span></a>@endif
+                                                    <a href="{{ url('/contact') }}" class="font-semibold text-ink">{{ __('promo.mega.contact') }} →</a>
+                                                @else
+                                                    @if($p = setting('general.phone'))<a href="tel:{{ preg_replace('/[^\d+]/', '', (string) $p) }}" class="inline-flex items-center gap-1.5 text-ink/80 hover:text-ink"><x-site.icon name="phone" class="h-4 w-4" />{{ bn_digits($p) }}</a>@endif
+                                                    <a href="{{ url('/get-a-quote') }}" class="font-semibold text-ink">{{ __('site.nav.cta') }} →</a>
+                                                @endif
+                                            </span>
+                                        </div>
                                     </div>
                                 </div>
-                                @else
-                                <div class="border-t border-line bg-surface">
-                                    <div class="container-x flex items-center justify-between gap-6 py-3.5 text-xs">
-                                        <span class="text-muted">{{ __('site.nav.mega_help') }}</span>
-                                        <span class="flex items-center gap-6">
-                                            @if($p = setting('general.phone'))<a href="tel:{{ preg_replace('/[^\d+]/', '', (string) $p) }}" class="inline-flex items-center gap-1.5 text-ink/80 hover:text-ink"><x-site.icon name="phone" class="h-4 w-4" />{{ bn_digits($p) }}</a>@endif
-                                            <a href="{{ url('/get-a-quote') }}" class="font-semibold text-ink">{{ __('site.nav.cta') }} →</a>
-                                        </span>
-                                    </div>
                                 </div>
-                                @endif
                             </div>
                         </div>
                     </div>

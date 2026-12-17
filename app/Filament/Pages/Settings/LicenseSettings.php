@@ -22,9 +22,7 @@ use Throwable;
 
 class LicenseSettings extends SettingsPage
 {
-    protected static string|\UnitEnum|null $navigationGroup = 'Sales';
-
-    protected static ?string $navigationParentItem = 'Payments';
+    protected static string|\UnitEnum|null $navigationGroup = 'System Settings';
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-key';
 
@@ -32,7 +30,7 @@ class LicenseSettings extends SettingsPage
 
     protected static ?string $title = 'License server connection';
 
-    protected static ?int $navigationSort = 6;
+    protected static ?int $navigationSort = 5;
 
     public static function group(): string
     {

@@ -24,7 +24,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->append(SecurityHeaders::class);
         // Pixel cookies are read server-side for Conversions API; keep them unencrypted.
         $middleware->encryptCookies(except: ['_fbp', '_fbc', '_ttp', '_ga', 'gx_currency']);
-        $middleware->validateCsrfTokens(except: ['payment/eps/*', 'api/*', 'checkout/continue/*/stop', 'm/u/*']);
+        $middleware->validateCsrfTokens(except: ['payment/eps/*', 'api/*', 'checkout/continue/*/stop', 'm/u/*', 'promo/*']);
         $middleware->appendToGroup('site', [HandleRedirects::class, SetLocale::class, SetCurrency::class, CaptureAttribution::class, CachePublicPage::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

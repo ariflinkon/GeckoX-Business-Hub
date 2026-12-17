@@ -65,14 +65,14 @@ class AdminPanelProvider extends PanelProvider
             ->sidebarWidth('16rem')            // same 256px as the License Server sidebar, so the content area gets the room
             ->sidebarCollapsibleOnDesktop()
             ->maxContentWidth('full')
+            // Dashboard on top, then one group per job: selling, what is sold, reaching people, the website, people, setup.
             ->navigationGroups([
-                NavigationGroup::make('Website'),
+                NavigationGroup::make('Sales & Orders'),
                 NavigationGroup::make('Catalog'),
-                NavigationGroup::make('Sales'),
-                NavigationGroup::make('Outreach Hub'),
-                NavigationGroup::make('Ads & tracking'),
+                NavigationGroup::make('Outreach'),
+                NavigationGroup::make('Website & Content'),
                 NavigationGroup::make('People'),
-                NavigationGroup::make('Settings')->collapsed(),
+                NavigationGroup::make('System Settings')->collapsed(),
             ])
             ->navigationItems([
                 NavigationItem::make('Open License Server')->url(fn () => route('license-server'), shouldOpenInNewTab: true)->icon('heroicon-o-key')->sort(99)

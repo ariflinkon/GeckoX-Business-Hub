@@ -114,11 +114,13 @@ class CheckoutController extends Controller
         $customPrice = $quote['custom'];
         $coupon = null;
         $couponError = null;
-        if ($code = $request->query('coupon', old('coupon'))) {
+        // A code typed in, from a reminder link, or applied from a popup campaign (kept in the session).
+        if ($code = $request->query('coupon', old('coupon', $request->session()->get('coupon')))) {
             $coupon = Coupon::findCode($code);
             $problem = $coupon ? $coupon->problemFor($plan, $this->couponContext($user, $renewal, $quote)) : 'invalid';
             if ($problem) {
-                $couponError = __('site.checkout.coupon_'.$problem);
+                // A popup's coupon that does not fit this package is simply not shown.
+                $couponError = $request->query('coupon', old('coupon')) ? Coupon::message($problem) : null;
                 $coupon = null;
             }
         }
@@ -131,9 +133,9 @@ class CheckoutController extends Controller
     }
 
     /** What the coupon rules may look at (customer, renewal or new purchase, currency and amount). */
-    protected function couponContext(?User $user, bool $renewal, array $quote): array
+    protected function couponContext(?User $user, bool $renewal, array $quote, ?string $email = null): array
     {
-        return ['user' => $user, 'renewal' => $renewal, 'currency' => $quote['currency'], 'amount' => $quote['subtotal'], 'amount_bdt' => $quote['subtotal_bdt']];
+        return ['user' => $user, 'email' => $user?->email ?? $email, 'renewal' => $renewal, 'currency' => $quote['currency'], 'amount' => $quote['subtotal'], 'amount_bdt' => $quote['subtotal_bdt']];
     }
 
     /**
@@ -190,11 +192,13 @@ class CheckoutController extends Controller
 
         // A coupon that can never apply is refused before an account is made; it is checked again for the customer below.
         $coupon = null;
+        $renewing = $this->renewLicense($request, $plan, $data['renew_license'] ?? null) !== null || $request->boolean('renew');
+        $buyerEmail = $data['email'] ?? $data['login_email'] ?? null;
         if (filled($data['coupon'] ?? null)) {
             $coupon = Coupon::findCode($data['coupon']);
-            $problem = $coupon ? $coupon->problemFor($plan, $this->couponContext(Auth::user(), $request->boolean('renew'), app(Pricing::class)->quote($plan, Auth::user(), $request->boolean('renew')))) : 'invalid';
+            $problem = $coupon ? $coupon->problemFor($plan, $this->couponContext(Auth::user(), $renewing, app(Pricing::class)->quote($plan, Auth::user(), $renewing), $buyerEmail)) : 'invalid';
             if ($problem) {
-                return back()->withInput()->withErrors(['coupon' => __('site.checkout.coupon_'.$problem)]);
+                return back()->withInput()->withErrors(['coupon' => Coupon::message($problem)]);
             }
         }
 
@@ -235,8 +239,9 @@ class CheckoutController extends Controller
         $pricing = app(Pricing::class);
         $quote = $pricing->quote($plan, $user, $renewal);
         $subtotal = $quote['subtotal_bdt'];
+        // Customer rules (new / returning / listed, uses per customer) and this customer's price are checked again now that the buyer is known.
         if ($coupon && ($problem = $coupon->problemFor($plan, $this->couponContext($user, $renewal, $quote)))) {
-            return back()->withInput($request->except('password', 'login_password'))->withErrors(['coupon' => __('site.checkout.coupon_'.$problem)]);
+            return back()->withInput($request->except('password', 'login_password'))->withErrors(['coupon' => Coupon::message($problem)]);
         }
         $discount = $coupon ? $coupon->discountOn($subtotal, 'BDT') : 0;
         $total = max(0, $subtotal - $discount);
@@ -293,7 +298,10 @@ class CheckoutController extends Controller
             app(Contacts::class)->touch(['email' => $order->email, 'phone' => $order->phone, 'name' => $order->customer_name, 'locale' => $order->locale, 'user_id' => $order->user_id, 'opt_in' => true]);
         }
 
-        $coupon?->increment('used_count');
+        $coupon?->redeem($order, $discount);
+        if ($coupon) {
+            $request->session()->forget('coupon');
+        }
 
         if ($order->payment_method === 'free') {
             $fulfillment->markPaid($order);

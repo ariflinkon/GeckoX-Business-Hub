@@ -27,7 +27,7 @@ class ProjectResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-trophy';
 
-    protected static string|UnitEnum|null $navigationGroup = 'Website';
+    protected static string|UnitEnum|null $navigationGroup = 'Website & Content';
 
     protected static ?int $navigationSort = 4;
 

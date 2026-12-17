@@ -2,6 +2,7 @@
 
 namespace App\Filament\Pages\Settings;
 
+use App\Filament\Resources\SmsDevices\Widgets\SendersTable;
 use App\Filament\Support\Fields;
 use App\Models\SmsDevice;
 use App\Services\Marketing\Sender;
@@ -15,6 +16,7 @@ use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Actions;
 use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Components\Livewire;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
@@ -22,12 +24,13 @@ use Filament\Schemas\Components\Text;
 use Illuminate\Support\Facades\Crypt;
 
 /**
- * Outreach Hub → Settings: one page with a tab per channel (WhatsApp, SMS, e-mail). The values stay in their own
+ * Outreach → Settings: one page with a tab per channel (WhatsApp, SMS, e-mail), each with its senders (WhatsApp numbers,
+ * SMS phones) listed and managed in the tab. The values stay in their own
  * settings groups: "sms" for SMS and WhatsApp, "marketing" for e-mail.
  */
 class SmsSettings extends MultiGroupSettingsPage
 {
-    protected static string|\UnitEnum|null $navigationGroup = 'Outreach Hub';
+    protected static string|\UnitEnum|null $navigationGroup = 'Outreach';
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-cog-6-tooth';
 
@@ -73,7 +76,7 @@ class SmsSettings extends MultiGroupSettingsPage
                     return;
                 }
                 $senders = SmsDevice::where('channel', $channel)->where('is_active', true)->exists();
-                Notification::make()->title($senders ? 'Queued. It goes out within a minute; see it in Outreach Hub → Outbox.' : "Queued, but no active {$name} sender is set up yet.")
+                Notification::make()->title($senders ? 'Queued. It goes out within a minute; see it in Outreach → Outbox.' : "Queued, but no active {$name} sender is set up yet.")
                     ->{$senders ? 'success' : 'warning'}()->send();
             })])->key('test-'.$channel);
     }
@@ -107,14 +110,15 @@ class SmsSettings extends MultiGroupSettingsPage
     {
         return [
             Toggle::make('sms.whatsapp_enabled')->label('Send WhatsApp messages')
-                ->helperText('From your own WhatsApp number, added in Outreach Hub → SMS & WhatsApp senders. Not used for sign-up or sign-in.'),
+                ->helperText('From your own WhatsApp numbers, listed below. Not used for sign-up or sign-in.'),
+            Livewire::make(SendersTable::class, ['channel' => 'whatsapp'])->key('senders-whatsapp'),
             Grid::make(2)->schema([
                 TextInput::make('sms.whatsapp_per_minute')->label('New number: messages per minute')->numeric()->minValue(1)
                     ->helperText('WhatsApp bans numbers that send bulk messages fast. Start low.'),
                 TextInput::make('sms.whatsapp_per_day')->label('New number: messages per day')->numeric()->minValue(1),
             ]),
             $this->quiet('whatsapp', 'No marketing WhatsApp messages between these times (your time zone). Service notices still go. Clear both for no quiet hours.'),
-            Text::make('The STOP list and retries are shared with SMS (SMS tab). Message texts are in Outreach Hub → Templates.'),
+            Text::make('The STOP list and retries are shared with SMS (SMS tab). Message texts are in Outreach → Templates.'),
             $this->testButton('whatsapp'),
         ];
     }
@@ -123,7 +127,8 @@ class SmsSettings extends MultiGroupSettingsPage
     {
         return [
             Toggle::make('sms.enabled')->label('Send SMS')
-                ->helperText('From your own Android phones (GeckoX SMS app), added in Outreach Hub → SMS & WhatsApp senders. Not used for sign-up or sign-in.'),
+                ->helperText('From your own Android phones (GeckoX SMS app), listed below. Not used for sign-up or sign-in.'),
+            Livewire::make(SendersTable::class, ['channel' => 'sms'])->key('senders-sms'),
             Section::make('Phones')->schema([
                 Grid::make(3)->schema([
                     TextInput::make('sms.default_per_minute')->label('New phone: SMS per minute')->numeric()->minValue(1)

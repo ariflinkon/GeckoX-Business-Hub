@@ -25,13 +25,17 @@ use Throwable;
  */
 class MailSettings extends SettingsPage
 {
+    protected static ?string $navigationParentItem = 'Settings';
+
+    protected static string|\UnitEnum|null $navigationGroup = 'Outreach';
+
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-envelope';
 
     protected static ?string $navigationLabel = 'E-mail';
 
     protected static ?string $title = 'E-mail';
 
-    protected static ?int $navigationSort = 8;
+    protected static ?int $navigationSort = 61;
 
     public static function group(): string
     {

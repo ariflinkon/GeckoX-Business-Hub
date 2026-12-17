@@ -332,13 +332,13 @@
     .gx-mega[data-tone='studio'] { --mega-tint: color-mix(in oklab, var(--gx-accent-fixed) 30%, var(--gx-paper)); --mega-ink: #3D5A1A; }
     .gx-mega[data-tone='products'] { --mega-tint: #F4EFE3; --mega-ink: #6B5426; }
     html[data-theme='dark'] .gx-mega { --mega-tint: color-mix(in oklab, var(--gx-accent-fixed) 7%, var(--gx-paper)); --mega-ink: var(--gx-accent-fixed); }
-    .gx-mega-scroll { max-height: calc(100dvh - 72px - 50px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: color-mix(in oklab, var(--gx-ink) 22%, transparent) transparent; }
-    .gx-mega:has(.gx-mega-bar) .gx-mega-scroll { max-height: calc(100dvh - 72px - 44px); }
-    .gx-mega-intro { align-self: stretch; margin-block: -1.75rem; padding: 2rem 2.25rem 2rem 0; border-image: conic-gradient(var(--mega-tint) 0 0) fill 0 / / 0 0 0 100vw; }
-    /* Products: a hairline, then a light brand-shade strip with the way to all products */
-    .gx-mega-bar { border-top: 1px solid var(--gx-line); background: color-mix(in oklab, var(--gx-primary-fixed) 7%, var(--gx-paper)); color: var(--gx-ink); }
-    .gx-mega-bar a:first-child { color: var(--gx-primary); }
-    html[data-theme='dark'] .gx-mega-bar { background: color-mix(in oklab, var(--gx-accent-fixed) 6%, var(--gx-paper)); }
+    .gx-mega-scroll { max-height: calc(100dvh - 72px - 8px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: color-mix(in oklab, var(--gx-ink) 22%, transparent) transparent; }
+    /* Left: one full-height tinted column (its tint runs out to the window edge). Right: the link columns, then the help line. */
+    .gx-mega-grid { display: grid; grid-template-columns: 250px minmax(0, 1fr); align-items: stretch; }
+    .gx-mega-intro { align-self: stretch; padding: 1.75rem 2.25rem 1.75rem 0; border-image: conic-gradient(var(--mega-tint) 0 0) fill 0 / / 0 0 0 100vw; }
+    .gx-mega-main { display: flex; min-width: 0; flex-direction: column; padding-left: 2rem; }
+    /* The help line under the right-hand columns: the panel's own colour, a hairline above, never under the left column */
+    .gx-mega-foot { margin-top: auto; border-top: 1px solid var(--gx-line); background: transparent; padding-block: .875rem; }
     .gx-mega-intro .text-primary { color: var(--mega-ink); }
     html[data-theme='dark'] .gx-mega-intro .text-primary { color: var(--gx-accent-fixed); }
     .gx-mega-intro ul { border-color: color-mix(in oklab, var(--mega-ink) 18%, transparent); }
@@ -469,12 +469,57 @@
     @media (prefers-reduced-motion: reduce) { .gx-pcard, .gx-pcard:hover { transition: none; transform: none; } }
 }
 
-/* Checkout: numbered steps in the brand colours, the chosen payment method tinted, the trust note on a soft lime panel */
+/* Checkout (Stripe / Paddle-like): one soft card per step on a light page, no divider lines; the chosen payment method is
+   outlined in the brand colour; the summary is a raised card that stays in view. */
 @layer components {
-    .gx-step { border-top: 2px solid var(--gx-primary-fixed); padding-top: 1.75rem; }
-    html[data-theme='dark'] .gx-step { border-top-color: color-mix(in oklab, var(--gx-accent-fixed) 60%, transparent); }
-    .gx-step-no { display: inline-grid; place-items: center; min-width: 2rem; height: 2rem; border-radius: 6px; background: var(--gx-accent-fixed); color: var(--gx-dark); font-family: var(--font-mono); font-size: var(--text-xs); font-weight: 700; }
-    .gx-pay:has(:checked) { border-color: var(--gx-primary); background: color-mix(in oklab, var(--gx-accent-fixed) 9%, var(--gx-paper)); box-shadow: inset 0 0 0 1px var(--gx-primary); }
+    .gx-co-page { background: color-mix(in oklab, var(--gx-surface) 70%, var(--gx-paper)); }
+    .gx-co-card { border-radius: 18px; background: var(--gx-paper); padding: 1.5rem; box-shadow: 0 1px 2px rgba(16, 24, 20, .04), 0 0 0 1px color-mix(in oklab, var(--gx-ink) 6%, transparent); }
+    @media (min-width: 640px) { .gx-co-card { padding: 1.75rem 2rem; } }
+    .gx-co-h { display: flex; align-items: center; gap: .75rem; font-family: var(--gx-font-display); font-size: 1.15rem; font-weight: 600; color: var(--gx-ink); }
+    .gx-co-no { display: inline-grid; place-items: center; width: 1.75rem; height: 1.75rem; flex-shrink: 0; border-radius: 999px; background: var(--gx-ink); color: var(--gx-paper); font-family: var(--gx-font-body); font-size: .8rem; font-weight: 700; }
+    .gx-co-seg { display: grid; grid-template-columns: 1fr 1fr; gap: .25rem; padding: .25rem; border-radius: 12px; background: var(--gx-surface); font-size: var(--text-sm); font-weight: 600; }
+    .gx-co-seg label { cursor: pointer; border-radius: 9px; padding: .6rem .75rem; text-align: center; color: var(--gx-muted); transition: background .15s, color .15s, box-shadow .15s; }
+    .gx-co-seg label:has(:checked) { background: var(--gx-paper); color: var(--gx-ink); box-shadow: 0 1px 3px rgba(0, 0, 0, .08); }
+    .gx-co-note { display: flex; align-items: flex-start; gap: .75rem; border-radius: 14px; padding: 1rem 1.25rem; font-size: var(--text-sm); background: color-mix(in oklab, var(--gx-accent-fixed) 18%, var(--gx-paper)); }
+    .gx-co-trust { display: flex; align-items: flex-start; gap: .75rem; border-radius: 14px; padding: 1rem 1.1rem; background: var(--gx-paper); font-size: var(--text-xs); line-height: 1.5; color: var(--gx-muted);
+        box-shadow: 0 0 0 1px color-mix(in oklab, var(--gx-ink) 5%, transparent); }
+    .gx-co-trust > svg { flex-shrink: 0; margin-top: .1rem; }
+    .gx-co-trust strong { display: block; margin-bottom: .15rem; font-size: var(--text-sm); font-weight: 600; color: var(--gx-ink); }
+    .gx-co-summary { border-radius: 20px; background: var(--gx-paper); padding: 1.5rem; box-shadow: 0 0 0 1px color-mix(in oklab, var(--gx-ink) 6%, transparent), 0 24px 48px -28px rgba(16, 24, 20, .28); }
+    @media (min-width: 640px) { .gx-co-summary { padding: 1.75rem; } }
+    .gx-co-option { display: flex; align-items: center; justify-content: space-between; gap: .75rem; cursor: pointer; border-radius: 12px; padding: .8rem 1rem; background: var(--gx-surface); transition: box-shadow .15s; }
+    .gx-co-option:has(:checked) { box-shadow: inset 0 0 0 1.5px var(--gx-primary); background: var(--gx-paper); }
+    .gx-pay { background: var(--gx-paper); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--gx-ink) 12%, transparent); transition: box-shadow .15s, background .15s; }
+    .gx-pay:hover { box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--gx-ink) 28%, transparent); }
+    .gx-pay:has([name='payment_method']:checked) { background: color-mix(in oklab, var(--gx-accent-fixed) 7%, var(--gx-paper)); box-shadow: inset 0 0 0 2px var(--gx-primary); }
     .gx-trust { background: color-mix(in oklab, var(--gx-accent-fixed) 18%, var(--gx-paper)); color: var(--gx-ink); }
-    html[data-theme='dark'] .gx-trust { background: color-mix(in oklab, var(--gx-accent-fixed) 7%, var(--gx-paper)); }
+    html[data-theme='dark'] .gx-trust, html[data-theme='dark'] .gx-co-note { background: color-mix(in oklab, var(--gx-accent-fixed) 7%, var(--gx-paper)); }
+    html[data-theme='dark'] .gx-co-page { background: var(--gx-paper); }
+    html[data-theme='dark'] .gx-co-card, html[data-theme='dark'] .gx-co-summary, html[data-theme='dark'] .gx-co-trust { background: var(--gx-surface); }
+    /* Sales-page order form sits on its own section background: same cards, no page tint */
+    .gx-co .field { border-radius: 10px; }
+}
+
+/* Popup campaigns: centre modal, slide-in card (bottom corner) or a bar on top of the page */
+@layer components {
+    .gx-popup { position: fixed; z-index: 60; }
+    .gx-popup[data-style='modal'] { inset: 0; display: grid; place-items: center; padding: 1rem; }
+    .gx-popup[data-style='slide_in'] { right: 1rem; bottom: 1rem; left: 1rem; }
+    @media (min-width: 640px) { .gx-popup[data-style='slide_in'] { left: auto; width: 23rem; } }
+    .gx-popup[data-style='top_bar'] { inset: 0 0 auto 0; }
+    .gx-popup-backdrop { position: absolute; inset: 0; background: color-mix(in oklab, var(--gx-dark) 55%, transparent); backdrop-filter: blur(3px); opacity: 0; transition: opacity .25s; }
+    .gx-popup-card { position: relative; width: 100%; max-width: 27rem; overflow: hidden; border-radius: 16px; background: var(--gx-paper); color: var(--gx-ink);
+        box-shadow: 0 0 0 1px var(--gx-line), 0 30px 60px -24px rgba(0,0,0,.45); opacity: 0; transform: translateY(14px) scale(.98); transition: opacity .25s, transform .3s cubic-bezier(.22,.9,.24,1); }
+    .gx-popup[data-style='slide_in'] .gx-popup-card { max-width: none; }
+    .gx-popup-img { display: block; width: 100%; max-height: 11rem; object-fit: cover; }
+    .gx-popup-bar { position: relative; background: var(--gx-primary-fixed); color: #fff; transform: translateY(-100%); transition: transform .3s cubic-bezier(.22,.9,.24,1); }
+    .gx-popup-code { border: 1px dashed color-mix(in oklab, currentColor 55%, transparent); border-radius: 8px; padding: .25rem .6rem; font-family: var(--font-mono); font-weight: 600; letter-spacing: .06em; }
+    .gx-popup-x { position: absolute; top: .65rem; right: .65rem; display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 999px; color: inherit; opacity: .7; transition: opacity .15s, background .15s; }
+    .gx-popup-card > .gx-popup-x { background: color-mix(in oklab, var(--gx-paper) 85%, transparent); color: var(--gx-ink); z-index: 1; }
+    .gx-popup-bar > .gx-popup-x { top: 50%; transform: translateY(-50%); }
+    .gx-popup-x:hover { opacity: 1; }
+    .gx-popup.is-open .gx-popup-backdrop { opacity: 1; }
+    .gx-popup.is-open .gx-popup-card { opacity: 1; transform: none; }
+    .gx-popup.is-open .gx-popup-bar { transform: none; }
+    @media (prefers-reduced-motion: reduce) { .gx-popup-card, .gx-popup-bar, .gx-popup-backdrop { transition: none; } }
 }

@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\SmsDevices;
 
 use App\Models\SmsDevice;
+use App\Services\SmsGateway;
 use App\Services\WhatsappRunner;
 use BackedEnum;
 use chillerlan\QRCode\Common\EccLevel;
@@ -34,9 +35,12 @@ class SmsDeviceResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-device-phone-mobile';
 
-    protected static string|UnitEnum|null $navigationGroup = 'Outreach Hub';
+    protected static string|UnitEnum|null $navigationGroup = 'Outreach';
 
     protected static ?int $navigationSort = 30;
+
+    /** Managed inside Outreach → Settings (WhatsApp and SMS tabs); the add / edit pages stay. */
+    protected static bool $shouldRegisterNavigation = false;
 
     protected static ?string $modelLabel = 'sender';
 
@@ -81,38 +85,49 @@ class SmsDeviceResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
-            ->columns([
-                TextColumn::make('name')->searchable()
-                    ->description(fn (SmsDevice $d) => trim(($d->channel === 'whatsapp' ? 'WhatsApp' : 'SMS').' · '.($d->phone_number ?: ($d->operator ?: '')), ' ·')),
-                TextColumn::make('state')->label('Status')->badge()
-                    ->state(fn (SmsDevice $d) => $d->channel === 'whatsapp'
-                        ? (SmsDevice::LINK_STATES[$d->linkState()] ?? 'Not linked')
-                        : (! $d->isPaired() ? 'Not paired' : (! $d->is_active ? 'Off' : ($d->isOnline() ? 'Online' : 'Offline'))))
-                    ->color(fn (string $state) => match ($state) {
-                        'Online', 'Linked' => 'success', 'Waiting for scan', 'Waiting for code', 'Connecting' => 'warning',
-                        'Offline', 'Problem', 'Needs Node.js', 'Needs setup', 'Stopped' => 'danger', default => 'gray'
-                    })
-                    ->description(fn (SmsDevice $d) => $d->channel === 'whatsapp' ? ($d->linkState() === 'connected' ? null : $d->link_error)
-                        : ($d->last_seen_at ? 'seen '.$d->last_seen_at->diffForHumans() : null)),
-                TextColumn::make('battery')->formatStateUsing(fn (SmsDevice $d) => $d->channel === 'sms' && $d->battery !== null ? $d->battery.'%'.($d->charging ? ' ⚡' : '') : '—')
-                    ->color(fn (SmsDevice $d) => $d->battery !== null && $d->battery < 20 && ! $d->charging ? 'danger' : null)->toggleable(),
-                TextColumn::make('today')->label('Sent today')->state(fn (SmsDevice $d) => $d->sentSince(now()->startOfDay()).' / '.$d->per_day),
-                TextColumn::make('per_minute')->label('Per min'),
-                IconColumn::make('allow_marketing')->label('Marketing')->boolean(),
-            ])
-            ->recordActions([
-                self::linkAction(),
-                self::unlinkAction(),
-                self::pairAction()->visible(fn (SmsDevice $d) => $d->channel === 'sms' || ! $d->runs_here),
-                Actions\EditAction::make(),
-                Action::make('unpair')->label('Unpair')->icon('heroicon-o-link-slash')->color('danger')->requiresConfirmation()
-                    ->modalDescription('It stops getting messages at once. Pair it again to use it.')
-                    ->visible(fn (SmsDevice $d) => $d->isPaired() && ! $d->runs_here)
-                    ->action(fn (SmsDevice $d) => $d->forceFill(['token_hash' => null])->save()),
-            ])
+            ->columns(self::columns())
+            ->recordActions(self::rowActions())
             ->toolbarActions([Actions\DeleteBulkAction::make()])
             ->emptyStateHeading('No sender yet')
             ->emptyStateDescription('Add your WhatsApp number (press "Link WhatsApp" and scan the QR) or an Android phone with the GeckoX SMS app.');
+    }
+
+    public static function columns(): array
+    {
+        return [
+            TextColumn::make('name')->searchable()
+                ->description(fn (SmsDevice $d) => trim(($d->channel === 'whatsapp' ? 'WhatsApp' : 'SMS').' · '.($d->phone_number ?: ($d->operator ?: '')), ' ·')),
+            TextColumn::make('state')->label('Status')->badge()
+                ->state(fn (SmsDevice $d) => $d->channel === 'whatsapp'
+                    ? (SmsDevice::LINK_STATES[$d->linkState()] ?? 'Not linked')
+                    : (! $d->isPaired() ? 'Not paired' : (! $d->is_active ? 'Off' : ($d->isOnline() ? 'Online' : 'Offline'))))
+                ->color(fn (string $state) => match ($state) {
+                    'Online', 'Linked' => 'success', 'Waiting for scan', 'Waiting for code', 'Connecting' => 'warning',
+                    'Offline', 'Problem', 'Needs Node.js', 'Needs setup', 'Stopped' => 'danger', default => 'gray'
+                })
+                ->description(fn (SmsDevice $d) => $d->channel === 'whatsapp' ? ($d->linkState() === 'connected' ? null : $d->link_error)
+                    : ($d->last_seen_at ? 'seen '.$d->last_seen_at->diffForHumans() : null)),
+            TextColumn::make('battery')->formatStateUsing(fn (SmsDevice $d) => $d->channel === 'sms' && $d->battery !== null ? $d->battery.'%'.($d->charging ? ' ⚡' : '') : '—')
+                ->color(fn (SmsDevice $d) => $d->battery !== null && $d->battery < 20 && ! $d->charging ? 'danger' : null)->toggleable(),
+            TextColumn::make('today')->label('Sent today')->state(fn (SmsDevice $d) => $d->sentSince(now()->startOfDay()).' / '.$d->per_day),
+            TextColumn::make('per_minute')->label('Per min'),
+            IconColumn::make('allow_marketing')->label('Marketing')->boolean(),
+        ];
+    }
+
+    /** Row buttons, shared by this list and the senders tables inside Outreach → Settings. */
+    public static function rowActions(): array
+    {
+        return [
+            self::linkAction(),
+            self::unlinkAction(),
+            self::pairAction()->visible(fn (SmsDevice $d) => $d->channel === 'sms' || ! $d->runs_here),
+            Action::make('edit')->label('Edit')->icon('heroicon-m-pencil-square')->url(fn (SmsDevice $d) => self::getUrl('edit', ['record' => $d])),
+            Action::make('unpair')->label('Unpair')->icon('heroicon-o-link-slash')->color('danger')->requiresConfirmation()
+                ->modalDescription('It stops getting messages at once. Pair it again to use it.')
+                ->visible(fn (SmsDevice $d) => $d->isPaired() && ! $d->runs_here)
+                ->action(fn (SmsDevice $d) => $d->forceFill(['token_hash' => null])->save()),
+        ];
     }
 
     public static function linkAction(): Action
