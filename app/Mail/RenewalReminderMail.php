@@ -13,6 +13,11 @@ class RenewalReminderMail extends TemplatedMail
 {
     public string $lang;
 
+    /** The signed one-click renewal link and each offered plan's price text (by plan id), as put in the e-mail. */
+    public string $link = '';
+
+    public array $prices = [];
+
     public function __construct(public License $license)
     {
         // The language of the customer's last order, Bangla otherwise.
@@ -46,7 +51,8 @@ class RenewalReminderMail extends TemplatedMail
             return [$p->id => money($q['subtotal'], $q['currency']).($q['custom'] ? ($l === 'bn' ? ' (আপনার নির্ধারিত রেট)' : ' (your locked rate)') : '')];
         })->all();
         // Signed one-click link: signs the customer in and opens checkout for this license (/renew/LIC-…).
-        $link = $this->license->quickRenewUrl();
+        $link = $this->link = $this->license->quickRenewUrl();
+        $this->prices = $prices;
 
         return EmailTemplates::render('license_expiring', $l, [
             'full_name' => (string) $this->license->user?->name,

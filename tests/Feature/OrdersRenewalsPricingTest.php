@@ -273,10 +273,9 @@ class OrdersRenewalsPricingTest extends TestCase
 
         $link = null;
         Mail::assertSent(RenewalReminderMail::class, function (RenewalReminderMail $m) use (&$link) {
-            $data = $m->content()->with;
-            $link = $data['link'];
+            $link = $m->link;
 
-            return str_contains(implode(' ', $data['prices']), '1,500');
+            return str_contains(implode(' ', $m->prices), '1,500') && str_contains($m->rendered['html'], e($m->link));
         });
         auth()->logout();
         $this->get($link)->assertRedirect(route('checkout.show', ['plan' => $this->yearly->id, 'renew_license' => $license->license_id]));
