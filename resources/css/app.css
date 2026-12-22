@@ -345,6 +345,17 @@
     .gx-mega-intro .text-primary { color: var(--mega-ink); }
     html[data-theme='dark'] .gx-mega-intro .text-primary { color: var(--gx-accent-fixed); }
     .gx-mega-intro ul { border-color: color-mix(in oklab, var(--mega-ink) 18%, transparent); }
+    /* Products: the categories in the tinted column; the chosen one shows its niches beside it. The panes share one cell, so the panel keeps its height. */
+    .gx-mega .gx-rail { padding: 1.5rem 1.25rem 1.5rem 0; }
+    .gx-rail a { display: flex; align-items: center; gap: .75rem; margin-left: -.75rem; padding: .7rem .75rem; border-radius: 8px; font-size: .9375rem; font-weight: 500; line-height: 1.35; color: color-mix(in oklab, var(--gx-ink) 78%, transparent); transition: background-color .15s, color .15s; }
+    .gx-rail a.is-active { background: var(--gx-paper); color: var(--gx-ink); font-weight: 600; }
+    .gx-rail a svg { color: var(--mega-ink); }
+    .gx-rail-n { font-size: .75rem; font-weight: 500; color: var(--gx-muted); }
+    .gx-panes { display: grid; padding-block: 1.75rem; }
+    .gx-pane { grid-area: 1 / 1; visibility: hidden; opacity: 0; }
+    .gx-pane.is-active { visibility: inherit; opacity: 1; transition: opacity .18s; }
+    .gx-niche { display: flex; align-items: center; gap: .5rem; margin: 0 .625rem .375rem; padding-bottom: .5rem; border-bottom: 1px solid var(--gx-line); font-size: .8125rem; font-weight: 600; color: var(--mega-ink); }
+    .gx-niche a:hover { text-decoration: underline; text-underline-offset: 3px; }
     .gx-mega-dot { width: 7px; height: 7px; border-radius: 2px; background: var(--mega-ink); }
     .gx-tile { background: var(--gx-surface); border-color: var(--gx-line); color: color-mix(in oklab, var(--gx-ink) 70%, transparent); }
     /* Menu icons: no box behind them, just the icon in a deep brand colour */

@@ -54,7 +54,7 @@ class OnlineToolsTest extends TestCase
             'type' => $type, 'status' => $status, 'plan_code' => $plan, 'issued_at' => now()->subDays(3), 'activated_at' => now()->subDays(3), 'expires_at' => $ends, 'max_devices' => 1]);
     }
 
-    public function test_product_page_shows_packages_trial_and_tools_menu(): void
+    public function test_product_page_shows_packages_trial_and_products_menu(): void
     {
         Http::fake(['geckox.test/tender/site/tenders' => Http::response(['rows' => [], 'total' => 0, 'page' => 1, 'pages' => 1, 'updated_at' => null, 'districts' => []])]);
         $product = Product::where('license_product_code', self::TOOL)->firstOrFail();
@@ -64,7 +64,8 @@ class OnlineToolsTest extends TestCase
         $this->get('/tenders?lang=bn')->assertOk()->assertSee('টেন্ডার ম্যাচ ইঞ্জিন')->assertSee('৭ দিন ফ্রি চালান')
             ->assertSee(route('checkout.show', $trial), false)->assertSee('৳৪,৭৯০')->assertSee('উদাহরণ')->assertSee('https://geckox.test/tender/dashboard', false)
             ->assertSee('চূড়ান্ত যোগ্যতা নির্ধারণ করে ক্রয়কারী প্রতিষ্ঠান')->assertDontSee('data-period="one_time"', false);
-        $this->get('/tools?lang=en')->assertOk()->assertSee('Tender Match Engine');
+        $this->get('/products?lang=en')->assertOk()->assertViewHas('products', fn ($products) => $products->contains('slug', 'tenders'));
+        $this->get('/tools?lang=en')->assertOk()->assertViewHas('products', fn ($products) => $products->isEmpty());
         $this->get('/?lang=en')->assertSee(url('/tenders'), false);
     }
 

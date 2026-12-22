@@ -214,6 +214,23 @@ document.querySelectorAll('[data-mega]').forEach((m) => {
     m.addEventListener('keydown', (e) => { if (e.key === 'Escape') { document.activeElement?.blur(); set(false); } });
 });
 
+// Products menu: pointing at or tabbing to a category on the left shows its niches. A tap shows them first; the next one opens its page.
+document.querySelectorAll('[data-mega-tabs]').forEach((box) => {
+    const tabs = [...box.querySelectorAll('[data-mega-tab]')];
+    let timer;
+    const show = (tab) => tabs.forEach((t) => {
+        t.classList.toggle('is-active', t === tab);
+        document.getElementById(t.dataset.megaTab).classList.toggle('is-active', t === tab);
+    });
+    tabs.forEach((tab) => {
+        // The short wait lets the pointer cross another category on its way to the products.
+        tab.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') { clearTimeout(timer); timer = setTimeout(show, 90, tab); } });
+        tab.addEventListener('pointerleave', () => clearTimeout(timer));
+        tab.addEventListener('focus', () => { if (tab.matches(':focus-visible')) show(tab); });
+        tab.addEventListener('click', (e) => { if (!tab.classList.contains('is-active')) { e.preventDefault(); clearTimeout(timer); show(tab); } });
+    });
+});
+
 // Site search dialog with results as you type (the form still works without JS).
 const search = document.getElementById('site-search');
 if (search && typeof search.showModal === 'function') {
