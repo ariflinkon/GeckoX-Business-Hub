@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Filament\Resources\CloudProjects\Pages;
+namespace App\Filament\Resources\Software\Pages;
 
 use App\Filament\Resources\Licenses\LicenseResource;
 use App\Filament\Resources\Users\UserResource;
@@ -28,7 +28,7 @@ class Customers extends ProjectPage implements HasTable
 
     protected static ?string $navigationLabel = 'Customers';
 
-    protected string $view = 'filament.pages.cloud-project.customers';
+    protected string $view = 'filament.pages.software.customers';
 
     /** @var array<string, mixed>|null */
     #[Url(as: 'filters')]
@@ -76,7 +76,7 @@ class Customers extends ProjectPage implements HasTable
             ->filters([SelectFilter::make('state')->options(self::STATES)])
             ->recordActions([
                 Action::make('details')->icon('heroicon-o-eye')->modalHeading(fn (array $record) => $record['name'])->modalSubmitAction(false)->modalCancelActionLabel('Close')
-                    ->modalContent(fn (array $record) => view('filament.pages.cloud-project.customer', ['one' => $this->ask('customer', ['company' => $record['id']]), 'problem' => $this->problem])),
+                    ->modalContent(fn (array $record) => view('filament.pages.software.customer', ['one' => $this->ask('customer', ['company' => $record['id']]), 'problem' => $this->problem])),
                 ActionGroup::make([
                     self::withReason(Action::make('recheck')->label('Ask for the plan again')->icon('heroicon-o-arrow-path'),
                         fn (array $record, array $data) => $this->tell('customer/recheck', ['company' => $record['id']], $data['reason'], $record['name'], 'The plan was read again')),
@@ -130,7 +130,7 @@ class Customers extends ProjectPage implements HasTable
             ])
             ->recordActions([
                 Action::make('details')->icon('heroicon-o-eye')->modalHeading(fn (array $record) => $record['name'])->modalSubmitAction(false)->modalCancelActionLabel('Close')
-                    ->modalContent(fn (array $record) => view('filament.pages.cloud-project.tender.company', ['one' => $this->data('customer', ['company' => $record['id']]), 'problem' => $this->problem])),
+                    ->modalContent(fn (array $record) => view('filament.pages.software.tender.company', ['one' => $this->data('customer', ['company' => $record['id']]), 'problem' => $this->problem])),
                 ActionGroup::make([
                     self::withReason(Action::make('recheck')->label('Check the package again')->icon('heroicon-o-arrow-path'),
                         fn (array $record, array $data) => $this->tell('customer/refresh', ['company' => $record['id']], $data['reason'], $record['name'], 'The package was read again')),

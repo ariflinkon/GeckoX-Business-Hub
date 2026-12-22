@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Filament\Resources\CloudProjects\Pages;
+namespace App\Filament\Resources\Software\Pages;
 
 use BackedEnum;
 use Filament\Actions\Action;
@@ -22,7 +22,7 @@ class TenderData extends ProjectPage
 
     protected static ?string $navigationLabel = 'Tender data';
 
-    protected string $view = 'filament.pages.cloud-project.tender.data';
+    protected string $view = 'filament.pages.software.tender.data';
 
     /** @var array<string, mixed>|null the collector as last drawn */
     protected ?array $collector = null;

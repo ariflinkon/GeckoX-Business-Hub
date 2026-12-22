@@ -1,10 +1,10 @@
 @if($one === null)<p>{{ $problem }}</p>@else
 @php
-    $page = \App\Filament\Resources\CloudProjects\Pages\TenderReports::class;
+    $page = \App\Filament\Resources\Software\Pages\TenderReports::class;
     [$m, $t] = [$one['match'], $one['tender']];
     $money = fn ($n) => $n === null ? '—' : '৳'.number_format((float) $n);
 @endphp
-@include('filament.pages.cloud-project.tender.style')
+@include('filament.pages.software.tender.style')
 <dl style="display:grid;grid-template-columns:minmax(9rem,auto) 1fr;gap:.45rem 1.25rem;font-size:.9rem">
     @foreach(['Company' => $m['company'], 'Customer wrote' => $m['report_note'] ?? '—', 'Result' => $page::label($m['verdict']), 'Reason' => $page::label($m['reason']), 'Match' => $m['score'].' of 100', 'Document type' => $m['document_type'] ?? '—', 'Estimate' => $money($t['estimate']), 'Rule version' => $m['rule_version']] as $label => $value)<dt style="opacity:.7">{{ $label }}</dt><dd>{{ $value }}</dd>@endforeach
     <dt style="opacity:.7">Official notice</dt><dd><a href="{{ $t['official_url'] }}" target="_blank" rel="noopener noreferrer" style="text-decoration:underline">{{ $t['external_id'] }}</a></dd>

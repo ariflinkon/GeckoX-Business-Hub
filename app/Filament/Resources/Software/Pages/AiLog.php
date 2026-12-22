@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Filament\Resources\CloudProjects\Pages;
+namespace App\Filament\Resources\Software\Pages;
 
 use App\Support\Sheets\Sheet;
 use BackedEnum;
@@ -34,7 +34,7 @@ class AiLog extends ProjectPage implements HasTable
     #[Url(as: 'search')]
     public $tableSearch = '';
 
-    protected string $view = 'filament.pages.cloud-project.table';
+    protected string $view = 'filament.pages.software.table';
 
     public function table(Table $table): Table
     {

@@ -12,10 +12,10 @@
     @if($notices !== null)
         <x-filament::section heading="Notices to users" icon="heroicon-o-megaphone">
             <x-slot name="afterHeader">{{ $this->announceAction }}</x-slot>
-            @include('filament.pages.cloud-project.tender.style')
+            @include('filament.pages.software.tender.style')
             @if($noticeProblem !== null){{ $noticeProblem }}@else
             <div class="gx-tt"><table><thead><tr><th>Title</th><th>Text</th><th>Last day</th><th></th></tr></thead><tbody>
-                @forelse($notices as $n)<tr><td>{{ $n['title'] }}</td><td>{{ $n['body'] }}</td><td>{{ $n['ends_at'] === null ? 'Until you end it' : \App\Filament\Resources\CloudProjects\Pages\ProjectPage::time($n['ends_at']) }}</td>
+                @forelse($notices as $n)<tr><td>{{ $n['title'] }}</td><td>{{ $n['body'] }}</td><td>{{ $n['ends_at'] === null ? 'Until you end it' : \App\Filament\Resources\Software\Pages\ProjectPage::time($n['ends_at']) }}</td>
                     <td>@if($n['ends_at'] === null || now()->lt($n['ends_at'])){{ ($this->endNoticeAction)(['id' => $n['id'], 'title' => $n['title']]) }}@endif</td></tr>
                 @empty<tr><td colspan="4">No notices yet.</td></tr>@endforelse
             </tbody></table></div>

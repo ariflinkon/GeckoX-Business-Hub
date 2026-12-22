@@ -115,7 +115,7 @@ class OnlineToolsTest extends TestCase
         $this->actingAs(User::factory()->create(['role' => 'editor']))->get($url)->assertForbidden();
         $this->actingAs(User::factory()->create(['role' => 'admin', 'licenses_synced_at' => now()]))->get($url)->assertRedirectContains('/tender/sso?code=');
         $project = Product::where('license_product_code', self::TOOL)->value('id');
-        $this->get("/panel/cloud-projects/$project/settings")->assertOk()->assertSee('https://geckox.test/tender/admin', false);
+        $this->get("/panel/software/$project/settings")->assertOk()->assertSee('https://geckox.test/tender/admin', false);
     }
 
     public function test_signing_out_of_the_tool_signs_out_here(): void

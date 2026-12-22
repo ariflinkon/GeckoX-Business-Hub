@@ -196,6 +196,6 @@ Order: License Panel 2.4.0 first, then this website, then the tool (`docs/GO_LIV
 2. Put `SITELOG_TOOL_SECRET` in `.env`, the same value as `GECKOX_TOOL_SECRET` in the tool, and run `php artisan config:cache`.
 3. Check the prices in Admin, Catalog, Products. Switch the product on only after the tool's live smoke test passed. While it is hidden, saving it in the admin marks it as retired in the License Panel; switching it on makes it active there again.
 
-After that, look at Admin, Cloud projects, GeckoX Site Log: customers, AI cost, health, app releases and settings of the tool.
+After that, look at Admin, Products, GeckoX Site Log: customers, AI cost, health, app releases and settings of the tool.
 
 To go back: switch the product off. The tables may stay.

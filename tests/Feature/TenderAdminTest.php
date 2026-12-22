@@ -2,13 +2,13 @@
 
 namespace Tests\Feature;
 
-use App\Filament\Resources\CloudProjects\CloudProjectResource;
-use App\Filament\Resources\CloudProjects\Pages\Customers;
-use App\Filament\Resources\CloudProjects\Pages\Overview;
-use App\Filament\Resources\CloudProjects\Pages\Settings;
-use App\Filament\Resources\CloudProjects\Pages\TenderData;
-use App\Filament\Resources\CloudProjects\Pages\TenderReports;
-use App\Filament\Resources\CloudProjects\Pages\TenderRules;
+use App\Filament\Resources\Software\Pages\Customers;
+use App\Filament\Resources\Software\Pages\Overview;
+use App\Filament\Resources\Software\Pages\Settings;
+use App\Filament\Resources\Software\Pages\TenderData;
+use App\Filament\Resources\Software\Pages\TenderReports;
+use App\Filament\Resources\Software\Pages\TenderRules;
+use App\Filament\Resources\Software\SoftwareResource;
 use App\Models\Product;
 use App\Models\ToolAudit;
 use App\Models\User;
@@ -21,7 +21,7 @@ use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 use Tests\TestCase;
 
-/** Tender Match Engine inside Cloud projects. The answers are real ones of the tool, kept in tests/Fixtures/tender-admin.json. */
+/** Tender Match Engine inside Products. The answers are real ones of the tool, kept in tests/Fixtures/tender-admin.json. */
 class TenderAdminTest extends TestCase
 {
     use RefreshDatabase;
@@ -172,7 +172,7 @@ class TenderAdminTest extends TestCase
         $this->actingAs(User::factory()->create(['role' => 'editor']));
         $id = Product::where('license_product_code', 'geckox-tender')->value('id');
         foreach (['data', 'rules', 'reports'] as $page) {
-            $this->get(CloudProjectResource::getUrl($page, ['record' => $id]))->assertForbidden();
+            $this->get(SoftwareResource::getUrl($page, ['record' => $id]))->assertForbidden();
         }
     }
 }

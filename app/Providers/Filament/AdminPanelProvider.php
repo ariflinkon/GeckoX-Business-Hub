@@ -65,7 +65,7 @@ class AdminPanelProvider extends PanelProvider
             ->sidebarWidth('16rem')            // same 256px as the License Server sidebar, so the content area gets the room
             ->sidebarCollapsibleOnDesktop()
             ->maxContentWidth('full')
-            // Dashboard and Cloud projects on top, then one group per job: selling, what is sold, reaching people, the website, people, setup.
+            // Dashboard on top, then one group per job: selling, what is sold, reaching people, the website, people, setup.
             ->navigationGroups([
                 NavigationGroup::make('Sales & Orders'),
                 NavigationGroup::make('Catalog'),

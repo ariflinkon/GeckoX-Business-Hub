@@ -37,7 +37,7 @@ class OnlineTools
         return self::is($code) && filled(config("tools.$code.secret"));
     }
 
-    /** Whether the tool answers one of the signed admin addresses, so the page in Cloud projects shows live data. */
+    /** Whether the tool answers one of the signed admin addresses, so the page in Products shows live data. */
     public static function answers(?string $code, string $section): bool
     {
         return self::is($code) && in_array($section, (array) config("tools.$code.admin"), true);

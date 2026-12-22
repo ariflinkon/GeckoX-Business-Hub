@@ -1,13 +1,13 @@
-@php($page = \App\Filament\Resources\CloudProjects\Pages\TenderRules::class)
+@php($page = \App\Filament\Resources\Software\Pages\TenderRules::class)
 <x-filament-panels::page>
-    @include('filament.pages.cloud-project.tender.style')
-    @include('filament.pages.cloud-project.card-style')
+    @include('filament.pages.software.tender.style')
+    @include('filament.pages.software.card-style')
     @if($problem !== null)
         <x-filament::section icon="heroicon-o-signal-slash" icon-color="warning" heading="No rules to show">{{ $problem }}</x-filament::section>
     @else
         <x-filament::section heading="Score weights" :description="'How much each part counts, out of 100. Version '.$active['id'].' is in use.'">
             <x-slot name="afterHeader">{{ $this->weightsAction }}</x-slot>
-            @include('filament.pages.cloud-project.cards', ['facts' => collect($active['weights'])->map(fn ($n, $key) => [$factors[$key] ?? $key, (string) $n, 'of 100', null, null])->values()->all()])
+            @include('filament.pages.software.cards', ['facts' => collect($active['weights'])->map(fn ($n, $key) => [$factors[$key] ?? $key, (string) $n, 'of 100', null, null])->values()->all()])
         </x-filament::section>
         <x-filament::section heading="Work type phrases" description="These words in a title tell the work type. A red phrase rules the type out.">
             <x-slot name="afterHeader">{{ $this->tryTitleAction }} {{ $this->addPhraseAction }}</x-slot>

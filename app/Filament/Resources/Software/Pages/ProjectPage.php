@@ -1,8 +1,8 @@
 <?php
 
-namespace App\Filament\Resources\CloudProjects\Pages;
+namespace App\Filament\Resources\Software\Pages;
 
-use App\Filament\Resources\CloudProjects\CloudProjectResource;
+use App\Filament\Resources\Software\SoftwareResource;
 use App\Services\OnlineTools;
 use App\Services\ToolAdmin;
 use Closure;
@@ -14,13 +14,14 @@ use Filament\Resources\Pages\Page;
 use Illuminate\Support\Carbon;
 use RuntimeException;
 
-/** What the pages of a cloud project share. Only administrators open them. The numbers of an online tool live in the tool. */
+/** What the pages of a product share. Only administrators open them. The numbers of an online tool live in the tool. */
 abstract class ProjectPage extends Page
 {
-    use InteractsWithRecord;
-    use ShowsProject;
+    use InteractsWithRecord, ShowsProject {
+        ShowsProject::getBreadcrumbs insteadof InteractsWithRecord;
+    }
 
-    protected static string $resource = CloudProjectResource::class;
+    protected static string $resource = SoftwareResource::class;
 
     public const STATES = ['trial' => 'Trial', 'active' => 'Active', 'grace' => 'Grace', 'read_only' => 'Ended', 'suspended' => 'Suspended'];
 

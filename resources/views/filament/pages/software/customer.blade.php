@@ -2,7 +2,7 @@
     <p>{{ $problem }}</p>
 @else
     @php
-        $page = \App\Filament\Resources\CloudProjects\Pages\ProjectPage::class;
+        $page = \App\Filament\Resources\Software\Pages\ProjectPage::class;
         $labels = ['ai_logs' => 'AI logs', 'voice_minutes' => 'Voice minutes', 'storage_mb' => 'Storage, MB', 'users' => 'People', 'projects' => 'Open projects', 'mobile_devices' => 'Phones', 'desktop_devices' => 'Computers'];
         $day = fn (?string $time) => $time === null ? 'none' : \Illuminate\Support\Carbon::parse($time)->timezone('Asia/Dhaka')->format('d M Y, H:i');
     @endphp

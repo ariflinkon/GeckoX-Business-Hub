@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Filament\Resources\CloudProjects\Pages;
+namespace App\Filament\Resources\Software\Pages;
 
 use App\Models\AppRelease;
 use App\Services\ToolAdmin;
@@ -42,7 +42,7 @@ class Releases extends ProjectPage implements HasTable
 
     protected static ?string $navigationLabel = 'App releases';
 
-    protected string $view = 'filament.pages.cloud-project.table';
+    protected string $view = 'filament.pages.software.table';
 
     public function table(Table $table): Table
     {

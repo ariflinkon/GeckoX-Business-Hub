@@ -1,11 +1,11 @@
-@php($page = \App\Filament\Resources\CloudProjects\Pages\TenderData::class)
+@php($page = \App\Filament\Resources\Software\Pages\TenderData::class)
 <x-filament-panels::page>
-    @include('filament.pages.cloud-project.tender.style')
-    @include('filament.pages.cloud-project.card-style')
+    @include('filament.pages.software.tender.style')
+    @include('filament.pages.software.card-style')
     @if($problem !== null)
         <x-filament::section icon="heroicon-o-signal-slash" icon-color="warning" heading="Nothing to show">{{ $problem }}</x-filament::section>
     @else
-        @include('filament.pages.cloud-project.cards', ['facts' => $facts])
+        @include('filament.pages.software.cards', ['facts' => $facts])
         <x-filament::section heading="Pages that could not be read" description="Reading again uses the stored page. It sends nothing to the portal.">
             <div class="gx-tt"><table><thead><tr><th>When</th><th>Page</th><th>Reason</th><th></th></tr></thead><tbody>
                 @forelse($failures as $f)<tr><td>{{ $page::time($f['created_at']) }}</td><td>{{ $f['kind'] }} {{ $f['ref'] }}</td><td>{{ $f['reason'] }}</td><td class="b">{{ ($this->retryAction)(['id' => $f['id'], 'ref' => $f['ref']]) }} {{ ($this->dismissAction)(['id' => $f['id'], 'ref' => $f['ref']]) }}</td></tr>

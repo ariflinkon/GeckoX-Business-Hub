@@ -2,13 +2,13 @@
 
 namespace Tests\Feature;
 
-use App\Filament\Resources\CloudProjects\CloudProjectResource;
-use App\Filament\Resources\CloudProjects\Pages\Customers;
-use App\Filament\Resources\CloudProjects\Pages\EditProject;
-use App\Filament\Resources\CloudProjects\Pages\ListProjects;
-use App\Filament\Resources\CloudProjects\Pages\Overview;
-use App\Filament\Resources\CloudProjects\Pages\Settings;
+use App\Filament\Resources\Products\Pages\ListProducts;
 use App\Filament\Resources\Products\ProductResource;
+use App\Filament\Resources\Software\Pages\Customers;
+use App\Filament\Resources\Software\Pages\EditProject;
+use App\Filament\Resources\Software\Pages\Overview;
+use App\Filament\Resources\Software\Pages\Settings;
+use App\Filament\Resources\Software\SoftwareResource;
 use App\Models\License;
 use App\Models\Product;
 use App\Models\ProductCategory;
@@ -21,8 +21,8 @@ use Illuminate\Support\Facades\Http;
 use Livewire\Livewire;
 use Tests\TestCase;
 
-/** One item in the left bar for all cloud products, and the same pages inside each of them. */
-class CloudProjectsTest extends TestCase
+/** Products lists all software by category, and each product has the same pages. */
+class SoftwareAdminTest extends TestCase
 {
     use RefreshDatabase;
 
@@ -50,35 +50,40 @@ class CloudProjectsTest extends TestCase
     {
         $page = Livewire::test(Overview::class, ['record' => $product->id])->instance();
 
-        return collect(CloudProjectResource::getRecordSubNavigation($page))->map(fn (NavigationItem $item) => $item->getLabel())->values()->all();
+        return collect(SoftwareResource::getRecordSubNavigation($page))->map(fn (NavigationItem $item) => $item->getLabel())->values()->all();
     }
 
-    public function test_the_left_bar_has_one_item_and_no_project_under_it(): void
+    public function test_the_left_bar_has_products_only_and_it_stays_marked(): void
     {
-        $this->get(CloudProjectResource::getUrl('customers', ['record' => $this->product('geckox-tender')]))->assertOk();
+        $this->get(SoftwareResource::getUrl('customers', ['record' => $this->product('geckox-tender')]))->assertOk();
         $items = collect(Filament::getNavigation())->flatMap(fn (NavigationGroup $group) => $group->getItems());
-        $cloud = $items->filter(fn (NavigationItem $item) => $item->getLabel() === 'Cloud projects');
-        $this->assertCount(1, $cloud);
-        $this->assertCount(0, $cloud->first()->getChildItems());
-        $this->assertTrue($cloud->first()->isActive());
+        $products = $items->filter(fn (NavigationItem $item) => $item->getLabel() === 'Products');
+        $this->assertCount(1, $products);
+        $this->assertTrue($products->first()->isActive());
         $labels = $items->flatMap(fn (NavigationItem $item) => [$item, ...$item->getChildItems()])->map(fn (NavigationItem $item) => $item->getLabel());
-        foreach (['Site Log', 'Tender tool: data & rules', 'AI log', 'App releases'] as $gone) {
+        foreach (['Cloud projects', 'Site Log', 'Tender tool: data & rules', 'AI log', 'App releases'] as $gone) {
             $this->assertNotContains($gone, $labels);
         }
     }
 
-    public function test_the_list_has_every_cloud_product_and_new_ones_by_themselves(): void
+    public function test_the_list_has_every_product_with_a_tab_per_category(): void
     {
-        $cloud = $this->add('clinic', ['hosting' => 'cloud']);
-        $unset = $this->add('school', ['product_category_id' => ProductCategory::where('slug', 'cloud')->value('id')]);
-        $desktop = $this->add('billing', ['hosting' => 'windows', 'product_category_id' => ProductCategory::where('slug', 'desktop')->value('id')]);
-        $package = $this->add('ads', ['type' => 'package', 'hosting' => 'cloud']);
-        Livewire::test(ListProjects::class)
-            ->assertCanSeeTableRecords([$cloud, $unset, $this->product('geckox-tender'), $this->product('geckox-sitelog')])
-            ->assertCanNotSeeTableRecords([$desktop, $package])
-            ->searchTable('CLIN')->assertCanSeeTableRecords([$cloud])->assertCanNotSeeTableRecords([$unset]);
-        $this->get(CloudProjectResource::getUrl('view', ['record' => $desktop]))->assertNotFound();
-        $this->get(CloudProjectResource::getUrl())->assertOk()->assertSee(CloudProjectResource::getUrl('view', ['record' => $cloud]), false);
+        $in = fn (string $slug, string $category) => $this->add($slug, ['product_category_id' => ProductCategory::where('slug', $category)->value('id')]);
+        [$cloud, $excel, $desktop, $mobile] = [$in('clinic', 'cloud'), $in('ledger', 'excel'), $in('billing', 'desktop'), $in('courier', 'mobile')];
+        $package = $this->add('ads', ['type' => 'package']);
+        $all = [$cloud, $excel, $desktop, $mobile];
+        Livewire::test(ListProducts::class)->assertCanSeeTableRecords([...$all, $this->product('geckox-tender')])->assertCanNotSeeTableRecords([$package])
+            ->searchTable('CLIN')->assertCanSeeTableRecords([$cloud])->assertCanNotSeeTableRecords([$excel]);
+        foreach (['cloud' => $cloud, 'excel' => $excel, 'desktop' => $desktop, 'mobile' => $mobile] as $tab => $one) {
+            Livewire::test(ListProducts::class)->set('activeTab', $tab)->assertCanSeeTableRecords([$one])->assertCanNotSeeTableRecords(array_filter($all, fn (Product $p) => $p->isNot($one)));
+        }
+        Product::where('license_product_code', 'geckox-tender')->update(['product_category_id' => $cloud->product_category_id]);
+        $this->assertSame(['all', 'cloud', 'excel', 'desktop', 'mobile'], array_keys(Livewire::test(ListProducts::class)->instance()->getTabs()), 'An empty Online tools tab is not shown.');
+        foreach ($all as $one) {
+            $this->get(SoftwareResource::getUrl('view', ['record' => $one]))->assertOk();
+        }
+        $this->get(SoftwareResource::getUrl('view', ['record' => $package]))->assertNotFound();
+        $this->get(ProductResource::getUrl())->assertOk()->assertSee(SoftwareResource::getUrl('view', ['record' => $cloud]), false);
     }
 
     public function test_every_project_has_the_same_menu_and_only_more_when_its_tool_has_more(): void
@@ -89,10 +94,10 @@ class CloudProjectsTest extends TestCase
         $this->assertSame(['Overview', 'Customers', 'Product & packages', 'Tender data', 'Matching rules', 'Reported matches', 'Settings', 'History'], $this->menu($this->product('geckox-tender')));
         $this->assertSame(['Overview', 'Customers', 'Product & packages', 'AI log', 'App releases', 'Settings', 'History'], $this->menu($this->product('geckox-sitelog')));
         foreach (['view', 'customers', 'edit', 'settings', 'history'] as $page) {
-            $this->get(CloudProjectResource::getUrl($page, ['record' => $new]))->assertOk()->assertSee('Clinic');
+            $this->get(SoftwareResource::getUrl($page, ['record' => $new]))->assertOk()->assertSee('Clinic');
         }
         foreach (['ai-log', 'releases', 'data', 'rules', 'reports'] as $page) {
-            $this->get(CloudProjectResource::getUrl($page, ['record' => $new]))->assertForbidden();
+            $this->get(SoftwareResource::getUrl($page, ['record' => $new]))->assertForbidden();
         }
     }
 
@@ -108,7 +113,7 @@ class CloudProjectsTest extends TestCase
         $other = $make('LIC-OTHER0001', 'geckox-sitelog');
         Livewire::test(Customers::class, ['record' => $tender->id])->assertCanSeeTableRecords([$paid, $trial, $ended, $grace])->assertCanNotSeeTableRecords([$other])
             ->filterTable('type', 'trial')->assertCanSeeTableRecords([$trial])->assertCanNotSeeTableRecords([$paid]);
-        Livewire::test(ListProjects::class)->assertTableColumnStateSet('customers_count', 2, $tender)->assertTableColumnStateSet('trials_count', 1, $tender);
+        Livewire::test(ListProducts::class)->assertTableColumnStateSet('customers_count', 2, $tender)->assertTableColumnStateSet('trials_count', 1, $tender);
 
         // Without a license code there is nothing to show, never everyone's licenses.
         Livewire::test(Customers::class, ['record' => $this->add('clinic', ['hosting' => 'cloud'])->id])->assertCountTableRecords(0);
@@ -130,24 +135,24 @@ class CloudProjectsTest extends TestCase
         Livewire::test(EditProject::class, ['record' => $new->id])->fillForm(['name.en' => 'Clinic Manager'])->call('save')->assertHasNoFormErrors()->assertNoRedirect();
         $this->assertSame('Clinic Manager', $new->fresh()->tr('name', 'en'));
         Livewire::test(EditProject::class, ['record' => $new->id])->fillForm(['product_category_id' => ProductCategory::where('slug', 'desktop')->value('id'), 'hosting' => 'windows'])
-            ->call('save')->assertHasNoFormErrors()->assertRedirect(ProductResource::getUrl('edit', ['record' => $new]));
+            ->call('save')->assertHasNoFormErrors()->assertNoRedirect();
     }
 
     public function test_only_administrators_get_in(): void
     {
         $this->actingAs(User::factory()->create(['role' => 'editor']));
         $tender = $this->product('geckox-tender');
-        $this->get(CloudProjectResource::getUrl())->assertForbidden();
+        $this->get(ProductResource::getUrl())->assertOk()->assertSee(ProductResource::getUrl('edit', ['record' => $tender]), false)->assertDontSee('Open settings');
         foreach (['view', 'customers', 'edit', 'settings', 'history'] as $page) {
-            $this->get(CloudProjectResource::getUrl($page, ['record' => $tender]))->assertForbidden();
+            $this->get(SoftwareResource::getUrl($page, ['record' => $tender]))->assertForbidden();
         }
-        $this->get('/panel')->assertOk()->assertDontSee('Cloud projects');
+        $this->get('/panel')->assertOk();
     }
 
     public function test_old_site_log_addresses_still_work(): void
     {
         $id = $this->product('geckox-sitelog')->id;
-        $this->get('/panel/site-log')->assertRedirect("/panel/cloud-projects/$id");
-        $this->get('/panel/site-log/ai-log?filters[status][value]=failed')->assertRedirect("/panel/cloud-projects/$id/ai-log?".http_build_query(['filters' => ['status' => ['value' => 'failed']]]));
+        $this->get('/panel/site-log')->assertRedirect("/panel/software/$id");
+        $this->get('/panel/site-log/ai-log?filters[status][value]=failed')->assertRedirect("/panel/software/$id/ai-log?".http_build_query(['filters' => ['status' => ['value' => 'failed']]]));
     }
 }

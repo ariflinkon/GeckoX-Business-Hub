@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Filament\Resources\CloudProjects\Pages;
+namespace App\Filament\Resources\Software\Pages;
 
 use BackedEnum;
 use Closure;
@@ -25,7 +25,7 @@ class TenderRules extends ProjectPage
 
     protected static ?string $navigationLabel = 'Matching rules';
 
-    protected string $view = 'filament.pages.cloud-project.tender.rules';
+    protected string $view = 'filament.pages.software.tender.rules';
 
     /** @var array<string, mixed>|null asked once per request */
     protected ?array $rules = null;

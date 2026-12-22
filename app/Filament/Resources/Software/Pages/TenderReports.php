@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Filament\Resources\CloudProjects\Pages;
+namespace App\Filament\Resources\Software\Pages;
 
 use BackedEnum;
 use Filament\Actions\Action;
@@ -31,7 +31,7 @@ class TenderReports extends ProjectPage implements HasTable
 
     protected static ?string $navigationLabel = 'Reported matches';
 
-    protected string $view = 'filament.pages.cloud-project.table';
+    protected string $view = 'filament.pages.software.table';
 
     public static function label(?string $key): string
     {
@@ -57,7 +57,7 @@ class TenderReports extends ProjectPage implements HasTable
             ->filters([SelectFilter::make('show')->options(['all' => 'All matches'])->placeholder('Only open reports')])
             ->recordActions([
                 Action::make('details')->icon('heroicon-o-eye')->modalHeading(fn (array $record) => $record['tender'])->modalWidth('4xl')->modalSubmitAction(false)->modalCancelActionLabel('Close')
-                    ->modalContent(fn (array $record) => view('filament.pages.cloud-project.tender.match', ['one' => $this->data('match', ['match' => $record['id']]), 'problem' => $this->problem])),
+                    ->modalContent(fn (array $record) => view('filament.pages.software.tender.match', ['one' => $this->data('match', ['match' => $record['id']]), 'problem' => $this->problem])),
                 self::withReason(Action::make('close')->label('Close the report')->icon('heroicon-o-check')->visible(fn () => ($this->getTableFilterState('show')['value'] ?? null) !== 'all'),
                     fn (array $record, array $data) => $this->tell('matches/close', ['match' => $record['id']], $data['reason'], $record['company'], 'Report closed')),
             ])

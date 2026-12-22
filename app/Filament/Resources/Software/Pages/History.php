@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Filament\Resources\CloudProjects\Pages;
+namespace App\Filament\Resources\Software\Pages;
 
 use App\Models\ToolAudit;
 use BackedEnum;
@@ -18,7 +18,7 @@ class History extends ProjectPage implements HasTable
 
     protected static ?string $navigationLabel = 'History';
 
-    protected string $view = 'filament.pages.cloud-project.table';
+    protected string $view = 'filament.pages.software.table';
 
     public function table(Table $table): Table
     {

@@ -2,13 +2,13 @@
 
 namespace Tests\Feature;
 
-use App\Filament\Resources\CloudProjects\Pages\AiLog;
-use App\Filament\Resources\CloudProjects\Pages\Customers;
-use App\Filament\Resources\CloudProjects\Pages\EditProject;
-use App\Filament\Resources\CloudProjects\Pages\History;
-use App\Filament\Resources\CloudProjects\Pages\Overview;
-use App\Filament\Resources\CloudProjects\Pages\Releases;
-use App\Filament\Resources\CloudProjects\Pages\Settings;
+use App\Filament\Resources\Software\Pages\AiLog;
+use App\Filament\Resources\Software\Pages\Customers;
+use App\Filament\Resources\Software\Pages\EditProject;
+use App\Filament\Resources\Software\Pages\History;
+use App\Filament\Resources\Software\Pages\Overview;
+use App\Filament\Resources\Software\Pages\Releases;
+use App\Filament\Resources\Software\Pages\Settings;
 use App\Models\AppRelease;
 use App\Models\Product;
 use App\Models\ToolAudit;
@@ -27,7 +27,7 @@ use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 use Tests\TestCase;
 
-/** Cloud projects → Site Log. The answers in tests/Fixtures/site-log-admin.json were given by the tool itself. */
+/** Products → Site Log. The answers in tests/Fixtures/site-log-admin.json were given by the tool itself. */
 class SiteLogAdminTest extends TestCase
 {
     use RefreshDatabase;

@@ -1,8 +1,8 @@
 <?php
 
-namespace App\Filament\Resources\CloudProjects\Pages;
+namespace App\Filament\Resources\Software\Pages;
 
-use App\Filament\Resources\CloudProjects\CloudProjectResource;
+use App\Filament\Resources\Software\SoftwareResource;
 use App\Models\License;
 use App\Services\OnlineTools;
 use BackedEnum;
@@ -19,7 +19,7 @@ class Overview extends ProjectPage
 
     protected static ?string $navigationLabel = 'Overview';
 
-    protected string $view = 'filament.pages.cloud-project.overview';
+    protected string $view = 'filament.pages.software.overview';
 
     protected function getViewData(): array
     {
@@ -56,15 +56,15 @@ class Overview extends ProjectPage
         $licenses = fn () => License::query()->where('product_code', $this->code())->running();
         $ending = $licenses()->where('type', '!=', 'trial')->whereBetween('expires_at', [now(), now()->addDays(30)])->count();
         $plans = $this->getRecord()->activePlans()->count();
-        $connection = CloudProjectResource::connection($this->getRecord());
+        $connection = SoftwareResource::connection($this->getRecord());
 
-        return [
+        return array_values(array_filter([
             ['Paid customers', number_format($licenses()->where('type', '!=', 'trial')->count()), 'with a running license', null, $this->getResourceUrl('customers')],
             ['On trial', number_format($licenses()->where('type', 'trial')->count()), 'running trials', null, $this->getResourceUrl('customers')],
             ['Ending in 30 days', number_format($ending), 'paid licenses to renew', $ending > 0 ? 'warning' : null, null],
             ['Packages on sale', number_format($plans), $this->getRecord()->is_active ? 'The product page is live' : 'The product page is hidden', $plans === 0 ? 'warning' : null, $this->getResourceUrl('edit')],
-            ['Connection', $connection, 'Details in Settings', $connection === 'Secret missing' ? 'warning' : null, $this->getResourceUrl('settings')],
-        ];
+            OnlineTools::is($this->code()) ? ['Connection', $connection, 'Details in Settings', $connection === 'Secret missing' ? 'warning' : null, $this->getResourceUrl('settings')] : null,
+        ]));
     }
 
     /** @return list<array{0: string, 1: string, 2: string, 3: ?string, 4: ?string}> */

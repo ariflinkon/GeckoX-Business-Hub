@@ -1,8 +1,8 @@
 <?php
 
-namespace App\Filament\Resources\CloudProjects\Pages;
+namespace App\Filament\Resources\Software\Pages;
 
-use App\Filament\Resources\CloudProjects\CloudProjectResource;
+use App\Filament\Resources\Software\SoftwareResource;
 use App\Models\Product;
 use App\Services\OnlineTools;
 use App\Services\ToolAdmin;
@@ -36,7 +36,7 @@ class Settings extends ProjectPage
 
     protected static ?string $navigationLabel = 'Settings';
 
-    protected string $view = 'filament.pages.cloud-project.settings';
+    protected string $view = 'filament.pages.software.settings';
 
     /** @var array<string, mixed>|null null while the tool does not answer */
     public ?array $data = null;
@@ -65,7 +65,7 @@ class Settings extends ProjectPage
             'notices' => $this->answers('notices') ? $notices['announcements'] ?? [] : null,
             'noticeProblem' => $this->answers('notices') ? $this->problem : null,
             'connection' => [
-                'Status' => CloudProjectResource::connection($product),
+                'Status' => SoftwareResource::connection($product),
                 'License code' => $code ?: 'None yet',
                 'Where it runs' => Product::allHosting()[$product->hosting] ?? 'Not chosen',
                 'Address' => OnlineTools::is($code) ? OnlineTools::url($code) : 'None',

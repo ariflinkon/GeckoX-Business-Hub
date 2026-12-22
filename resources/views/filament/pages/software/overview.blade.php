@@ -1,6 +1,6 @@
 <x-filament-panels::page>
-    @include('filament.pages.cloud-project.card-style')
-    @php($cards = fn (array $facts) => view('filament.pages.cloud-project.cards', ['facts' => $facts]))
+    @include('filament.pages.software.card-style')
+    @php($cards = fn (array $facts) => view('filament.pages.software.cards', ['facts' => $facts]))
     {{ $cards($basics) }}
     @if(($more ?? []) !== []){{ $cards($more) }}@endif
     @if($problem !== null)
@@ -17,7 +17,7 @@
         @endif
         <div class="gx-sl" aria-label="Customers by state">
             @foreach($states as $state => $count)
-                <a href="{{ $this->getResourceUrl('customers', ['filters' => ['state' => ['value' => $state]]]) }}" wire:navigate><span class="l">{{ \App\Filament\Resources\CloudProjects\Pages\ProjectPage::STATES[$state] ?? $state }}</span><span class="v" style="display:block">{{ number_format($count) }}</span><span class="s">customers</span></a>
+                <a href="{{ $this->getResourceUrl('customers', ['filters' => ['state' => ['value' => $state]]]) }}" wire:navigate><span class="l">{{ \App\Filament\Resources\Software\Pages\ProjectPage::STATES[$state] ?? $state }}</span><span class="v" style="display:block">{{ number_format($count) }}</span><span class="s">customers</span></a>
             @endforeach
         </div>
         {{ $cards($facts) }}
