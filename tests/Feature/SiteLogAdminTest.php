@@ -20,6 +20,7 @@ use Illuminate\Http\Client\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
+use Livewire\Features\SupportFileUploads\GenerateSignedUploadUrl;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -192,6 +193,18 @@ class SiteLogAdminTest extends TestCase
         $page->fillForm(['audio_days' => 2])->mountAction('save')->assertHasFormErrors(['audio_days']);
         Livewire::test(Settings::class)->callAction('test', ['step' => 'extract', 'reason' => 'New key'])->assertNotified('Writing the log does not work');
         $this->assertSame(['settings/save', 'settings/test'], ToolAudit::orderBy('id')->pluck('action')->all());
+    }
+
+    public function test_only_an_administrator_may_send_a_file_as_large_as_an_app(): void
+    {
+        Storage::fake('tmp-for-tests');
+        $send = fn () => $this->withHeader('Accept', 'application/json')->post(app(GenerateSignedUploadUrl::class)->forLocal(), ['files' => [UploadedFile::fake()->create('app.apk', 30 * 1024)]]);
+        $send()->assertOk()->assertJsonCount(1, 'paths');
+        config(['livewire.temporary_file_upload.rules' => null]);
+        foreach (['editor', 'customer'] as $role) {
+            $this->actingAs(User::factory()->create(['role' => $role]));
+            $send()->assertStatus(422);
+        }
     }
 
     public function test_an_app_is_uploaded_published_required_and_withdrawn(): void

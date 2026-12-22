@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Filament\Support\LeanAssetManager;
+use App\Http\Middleware\AllowLargeAdminUploads;
 use App\Http\Middleware\HandleRedirects;
 use App\Models\Campaign;
 use App\Models\CareerOpening;
@@ -55,6 +56,7 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Paginator::defaultView('pagination::tailwind');
+        config(['livewire.temporary_file_upload.middleware' => ['throttle:60,1', AllowLargeAdminUploads::class]]);
 
         foreach (AdminCache::WATCH as $model) {
             $model::saved(fn () => AdminCache::bump());
