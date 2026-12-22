@@ -51,7 +51,7 @@ class AiLog extends SiteLogPage implements HasTable
             ->searchable()
             ->searchPlaceholder('Company')
             ->columns([
-                TextColumn::make('created_at')->label('When')->dateTime('d M Y, H:i'),
+                TextColumn::make('created_at')->label('When')->dateTime('d M Y, H:i', 'Asia/Dhaka'),
                 TextColumn::make('company')->weight('medium'),
                 TextColumn::make('step')->formatStateUsing(fn (string $state) => self::STEPS[$state] ?? $state)->description(fn (array $record) => trim($record['provider'].' '.$record['model']) ?: null),
                 TextColumn::make('status')->label('Result')->badge()->formatStateUsing(fn (string $state) => self::RESULTS[$state] ?? $state)

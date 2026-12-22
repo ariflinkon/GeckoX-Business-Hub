@@ -46,7 +46,7 @@ class Overview extends SiteLogPage implements HasTable
                 ['AI failures', $n['ai']['runs'] ? round($n['ai']['failed'] / $n['ai']['runs'] * 100, 1).'%' : 'none', number_format($n['ai']['failed']).' of '.number_format($n['ai']['runs']), $n['ai']['failed'] > $n['ai']['runs'] * 0.05 ? 'danger' : null, AiLog::getUrl(['filters' => ['status' => ['value' => 'failed']]])],
                 ['Oldest waiting job', $n['oldest_job_seconds'] === null ? 'nothing waits' : Carbon::now()->subSeconds($n['oldest_job_seconds'])->diffForHumans(syntax: true), $n['failed_jobs'].' failed jobs, '.$n['stuck_logs'].' stuck logs', ($n['oldest_job_seconds'] ?? 0) > 900 || $n['stuck_logs'] > 0 ? 'danger' : null, null],
                 ['Storage', Number::fileSize($n['storage_bytes'], 1), 'photos and recordings', null, null],
-                ['Newest backup', $n['newest_backup'] ?? 'none', 'Timer ran '.$ago($n['scheduler_at']), $n['newest_backup'] === null ? 'danger' : null, null],
+                ['Newest backup', $n['newest_backup'] ?? 'none', 'Cron ran: '.$ago($n['scheduler_at']), $n['newest_backup'] === null ? 'danger' : null, null],
             ],
             'ai' => $n['ai_state'],
         ];
@@ -58,7 +58,7 @@ class Overview extends SiteLogPage implements HasTable
             ->heading('Changes made from this admin')
             ->query(fn () => ToolAudit::query()->where('product_code', self::CODE)->with('user'))
             ->columns([
-                TextColumn::make('created_at')->label('When')->dateTime('d M Y, H:i')->sortable(),
+                TextColumn::make('created_at')->label('When')->dateTime('d M Y, H:i', 'Asia/Dhaka')->sortable(),
                 TextColumn::make('user.name')->label('Who')->placeholder('Deleted account')->description(fn (ToolAudit $r) => $r->user_id ? '#'.$r->user_id : null),
                 TextColumn::make('action')->fontFamily('mono'),
                 TextColumn::make('subject')->placeholder('—')->searchable(),

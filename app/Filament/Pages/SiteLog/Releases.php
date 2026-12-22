@@ -54,7 +54,7 @@ class Releases extends SiteLogPage implements HasTable
                 TextColumn::make('min_build')->label('Oldest build allowed')->formatStateUsing(fn (int $state) => $state === 0 ? 'any' : $state),
                 TextColumn::make('status')->badge()->color(fn (string $state) => match ($state) {
                     'published' => 'success', 'withdrawn' => 'danger', default => 'gray'
-                })->description(fn (AppRelease $r) => $r->published_at?->format('d M Y').($r->publisher ? ' by '.$r->publisher->name : '')),
+                })->description(fn (AppRelease $r) => $r->published_at?->timezone('Asia/Dhaka')->format('d M Y').($r->publisher ? ' by '.$r->publisher->name : '')),
                 TextColumn::make('notes')->label('Notes')->state(fn (AppRelease $r) => $r->notes['en'] ?? null)->description(fn (AppRelease $r) => $r->notes['bn'] ?? null)->wrap()->limit(120)->placeholder('—'),
                 TextColumn::make('source')->label('File')->state(fn (AppRelease $r) => $r->url ?? ($r->size ? Number::fileSize($r->size, 1) : null))->limit(40)->placeholder('Missing')
                     ->description(fn (AppRelease $r) => $r->sha256 ? 'SHA-256 '.substr($r->sha256, 0, 12).'…' : null)->tooltip(fn (AppRelease $r) => $r->sha256),

@@ -65,7 +65,7 @@ class Customers extends SiteLogPage implements HasTable
                     })
                     ->description(fn (array $record) => $record['delete_requested_at'] ? 'Asked to be deleted' : $record['suspended_reason']),
                 TextColumn::make('plan_name')->label('Plan')->placeholder('None'),
-                TextColumn::make('ends_at')->label('Ends')->date('d M Y')->placeholder('—'),
+                TextColumn::make('ends_at')->label('Ends')->date('d M Y', 'Asia/Dhaka')->placeholder('—'),
                 TextColumn::make('ai')->label('AI logs')->state(fn (array $record) => self::usage($record['usage']['ai_logs']))->color(fn (array $record) => self::tone($record['usage']['ai_logs'])),
                 TextColumn::make('voice')->label('Voice min')->state(fn (array $record) => self::usage($record['usage']['voice_minutes']))->color(fn (array $record) => self::tone($record['usage']['voice_minutes'])),
                 TextColumn::make('storage')->label('Storage MB')->state(fn (array $record) => self::usage($record['usage']['storage_mb']))->color(fn (array $record) => self::tone($record['usage']['storage_mb'])),

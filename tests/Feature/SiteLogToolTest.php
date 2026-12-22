@@ -77,6 +77,38 @@ class SiteLogToolTest extends TestCase
         return $this->call('POST', '/api/license/webhook', [], [], [], ['CONTENT_TYPE' => 'application/json', 'HTTP_X_GX_TIMESTAMP' => $at, 'HTTP_X_GX_SIGNATURE' => hash_hmac('sha256', $at.'.'.$raw, 'w')], $raw);
     }
 
+    // ------------------------------------------------------------------ sign-in
+
+    public function test_the_tool_hears_the_language_the_visitor_reads(): void
+    {
+        config(['tools.'.self::TOOL.'.visitor_locale' => true]);
+        $user = $this->customer();
+        $codeFor = function (string $tool) use ($user): string {
+            $to = $this->actingAs($user)->withCookie('gx_locale', 'bn')->get("/tools/$tool/open?state=".str_repeat('a', 40))->assertRedirect()->headers->get('Location');
+            parse_str((string) parse_url($to, PHP_URL_QUERY), $query);
+
+            return $query['code'];
+        };
+        [$ours, $tender] = [$codeFor(self::TOOL), $codeFor('geckox-tender')];
+        app()->setLocale('en'); // The tool's server asks, and it has no cookie.
+        $this->assertSame('bn', $this->ask('session', ['code' => $ours])->assertOk()->json('user.locale'));
+        $this->assertSame('en', $this->ask('session', ['code' => $tender], 'tool-secret', tool: 'geckox-tender')->assertOk()->json('user.locale'));
+    }
+
+    public function test_a_suspended_licence_does_not_fall_back_to_the_trial(): void
+    {
+        config(['tools.'.self::TOOL.'.paid_ends_trial' => true]);
+        $user = $this->customer();
+        $trial = $this->licence($user, ['license_id' => 'LIC-TRIAL', 'type' => 'trial', 'expires_at' => now()->addDays(5), 'grace_until' => null]);
+        $access = fn () => app(OnlineTools::class)->access(self::TOOL, $user);
+        $this->assertTrue($access()['trial']);
+        $paid = $this->licence($user);
+        $this->assertSame([false, 'active'], [$access()['trial'], $access()['status']]);
+        $paid->update(['status' => 'suspended']);
+        $this->assertSame(['LIC-LOG1', false, 'suspended'], [$access()['license'], $access()['active'], $access()['status']]);
+        $this->assertSame('active', $trial->refresh()->status);
+    }
+
     // ------------------------------------------------------------------ product
 
     public function test_product_is_made_hidden_and_its_page_works_once_switched_on(): void

@@ -55,7 +55,7 @@ class OnlineTools
     public function returnUrl(string $code, User $user, string $state, string $area): string
     {
         $ticket = Str::random(48);
-        Cache::put('tool-code:'.hash('sha256', $ticket), ['tool' => $code, 'user' => $user->id, 'area' => $area], self::CODE_SECONDS);
+        Cache::put('tool-code:'.hash('sha256', $ticket), ['tool' => $code, 'user' => $user->id, 'area' => $area, 'locale' => app()->getLocale()], self::CODE_SECONDS);
 
         return self::url($code, 'sso').'?'.http_build_query(['code' => $ticket, 'state' => $state]);
     }
@@ -73,7 +73,7 @@ class OnlineTools
             'area' => $found['area'],
             'user' => [
                 'id' => $user->id, 'name' => $user->name, 'email' => $user->email, 'email_verified' => $user->email_verified_at !== null,
-                'phone' => $user->phone, 'company' => $user->company, 'locale' => app()->getLocale(), 'admin' => $user->role === 'admin',
+                'phone' => $user->phone, 'company' => $user->company, 'locale' => config("tools.$code.visitor_locale") ? $found['locale'] ?? app()->getLocale() : app()->getLocale(), 'admin' => $user->role === 'admin',
             ],
             'access' => $this->access($code, $user),
         ];
@@ -96,7 +96,11 @@ class OnlineTools
         $rank = Plan::query()->whereHas('product', fn ($q) => $q->where('license_product_code', $code))->where('is_trial', false)
             ->orderBy('price_bdt')->pluck('license_plan')->unique()->values()->flip();
         $running = fn (License $l): bool => in_array($l->state(), ['active', 'expiring'], true) && $l->expires_at !== null;
-        $best = License::query()->where('user_id', $user->id)->where('product_code', $code)->whereIn('type', ['subscription', 'trial'])->get()
+        $all = License::query()->where('user_id', $user->id)->where('product_code', $code)->whereIn('type', ['subscription', 'trial'])->get();
+        if (config("tools.$code.paid_ends_trial") && $all->contains(fn (License $l) => ! $l->isTrial())) {
+            $all = $all->reject(fn (License $l) => $l->isTrial());
+        }
+        $best = $all
             ->sortByDesc(fn (License $l) => [(int) $running($l), (int) ! $l->isTrial(), (int) ($running($l) ? $rank->get($l->plan_code, 0) : 0), $l->expires_at?->timestamp ?? 0])->first();
 
         return $best === null ? null : [
