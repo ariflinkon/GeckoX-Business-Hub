@@ -2,8 +2,10 @@
 
 namespace App\Filament\Resources\Products;
 
+use App\Filament\Resources\Software\SoftwareResource;
 use App\Filament\Support\Fields;
 use App\Filament\Support\ProductBlocks;
+use App\Models\License;
 use App\Models\Product;
 use App\Models\ProductCategory;
 use App\Support\Slugs;
@@ -53,6 +55,18 @@ class ProductResource extends Resource
     public static function getEloquentQuery(): Builder
     {
         return parent::getEloquentQuery()->where('type', static::TYPE);
+    }
+
+    /** The item stays marked while a product's own page is open. */
+    public static function getNavigationItemActiveRoutePattern(): string|array
+    {
+        return static::software() ? [static::getRouteBaseName().'.*', SoftwareResource::getRouteBaseName().'.*'] : static::getRouteBaseName().'.*';
+    }
+
+    /** Where a click in the list goes: the product's own page with all its menus, or its form for people who may only edit. */
+    public static function home(Product $record): string
+    {
+        return static::software() && SoftwareResource::canAccess() ? SoftwareResource::getUrl('view', ['record' => $record]) : static::getUrl('edit', ['record' => $record]);
     }
 
     public static function software(): bool
@@ -205,32 +219,37 @@ class ProductResource extends Resource
 
     public static function table(Table $table): Table
     {
+        $running = fn (bool $trial) => License::query()->selectRaw('count(*)')->whereColumn('product_code', 'products.license_product_code')->running()->where('type', $trial ? '=' : '!=', 'trial');
+
         return $table
+            ->modifyQueryUsing(fn (Builder $query) => $query->with(['category', 'niche'])->select('products.*')->selectSub($running(false), 'customers_count')->selectSub($running(true), 'trials_count'))
             ->columns([
                 ImageColumn::make('logo')->disk('public_uploads')->square()->label(''),
-                TextColumn::make('name')->state(fn ($record) => $record->tr('name', 'en'))->description(fn ($record) => $record->tr('tagline', 'en'))->wrap(),
+                TextColumn::make('name')->state(fn ($record) => $record->tr('name', 'en'))->description(fn ($record) => $record->tr('tagline', 'en'))->wrap()
+                    ->searchable(query: fn (Builder $query, string $search) => $query->where(fn (Builder $q) => $q->whereRaw('lower(name) like ?', ['%'.mb_strtolower($search).'%'])->orWhere('slug', 'like', "%$search%")->orWhere('license_product_code', 'like', "%$search%"))),
                 TextColumn::make('category.name')->label('Category')->state(fn ($record) => $record->category?->tr('name', 'en'))->placeholder('—'),
                 TextColumn::make('niche.name')->label('Niche')->state(fn ($record) => $record->niche?->tr('name', 'en'))->placeholder('—')->visible(static::software()),
                 TextColumn::make('license_product_code')->label('License code')->visible(static::software())->placeholder('—')
                     ->description(fn ($record) => $record->source === 'license' ? 'synced' : null),
+                TextColumn::make('customers_count')->label('Paid customers')->numeric()->visible(static::software()),
+                TextColumn::make('trials_count')->label('On trial')->numeric()->visible(static::software()),
                 TextColumn::make('plans_count')->counts('plans')->label('Plans'),
                 IconColumn::make('is_active')->boolean()->label('Visible'),
             ])
             ->filters([
-                SelectFilter::make('product_category_id')->label('Category')->relationship('category', 'slug')
-                    ->getOptionLabelFromRecordUsing(fn ($record) => $record->tr('name', 'en'))->visible(static::software()),
                 SelectFilter::make('product_niche_id')->label('Niche')->relationship('niche', 'slug')
                     ->getOptionLabelFromRecordUsing(fn ($record) => $record->tr('name', 'en'))->visible(static::software()),
                 SelectFilter::make('source')->visible(static::software())->options(['local' => 'Made on the website', 'license' => 'From the license server']),
             ])
+            ->recordUrl(fn (Product $record) => static::home($record))
             ->recordActions([
-                Actions\EditAction::make(),
+                Actions\Action::make('open')->label(fn () => static::software() && SoftwareResource::canAccess() ? 'Open settings' : 'Edit')->icon(fn () => static::software() && SoftwareResource::canAccess() ? 'heroicon-o-cog-6-tooth' : 'heroicon-o-pencil-square')->url(fn (Product $record) => static::home($record)),
             ])
             ->toolbarActions([
                 Actions\BulkActionGroup::make([
                     Actions\DeleteBulkAction::make(),
                 ]),
-            ])->reorderable('sort')->defaultSort('sort');
+            ])->reorderable('sort')->defaultSort('sort')->defaultPaginationPageOption(50);
     }
 
     /** How the customer gets the product after paying: license key, download link, or both. */

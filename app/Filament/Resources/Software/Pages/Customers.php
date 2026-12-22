@@ -1,9 +1,10 @@
 <?php
 
-namespace App\Filament\Pages\SiteLog;
+namespace App\Filament\Resources\Software\Pages;
 
 use App\Filament\Resources\Licenses\LicenseResource;
 use App\Filament\Resources\Users\UserResource;
+use App\Models\License;
 use App\Models\User;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -19,7 +20,7 @@ use Illuminate\Pagination\LengthAwarePaginator;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Url;
 
-class Customers extends SiteLogPage implements HasTable
+class Customers extends ProjectPage implements HasTable
 {
     use InteractsWithTable;
 
@@ -27,13 +28,7 @@ class Customers extends SiteLogPage implements HasTable
 
     protected static ?string $navigationLabel = 'Customers';
 
-    protected static ?string $title = 'Site Log customers';
-
-    protected static ?int $navigationSort = 81;
-
-    protected static ?string $slug = 'site-log/customers';
-
-    protected string $view = 'filament.pages.site-log.customers';
+    protected string $view = 'filament.pages.software.customers';
 
     /** @var array<string, mixed>|null */
     #[Url(as: 'filters')]
@@ -49,6 +44,13 @@ class Customers extends SiteLogPage implements HasTable
 
     public function table(Table $table): Table
     {
+        if ($this->answers('companies')) {
+            return $this->companies($table);
+        }
+        if (! $this->answers('customers')) {
+            return $this->licenses($table);
+        }
+
         return $table
             ->records(function (?string $search, array $filters, int $page, int $recordsPerPage): LengthAwarePaginator {
                 $found = $this->ask('customers', ['search' => $search ?: null, 'state' => $filters['state']['value'] ?? null, 'page' => $page, 'per_page' => $recordsPerPage]);
@@ -74,7 +76,7 @@ class Customers extends SiteLogPage implements HasTable
             ->filters([SelectFilter::make('state')->options(self::STATES)])
             ->recordActions([
                 Action::make('details')->icon('heroicon-o-eye')->modalHeading(fn (array $record) => $record['name'])->modalSubmitAction(false)->modalCancelActionLabel('Close')
-                    ->modalContent(fn (array $record) => view('filament.pages.site-log.customer', ['one' => $this->ask('customer', ['company' => $record['id']]), 'problem' => $this->problem])),
+                    ->modalContent(fn (array $record) => view('filament.pages.software.customer', ['one' => $this->ask('customer', ['company' => $record['id']]), 'problem' => $this->problem])),
                 ActionGroup::make([
                     self::withReason(Action::make('recheck')->label('Ask for the plan again')->icon('heroicon-o-arrow-path'),
                         fn (array $record, array $data) => $this->tell('customer/recheck', ['company' => $record['id']], $data['reason'], $record['name'], 'The plan was read again')),
@@ -103,6 +105,56 @@ class Customers extends SiteLogPage implements HasTable
             ])
             ->emptyStateHeading(fn () => $this->problem === null ? 'No customers here' : 'Nothing to show')
             ->emptyStateDescription(fn () => $this->problem);
+    }
+
+    /** Tender Match Engine: the companies in the app. */
+    protected function companies(Table $table): Table
+    {
+        return $table
+            ->records(function (?string $search, int $page): LengthAwarePaginator {
+                $rows = $this->data('customers', ['q' => $search ?? '', 'page' => $page])['rows'] ?? ['data' => [], 'total' => 0, 'per_page' => 30];
+
+                return new LengthAwarePaginator(collect($rows['data'])->keyBy('id'), $rows['total'], $rows['per_page'], $page);
+            })
+            ->paginated([30])->defaultPaginationPageOption(30)
+            ->searchable()
+            ->searchPlaceholder('Company, e-mail or phone')
+            ->columns([
+                TextColumn::make('name')->label('Company')->weight('medium'),
+                TextColumn::make('state')->badge()->state(fn (array $record) => match (true) {
+                    $record['suspended'] => 'Suspended', $record['ends_at'] === null || now()->gt($record['ends_at']) => 'Ended', (bool) $record['trial'] => 'Trial', default => 'Active'
+                })->color(fn (string $state) => ['Suspended' => 'danger', 'Active' => 'success', 'Trial' => 'info'][$state] ?? 'gray'),
+                TextColumn::make('plan')->placeholder('None'),
+                TextColumn::make('ends_at')->label('Ends')->date('d M Y', 'Asia/Dhaka')->placeholder('—'),
+                TextColumn::make('users_count')->label('People')->numeric(),
+            ])
+            ->recordActions([
+                Action::make('details')->icon('heroicon-o-eye')->modalHeading(fn (array $record) => $record['name'])->modalSubmitAction(false)->modalCancelActionLabel('Close')
+                    ->modalContent(fn (array $record) => view('filament.pages.software.tender.company', ['one' => $this->data('customer', ['company' => $record['id']]), 'problem' => $this->problem])),
+                ActionGroup::make([
+                    self::withReason(Action::make('recheck')->label('Check the package again')->icon('heroicon-o-arrow-path'),
+                        fn (array $record, array $data) => $this->tell('customer/refresh', ['company' => $record['id']], $data['reason'], $record['name'], 'The package was read again')),
+                    self::withReason(Action::make('suspend')->icon('heroicon-o-no-symbol')->color('danger')->visible(fn (array $record) => ! $record['suspended'])->modalDescription('Nobody in this company can use the app until you restore it.'),
+                        fn (array $record, array $data) => $this->tell('customer/suspend', ['company' => $record['id']], $data['reason'], $record['name'], 'Company suspended')),
+                    self::withReason(Action::make('restore')->icon('heroicon-o-check-circle')->color('success')->visible(fn (array $record) => $record['suspended']),
+                        fn (array $record, array $data) => $this->tell('customer/suspend', ['company' => $record['id']], $data['reason'], $record['name'], 'Company restored')),
+                ]),
+            ])
+            ->emptyStateHeading(fn () => $this->problem === null ? 'No companies here' : 'Nothing to show')
+            ->emptyStateDescription(fn () => $this->problem);
+    }
+
+    /** A project whose tool does not list its customers here: everyone with a license or a trial of it. */
+    protected function licenses(Table $table): Table
+    {
+        return LicenseResource::table($table)
+            ->query(fn () => License::query()->where('product_code', $this->code())->with('user'))
+            ->filters([
+                SelectFilter::make('status')->options(['active' => 'Active', 'suspended' => 'Suspended', 'revoked' => 'Revoked', 'expired' => 'Expired']),
+                SelectFilter::make('type')->options(['trial' => 'Trial', 'subscription' => 'Subscription', 'term' => 'Fixed period', 'lifetime' => 'Lifetime']),
+            ])
+            ->emptyStateHeading('No customers yet')
+            ->emptyStateDescription('Everyone who buys or tries this product is listed here.');
     }
 
     protected function getViewData(): array
