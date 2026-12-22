@@ -50,20 +50,13 @@ class ProductMenu
         $products = Product::query()->where('is_active', true)->where('type', 'saas')
             ->orderBy('sort')->inMenu($menu)
             ->get(['id', 'slug', 'name', 'tagline', 'logo', 'hosting', 'product_category_id', 'is_featured']);
-        // Tools has no dropdown until its first tool is added: the header then shows a plain link to /tools.
-        if ($menu === 'tools' && $products->isEmpty()) {
-            return [];
-        }
         $categories = ProductCategory::active()->where('menu', $menu)->get()->keyBy('id');
-        if ($menu === 'tools') {
-            $categories = $categories->filter(fn ($c) => $products->contains('product_category_id', $c->id));
-        }
         $sort = 1;
 
         // "All products" / "All tools": the link in the bottom line of the panel.
         $rows = [$row(['url' => '/'.$menu, 'label' => $both("site.{$menu}_menu.all"), 'description' => $both("site.{$menu}_menu.all_desc"), 'icon' => 'squares-2x2', 'sort' => 0])];
 
-        // In Products every category gets its column (Cloud, Excel, Desktop, Mobile), even before it has a product.
+        // Every category gets its column (Cloud, Excel, Desktop, Mobile; Online tools), even before it has a product.
         $byCat = $products->groupBy(fn ($p) => $categories->has($p->product_category_id) ? $p->product_category_id : 0);
         $columns = $categories->map(fn ($cat) => $byCat->get($cat->id, collect()));
         if ($byCat->has(0)) {
@@ -75,7 +68,7 @@ class ProductMenu
             $cat = $categories->get($catId);
             $group = $cat ? $json($cat->name) : $both("site.{$menu}_menu.other");
             if ($items->isEmpty()) {
-                $rows[] = $row(['url' => '/'.$menu.'?category='.$cat->slug, 'label' => $both('site.products_menu.soon'), 'description' => $json($cat->description),
+                $rows[] = $row(['url' => '/'.$menu.'?category='.$cat->slug, 'label' => $both("site.{$menu}_menu.soon"), 'description' => $json($cat->description),
                     'icon' => $cat->icon ?: 'cube', 'group' => $group, 'meta' => $both('site.products_menu.soon_meta'), 'sort' => $sort++]);
 
                 continue;
