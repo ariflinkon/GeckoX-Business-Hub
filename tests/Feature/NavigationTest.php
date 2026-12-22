@@ -84,11 +84,12 @@ class NavigationTest extends TestCase
             ->assertViewHas('products', fn ($products) => $products->pluck('slug')->all() === ['shop-khata']);
     }
 
-    public function test_tools_menu_is_a_plain_link_until_the_first_tool_is_added(): void
+    public function test_tools_is_a_mega_menu_before_and_after_the_first_tool(): void
     {
         $header = fn () => Menu::get('header');
         $this->assertSame(['/studio', '/technology', '/products', '/tools', '/pricing', '/work'], $header()->pluck('url')->all());
-        $this->assertTrue($header()->firstWhere('url', '/tools')->children->isEmpty());
+        $this->assertSame(['/tools', '/tools?category=tools'], $header()->firstWhere('url', '/tools')->children->pluck('url')->all());
+        $this->get('/?lang=en')->assertOk()->assertSee('Online tools')->assertSee('First tool on the way');
         foreach (['/about', '/blog'] as $url) {
             $this->assertTrue(Menu::get('footer_company')->contains('url', $url));
         }
