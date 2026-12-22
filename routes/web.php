@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\LicensePanelSignInController;
 use App\Http\Controllers\Admin\LicenseServerController;
 use App\Http\Controllers\Site\AccountController;
+use App\Http\Controllers\Site\AppDownloadController;
 use App\Http\Controllers\Site\CheckoutController;
 use App\Http\Controllers\Site\ContentController;
 use App\Http\Controllers\Site\EmailVerificationController;
@@ -20,6 +21,7 @@ use App\Http\Controllers\Site\SupportController;
 use App\Http\Controllers\Site\TenderController;
 use App\Http\Controllers\Site\ToolController;
 use App\Http\Middleware\SetCurrency;
+use App\Models\AppRelease;
 use App\Support\Currency;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -51,6 +53,8 @@ Route::middleware('site')->group(function () {
     // Free preview of the Tender tool (its product page is /tenders).
     Route::get('tenders/all', [TenderController::class, 'index'])->middleware('throttle:60,1')->name('tenders.index');
     Route::get('tenders/notice/{tender}', [TenderController::class, 'show'])->whereNumber('tender')->middleware('throttle:60,1')->name('tenders.show');
+    // The newest published app of an online tool (Admin → Catalog → Site Log → App releases).
+    Route::get('downloads/{product}/{platform}', AppDownloadController::class)->where('product', '[a-z0-9-]{2,16}')->whereIn('platform', array_keys(AppRelease::PLATFORMS))->middleware('throttle:30,1')->name('app.download');
     // An online tool's "Packages" link (config/tools.php).
     Route::get('tools/{tool}/plans', [ToolController::class, 'plans'])->middleware('throttle:30,1')->name('tools.plans');
     Route::get('tools/{tool}/close', [ToolController::class, 'close'])->middleware('throttle:30,1')->name('tools.close');

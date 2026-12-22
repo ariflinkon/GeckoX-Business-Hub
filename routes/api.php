@@ -17,6 +17,10 @@ Route::post('license/webhook', LicenseWebhookController::class)
 // Online tools (docs/online-tools.md): signed calls from the tool's own server.
 Route::post('tools/{tool}/session', [ToolApiController::class, 'session'])->middleware('throttle:300,1')->name('api.tools.session');
 Route::post('tools/{tool}/access', [ToolApiController::class, 'access'])->middleware('throttle:600,1')->name('api.tools.access');
+Route::post('tools/{tool}/devices', [ToolApiController::class, 'device'])->middleware('throttle:300,1')->name('api.tools.devices');
+Route::post('tools/{tool}/devices/sign-out', [ToolApiController::class, 'signOutDevice'])->middleware('throttle:300,1')->name('api.tools.devices.sign-out');
+Route::post('tools/{tool}/devices/release', [ToolApiController::class, 'releaseDevice'])->middleware('throttle:300,1')->name('api.tools.devices.release');
+Route::post('tools/{tool}/releases', [ToolApiController::class, 'releases'])->middleware('throttle:300,1')->name('api.tools.releases');
 
 // Own SMS gateway: Android phones with a SIM fetch and send the site's SMS (docs/sms-gateway-api.md).
 Route::prefix('sms/v1')->group(function () {

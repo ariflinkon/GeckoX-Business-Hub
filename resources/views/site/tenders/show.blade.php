@@ -32,7 +32,7 @@
                     @endforeach
                 </ul>
                 <a href="{{ \App\Services\OnlineTools::url('geckox-tender', 'login?to=/tenders/'.$tender['id']) }}" rel="nofollow" class="btn btn-dark mt-5 w-full">{{ __('site.nav.sign_in') }}</a>
-                <a href="{{ url('/tenders') }}#pricing" class="btn btn-ghost mt-2.5 w-full">{{ __('tenders.try_free') }}</a>
+                <a href="{{ url('/tenders') }}#pricing" class="btn btn-ghost mt-2.5 w-full">{{ \App\Services\OnlineTools::text('geckox-tender', 'try_free') }}</a>
                 <p class="mt-4 text-xs text-muted">{{ __('tenders.locked_text') }}</p>
             </aside>
         </div>

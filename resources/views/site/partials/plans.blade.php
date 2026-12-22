@@ -21,8 +21,8 @@
 {{-- Plan cards: hairline cards with a thin tone bar on top; the most chosen plan sits on deep green. --}}
 @if($toolTrial)
     <div class="reveal mx-auto mt-10 flex max-w-4xl flex-wrap items-center justify-between gap-x-8 gap-y-4 rounded-[12px] border border-line bg-paper p-5 sm:p-6">
-        <div class="min-w-0 flex-1 basis-72"><p class="font-display text-lg font-semibold text-ink">{{ __('tenders.trial_title') }}</p><p class="mt-1 text-sm text-muted">{{ __('tenders.trial_text') }}</p></div>
-        <a href="{{ route('checkout.show', $toolTrial) }}" class="btn btn-dark">{{ __('tenders.try_free') }} <span class="gx-arrow" aria-hidden="true">→</span></a>
+        <div class="min-w-0 flex-1 basis-72"><p class="font-display text-lg font-semibold text-ink">{{ \App\Services\OnlineTools::text($product->license_product_code, 'trial_title') }}</p><p class="mt-1 text-sm text-muted">{{ \App\Services\OnlineTools::text($product->license_product_code, 'trial_text') }}</p></div>
+        <a href="{{ route('checkout.show', $toolTrial) }}" class="btn btn-dark">{{ \App\Services\OnlineTools::text($product->license_product_code, 'try_free') }} <span class="gx-arrow" aria-hidden="true">→</span></a>
     </div>
 @endif
 <div data-currency-scope @if($toggle) data-billing data-default="{{ $default }}" @endif class="mt-10">
@@ -102,6 +102,6 @@
     @endforeach
     <p class="mt-7 text-center text-xs text-muted">
         {{ match ($currency) { 'USD' => __('site.plans.usd_note'), 'INR' => __('site.plans.inr_note'), default => __('site.checkout.currency_note', ['currency' => 'BDT (৳)']) } }}
-        @if($tool){{ __('tenders.once') }}@elseif($product->sellsLicense()){{ __('site.checkout.license') }}@endif
+        @if($tool){{ \App\Services\OnlineTools::text($product->license_product_code, 'once') }}@elseif($product->sellsLicense()){{ __('site.checkout.license') }}@endif
     </p>
 </div>

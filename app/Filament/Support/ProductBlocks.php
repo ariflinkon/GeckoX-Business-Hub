@@ -20,7 +20,7 @@ class ProductBlocks extends PageBlocks
     {
         return [
             self::problemSolution(), self::productFeatures(), self::gallery(), self::productPricing(), self::checkout(),
-            self::guarantee(), self::productFaq(), self::tenderList(), self::tenderSample(),
+            self::guarantee(), self::productFaq(), self::tenderList(), self::tenderSample(), self::sitelogSample(),
             // General blocks that fit a sales page
             self::stats(), self::features(), self::compare(), self::mediaText(), self::steps(), self::testimonials(), self::logos(),
             self::faq(), self::richText(), self::leadForm(), self::html(),
@@ -94,6 +94,13 @@ class ProductBlocks extends PageBlocks
     {
         return Block::make('tender_sample')->label('Tender tool: example result')->icon('heroicon-o-scale')->schema([
             Placeholder::make('note')->hiddenLabel()->content('A made-up result, always marked as an example.'),
+        ]);
+    }
+
+    public static function sitelogSample(): Block
+    {
+        return Block::make('sitelog_sample')->label('Site Log: example report')->icon('heroicon-o-document-text')->schema([
+            Placeholder::make('note')->hiddenLabel()->content('A made-up report, always marked as an example.'),
         ]);
     }
 

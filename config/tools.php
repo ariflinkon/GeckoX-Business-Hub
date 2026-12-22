@@ -10,4 +10,11 @@ return [
         'url' => env('TENDER_URL', 'https://geckox.net/tender'),
         'secret' => env('TENDER_TOOL_SECRET'),
     ],
+    'geckox-sitelog' => [
+        'url' => env('SITELOG_URL', 'https://geckox.net/sitelog'),
+        'secret' => env('SITELOG_TOOL_SECRET'),
+        // Has phone and desktop apps, and wants to hear at once when a customer's licence changes.
+        'apps' => true,
+        'push' => true,
+    ],
 ];
