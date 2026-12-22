@@ -183,12 +183,14 @@ class SiteLogAdminTest extends TestCase
     {
         $this->toolAnswers(['settings/save' => $this->answers['settings'], 'settings/test' => ['ok' => true, 'works' => false, 'reason' => 'KEY', 'milliseconds' => 3]]);
         $page = Livewire::test(Settings::class)->assertSee('Provider keys')->assertSee('missing')
-            ->fillForm(['ai_budget_day_usd' => 25, 'ai_steps.translate.model' => 'gemini-3.8-flash', 'notice.text_bn' => 'আজ রাতে কাজ চলবে', 'notice.text_en' => 'Work tonight'])
+            ->assertSee('Packages with voice and photo AI')
+            ->fillForm(['ai_plans' => ['pro', 'business'], 'ai_text' => false, 'ai_budget_day_usd' => 25, 'ai_steps.translate.model' => 'gemini-3.8-flash', 'notice.text_bn' => 'আজ রাতে কাজ চলবে', 'notice.text_en' => 'Work tonight'])
             ->callAction('save', ['reason' => 'More customers'])->assertHasNoActionErrors()->assertNotified('Saved');
         $sent = $this->sent('settings/save')['settings'];
         $before = $this->answers['settings']['settings'];
         $this->assertEquals([25, 'gemini-3.8-flash', $before['ai_prices'], $before['audio_days'], ['text_bn' => 'আজ রাতে কাজ চলবে', 'text_en' => 'Work tonight']],
             [$sent['ai_budget_day_usd'], $sent['ai_steps']['translate']['model'], $sent['ai_prices'], $sent['audio_days'], $sent['announcement']]);
+        $this->assertSame([['pro', 'business'], false], [$sent['ai_plans'], $sent['ai_text']]);
         $page->fillForm(['audio_days' => 2])->mountAction('save')->assertHasFormErrors(['audio_days']);
         Livewire::test(Settings::class)->callAction('test', ['step' => 'extract', 'reason' => 'New key'])->assertNotified('Writing the log does not work');
         $this->assertSame(['settings/save', 'settings/test'], ToolAudit::orderBy('id')->pluck('action')->all());

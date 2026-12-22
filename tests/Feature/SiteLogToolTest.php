@@ -9,6 +9,8 @@ use App\Models\Product;
 use App\Models\ProductCategory;
 use App\Models\User;
 use App\Services\OnlineTools;
+use App\Support\Menu;
+use App\Support\ProductMenu;
 use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
@@ -116,9 +118,9 @@ class SiteLogToolTest extends TestCase
         $product = Product::where('license_product_code', self::TOOL)->sole();
         $this->assertFalse($product->is_active);
         $this->assertSame('construction-daily-log', $product->slug);
-        $this->assertSame('tools', ProductCategory::find($product->product_category_id)->slug);
+        $this->assertSame('cloud', ProductCategory::find($product->product_category_id)->slug);
         $this->get('/construction-daily-log')->assertNotFound();
-        $this->get('/tools?lang=en')->assertDontSee('GeckoX Site Log');
+        $this->get('/products?lang=en')->assertDontSee('GeckoX Site Log');
 
         $product->forceFill(['is_active' => true])->saveQuietly();
         $this->assertSame(9, $product->activePlans()->where('is_trial', false)->count());
@@ -126,7 +128,18 @@ class SiteLogToolTest extends TestCase
         $this->assertSame('pro', $trial->license_plan);
         $this->get('/construction-daily-log?lang=bn')->assertOk()->assertSee('জেকোএক্স সাইট লগ')->assertSee('উদাহরণ')->assertSee('সাইট লগ খুলুন')->assertSee('উল্লেখ নেই')
             ->assertSee(route('checkout.show', $trial), false)->assertSee('https://geckox.test/sitelog/dashboard', false)->assertDontSee('টেন্ডার ম্যাচ ইঞ্জিন চালান');
-        $this->get('/construction-daily-log?lang=en')->assertOk()->assertSee('Open Site Log')->assertSee('15 AI logs and 45 voice minutes')->assertSee('made up')->assertDontSee('tools.geckox');
+        $this->get('/construction-daily-log?lang=en')->assertOk()->assertSee('Open Site Log')->assertSee('Everything in the Pro package')->assertSee('made up')->assertDontSee('tools.geckox');
+        // Under Products as cloud software, and no promise of an AI that no package has.
+        Menu::flush();
+        $this->get('/products?lang=en')->assertOk()->assertSee('GeckoX Site Log')->assertSee('GeckoX cloud');
+        $this->assertContains('/construction-daily-log', array_column(ProductMenu::rows('products'), 'url'));
+        $this->assertNotContains('/construction-daily-log', array_column(ProductMenu::rows('tools'), 'url'));
+        foreach (['en', 'bn'] as $lang) {
+            preg_match('~<main.*</main>~s', (string) $this->get("/construction-daily-log?lang=$lang")->getContent(), $page);
+            $words = strip_tags((string) preg_replace('~<(script|style)\b.*?</\1>~s', '', $page[0]));
+            preg_match_all('/.{0,60}(?:\bAI\b|\bvoice|ভয়েস).{0,60}/ui', $words, $promises);
+            $this->assertSame([], $promises[0]);
+        }
     }
 
     public function test_migration_fills_an_empty_shell_and_never_overwrites(): void
@@ -162,6 +175,21 @@ class SiteLogToolTest extends TestCase
         $this->assertSame(['my-page', 'My name'], [$shell->slug, $shell->tr('name', 'en')]);
         $this->assertNotEmpty($shell->tr('tagline', 'en'));
         $this->assertSame(1, DB::table('products')->where('license_product_code', self::TOOL)->count());
+    }
+
+    public function test_what_an_administrator_wrote_stays_when_the_product_moves(): void
+    {
+        $product = Product::where('license_product_code', self::TOOL)->sole();
+        $other = ProductCategory::where('slug', 'excel')->sole();
+        $product->forceFill(['product_category_id' => $other->id, 'tagline' => ['en' => 'My words with AI', 'bn' => 'আমার কথা']])->saveQuietly();
+        $plan = Plan::where('product_id', $product->id)->where('license_plan', 'pro')->first();
+        $plan->forceFill(['features' => [['text' => ['en' => '10 AI logs', 'bn' => 'x'], 'included' => true], ['text' => ['en' => '150 AI logs and 450 voice minutes a month', 'bn' => 'x'], 'included' => true]]])->saveQuietly();
+
+        (require database_path('migrations/2026_12_22_310000_sitelog_in_products.php'))->up();
+
+        $product->refresh();
+        $this->assertSame([$other->id, 'My words with AI'], [$product->product_category_id, $product->tr('tagline', 'en')]);
+        $this->assertSame(['10 AI logs'], array_column(array_column($plan->refresh()->features, 'text'), 'en'));
     }
 
     // ------------------------------------------------------------------ access

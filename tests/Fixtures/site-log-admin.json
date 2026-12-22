@@ -646,7 +646,9 @@
             },
             "ai_budget_day_usd": 10,
             "ai_budget_company_day_usd": 1,
-            "audio_days": 90
+            "audio_days": 90,
+            "ai_plans": ["pro"],
+            "ai_text": true
         },
         "providers": {
             "gemini": {
@@ -666,6 +668,8 @@
             }
         },
         "obstacle": null,
+        "ai_state": "on",
+        "free": false,
         "announcement": null
     }
 }

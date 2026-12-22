@@ -12,10 +12,10 @@
             .dark .gx-sl a,.dark .gx-sl div.c{background:var(--gray-900);box-shadow:0 0 0 1px var(--gray-700)} .dark .gx-sl .l,.dark .gx-sl .s,.dark .gx-sl-t th{color:var(--gray-400)} .dark .gx-sl-t td{border-color:var(--gray-700)}
             .dark .gx-sl .warning .v{color:var(--warning-400)} .dark .gx-sl .danger .v{color:var(--danger-400)}
         </style>
-        @if($ai !== 'on' || $missing !== [] || $alarms !== [])
+        @if(! in_array($ai, ['on', 'text', 'off'], true) || $missing !== [] || $alarms !== [])
             <x-filament::section icon="heroicon-o-exclamation-triangle" icon-color="warning" heading="Needs attention">
                 <ul style="list-style:disc;padding-left:1.2rem">
-                    @if($ai !== 'on')<li>AI does not run: {{ ['off' => 'it is switched off in Settings', 'key' => 'a provider key is missing', 'price' => 'a chosen model has no price in Settings'][$ai] ?? $ai }}.</li>@endif
+                    @if(! in_array($ai, ['on', 'text', 'off'], true))<li>AI does not run: {{ ['key' => 'the Gemini key is missing in the tool\'s .env file', 'price' => 'a chosen model has no price in Settings'][$ai] ?? $ai }}.</li>@endif
                     @if($missing !== [])<li>Empty in the tool's .env file: {{ implode(', ', $missing) }}.</li>@endif
                     @foreach($alarms as $alarm)<li>{{ is_string($alarm) ? $alarm : json_encode($alarm, JSON_UNESCAPED_UNICODE) }}</li>@endforeach
                 </ul>

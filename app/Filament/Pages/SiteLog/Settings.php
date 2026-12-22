@@ -5,6 +5,7 @@ namespace App\Filament\Pages\SiteLog;
 use App\Services\ToolAdmin;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Repeater;
@@ -22,6 +23,8 @@ use Illuminate\Support\Carbon;
 class Settings extends SiteLogPage
 {
     private const REASONS = ['KEY' => 'the key is missing', 'PRICE' => 'the model has no price below', 'OFF' => 'AI is switched off'];
+
+    private const PLANS = ['trial' => 'Free trial', 'starter' => 'Starter', 'pro' => 'Pro', 'business' => 'Business'];
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-adjustments-horizontal';
 
@@ -52,7 +55,11 @@ class Settings extends SiteLogPage
     {
         return $schema->statePath('data')->components([
             Section::make('AI')->schema([
-                Toggle::make('ai_on')->label('AI is on')->helperText('Off: people can still record and write logs by hand.'),
+                Toggle::make('ai_on')->label('AI is on')->helperText('The main switch. Off: everyone writes logs by hand.'),
+                CheckboxList::make('ai_plans')->label('Packages with voice and photo AI')->options(self::PLANS)->columns(4)
+                    ->helperText('None chosen: nobody records, and no package uses it. It needs a paid Gemini key. When you add a package, write it in that package in Catalog, Products too.'),
+                Toggle::make('ai_text')->label('Drafts from typed notes, for everyone else')
+                    ->helperText('Works with a free Gemini key. Google may then use and read the notes, and the app says so and asks first. With a paid key every draft costs money.'),
                 ...array_map(fn (string $step, string $label) => Grid::make(4)->schema([
                     Select::make("ai_steps.$step.provider")->label($label)->options(['gemini' => 'Google Gemini'] + ($step === 'transcribe' ? ['soniox' => 'Soniox'] : []))->required()->selectablePlaceholder(false),
                     TextInput::make("ai_steps.$step.model")->label('Model')->required()->maxLength(60)->regex('/^[a-z0-9.\-]+$/')->columnSpan(2),
@@ -106,7 +113,7 @@ class Settings extends SiteLogPage
         }
         $notice = array_filter($values['notice'] ?? [], 'filled');
         $answer = $this->tell('settings/save', ['settings' => [
-            'ai_on' => (bool) $values['ai_on'], 'ai_steps' => $values['ai_steps'], 'ai_prices' => (object) $prices,
+            'ai_on' => (bool) $values['ai_on'], 'ai_plans' => array_values($values['ai_plans'] ?? []), 'ai_text' => (bool) ($values['ai_text'] ?? false), 'ai_steps' => $values['ai_steps'], 'ai_prices' => (object) $prices,
             'ai_budget_day_usd' => (float) $values['ai_budget_day_usd'], 'ai_budget_company_day_usd' => (float) $values['ai_budget_company_day_usd'], 'audio_days' => (int) $values['audio_days'],
             'announcement' => isset($notice['text_bn'], $notice['text_en']) ? $notice : null,
         ]], $reason, null, 'Saved');
