@@ -1,5 +1,6 @@
 @extends('layouts.portal', ['title' => $license->product_name ?: $license->product_code])
 @php
+    $tool = \App\Services\OnlineTools::is($license->product_code);
     $key = $license->key();
     $devices = collect($license->devices ?? [])->where('status', 'active')->values();
     $date = fn ($d) => $d ? bn_digits($d->translatedFormat('d M Y')) : '—';
@@ -7,6 +8,7 @@
 @section('actions')
     <div class="flex flex-wrap items-center gap-2">
         @include('portal._badge', ['license' => $license])
+        @if($tool)<a href="{{ \App\Services\OnlineTools::url($license->product_code, 'dashboard') }}" class="btn btn-dark btn-sm">{{ __('tenders.open_tool') }} →</a>@endif
         @if($license->download_url)<a href="{{ $license->download_url }}" class="btn btn-ghost btn-sm" rel="noopener" target="_blank"><x-site.icon name="arrow-down-tray" class="h-4 w-4" />{{ __('portal.download') }}</a>@endif
         @if($license->renewable())
             <a href="#renew" class="btn btn-primary btn-sm">{{ __('portal.renew') }}</a>
@@ -21,7 +23,10 @@
 
 <div class="grid gap-6 lg:grid-cols-[1.5fr_1fr] lg:items-start">
     <div class="space-y-6">
-        {{-- Key --}}
+        {{-- Key and devices: not for an online tool, which opens with the website account --}}
+        @if($tool)
+        <section class="pt-card p-5 sm:p-6"><p class="text-muted">{{ __('tenders.in_browser') }}</p><p class="mt-3 font-mono text-xs text-muted">{{ $license->license_id }}</p></section>
+        @else
         <section class="pt-card p-5 sm:p-6">
             <h2 class="font-display text-lg font-semibold">{{ __('portal.license_key') }}</h2>
             @if($key)
@@ -71,6 +76,8 @@
         </section>
         @endif
 
+        @endif
+
         {{-- Renew --}}
         @if($license->renewable())
         <section id="renew" class="pt-card scroll-mt-24 p-5 sm:p-6">
@@ -101,7 +108,7 @@
         @if($license->upgradeable() && $upgradePlans->isNotEmpty())
         <section id="upgrade" class="pt-card scroll-mt-24 p-5 sm:p-6">
             <h2 class="font-display text-lg font-semibold">{{ __('portal.upgrade_title') }}</h2>
-            <p class="mt-1 text-sm text-muted">{{ __('portal.upgrade_lead') }}</p>
+            <p class="mt-1 text-sm text-muted">{{ __($tool ? 'portal.upgrade_lead_tool' : 'portal.upgrade_lead') }}</p>
             <div class="mt-4 grid gap-3 sm:grid-cols-2">
                 @foreach($upgradePlans as $p)
                     @php($q = $quotes[$p->id] ?? null)
@@ -130,7 +137,7 @@
             </dl>
         </section>
 
-        @if(in_array($license->status, ['active', 'suspended'], true))
+        @if(! $tool && in_array($license->status, ['active', 'suspended'], true))
         <section class="pt-card p-5 sm:p-6">
             <h2 class="font-display text-lg font-semibold">{{ __('portal.reset_title') }}</h2>
             <p class="mt-1 text-sm text-muted">{{ __('portal.reset_lead') }}</p>

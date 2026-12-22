@@ -53,7 +53,7 @@ class AccountController extends Controller
         // Instant e-mail: the confirmation link when verification is required, otherwise the welcome e-mail.
         AccountMail::registered($user, app()->getLocale());
 
-        return redirect()->route(AccountMail::verificationRequired($user) ? 'verification.notice' : 'account.dashboard');
+        return AccountMail::verificationRequired($user) ? redirect()->route('verification.notice') : redirect()->intended(route('account.dashboard'));
     }
 
     /**

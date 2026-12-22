@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\LicenseWebhookController;
 use App\Http\Controllers\Api\MobileAppController;
 use App\Http\Controllers\Api\SmsDeviceController;
+use App\Http\Controllers\Api\ToolApiController;
 use App\Http\Middleware\AuthenticateAppToken;
 use App\Http\Middleware\AuthenticateSmsDevice;
 use Illuminate\Support\Facades\Route;
@@ -12,6 +13,10 @@ Route::get('ping', fn () => ['ok' => true, 'app' => 'geckox-website']);
 // License Panel → website events (license.created/updated/renewed/…); signed with the webhook secret.
 Route::post('license/webhook', LicenseWebhookController::class)
     ->middleware('throttle:120,1')->name('api.license.webhook');
+
+// Online tools (docs/online-tools.md): signed calls from the tool's own server.
+Route::post('tools/{tool}/session', [ToolApiController::class, 'session'])->middleware('throttle:300,1')->name('api.tools.session');
+Route::post('tools/{tool}/access', [ToolApiController::class, 'access'])->middleware('throttle:600,1')->name('api.tools.access');
 
 // Own SMS gateway: Android phones with a SIM fetch and send the site's SMS (docs/sms-gateway-api.md).
 Route::prefix('sms/v1')->group(function () {

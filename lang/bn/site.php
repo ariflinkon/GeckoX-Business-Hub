@@ -15,7 +15,7 @@ return [
         'see_details' => 'বিস্তারিত', 'request_demo' => 'ফ্রি ডেমো বুক করুন', 'live_demo' => 'লাইভ ডেমো', 'docs' => 'ডকুমেন্টেশন', 'apply' => 'আবেদন করুন',
         'chat' => 'আমাদের সাথে কথা বলুন', 'whatsapp' => 'হোয়াটসঅ্যাপ', 'messenger' => 'মেসেঞ্জার', 'call' => 'কল করুন',
         'min_read' => ':count মিনিটের পড়া', 'share' => 'শেয়ার', 'all' => 'সব', 'included' => 'যা থাকছে',
-        'popular' => 'সবচেয়ে বেশি নেওয়া', 'save' => ':percent% সাশ্রয়', 'no_items' => 'এখনো কিছু যোগ করা হয়নি।',
+        'recommended' => 'আমাদের পরামর্শ', 'popular' => 'সবচেয়ে বেশি নেওয়া', 'save' => ':percent% সাশ্রয়', 'no_items' => 'এখনো কিছু যোগ করা হয়নি।',
         'updated' => 'আপডেট :date', 'deadline' => 'আবেদনের শেষ তারিখ :date', 'results' => 'ফলাফল',
     ],
     'period' => [

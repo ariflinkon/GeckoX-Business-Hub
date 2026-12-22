@@ -67,6 +67,8 @@ class OrderFulfillment
                 'months' => $plan?->is_trial ? null : $months,
                 'hosting' => $plan?->license_hosting,
                 'trial' => $plan?->is_trial ? true : null,
+                // Nothing is installed for an online tool, so its trial starts now.
+                'start_now' => $plan?->is_trial && OnlineTools::is($code) ? true : null,
             ], fn ($v) => $v !== null && $v !== '');
         }
 

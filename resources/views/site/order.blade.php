@@ -17,7 +17,11 @@
                     <p class="mb-6"><a class="font-semibold text-primary underline-offset-4 hover:underline" href="{{ $order->quote->url() }}">← {{ __('site.quote.back') }} {{ $order->quote->number }}</a></p>
                 @endif
                 @if($paid)
-                    @if($order->license_key)
+                    @if($toolCode = \App\Services\OnlineTools::is($order->plan?->product?->license_product_code) && $order->license_ref ? $order->plan->product->license_product_code : null)
+                        {{-- An online tool: nothing to install and no key to type in. --}}
+                        <p class="text-muted">{{ __('tenders.in_browser') }}</p>
+                        <a href="{{ \App\Services\OnlineTools::url($toolCode, 'dashboard') }}" class="btn btn-dark mt-5">{{ __('tenders.open_tool') }} <span class="gx-arrow" aria-hidden="true">→</span></a>
+                    @elseif($order->license_key)
                         <p class="text-sm font-semibold">{{ __('site.order.license_key') }}</p>
                         <div class="mt-2 flex items-center gap-3 rounded-[10px] bg-surface p-4 md:p-5">
                             <code class="flex-1 break-all font-mono text-lg">{{ $order->license_key }}</code>
