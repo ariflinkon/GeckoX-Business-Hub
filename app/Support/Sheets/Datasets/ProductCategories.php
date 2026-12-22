@@ -3,6 +3,7 @@
 namespace App\Support\Sheets\Datasets;
 
 use App\Models\ProductCategory;
+use App\Support\ProductMenu;
 use App\Support\Sheets\Dataset;
 use App\Support\Sheets\Field;
 use Illuminate\Database\Eloquent\Builder;
@@ -32,7 +33,7 @@ class ProductCategories extends Dataset
 
     protected function newRecord(): Model
     {
-        return new ProductCategory(['is_active' => true, 'sort' => 0]);
+        return new ProductCategory(['is_active' => true, 'sort' => 0, 'menu' => 'products']);
     }
 
     protected function columns(): array
@@ -42,6 +43,7 @@ class ProductCategories extends Dataset
             Field::translated('name', 190, true),
             Field::translated('description', 2000),
             Field::text('icon', max: 100),
+            Field::choice('menu', ProductMenu::MENUS),
             Field::bool('is_active'),
             Field::int('sort'),
         ];

@@ -5,6 +5,7 @@ namespace App\Filament\Resources\ProductCategories;
 use App\Filament\Support\Fields;
 use App\Models\ProductCategory;
 use App\Support\MegaMenuDefaults;
+use App\Support\ProductMenu;
 use BackedEnum;
 use Filament\Actions;
 use Filament\Forms\Components\Select;
@@ -19,7 +20,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use UnitEnum;
 
-/** Cloud, Desktop, Mobile, Excel… Each one is a column in the Products mega menu and a filter on /products. */
+/** Cloud, Desktop, Mobile, Excel… Each one is a column in the Products or Tools mega menu and a filter on that page. */
 class ProductCategoryResource extends Resource
 {
     protected static ?string $model = ProductCategory::class;
@@ -47,6 +48,8 @@ class ProductCategoryResource extends Resource
                     ->options(collect(MegaMenuDefaults::ICONS)->mapWithKeys(fn ($i) => [$i => '<span style="display:inline-flex;align-items:center;gap:.5rem">'.svg('heroicon-o-'.$i, '', ['style' => 'width:18px;height:18px'])->toHtml().e($i).'</span>'])->all()),
                 TextInput::make('sort')->numeric()->default(0),
             ]),
+            Select::make('menu')->label('Shown in')->options(ProductMenu::MENUS)->default('products')->required()->native(false)
+                ->helperText('The header menu and page (/products or /tools) where this category and its products appear.'),
             TagsInput::make('license_keys')->label('License server categories filed here')
                 ->helperText('Products synced from the License Panel land in this category automatically. Codes: excel, desktop, android, cloud, self_hosted.')
                 ->suggestions(['excel', 'desktop', 'android', 'ios', 'cloud', 'self_hosted']),
@@ -60,6 +63,7 @@ class ProductCategoryResource extends Resource
             ->columns([
                 TextColumn::make('name')->state(fn ($record) => $record->tr('name', 'en'))->description(fn ($record) => $record->tr('name', 'bn')),
                 TextColumn::make('slug'),
+                TextColumn::make('menu')->label('Shown in')->state(fn ($record) => ProductMenu::MENUS[$record->menu] ?? $record->menu),
                 TextColumn::make('license_keys')->label('License server')->badge()->placeholder('—'),
                 TextColumn::make('products_count')->counts('products')->label('Products'),
                 IconColumn::make('is_active')->boolean()->label('Visible'),

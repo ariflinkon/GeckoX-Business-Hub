@@ -45,6 +45,7 @@ Route::middleware('site')->group(function () {
     Route::get('services', [ContentController::class, 'services'])->name('services.index');
     Route::get('services/{slug}', [ContentController::class, 'service'])->name('services.show');
     Route::get('products', [ContentController::class, 'products'])->name('products.index');
+    Route::get('tools', [ContentController::class, 'products'])->defaults('menu', 'tools')->name('tools.index');
     // Product pages moved to geckox.net/<slug>; old /products/<slug> links keep working with a permanent redirect.
     Route::get('products/{slug}', [ContentController::class, 'legacyProduct'])->name('products.legacy');
     Route::get('work', [ContentController::class, 'work'])->name('work.index');

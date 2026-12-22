@@ -43,6 +43,7 @@ return [
     ],
     'mega' => [
         'products_help' => 'Not sure which software fits? Tell us about your business and we will point you to the right one.',
+        'tools_help' => 'Need a tool that is not here? Tell us what it should do.',
         'contact' => 'Contact us',
     ],
 ];

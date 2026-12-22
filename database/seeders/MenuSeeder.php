@@ -51,14 +51,13 @@ class MenuSeeder extends Seeder
 
         foreach ([
             [$t('Products', 'প্রোডাক্ট'), '/products'],
+            [$t('Tools', 'টুলস'), '/tools'],
             [$t('Pricing', 'মূল্য'), '/pricing'],
             [$t('Work', 'কাজ'), '/work'],
-            [$t('About', 'আমাদের কথা'), '/about'],
-            [$t('Blog', 'ব্লগ'), '/blog'],
         ] as $i => [$label, $url]) {
             $item = $add('header', $label, $url, 3 + $i);
-            if ($url === '/products') {
-                $item->update(['source' => 'products']); // dropdown filled from the product catalog
+            if (in_array($url, ['/products', '/tools'], true)) {
+                $item->update(['source' => ltrim($url, '/')]); // dropdown filled from the product catalog
             }
         }
 

@@ -30,7 +30,7 @@ class Menu
             foreach ($top as $item) {
                 $children = $items->where('parent_id', $item->id)->values();
                 // An item filled from the catalog: product columns first, hand-made links after.
-                if ($item->source === 'products') {
+                if (isset(ProductMenu::MENUS[$item->source])) {
                     $children = ProductMenu::children($item)->concat($children)->values();
                 }
                 $item->setRelation('children', $children);
@@ -47,6 +47,8 @@ class Menu
         foreach (array_keys(self::LOCATIONS) as $location) {
             Cache::forget("geckox.menu.$location");
         }
-        Cache::forget(ProductMenu::CACHE_KEY);
+        foreach (array_keys(ProductMenu::MENUS) as $menu) {
+            Cache::forget(ProductMenu::cacheKey($menu));
+        }
     }
 }

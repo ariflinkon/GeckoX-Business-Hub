@@ -55,6 +55,8 @@ class ReportsTest extends TestCase
 
     public function test_recurring_revenue_and_renewal_reminders(): void
     {
+        // Fixed hour: the license ends at 12:00, so before noon (UTC) "14 days before" had not been reached yet and the test failed.
+        $this->travelTo(now()->setTime(13, 0));
         Mail::fake();
         $user = User::factory()->create(['role' => 'customer', 'email' => 'buyer@example.com']);
         $order = $this->order(12000, ['user_id' => $user->id]);
