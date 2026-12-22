@@ -203,6 +203,35 @@ document.addEventListener('click', (e) => {
     if (e.target.closest('[data-portal-nav]')) document.getElementById('pt-root')?.classList.toggle('pt-open');
 });
 
+// First setup of an online tool: search and "choose all" for long lists, and one send per click.
+const digits = (n) => (document.documentElement.lang === 'bn' ? String(n).replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[d]) : String(n));
+document.querySelectorAll('[data-choices]').forEach((list) => {
+    const [tools, search, all, count] = ['tools', 'search', 'all', 'count'].map((part) => list.querySelector(`[data-choices-${part}]`));
+    if (!tools) return;
+    const boxes = [...list.querySelectorAll('input[type="checkbox"]')];
+    const show = () => {
+        const chosen = boxes.filter((box) => box.checked).length;
+        count.textContent = digits(chosen) + count.dataset.text;
+        all.textContent = chosen === boxes.length ? all.dataset.none : all.dataset.all;
+    };
+    tools.hidden = count.hidden = false;
+    search.addEventListener('input', () => {
+        const text = search.value.trim().toLowerCase();
+        boxes.forEach((box) => { const choice = box.closest('.pt-choice'); choice.hidden = !choice.dataset.find.includes(text); });
+    });
+    search.addEventListener('keydown', (e) => { if (e.key === 'Enter') e.preventDefault(); });
+    all.addEventListener('click', () => { const on = boxes.some((box) => !box.checked); boxes.forEach((box) => (box.checked = on)); show(); });
+    list.addEventListener('change', show);
+    show();
+});
+document.querySelector('[data-tool-setup]')?.addEventListener('submit', (e) => {
+    const button = e.target.querySelector('[data-going]');
+    button.disabled = true;
+    button.textContent = button.dataset.going;
+});
+// The Back button may show the page as it was left.
+window.addEventListener('pageshow', (e) => { if (e.persisted && document.querySelector('[data-tool-setup]')) location.reload(); });
+
 // Mega menu: Escape closes the open panel; aria-expanded follows hover/focus.
 document.querySelectorAll('[data-mega]').forEach((m) => {
     const b = m.querySelector('button');

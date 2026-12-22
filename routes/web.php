@@ -131,6 +131,9 @@ Route::middleware('site')->group(function () {
     });
 
     Route::middleware(['auth', 'verified.when_required'])->group(function () {
+        // Every "Open" button of an online tool, with its first setup when that is still to do.
+        Route::get('tools/{tool}/start', [ToolController::class, 'start'])->middleware('throttle:30,1')->name('tools.start');
+        Route::post('tools/{tool}/start', [ToolController::class, 'storeSetup'])->middleware('throttle:15,1')->name('tools.setup');
         // An online tool sends its visitors here to sign in with the website account.
         Route::get('tools/{tool}/open', [ToolController::class, 'open'])->middleware('throttle:30,1')->name('tools.open');
         // Customer portal
