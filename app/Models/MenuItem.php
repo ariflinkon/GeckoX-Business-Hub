@@ -9,7 +9,7 @@ class MenuItem extends Model
 {
     use HasTranslations;
 
-    protected array $translatable = ['label', 'description', 'group', 'badge', 'meta']; // meta: set only on catalog-made items (e.g. "Cloud or self-hosted")
+    protected array $translatable = ['label', 'description', 'group', 'badge', 'meta', 'niche']; // meta and niche: set only on catalog-made items (e.g. "Cloud or self-hosted", "Engineering")
 
     protected $guarded = ['id'];
 

@@ -4,6 +4,7 @@ namespace App\Support\Sheets\Datasets;
 
 use App\Models\Product;
 use App\Models\ProductCategory;
+use App\Models\ProductNiche;
 use App\Support\Sheets\Dataset;
 use App\Support\Sheets\Field;
 use Illuminate\Database\Eloquent\Builder;
@@ -33,7 +34,7 @@ class Products extends Dataset
 
     public function query(): Builder
     {
-        return Product::query()->where('type', $this->type)->with('category')->orderBy('sort')->orderBy('id');
+        return Product::query()->where('type', $this->type)->with(['category', 'niche'])->orderBy('sort')->orderBy('id');
     }
 
     protected function newRecord(): Model
@@ -61,6 +62,15 @@ class Products extends Dataset
                     return 'category: no product category "'.$v.'"';
                 }
                 $p->product_category_id = $c->id;
+
+                return null;
+            }) : null,
+            $software ? Field::text('niche')->writeUsing(fn (Product $p) => $p->niche?->slug)->readUsing(function (Product $p, string $v) {
+                $n = $v === '' ? null : ProductNiche::where('slug', $v)->first();
+                if ($v !== '' && ! $n) {
+                    return 'niche: no product niche "'.$v.'"';
+                }
+                $p->product_niche_id = $n?->id;
 
                 return null;
             }) : null,

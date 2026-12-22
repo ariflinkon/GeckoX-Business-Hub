@@ -78,5 +78,12 @@ class MegaMenuDefaults
         'chart-pie', 'globe-alt', 'light-bulb', 'cube', 'briefcase', 'credit-card', 'banknotes', 'bolt', 'film', 'pencil-square',
         'document-text', 'book-open', 'lifebuoy', 'phone', 'map-pin', 'heart', 'star', 'gift', 'users', 'cog-6-tooth', 'squares-2x2',
         'computer-desktop', 'table-cells', 'server', 'arrow-right',
+        'building-storefront', 'clipboard-document-list', 'scissors', 'beaker', 'truck', 'home-modern', 'scale',
     ];
+
+    /** @return array<string, string> icon name => the icon with its name, for an admin select that allows HTML */
+    public static function iconOptions(): array
+    {
+        return collect(MegaMenuDefaults::ICONS)->mapWithKeys(fn ($i) => [$i => '<span style="display:inline-flex;align-items:center;gap:.5rem">'.svg('heroicon-o-'.$i, '', ['style' => 'width:18px;height:18px'])->toHtml().e($i).'</span>'])->all();
+    }
 }

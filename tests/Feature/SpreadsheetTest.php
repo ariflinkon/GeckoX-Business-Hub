@@ -11,6 +11,7 @@ use App\Models\Order;
 use App\Models\Plan;
 use App\Models\Product;
 use App\Models\ProductCategory;
+use App\Models\ProductNiche;
 use App\Models\User;
 use App\Support\Sheets\Datasets\Coupons;
 use App\Support\Sheets\Datasets\Plans;
@@ -66,12 +67,12 @@ class SpreadsheetTest extends TestCase
     {
         $this->admin();
         $cat = ProductCategory::create(['slug' => 'pos', 'name' => ['en' => 'POS'], 'is_active' => true]);
-        $p = Product::create(['type' => 'saas', 'division' => 'technology', 'slug' => 'shop-pos', 'name' => ['en' => 'Shop POS', 'bn' => 'শপ পস'], 'is_active' => true, 'sort' => 1, 'product_category_id' => $cat->id]);
+        $p = Product::create(['type' => 'saas', 'division' => 'technology', 'slug' => 'shop-pos', 'name' => ['en' => 'Shop POS', 'bn' => 'শপ পস'], 'is_active' => true, 'sort' => 1, 'product_category_id' => $cat->id, 'product_niche_id' => ProductNiche::where('slug', 'shops')->value('id')]);
 
         $set = new Products('saas');
         $rows = iterator_to_array($set->rows($set->query()->whereKey($p->id)->get()));
         $row = array_combine($set->headers(), $rows[0]);
-        $this->assertSame('pos', $row['category']);
+        $this->assertSame(['pos', 'shops'], [$row['category'], $row['niche']]);
         $this->assertSame('শপ পস', $row['name_bn']);
 
         // edit one, add one, break two

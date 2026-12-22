@@ -345,6 +345,31 @@
     .gx-mega-intro .text-primary { color: var(--mega-ink); }
     html[data-theme='dark'] .gx-mega-intro .text-primary { color: var(--gx-accent-fixed); }
     .gx-mega-intro ul { border-color: color-mix(in oklab, var(--mega-ink) 18%, transparent); }
+    /* Products: the categories in the tinted column; the chosen one shows its niches beside it. The panes share one cell, so the panel keeps its height. */
+    .gx-mega .gx-rail { padding: 1.5rem 1.25rem 1.5rem 0; }
+    .gx-rail a { display: flex; align-items: center; gap: .75rem; margin-left: -.75rem; padding: .7rem .75rem; border-radius: 8px; font-size: .9375rem; font-weight: 500; line-height: 1.35; color: color-mix(in oklab, var(--gx-ink) 78%, transparent); transition: background-color .15s, color .15s; }
+    .gx-rail a.is-active { background: var(--gx-paper); color: var(--gx-ink); font-weight: 600; }
+    .gx-rail a svg { color: var(--mega-ink); }
+    .gx-rail-n { font-size: .75rem; font-weight: 500; color: var(--gx-muted); }
+    .gx-panes { display: grid; padding-block: 1.75rem; }
+    .gx-pane { grid-area: 1 / 1; visibility: hidden; opacity: 0; }
+    .gx-pane.is-active { visibility: inherit; opacity: 1; transition: opacity .18s; }
+    .gx-niche { display: flex; align-items: center; gap: .5rem; margin: 0 .625rem .375rem; padding-bottom: .5rem; border-bottom: 1px solid var(--gx-line); font-size: .8125rem; font-weight: 600; color: var(--mega-ink); }
+    .gx-niche a:hover { text-decoration: underline; text-underline-offset: 3px; }
+    /* The same on a phone: compact category buttons, the chosen one in the brand's deep green gradient */
+    .gx-mtab { display: flex; align-items: center; gap: .5rem; min-height: 46px; padding: .375rem .625rem; border: 1px solid var(--gx-line); border-radius: 10px; background: var(--gx-surface); font-size: .8125rem; font-weight: 600; line-height: 1.3; text-align: left; color: var(--gx-ink); }
+    .gx-mtab svg { color: var(--gx-primary); }
+    .gx-mtab-n { font-size: .6875rem; font-weight: 500; color: var(--gx-muted); }
+    .gx-mtab.is-active { border-color: transparent; background: linear-gradient(135deg, var(--gx-primary-fixed), color-mix(in oklab, var(--gx-primary-fixed) 62%, black)); color: #fff; }
+    .gx-mtab.is-active svg { color: var(--gx-accent-fixed); }
+    .gx-mtab.is-active .gx-mtab-n { color: rgb(255 255 255 / .8); }
+    .gx-mpane { display: none; margin-top: 1rem; }
+    .gx-mpane.is-active { display: block; }
+    .gx-mniche { padding-block: .625rem .25rem; border-top: 1px solid var(--gx-line); }
+    .gx-mniche:first-child { border-top: 0; padding-top: 0; }
+    .gx-mniche > p { display: flex; align-items: center; gap: .375rem; font-size: .75rem; font-weight: 600; line-height: 1.4; color: #7A5A1E; }
+    html[data-theme='dark'] .gx-mniche > p { color: var(--gx-accent-fixed); }
+    .gx-mniche > a { display: flex; align-items: center; gap: .75rem; min-height: 40px; padding-block: .375rem; font-size: 1rem; font-weight: 600; line-height: 1.35; color: var(--gx-ink); }
     .gx-mega-dot { width: 7px; height: 7px; border-radius: 2px; background: var(--mega-ink); }
     .gx-tile { background: var(--gx-surface); border-color: var(--gx-line); color: color-mix(in oklab, var(--gx-ink) 70%, transparent); }
     /* Menu icons: no box behind them, just the icon in a deep brand colour */

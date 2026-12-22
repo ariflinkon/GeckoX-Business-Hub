@@ -43,7 +43,7 @@
         </div>
 
         {{-- Brand + menus --}}
-        <div class="grid gap-8 py-12 lg:grid-cols-[1fr_2fr] lg:gap-16 lg:py-16">
+        <div class="grid grid-cols-1 gap-8 py-12 lg:grid-cols-[1fr_2fr] lg:gap-16 lg:py-16">
             <div class="max-w-sm">
                 <x-site.logo :dark="true" />
                 <p class="mt-4 text-sm leading-relaxed text-muted">{{ t(setting('general.tagline')) }}</p>

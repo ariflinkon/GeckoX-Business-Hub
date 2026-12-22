@@ -59,6 +59,11 @@ class Product extends Model
         return $this->belongsTo(ProductCategory::class, 'product_category_id');
     }
 
+    public function niche()
+    {
+        return $this->belongsTo(ProductNiche::class, 'product_niche_id');
+    }
+
     public function plans()
     {
         return $this->hasMany(Plan::class)->orderBy('sort');
