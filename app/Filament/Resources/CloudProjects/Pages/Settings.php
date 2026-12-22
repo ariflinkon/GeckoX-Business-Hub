@@ -58,9 +58,12 @@ class Settings extends ProjectPage
     {
         $product = $this->getRecord();
         $code = $this->code();
+        $notices = $this->answers('notices') ? $this->data('content') : null;
 
         return [
             'live' => $this->answers('settings'),
+            'notices' => $this->answers('notices') ? $notices['announcements'] ?? [] : null,
+            'noticeProblem' => $this->answers('notices') ? $this->problem : null,
             'connection' => [
                 'Status' => CloudProjectResource::connection($product),
                 'License code' => $code ?: 'None yet',
@@ -107,6 +110,22 @@ class Settings extends ProjectPage
                 DateTimePicker::make('notice.ends_at')->label('Until')->seconds(false)->timezone('Asia/Dhaka')->helperText('Dhaka time. Empty: until you remove it.'),
             ]),
         ]);
+    }
+
+    public function announceAction(): Action
+    {
+        return self::withReason(Action::make('announce')->label('Add a notice')->icon('heroicon-o-megaphone')->modalDescription('Shown at the top of the app to every user.'),
+            fn (array $data) => $this->tell('content/announce', array_filter(['title' => $data['title'], 'body' => $data['body'], 'ends_at' => $data['ends_at'] ?? null], 'filled'), $data['reason'], $data['title'], 'The notice is shown now'), [
+                TextInput::make('title')->required()->maxLength(200),
+                Textarea::make('body')->label('Text')->required()->maxLength(1000)->rows(4),
+                DatePicker::make('ends_at')->label('Last day')->format('Y-m-d')->after('today')->helperText('Empty: until you end it.'),
+            ]);
+    }
+
+    public function endNoticeAction(): Action
+    {
+        return self::withReason(Action::make('endNotice')->label('End')->color('gray')->size('sm'),
+            fn (array $arguments, array $data) => $this->tell('content/end', ['announcement' => (int) $arguments['id']], $data['reason'], $arguments['title'], 'The notice is no longer shown'));
     }
 
     protected function getHeaderActions(): array

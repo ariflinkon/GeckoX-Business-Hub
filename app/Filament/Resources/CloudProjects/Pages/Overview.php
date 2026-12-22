@@ -24,7 +24,9 @@ class Overview extends ProjectPage
     protected function getViewData(): array
     {
         if (! $this->answers('overview')) {
-            return ['basics' => $this->basics(), 'live' => false, 'problem' => null];
+            $more = $this->answers('tender-overview') ? $this->tender() : [];
+
+            return ['basics' => $this->basics(), 'more' => $more, 'live' => false, 'problem' => $this->problem];
         }
         $n = $this->ask('overview');
         if ($n === null) {
@@ -62,6 +64,25 @@ class Overview extends ProjectPage
             ['Ending in 30 days', number_format($ending), 'paid licenses to renew', $ending > 0 ? 'warning' : null, null],
             ['Packages on sale', number_format($plans), $this->getRecord()->is_active ? 'The product page is live' : 'The product page is hidden', $plans === 0 ? 'warning' : null, $this->getResourceUrl('edit')],
             ['Connection', $connection, 'Details in Settings', $connection === 'Secret missing' ? 'warning' : null, $this->getResourceUrl('settings')],
+        ];
+    }
+
+    /** @return list<array{0: string, 1: string, 2: string, 3: ?string, 4: ?string}> */
+    protected function tender(): array
+    {
+        $n = $this->data('overview');
+        if ($n === null) {
+            return [];
+        }
+        [$stats, $health] = [$n['stats'], $n['collector']];
+        $running = $health['circuit'] === 'running';
+
+        return [
+            ['Tender collection', TenderData::CIRCUITS[$health['circuit']] ?? $health['circuit'], 'Last success: '.self::time($health['last_success_at']), $running ? null : 'danger', $this->getResourceUrl('data')],
+            ['Open works tenders', number_format($stats['tenders_open']), 'Newest: '.self::time($health['newest_tender_at']), null, $this->getResourceUrl('data')],
+            ['Unreadable pages', $health['parse_failure_rate'].'%', 'in the last 24 hours', $health['parse_failure_rate'] > 5 ? 'warning' : null, $this->getResourceUrl('data')],
+            ['Reported matches', number_format($stats['reports_open']), 'waiting for an answer', $stats['reports_open'] > 0 ? 'warning' : null, $this->getResourceUrl('reports')],
+            ['Ending in 7 days', number_format($stats['expiring_soon']), 'companies in the app', null, $this->getResourceUrl('customers')],
         ];
     }
 

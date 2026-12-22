@@ -11,6 +11,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\Concerns\InteractsWithRecord;
 use Filament\Resources\Pages\Page;
+use Illuminate\Support\Carbon;
 use RuntimeException;
 
 /** What the pages of a cloud project share. Only administrators open them. The numbers of an online tool live in the tool. */
@@ -25,8 +26,16 @@ abstract class ProjectPage extends Page
 
     public const STEPS = ['transcribe' => 'Recording to text', 'photos' => 'Photo captions', 'extract' => 'Writing the log', 'translate' => 'Translation'];
 
+    /** The page is only there for a tool that answers this (config/tools.php, "admin"). */
+    protected static ?string $section = null;
+
     /** Why the tool gave nothing, while the page is drawn. */
     protected ?string $problem = null;
+
+    public static function canAccess(array $parameters = []): bool
+    {
+        return parent::canAccess($parameters) && (static::$section === null || OnlineTools::answers(($parameters['record'] ?? null)?->license_product_code, static::$section));
+    }
 
     public function mount(int|string $record): void
     {
@@ -65,6 +74,17 @@ abstract class ProjectPage extends Page
     }
 
     /**
+     * The same for a tool that puts its answer in "data".
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>|null
+     */
+    protected function data(string $path, array $data = []): ?array
+    {
+        return $this->ask($path, $data)['data'] ?? null;
+    }
+
+    /**
      * Changes something in the tool and says how it went.
      *
      * @param  array<string, mixed>  $data
@@ -93,6 +113,12 @@ abstract class ProjectPage extends Page
     protected static function withReason(Action $action, Closure $work, array $fields = []): Action
     {
         return $action->schema([...$fields, self::reason()])->modalWidth('md')->action($work);
+    }
+
+    /** Dhaka time, for a time that a tool sends in UTC. */
+    public static function time(?string $time): string
+    {
+        return $time === null ? 'Never' : Carbon::parse($time, 'UTC')->timezone('Asia/Dhaka')->format('d M Y, H:i');
     }
 
     /** @param array{used: int, limit: int|null} $line */

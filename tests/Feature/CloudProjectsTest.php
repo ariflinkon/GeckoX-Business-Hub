@@ -86,12 +86,12 @@ class CloudProjectsTest extends TestCase
         $same = ['Overview', 'Customers', 'Product & packages', 'Settings', 'History'];
         $new = $this->add('clinic', ['hosting' => 'cloud']);
         $this->assertSame($same, $this->menu($new));
-        $this->assertSame($same, $this->menu($this->product('geckox-tender')));
+        $this->assertSame(['Overview', 'Customers', 'Product & packages', 'Tender data', 'Matching rules', 'Reported matches', 'Settings', 'History'], $this->menu($this->product('geckox-tender')));
         $this->assertSame(['Overview', 'Customers', 'Product & packages', 'AI log', 'App releases', 'Settings', 'History'], $this->menu($this->product('geckox-sitelog')));
         foreach (['view', 'customers', 'edit', 'settings', 'history'] as $page) {
             $this->get(CloudProjectResource::getUrl($page, ['record' => $new]))->assertOk()->assertSee('Clinic');
         }
-        foreach (['ai-log', 'releases'] as $page) {
+        foreach (['ai-log', 'releases', 'data', 'rules', 'reports'] as $page) {
             $this->get(CloudProjectResource::getUrl($page, ['record' => $new]))->assertForbidden();
         }
     }
@@ -99,6 +99,7 @@ class CloudProjectsTest extends TestCase
     public function test_a_project_shows_only_its_own_customers(): void
     {
         $tender = $this->product('geckox-tender');
+        config(['tools.geckox-tender.admin' => []]);     // a tool that does not list its customers itself
         $make = fn (string $id, string $code, array $more = []) => License::create($more + ['user_id' => User::factory()->create()->id, 'license_id' => $id, 'product_code' => $code, 'type' => 'subscription', 'status' => 'active', 'expires_at' => now()->addDays(10)]);
         $paid = $make('LIC-PAID00001', 'geckox-tender');
         $trial = $make('LIC-TRIAL0001', 'geckox-tender', ['type' => 'trial']);
@@ -119,7 +120,7 @@ class CloudProjectsTest extends TestCase
         $settings = fn (Product $product) => Livewire::test(Settings::class, ['record' => $product->id]);
         $settings($tender)->assertSee('Connected')->assertSee('https://geckox.net/tender/admin')->assertDontSee('Provider keys')->assertDontSee('tender-secret')->assertActionHidden('save');
         config(['tools.geckox-tender.secret' => null]);
-        $settings($tender)->assertSee('Secret missing')->assertDontSee('Open data and rules');
+        $settings($tender)->assertSee('Secret missing')->assertDontSee('Open the protected area');
         $settings($this->add('clinic', ['hosting' => 'cloud']))->assertSee('Not an online tool');
     }
 

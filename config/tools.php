@@ -9,7 +9,9 @@ return [
     'geckox-tender' => [
         'url' => env('TENDER_URL', 'https://geckox.net/tender'),
         'secret' => env('TENDER_TOOL_SECRET'),
-        // Its data and rules are changed on the tool's own admin page, linked from Admin → Cloud projects → Settings.
+        // What it answers at site/admin/*, shown live in Admin → Cloud projects.
+        'admin' => ['tender-overview', 'companies', 'data', 'rules', 'reports', 'notices'],
+        // Its own admin page asks for a code from the phone. Customers' own data and the security log are only there.
         'admin_page' => 'admin',
     ],
     'geckox-sitelog' => [

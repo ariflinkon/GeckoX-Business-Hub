@@ -2,7 +2,6 @@
 
 namespace App\Filament\Resources\CloudProjects\Pages;
 
-use App\Services\OnlineTools;
 use App\Support\Sheets\Sheet;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -25,11 +24,7 @@ class AiLog extends ProjectPage implements HasTable
 
     protected static ?string $navigationLabel = 'AI log';
 
-    /** Only for a tool that keeps an AI log. */
-    public static function canAccess(array $parameters = []): bool
-    {
-        return parent::canAccess($parameters) && OnlineTools::answers(($parameters['record'] ?? null)?->license_product_code, 'ai-log');
-    }
+    protected static ?string $section = 'ai-log';
 
     /** @var array<string, mixed>|null */
     #[Url(as: 'filters')]

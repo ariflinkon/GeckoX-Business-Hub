@@ -5,8 +5,21 @@
         </dl>
     </x-filament::section>
     @if($admin !== null)
-        <x-filament::section heading="Data and rules" icon="heroicon-o-clipboard-document-list" description="This project keeps its own data and rules. They open in a new tab, already signed in.">
-            <x-filament::button tag="a" :href="$admin" target="_blank" icon="heroicon-o-arrow-top-right-on-square">Open data and rules</x-filament::button>
+        <x-filament::section heading="Protected area" icon="heroicon-o-shield-check" description="A customer's own data (only with their consent) and the security log open on the project's own page, which asks for the code from your phone.">
+            <x-filament::button tag="a" :href="$admin" target="_blank" icon="heroicon-o-arrow-top-right-on-square">Open the protected area</x-filament::button>
+        </x-filament::section>
+    @endif
+    @if($notices !== null)
+        <x-filament::section heading="Notices to users" icon="heroicon-o-megaphone">
+            <x-slot name="afterHeader">{{ $this->announceAction }}</x-slot>
+            @include('filament.pages.cloud-project.tender.style')
+            @if($noticeProblem !== null){{ $noticeProblem }}@else
+            <div class="gx-tt"><table><thead><tr><th>Title</th><th>Text</th><th>Last day</th><th></th></tr></thead><tbody>
+                @forelse($notices as $n)<tr><td>{{ $n['title'] }}</td><td>{{ $n['body'] }}</td><td>{{ $n['ends_at'] === null ? 'Until you end it' : \App\Filament\Resources\CloudProjects\Pages\ProjectPage::time($n['ends_at']) }}</td>
+                    <td>@if($n['ends_at'] === null || now()->lt($n['ends_at'])){{ ($this->endNoticeAction)(['id' => $n['id'], 'title' => $n['title']]) }}@endif</td></tr>
+                @empty<tr><td colspan="4">No notices yet.</td></tr>@endforelse
+            </tbody></table></div>
+            @endif
         </x-filament::section>
     @endif
     @if($silent !== null)

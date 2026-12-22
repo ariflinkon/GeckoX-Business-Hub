@@ -64,7 +64,8 @@ class CloudProjectResource extends Resource
     public static function getRecordSubNavigation(Page $page): array
     {
         return $page->generateNavigationItems([
-            Pages\Overview::class, Pages\Customers::class, Pages\EditProject::class, Pages\AiLog::class, Pages\Releases::class, Pages\Settings::class, Pages\History::class,
+            Pages\Overview::class, Pages\Customers::class, Pages\EditProject::class,
+            Pages\TenderData::class, Pages\TenderRules::class, Pages\TenderReports::class, Pages\AiLog::class, Pages\Releases::class, Pages\Settings::class, Pages\History::class,
         ]);
     }
 
@@ -116,6 +117,9 @@ class CloudProjectResource extends Resource
             'view' => Pages\Overview::route('/{record}'),
             'customers' => Pages\Customers::route('/{record}/customers'),
             'edit' => Pages\EditProject::route('/{record}/product'),
+            'data' => Pages\TenderData::route('/{record}/data'),
+            'rules' => Pages\TenderRules::route('/{record}/rules'),
+            'reports' => Pages\TenderReports::route('/{record}/reports'),
             'ai-log' => Pages\AiLog::route('/{record}/ai-log'),
             'releases' => Pages\Releases::route('/{record}/releases'),
             'settings' => Pages\Settings::route('/{record}/settings'),
