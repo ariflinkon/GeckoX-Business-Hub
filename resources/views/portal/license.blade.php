@@ -108,7 +108,7 @@
         @if($license->upgradeable() && $upgradePlans->isNotEmpty())
         <section id="upgrade" class="pt-card scroll-mt-24 p-5 sm:p-6">
             <h2 class="font-display text-lg font-semibold">{{ __('portal.upgrade_title') }}</h2>
-            <p class="mt-1 text-sm text-muted">{{ __('portal.upgrade_lead') }}</p>
+            <p class="mt-1 text-sm text-muted">{{ __($tool ? 'portal.upgrade_lead_tool' : 'portal.upgrade_lead') }}</p>
             <div class="mt-4 grid gap-3 sm:grid-cols-2">
                 @foreach($upgradePlans as $p)
                     @php($q = $quotes[$p->id] ?? null)
@@ -137,7 +137,7 @@
             </dl>
         </section>
 
-        @if(in_array($license->status, ['active', 'suspended'], true))
+        @if(! $tool && in_array($license->status, ['active', 'suspended'], true))
         <section class="pt-card p-5 sm:p-6">
             <h2 class="font-display text-lg font-semibold">{{ __('portal.reset_title') }}</h2>
             <p class="mt-1 text-sm text-muted">{{ __('portal.reset_lead') }}</p>

@@ -15,7 +15,7 @@ return [
         'see_details' => 'See details', 'request_demo' => 'Book a free demo', 'live_demo' => 'Live demo', 'docs' => 'Documentation', 'apply' => 'Apply now',
         'chat' => 'Chat with us', 'whatsapp' => 'WhatsApp', 'messenger' => 'Messenger', 'call' => 'Call',
         'min_read' => ':count min read', 'share' => 'Share', 'all' => 'All', 'included' => 'Included',
-        'popular' => 'Most chosen', 'save' => 'Save :percent%', 'no_items' => 'Nothing here yet.',
+        'recommended' => 'Our pick', 'popular' => 'Most chosen', 'save' => 'Save :percent%', 'no_items' => 'Nothing here yet.',
         'updated' => 'Updated :date', 'deadline' => 'Apply by :date', 'results' => 'Results',
     ],
     'period' => [

@@ -62,7 +62,7 @@
                     <div class="flex min-h-7 items-center justify-between gap-3">
                         <h3 class="text-base font-semibold text-ink">{{ $toggle || $tiered ? $plan->tr('name') : ($plan->tr('name') ?: __('site.period_name.'.$plan->billing_period)) }}</h3>
                         @if($plan->is_popular)
-                            <span class="rounded-[5px] bg-spark px-2 py-1 text-xs font-semibold leading-none text-dark">{{ __('site.common.popular') }}</span>
+                            <span class="rounded-[5px] bg-spark px-2 py-1 text-xs font-semibold leading-none text-dark">{{ __($tool ? 'site.common.recommended' : 'site.common.popular') }}</span>
                         @elseif($saving >= 5)
                             <span class="gx-save">{{ __('site.common.save', ['percent' => bn_digits((string) $saving)]) }}</span>
                         @endif
