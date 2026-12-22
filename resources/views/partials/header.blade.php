@@ -284,6 +284,48 @@
                         <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M12.7 5.3a1 1 0 0 1 0 1.4L9.4 10l3.3 3.3a1 1 0 1 1-1.4 1.4l-4-4a1 1 0 0 1 0-1.4l4-4a1 1 0 0 1 1.4 0Z"/></svg>
                         {{ __('site.nav.back') }}
                     </button>
+                    @if($item->source === 'products')
+                        {{-- Products on a phone: the categories as four compact buttons, under them only the chosen one. A niche is a small coloured
+                             label, its products stand under it in larger dark type, so the two are never mistaken for each other. --}}
+                        <div class="mt-1 flex items-baseline justify-between gap-4">
+                            <p class="font-display text-[26px] font-semibold leading-none tracking-tight">{{ $item->tr('label') }}</p>
+                            @if($lead = $aside->first())<a href="{{ $lead->href() }}" class="shrink-0 py-1 text-sm font-semibold text-primary">{{ $lead->tr('label') }} <span aria-hidden="true">→</span></a>@endif
+                        </div>
+                        <div data-mega-tabs>
+                            <div class="mt-4 grid grid-cols-2 gap-2">
+                                @foreach($groups as $groupName => $links)
+                                    @php($first = $links->first())
+                                    <button type="button" data-mega-tab="mmega-{{ $item->id }}-{{ $loop->index }}" aria-pressed="{{ $loop->first ? 'true' : 'false' }}" class="gx-mtab {{ $loop->first ? 'is-active' : '' }}">
+                                        <x-site.icon :name="$first->section_icon ?: 'squares-2x2'" class="h-[18px] w-[18px] shrink-0" />
+                                        <span class="min-w-0 flex-1">{{ $groupName }}</span>
+                                        <span class="gx-mtab-n">{{ $first->section_url && ! $first->section_count ? __('site.products_menu.soon_short') : bn_digits($first->section_count ?: $links->count()) }}</span>
+                                    </button>
+                                @endforeach
+                            </div>
+                            @foreach($groups as $groupName => $links)
+                                <div id="mmega-{{ $item->id }}-{{ $loop->index }}" class="gx-mpane {{ $loop->first ? 'is-active' : '' }}" role="group" aria-label="{{ $groupName }}">
+                                    @if($links->first()->section_url && ! $links->first()->section_count)
+                                        <p class="text-base font-semibold text-ink">{{ $links->first()->tr('label') }}</p>
+                                        <p class="mt-1 text-sm leading-relaxed text-muted">{{ $links->first()->tr('description') }}</p>
+                                        <a href="{{ url('/contact') }}" class="mt-3 inline-block py-1 text-sm font-semibold text-primary">{{ $links->first()->tr('meta') }} →</a>
+                                    @else
+                                        @foreach($links->groupBy(fn ($c) => $c->tr('niche')) as $nicheName => $own)
+                                            <div class="gx-mniche">
+                                                @if($nicheName !== '')<p><x-site.icon :name="$own->first()->niche_icon ?: 'squares-2x2'" class="h-3.5 w-3.5 shrink-0" />{{ $nicheName }}</p>@endif
+                                                @foreach($own as $child)
+                                                    <a href="{{ $child->href() }}" @if($child->new_tab) target="_blank" rel="noopener" @endif>
+                                                        <span class="min-w-0 flex-1">{{ $child->tr('label') }}</span>
+                                                        @if($b = $child->tr('badge'))<span class="rounded-full bg-accent px-1.5 py-px text-xs font-bold uppercase text-dark">{{ $b }}</span>@endif
+                                                        <x-site.icon name="chevron-right" class="h-3.5 w-3.5 shrink-0 text-muted/60" />
+                                                    </a>
+                                                @endforeach
+                                            </div>
+                                        @endforeach
+                                    @endif
+                                </div>
+                            @endforeach
+                        </div>
+                    @else
                     <p class="mt-3 font-display text-[34px] font-semibold leading-none tracking-tight">{{ $item->tr('label') }}</p>
                     @if($lead = $aside->first())
                         <a href="{{ $lead->href() }}" class="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-primary">{{ $lead->tr('label') }} <span aria-hidden="true">→</span></a>
@@ -292,13 +334,11 @@
                     @foreach($groups as $groupName => $links)
                         <section class="mt-8">
                             <p class="flex items-center gap-3 text-xs font-semibold uppercase tracking-[.16em] text-muted">{{ $groupName }}<span class="h-px flex-1 bg-line"></span></p>
-                            @foreach($links->groupBy(fn ($c) => $c->tr('niche')) as $nicheName => $own)
-                            @if($nicheName !== '')<p class="mt-5 flex items-center gap-2 text-sm font-semibold text-primary"><x-site.icon :name="$own->first()->niche_icon ?: 'squares-2x2'" class="h-4 w-4 shrink-0" />{{ $nicheName }}</p>@endif
                             <ul class="mt-1">
-                                @foreach($own as $child)
+                                @foreach($links as $child)
                                     <li class="border-b border-line last:border-0">
                                         <a href="{{ $child->href() }}" @if($child->new_tab) target="_blank" rel="noopener" @endif class="group flex items-center gap-3.5 py-3.5">
-                                            @if($nicheName !== '')<span class="w-[10px] shrink-0"></span>@else<x-site.icon :name="$child->icon ?: 'arrow-right'" class="h-[18px] w-[18px] shrink-0 text-muted transition group-hover:text-primary" />@endif
+                                            <x-site.icon :name="$child->icon ?: 'arrow-right'" class="h-[18px] w-[18px] shrink-0 text-muted transition group-hover:text-primary" />
                                             <span class="min-w-0 flex-1">
                                                 <span class="block text-base font-medium leading-snug text-ink group-hover:text-primary">{{ $child->tr('label') }}</span>
                                             </span>
@@ -307,9 +347,9 @@
                                     </li>
                                 @endforeach
                             </ul>
-                            @endforeach
                         </section>
                     @endforeach
+                    @endif
 
                     @if($aside->count() > 1)
                         <div class="mt-8 grid gap-2">

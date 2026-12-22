@@ -214,12 +214,14 @@ document.querySelectorAll('[data-mega]').forEach((m) => {
     m.addEventListener('keydown', (e) => { if (e.key === 'Escape') { document.activeElement?.blur(); set(false); } });
 });
 
-// Products menu: pointing at or tabbing to a category on the left shows its niches. A tap shows them first; the next one opens its page.
+// Products menu: pointing at or tabbing to a category shows its niches. On a touch screen the first tap shows them, the next one opens the category's page.
+// The phone menu uses it too, with buttons that only switch.
 document.querySelectorAll('[data-mega-tabs]').forEach((box) => {
     const tabs = [...box.querySelectorAll('[data-mega-tab]')];
     let timer;
     const show = (tab) => tabs.forEach((t) => {
         t.classList.toggle('is-active', t === tab);
+        if (t.hasAttribute('aria-pressed')) t.setAttribute('aria-pressed', String(t === tab));
         document.getElementById(t.dataset.megaTab).classList.toggle('is-active', t === tab);
     });
     tabs.forEach((tab) => {

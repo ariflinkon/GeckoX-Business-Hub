@@ -100,7 +100,7 @@ class NavigationTest extends TestCase
             ['Cloud software', 'Garments & manufacturing', '/jobwork-pro'],
         ], $cloud);
         $this->assertContains(['Excel-based software', 'Medical & pharmacy', '/pharmacy-stock-expiry-manager'], $links());
-        $this->get('/?lang=bn')->assertOk()->assertSee('data-mega-tab', false)->assertSee('ইঞ্জিনিয়ারিং ও কনস্ট্রাকশন')->assertSee('মেডিকেল ও ফার্মেসি')->assertDontSee('অন্যান্য সফটওয়্যার');
+        $this->get('/?lang=bn')->assertOk()->assertSee('data-mega-tab', false)->assertSee('gx-mtab is-active', false)->assertSee('ইঞ্জিনিয়ারিং ও কনস্ট্রাকশন')->assertSee('মেডিকেল ও ফার্মেসি')->assertDontSee('অন্যান্য সফটওয়্যার');
 
         // Without a niche, or with a hidden one, a product comes last. A renamed niche reaches the menu at once.
         ProductNiche::where('slug', 'engineering')->firstOrFail()->update(['is_active' => false]);
