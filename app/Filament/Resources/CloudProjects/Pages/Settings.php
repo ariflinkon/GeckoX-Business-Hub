@@ -1,7 +1,10 @@
 <?php
 
-namespace App\Filament\Pages\SiteLog;
+namespace App\Filament\Resources\CloudProjects\Pages;
 
+use App\Filament\Resources\CloudProjects\CloudProjectResource;
+use App\Models\Product;
+use App\Services\OnlineTools;
 use App\Services\ToolAdmin;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -19,8 +22,11 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Illuminate\Support\Carbon;
 
-/** AI providers, budgets and the notice to users. All of it is stored in the tool. Keys stay in its .env file. */
-class Settings extends SiteLogPage
+/**
+ * How the project is connected, the same for every project, and below it the tool's own settings when it keeps them here
+ * (Site Log: AI providers, budgets and the notice to users). Those are stored in the tool. Keys stay in its .env file.
+ */
+class Settings extends ProjectPage
 {
     private const REASONS = ['KEY' => 'the key is missing', 'PRICE' => 'the model has no price below', 'OFF' => 'AI is switched off'];
 
@@ -30,13 +36,7 @@ class Settings extends SiteLogPage
 
     protected static ?string $navigationLabel = 'Settings';
 
-    protected static ?string $title = 'Site Log: settings';
-
-    protected static ?int $navigationSort = 84;
-
-    protected static ?string $slug = 'site-log/settings';
-
-    protected string $view = 'filament.pages.site-log.settings';
+    protected string $view = 'filament.pages.cloud-project.settings';
 
     /** @var array<string, mixed>|null null while the tool does not answer */
     public ?array $data = null;
@@ -46,9 +46,30 @@ class Settings extends SiteLogPage
 
     public ?string $silent = null;
 
-    public function mount(): void
+    public function mount(int|string $record): void
     {
-        $this->show($this->ask('settings'));
+        parent::mount($record);
+        if ($this->answers('settings')) {
+            $this->show($this->ask('settings'));
+        }
+    }
+
+    protected function getViewData(): array
+    {
+        $product = $this->getRecord();
+        $code = $this->code();
+
+        return [
+            'live' => $this->answers('settings'),
+            'connection' => [
+                'Status' => CloudProjectResource::connection($product),
+                'License code' => $code ?: 'None yet',
+                'Where it runs' => Product::allHosting()[$product->hosting] ?? 'Not chosen',
+                'Address' => OnlineTools::is($code) ? OnlineTools::url($code) : 'None',
+                'Last sync with the License Panel' => $product->license_synced_at?->diffForHumans() ?? 'Never',
+            ],
+            'admin' => app(OnlineTools::class)->ready($code) && filled(config("tools.$code.admin_page")) ? OnlineTools::url($code, config("tools.$code.admin_page")) : null,
+        ];
     }
 
     public function form(Schema $schema): Schema
@@ -125,7 +146,7 @@ class Settings extends SiteLogPage
     protected function test(string $step, string $reason): void
     {
         try {
-            $answer = app(ToolAdmin::class)->change(auth()->user(), self::CODE, 'settings/test', ['step' => $step], $reason, $step, 45);
+            $answer = app(ToolAdmin::class)->change(auth()->user(), $this->code(), 'settings/test', ['step' => $step], $reason, $step, 45);
         } catch (\RuntimeException $e) {
             Notification::make()->title('Not tested')->body($e->getMessage())->danger()->send();
 

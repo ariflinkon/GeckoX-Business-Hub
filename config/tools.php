@@ -9,10 +9,14 @@ return [
     'geckox-tender' => [
         'url' => env('TENDER_URL', 'https://geckox.net/tender'),
         'secret' => env('TENDER_TOOL_SECRET'),
+        // Its data and rules are changed on the tool's own admin page, linked from Admin → Cloud projects → Settings.
+        'admin_page' => 'admin',
     ],
     'geckox-sitelog' => [
         'url' => env('SITELOG_URL', 'https://geckox.net/sitelog'),
         'secret' => env('SITELOG_TOOL_SECRET'),
+        // What it answers at site/admin/*, shown live in Admin → Cloud projects.
+        'admin' => ['overview', 'customers', 'ai-log', 'settings'],
         // Has phone and desktop apps, and wants to hear at once when a customer's licence changes.
         'apps' => true,
         'push' => true,

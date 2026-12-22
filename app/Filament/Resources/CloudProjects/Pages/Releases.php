@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Filament\Pages\SiteLog;
+namespace App\Filament\Resources\CloudProjects\Pages;
 
 use App\Models\AppRelease;
 use App\Services\ToolAdmin;
@@ -25,9 +25,15 @@ use Illuminate\Support\Number;
 use Illuminate\Validation\Rules\Unique;
 
 /** Phone and desktop apps of the tool. They live on this website; the tool and its apps ask for the newest published one. */
-class Releases extends SiteLogPage implements HasTable
+class Releases extends ProjectPage implements HasTable
 {
     use InteractsWithTable;
+
+    /** Only for a tool with phone or desktop apps. */
+    public static function canAccess(array $parameters = []): bool
+    {
+        return parent::canAccess($parameters) && (bool) config('tools.'.($parameters['record'] ?? null)?->license_product_code.'.apps');
+    }
 
     /** What may be uploaded per platform. iPhone apps come from the App Store only. */
     private const FILES = ['android' => ['apk'], 'windows' => ['exe', 'msix'], 'macos' => ['dmg', 'pkg'], 'ios' => []];
@@ -36,18 +42,12 @@ class Releases extends SiteLogPage implements HasTable
 
     protected static ?string $navigationLabel = 'App releases';
 
-    protected static ?string $title = 'Site Log: app releases';
-
-    protected static ?int $navigationSort = 83;
-
-    protected static ?string $slug = 'site-log/releases';
-
-    protected string $view = 'filament.pages.site-log.table';
+    protected string $view = 'filament.pages.cloud-project.table';
 
     public function table(Table $table): Table
     {
         return $table
-            ->query(fn () => AppRelease::query()->where('product_code', self::CODE)->with('publisher'))
+            ->query(fn () => AppRelease::query()->where('product_code', $this->code())->with('publisher'))
             ->columns([
                 TextColumn::make('platform')->formatStateUsing(fn (string $state) => AppRelease::PLATFORMS[$state] ?? $state)->weight('medium'),
                 TextColumn::make('version')->description(fn (AppRelease $r) => "build {$r->build}"),
@@ -87,7 +87,7 @@ class Releases extends SiteLogPage implements HasTable
                 Select::make('platform')->options(AppRelease::PLATFORMS)->required()->live()->selectablePlaceholder(false)->default('android'),
                 TextInput::make('version')->required()->maxLength(20)->regex('/^\d+\.\d+\.\d+$/')->validationMessages(['regex' => 'Three numbers with dots, such as 1.2.0.'])->placeholder('1.0.0'),
                 TextInput::make('build')->integer()->required()->minValue(1)->maxValue(2000000000)
-                    ->unique(AppRelease::class, 'build', modifyRuleUsing: fn (Unique $rule, Get $get) => $rule->where('product_code', self::CODE)->where('platform', $get('platform'))->where('channel', 'stable'))
+                    ->unique(AppRelease::class, 'build', ignoreRecord: false, modifyRuleUsing: fn (Unique $rule, Get $get) => $rule->where('product_code', $this->code())->where('platform', $get('platform'))->where('channel', 'stable'))
                     ->validationMessages(['unique' => 'This platform already has a release with this build number.']),
             ]),
             FileUpload::make('file')->label('App file')->disk('local')->directory('app-releases')->visibility('private')->maxSize(512 * 1024)->visible(fn (Get $get) => self::files($get) !== [])
@@ -107,7 +107,7 @@ class Releases extends SiteLogPage implements HasTable
         ])->action(function (array $data): void {
             $file = $data['file'] ?? null;
             $release = AppRelease::create([
-                'product_code' => self::CODE, 'platform' => $data['platform'], 'version' => $data['version'], 'build' => $data['build'], 'min_build' => $data['min_build'] ?? 0,
+                'product_code' => $this->code(), 'platform' => $data['platform'], 'version' => $data['version'], 'build' => $data['build'], 'min_build' => $data['min_build'] ?? 0,
                 'file' => $file, 'url' => $file === null ? $data['url'] : null, 'size' => $file === null ? null : Storage::disk('local')->size($file),
                 'sha256' => $file === null ? (filled($data['sha256'] ?? null) ? strtolower($data['sha256']) : null) : hash_file('sha256', Storage::disk('local')->path($file)),
                 'notes' => ['bn' => $data['notes_bn'] ?? null, 'en' => $data['notes_en'] ?? null], 'status' => 'draft',
@@ -136,7 +136,7 @@ class Releases extends SiteLogPage implements HasTable
     protected function record(AppRelease $release, string $action, string $reason, array $change, string $done): void
     {
         $release->update($change);
-        ToolAdmin::note(auth()->user(), self::CODE, $action, $reason, AppRelease::PLATFORMS[$release->platform]." {$release->version} ({$release->build})");
+        ToolAdmin::note(auth()->user(), $this->code(), $action, $reason, AppRelease::PLATFORMS[$release->platform]." {$release->version} ({$release->build})");
         Notification::make()->title($done)->success()->send();
     }
 }

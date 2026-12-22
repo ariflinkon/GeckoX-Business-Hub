@@ -37,6 +37,12 @@ class OnlineTools
         return self::is($code) && filled(config("tools.$code.secret"));
     }
 
+    /** Whether the tool answers one of the signed admin addresses, so the page in Cloud projects shows live data. */
+    public static function answers(?string $code, string $section): bool
+    {
+        return self::is($code) && in_array($section, (array) config("tools.$code.admin"), true);
+    }
+
     /** Where "Open" buttons lead. The tool starts the sign-in itself, so it can tie the answer to this browser. */
     public static function url(string $code, string $path = ''): string
     {

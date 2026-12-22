@@ -22,6 +22,7 @@ use App\Http\Controllers\Site\TenderController;
 use App\Http\Controllers\Site\ToolController;
 use App\Http\Middleware\SetCurrency;
 use App\Models\AppRelease;
+use App\Models\Product;
 use App\Support\Currency;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -33,6 +34,13 @@ Route::prefix(trim((string) config('geckox.admin_path', 'panel'), '/'))->group(f
     Route::redirect('email-templates', $admin.'/outreach-templates?tab=email', 301);
     Route::get('email-templates/{id}/edit', fn (string $id) => redirect($admin.'/outreach-templates/'.$id.'/edit', 301))->whereNumber('id');
     Route::redirect('mail-settings', $admin.'/outreach-settings?channel=email', 301);
+    // Site Log's screens moved into Cloud projects, where every cloud product has the same pages.
+    Route::get('site-log/{page?}', function (Request $request, string $page = '') use ($admin) {
+        $id = Product::where('license_product_code', 'geckox-sitelog')->value('id');
+        $query = $request->getQueryString();
+
+        return redirect($admin.'/cloud-projects'.($id ? "/$id".($page === '' ? '' : "/$page") : '').($query ? "?$query" : ''));
+    })->whereIn('page', ['customers', 'ai-log', 'releases', 'settings']);
     Route::redirect('mobile-app', $admin.'/outreach-settings?channel=sms', 301);
 });
 
@@ -53,7 +61,7 @@ Route::middleware('site')->group(function () {
     // Free preview of the Tender tool (its product page is /tenders).
     Route::get('tenders/all', [TenderController::class, 'index'])->middleware('throttle:60,1')->name('tenders.index');
     Route::get('tenders/notice/{tender}', [TenderController::class, 'show'])->whereNumber('tender')->middleware('throttle:60,1')->name('tenders.show');
-    // The newest published app of an online tool (Admin → Catalog → Site Log → App releases).
+    // The newest published app of an online tool (Admin → Cloud projects → Site Log → App releases).
     Route::get('downloads/{product}/{platform}', AppDownloadController::class)->where('product', '[a-z0-9-]{2,16}')->whereIn('platform', array_keys(AppRelease::PLATFORMS))->middleware('throttle:30,1')->name('app.download');
     // An online tool's "Packages" link (config/tools.php).
     Route::get('tools/{tool}/plans', [ToolController::class, 'plans'])->middleware('throttle:30,1')->name('tools.plans');

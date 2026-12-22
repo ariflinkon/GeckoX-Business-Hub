@@ -2,7 +2,6 @@
 
 namespace App\Providers\Filament;
 
-use App\Services\OnlineTools;
 use Filament\FontProviders\LocalFontProvider;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -66,7 +65,7 @@ class AdminPanelProvider extends PanelProvider
             ->sidebarWidth('16rem')            // same 256px as the License Server sidebar, so the content area gets the room
             ->sidebarCollapsibleOnDesktop()
             ->maxContentWidth('full')
-            // Dashboard on top, then one group per job: selling, what is sold, reaching people, the website, people, setup.
+            // Dashboard and Cloud projects on top, then one group per job: selling, what is sold, reaching people, the website, people, setup.
             ->navigationGroups([
                 NavigationGroup::make('Sales & Orders'),
                 NavigationGroup::make('Catalog'),
@@ -78,8 +77,6 @@ class AdminPanelProvider extends PanelProvider
             ->navigationItems([
                 NavigationItem::make('Open License Server')->url(fn () => route('license-server'), shouldOpenInNewTab: true)->icon('heroicon-o-key')->sort(99)
                     ->visible(fn () => (bool) auth()->user()?->isStaff()),
-                NavigationItem::make('Tender tool: data & rules')->url(fn () => OnlineTools::url('geckox-tender', 'admin'), shouldOpenInNewTab: true)->icon('heroicon-o-clipboard-document-list')->group('Catalog')->sort(90)
-                    ->visible(fn () => auth()->user()?->role === 'admin' && app(OnlineTools::class)->ready('geckox-tender')),
                 NavigationItem::make('View website')->url('/', shouldOpenInNewTab: true)->icon('heroicon-o-globe-alt')->sort(100),
             ])
             ->globalSearchKeyBindings(['command+k', 'ctrl+k'])

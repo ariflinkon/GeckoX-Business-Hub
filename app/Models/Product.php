@@ -82,6 +82,14 @@ class Product extends Model
             : $q->whereHas('category', fn ($c) => $c->where('menu', $menu));
     }
 
+    /** Runs on a server: hosted by us, by the customer or an online tool. Admin → Cloud projects lists these. */
+    public function scopeCloud($q)
+    {
+        return $q->where('type', 'saas')->where(fn ($w) => $w->whereIn('hosting', array_keys(self::HOSTING))
+            ->orWhereIn('license_product_code', array_keys((array) config('tools')))
+            ->orWhere(fn ($none) => $none->whereNull('hosting')->whereHas('category', fn ($c) => $c->whereIn('slug', ['cloud', 'tools']))));
+    }
+
     /** Product pages live at the top level: geckox.net/<slug> (old /products/<slug> links redirect there). */
     public function url(): string
     {

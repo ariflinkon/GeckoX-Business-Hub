@@ -104,6 +104,13 @@ class License extends Model
         return $subscriptionPlan === null && $plan->product?->license_kind !== 'subscription';
     }
 
+    /** The customer can use it now, with or without days of grace. */
+    public function scopeRunning($q)
+    {
+        return $q->whereNotIn('status', ['suspended', 'revoked', 'converted', 'expired'])
+            ->where(fn ($w) => $w->whereNull('expires_at')->orWhere('expires_at', '>', now())->orWhere('grace_until', '>', now()));
+    }
+
     public function isTrial(): bool
     {
         return $this->type === 'trial';

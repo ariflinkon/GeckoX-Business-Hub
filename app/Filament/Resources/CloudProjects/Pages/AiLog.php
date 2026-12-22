@@ -1,7 +1,8 @@
 <?php
 
-namespace App\Filament\Pages\SiteLog;
+namespace App\Filament\Resources\CloudProjects\Pages;
 
+use App\Services\OnlineTools;
 use App\Support\Sheets\Sheet;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -14,7 +15,7 @@ use Filament\Tables\Table;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Livewire\Attributes\Url;
 
-class AiLog extends SiteLogPage implements HasTable
+class AiLog extends ProjectPage implements HasTable
 {
     use InteractsWithTable;
 
@@ -24,11 +25,11 @@ class AiLog extends SiteLogPage implements HasTable
 
     protected static ?string $navigationLabel = 'AI log';
 
-    protected static ?string $title = 'Site Log: AI log';
-
-    protected static ?int $navigationSort = 82;
-
-    protected static ?string $slug = 'site-log/ai-log';
+    /** Only for a tool that keeps an AI log. */
+    public static function canAccess(array $parameters = []): bool
+    {
+        return parent::canAccess($parameters) && OnlineTools::answers(($parameters['record'] ?? null)?->license_product_code, 'ai-log');
+    }
 
     /** @var array<string, mixed>|null */
     #[Url(as: 'filters')]
@@ -38,7 +39,7 @@ class AiLog extends SiteLogPage implements HasTable
     #[Url(as: 'search')]
     public $tableSearch = '';
 
-    protected string $view = 'filament.pages.site-log.table';
+    protected string $view = 'filament.pages.cloud-project.table';
 
     public function table(Table $table): Table
     {
@@ -88,7 +89,7 @@ class AiLog extends SiteLogPage implements HasTable
                 return null;
             }
 
-            return Sheet::download('site-log-ai', 'csv', ['Time (UTC)', 'Company', 'Step', 'Provider', 'Model', 'Result', 'Error', 'Tries', 'Input tokens', 'Output tokens', 'Audio seconds', 'Milliseconds', 'Cost USD'], function () use ($filter, $first) {
+            return Sheet::download($this->code().'-ai', 'csv', ['Time (UTC)', 'Company', 'Step', 'Provider', 'Model', 'Result', 'Error', 'Tries', 'Input tokens', 'Output tokens', 'Audio seconds', 'Milliseconds', 'Cost USD'], function () use ($filter, $first) {
                 for ($page = 1, $found = $first; $found !== null && $found['items'] !== [] && $page <= Sheet::MAX_ROWS / 100; $page++) {
                     foreach ($found['items'] as $r) {
                         yield [$r['created_at'], $r['company'], $r['step'], $r['provider'], $r['model'], $r['status'], $r['error_code'], $r['attempts'], $r['input_tokens'], $r['output_tokens'], $r['audio_seconds'], $r['latency_ms'], $r['cost_usd']];
