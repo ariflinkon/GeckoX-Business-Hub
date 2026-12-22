@@ -74,6 +74,14 @@ class Product extends Model
         return $q->where('is_active', true)->orderBy('sort');
     }
 
+    /** Products shown under one header menu and its page: 'tools', or 'products' for everything else (also without a category). */
+    public function scopeInMenu($q, string $menu)
+    {
+        return $menu === 'products'
+            ? $q->whereDoesntHave('category', fn ($c) => $c->where('menu', '!=', 'products'))
+            : $q->whereHas('category', fn ($c) => $c->where('menu', $menu));
+    }
+
     /** Product pages live at the top level: geckox.net/<slug> (old /products/<slug> links redirect there). */
     public function url(): string
     {

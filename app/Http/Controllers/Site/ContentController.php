@@ -28,16 +28,17 @@ class ContentController extends Controller
         return view('site.service-show', compact('service', 'others'));
     }
 
-    public function products()
+    /** /products and /tools: the same list, for the categories of that menu (route default 'menu'). */
+    public function products(string $menu = 'products')
     {
-        $categories = ProductCategory::active()->whereHas('products', fn ($q) => $q->where('is_active', true)->where('type', 'saas'))->get();
+        $categories = ProductCategory::active()->where('menu', $menu)->whereHas('products', fn ($q) => $q->where('is_active', true)->where('type', 'saas'))->get();
         $category = $categories->firstWhere('slug', request('category'));
-        $products = Product::active()->where('type', 'saas')->with(['activePlans', 'category'])
+        $products = Product::active()->where('type', 'saas')->inMenu($menu)->with(['activePlans', 'category'])
             ->when($category, fn ($q) => $q->where('product_category_id', $category->id))->get();
 
-        $trackEvents = [['event' => 'ViewCategory', 'data' => TrackEvents::plans($products->map(fn ($p) => $p->startingPlan()), $category?->tr('name', 'en') ?: 'All products')]];
+        $trackEvents = [['event' => 'ViewCategory', 'data' => TrackEvents::plans($products->map(fn ($p) => $p->startingPlan()), $category?->tr('name', 'en') ?: 'All '.$menu)]];
 
-        return view('site.products-index', compact('products', 'categories', 'category', 'trackEvents'));
+        return view('site.products-index', compact('menu', 'products', 'categories', 'category', 'trackEvents'));
     }
 
     /** Old address /products/<slug>: send people and search engines to /<slug> for good, keeping ?plan= and the like. */

@@ -29,6 +29,7 @@ return [
     'pages' => [
         'packages' => 'Packages', 'packages_for' => ':service packages', 'need_custom' => 'Need something different? Get a custom quote', 'see_packages' => 'See packages', 'get_quote' => 'Get a quote',
         'services' => 'Services', 'services_intro' => 'Two teams, one brief. Pick what you need, or let us put the plan together.',
+        'tools' => 'Tools', 'tools_intro' => 'Small online tools on subscription. Pick one, pay, and use it from your browser.',
         'products' => 'Products', 'products_intro' => 'Subscription software built and supported by GeckoX Technology. Licenses are issued the moment payment clears.',
         'work' => 'Work', 'work_intro' => 'Campaigns we ran and products we shipped, with the numbers that mattered to the client.',
         'blog' => 'Journal', 'blog_intro' => 'Notes on ads, growth and building software in Bangladesh.',
@@ -115,6 +116,10 @@ return [
         'all' => 'All products', 'all_desc' => 'Ready-made software on subscription. Licensed the moment you pay.',
         'other' => 'More products', 'see_all' => 'See all :count', 'filter_all' => 'All',
         'soon' => 'First product on the way', 'soon_meta' => 'Ask us for early access',
+    ],
+    'tools_menu' => [
+        'all' => 'All tools', 'all_desc' => 'Small tools on subscription, used from the browser.', 'other' => 'More tools',
+        'empty_title' => 'The first tools are on the way', 'empty_text' => 'Need something specific? Tell us what the tool should do and we will let you know when it is ready.',
     ],
     'hosting' => ['cloud' => 'GeckoX cloud', 'self_hosted' => 'Self-hosted', 'both' => 'Cloud or self-hosted', 'windows' => 'Windows PC', 'mac' => 'Mac', 'windows_mac' => 'Windows & Mac', 'android' => 'Android', 'ios' => 'iPhone', 'android_ios' => 'Android & iPhone', 'excel_windows' => 'Excel on Windows', 'excel_any' => 'Excel on Windows & Mac'],
     'search' => [

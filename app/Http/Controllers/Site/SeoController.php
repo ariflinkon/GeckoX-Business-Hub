@@ -19,6 +19,7 @@ class SeoController extends Controller
         $xml = Cache::remember('geckox.sitemap', now()->addHour(), function () {
             $entry = fn ($m) => ['loc' => $m->url(), 'lastmod' => $m->updated_at?->toAtomString()];
             $urls = collect([url('/'), route('services.index'), route('products.index'), route('work.index'), route('blog.index'), route('careers.index')])
+                ->when(Product::active()->inMenu('tools')->exists(), fn ($c) => $c->push(route('tools.index')))
                 ->map(fn ($u) => ['loc' => $u, 'lastmod' => null])
                 ->merge(Page::published()->where('is_home', false)->where('layout', '!=', 'blank')->get()->filter(fn ($p) => empty($p->seo['noindex']))->map($entry))
                 ->merge(Service::active()->get()->map($entry))

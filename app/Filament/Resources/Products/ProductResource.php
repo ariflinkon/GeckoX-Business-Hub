@@ -87,7 +87,7 @@ class ProductResource extends Resource
                             ->getOptionLabelFromRecordUsing(fn ($record) => $record->tr('name', 'en'))->preload()->native(false)->required()->live()
                             // a choice that does not fit the new category (e.g. "GeckoX cloud" for a desktop app) is cleared
                             ->afterStateUpdated(fn (Get $get, Set $set) => array_key_exists((string) $get('hosting'), Product::hostingOptions(static::categorySlug($get('product_category_id')))) ? null : $set('hosting', null))
-                            ->helperText('Cloud, Excel, Desktop or Mobile app. Each is a column in the Products menu.'),
+                            ->helperText('Cloud, Excel, Desktop and Mobile show in the Products menu; Online tools shows in the Tools menu.'),
                         Select::make('hosting')->label('Where it runs')->native(false)
                             ->options(fn (Get $get) => Product::hostingOptions(static::categorySlug($get('product_category_id'))))
                             ->placeholder('Not shown')

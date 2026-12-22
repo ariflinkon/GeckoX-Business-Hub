@@ -23,7 +23,7 @@ class SiteTest extends TestCase
 
     public function test_public_pages_render_in_both_languages(): void
     {
-        foreach (['/', '/studio', '/technology', '/services', '/products', '/pricing', '/about', '/contact', '/faq', '/blog', '/careers', '/work', '/privacy-policy', '/login', '/sitemap.xml', '/robots.txt'] as $path) {
+        foreach (['/', '/studio', '/technology', '/services', '/products', '/tools', '/pricing', '/about', '/contact', '/faq', '/blog', '/careers', '/work', '/privacy-policy', '/login', '/sitemap.xml', '/robots.txt'] as $path) {
             foreach (['en', 'bn'] as $lang) {
                 $this->get($path.(str_contains($path, '.') ? '' : '?lang='.$lang))->assertOk();
             }

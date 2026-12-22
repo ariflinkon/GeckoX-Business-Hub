@@ -6,7 +6,7 @@ use App\Models\Concerns\HasTranslations;
 use App\Support\Menu;
 use Illuminate\Database\Eloquent\Model;
 
-/** Groups software products (Cloud, Desktop, Mobile, Excel…). Drives the Products mega menu and the filter on /products. */
+/** Groups software products (Cloud, Desktop, Mobile, Excel…). Drives the Products and Tools mega menus and the filter on /products and /tools. */
 class ProductCategory extends Model
 {
     use HasTranslations;

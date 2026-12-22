@@ -330,11 +330,14 @@
 @layer components {
     .gx-mega { --mega-tint: color-mix(in oklab, var(--gx-primary-fixed) 8%, var(--gx-paper)); --mega-ink: var(--gx-primary-fixed); }
     .gx-mega[data-tone='studio'] { --mega-tint: color-mix(in oklab, var(--gx-accent-fixed) 30%, var(--gx-paper)); --mega-ink: #3D5A1A; }
-    .gx-mega[data-tone='products'] { --mega-tint: #F4EFE3; --mega-ink: #6B5426; }
+    .gx-mega[data-tone='products'] { --mega-ink: #6B5426; }
     html[data-theme='dark'] .gx-mega { --mega-tint: color-mix(in oklab, var(--gx-accent-fixed) 7%, var(--gx-paper)); --mega-ink: var(--gx-accent-fixed); }
     .gx-mega-scroll { max-height: calc(100dvh - 72px - 8px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: color-mix(in oklab, var(--gx-ink) 22%, transparent) transparent; }
     /* Left: one full-height tinted column (its tint runs out to the window edge). Right: the link columns, then the help line. */
     .gx-mega-grid { display: grid; grid-template-columns: 250px minmax(0, 1fr); align-items: stretch; }
+    /* Products and Tools: no intro column. The links' own padding is pulled out, so the first column lines up with the logo. */
+    .gx-mega-grid.is-plain { grid-template-columns: minmax(0, 1fr); }
+    .gx-mega-grid.is-plain .gx-mega-main { margin-inline: -.625rem; padding-left: 0; }
     .gx-mega-intro { align-self: stretch; padding: 1.75rem 2.25rem 1.75rem 0; border-image: conic-gradient(var(--mega-tint) 0 0) fill 0 / / 0 0 0 100vw; }
     .gx-mega-main { display: flex; min-width: 0; flex-direction: column; padding-left: 2rem; }
     /* The help line under the right-hand columns: the panel's own colour, a hairline above, never under the left column */

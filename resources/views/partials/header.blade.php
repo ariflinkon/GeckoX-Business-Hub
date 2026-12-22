@@ -7,9 +7,11 @@
     ];
     $active = fn ($item) => request()->url() === $item->href() || $item->children->contains(fn ($c) => request()->url() === $c->href());
     $division = fn ($item) => collect(['studio', 'technology'])->first(fn ($k) => str_contains((string) $item->url, $k));
-    // Each mega panel's intro column gets a soft brand tint: Studio lime, Technology pine, Products sand (its columns get their own tones).
-    $tone = fn ($item) => $item->source === 'products' ? 'products' : ($division($item) ?? 'pine');
-    $onProducts = request()->is('products', 'products/*') || request()->attributes->get('gx_product_page');
+    // Products and Tools are filled from the catalog: four full-width columns in their own tones, no intro column.
+    // Studio and Technology open with an intro column in a soft brand tint (lime, pine).
+    $catalog = fn ($item) => isset(\App\Support\ProductMenu::MENUS[$item->source]);
+    $tone = fn ($item) => $catalog($item) ? 'products' : ($division($item) ?? 'pine');
+    $onProducts = request()->is('products', 'products/*', 'tools') || request()->attributes->get('gx_product_page');
 @endphp
 @if($msg = t(setting('general.announcement')))
     <div class="band-pine text-xs">
@@ -33,18 +35,20 @@
                             <svg class="h-4 w-4 opacity-60 transition group-hover/mm:rotate-180" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M5.3 7.3a1 1 0 0 1 1.4 0L10 10.6l3.3-3.3a1 1 0 1 1 1.4 1.4l-4 4a1 1 0 0 1-1.4 0l-4-4a1 1 0 0 1 0-1.4Z"/></svg>
                         </button>
 
-                        {{-- Mega panel: a full-height tinted column on the left (what this section is), the link columns on the right,
-                             and under the right-hand columns only a help line in the panel's own colour (no separate band). --}}
+                        {{-- Mega panel: a full-height tinted column on the left (what this section is; not for Products and Tools), the link
+                             columns beside it, and under them only a help line in the panel's own colour (no separate band). --}}
                         @php($lead = $aside->first())
-                        @php($isProducts = $item->source === 'products')
+                        @php($isCatalog = $catalog($item))
+                        @php($single = $isCatalog && $groups->count() === 1)
                         <div class="invisible absolute inset-x-0 top-full -translate-y-1 opacity-0 transition duration-200 group-hover/mm:visible group-hover/mm:translate-y-0 group-hover/mm:opacity-100 group-focus-within/mm:visible group-focus-within/mm:translate-y-0 group-focus-within/mm:opacity-100">
                             <div class="gx-mega border-y border-line bg-paper shadow-[0_24px_40px_-28px_rgba(0,0,0,.3)]" data-tone="{{ $tone($item) }}">
                                 <div class="gx-mega-scroll">
-                                <div class="container-x gx-mega-grid">
+                                <div class="container-x gx-mega-grid {{ $isCatalog ? 'is-plain' : '' }}">
+                                    @unless($isCatalog)
                                     <div class="gx-mega-intro">
                                         <p class="font-display text-[26px] font-semibold leading-tight text-ink" style="letter-spacing:-.02em">{{ $item->tr('label') }}</p>
                                         @if($lead && ($desc = $lead->tr('description')))<p class="mt-3 text-sm leading-relaxed text-muted">{{ $desc }}</p>@endif
-                                        @if($lead && ! $isProducts)
+                                        @if($lead)
                                             <a href="{{ $lead->href() }}" class="group/lead mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-primary">{{ $lead->tr('label') }} <span class="transition group-hover/lead:translate-x-0.5" aria-hidden="true">→</span></a>
                                         @endif
                                         @if($aside->count() > 1)
@@ -55,12 +59,13 @@
                                             </ul>
                                         @endif
                                     </div>
+                                    @endunless
                                     <div class="gx-mega-main">
-                                        <div class="grid gap-8 py-7" style="grid-template-columns: repeat({{ max(1, $groups->count()) }}, minmax(0, 1fr))">
+                                        <div class="grid gap-8 py-7" style="grid-template-columns: repeat({{ $single ? 1 : ($isCatalog ? 4 : max(1, $groups->count())) }}, minmax(0, 1fr))">
                                             @foreach($groups as $groupName => $links)
-                                                <div class="gx-mega-col" style="--col: {{ $loop->index }}">
+                                                <div class="gx-mega-col" style="--col: {{ $loop->index % 4 }}">
                                                     <p class="mb-2 flex items-center gap-2 px-2.5 text-xs font-semibold text-ink"><span class="gx-mega-dot" aria-hidden="true"></span>{{ $groupName }}</p>
-                                                    <ul class="space-y-0.5">
+                                                    <ul class="{{ $single ? 'grid grid-cols-4 gap-x-8 gap-y-0.5' : 'space-y-0.5' }}">
                                                         @foreach($links as $child)
                                                             <li>@include('partials.mega-link', ['link' => $child])</li>
                                                         @endforeach
@@ -69,9 +74,10 @@
                                             @endforeach
                                         </div>
                                         <div class="gx-mega-foot flex items-center justify-between gap-6 px-2.5 text-xs">
-                                            <span class="text-muted">{{ $isProducts ? __('promo.mega.products_help') : __('site.nav.mega_help') }}</span>
+                                            <span class="text-muted">{{ $isCatalog ? __('promo.mega.'.$item->source.'_help') : __('site.nav.mega_help') }}</span>
                                             <span class="flex shrink-0 items-center gap-6">
-                                                @if($isProducts)
+                                                @if($isCatalog)
+                                                    @foreach($aside->slice(1) as $child)<a href="{{ $child->href() }}" @if($child->new_tab) target="_blank" rel="noopener" @endif class="text-ink/80 hover:text-ink">{{ $child->tr('label') }}</a>@endforeach
                                                     @if($lead)<a href="{{ $lead->href() }}" class="group/all inline-flex items-center gap-1.5 font-semibold text-primary">{{ $lead->tr('label') }} <span class="transition group-hover/all:translate-x-0.5" aria-hidden="true">→</span></a>@endif
                                                     <a href="{{ url('/contact') }}" class="font-semibold text-ink">{{ __('promo.mega.contact') }} →</a>
                                                 @else

@@ -48,7 +48,7 @@ class MenuItemResource extends Resource
             Fields::text('label', 'Label', true),
             Fields::text('description', 'Small description (dropdown menus)'),
             Select::make('source')->label('Fill this dropdown automatically')->native(false)
-                ->options(['products' => 'Products: one column per product category, updated when products change'])
+                ->options(['products' => 'Products: one column per product category, updated when products change', 'tools' => 'Tools: products in a category shown in the Tools menu'])
                 ->placeholder('No, I add the sub-items by hand')
                 ->visible(fn ($get) => $get('location') === 'header' && ! $get('parent_id')),
             Section::make('Mega menu')
