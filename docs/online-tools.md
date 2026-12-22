@@ -60,3 +60,5 @@ With `'push' => true`, this website calls `POST {tool}/site/access-changed` with
 ## Administration of GeckoX Site Log
 
 Admin, Catalog, Site Log (administrators only): numbers and health, customers, AI log, app releases and settings. The pages keep no copy: each asks the tool with `POST {tool}/site/admin/{action}` (`App\Services\ToolAdmin`). If the tool is silent they say so and show no numbers. Every change needs a reason and is written to `tool_audits` before the tool is asked: `sent` means that no answer came, then `ok` or `refused`. Logs of a customer can be read only while that customer allows it.
+
+The product itself is listed under Products as cloud software. Settings holds the packages that may use the voice and photo AI (none at the start) and the switch for drafts from typed notes. After giving a package the AI, write it in that package in Catalog, Products: the page takes its words from there.

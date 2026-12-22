@@ -13,6 +13,8 @@ use Illuminate\Support\Number;
 
 class Overview extends SiteLogPage implements HasTable
 {
+    private const AI = ['on' => 'Voice, photos and notes', 'text' => 'Typed notes only', 'off' => 'Off'];
+
     use InteractsWithTable;
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-microphone';
@@ -42,6 +44,7 @@ class Overview extends SiteLogPage implements HasTable
             // Tone: null is plain, warning and danger ask for attention.
             'facts' => [
                 ['AI cost, '.$n['ai']['days'].' days', '$'.number_format($n['ai']['cost_usd'], 2), 'Today $'.number_format($n['spent_today_usd'], 2).' of $'.number_format($n['budget_today_usd'], 2), $n['spent_today_usd'] >= $n['budget_today_usd'] * 0.8 ? 'warning' : null, AiLog::getUrl()],
+                ['AI', self::AI[$n['ai_state']] ?? 'Does not run', 'Chosen in Settings', null, Settings::getUrl()],
                 ['Voice minutes, '.$n['ai']['days'].' days', number_format($n['ai']['voice_minutes']), number_format($n['ai']['runs']).' AI steps', null, null],
                 ['AI failures', $n['ai']['runs'] ? round($n['ai']['failed'] / $n['ai']['runs'] * 100, 1).'%' : 'none', number_format($n['ai']['failed']).' of '.number_format($n['ai']['runs']), $n['ai']['failed'] > $n['ai']['runs'] * 0.05 ? 'danger' : null, AiLog::getUrl(['filters' => ['status' => ['value' => 'failed']]])],
                 ['Oldest waiting job', $n['oldest_job_seconds'] === null ? 'nothing waits' : Carbon::now()->subSeconds($n['oldest_job_seconds'])->diffForHumans(syntax: true), $n['failed_jobs'].' failed jobs, '.$n['stuck_logs'].' stuck logs', ($n['oldest_job_seconds'] ?? 0) > 900 || $n['stuck_logs'] > 0 ? 'danger' : null, null],
