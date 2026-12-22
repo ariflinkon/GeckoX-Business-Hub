@@ -1,5 +1,7 @@
 @extends('layouts.site', ['title' => t($product->seo['title'] ?? null) ?: $product->tr('name'), 'description' => t($product->seo['description'] ?? null) ?: $product->tr('tagline'), 'ogImage' => $product->cover, 'keywords' => $product->seo['keywords'] ?? null])
 @section('content')
+    @php($tool = \App\Services\OnlineTools::is($product->license_product_code) ? $product->license_product_code : null)
+    @php($trial = $tool ? $product->activePlans->firstWhere('is_trial', true) : null)
     {{-- Solid brand-colour top (Admin → Appearance → "Product & service page top"); no breadcrumb or category line --}}
     <section class="band-hero relative isolate overflow-hidden">
         @include('blocks.partials.hero-rings')
@@ -9,9 +11,13 @@
                 <h1 class="font-display text-[2.4rem] font-semibold leading-[1.04] text-ink sm:text-5xl lg:text-[3.5rem]" style="letter-spacing:-.04em">{{ $product->tr('name') }}</h1>
                 <p class="mt-5 max-w-xl text-lg md:text-xl text-muted leading-relaxed">{{ $product->tr('tagline') }}</p>
                 <div class="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
-                    <a href="#pricing" class="btn btn-accent !px-6">{{ __('site.pages.pricing') }} <span aria-hidden="true">↓</span></a>
+                    @if($tool)
+                        @if($trial)<a href="{{ route('checkout.show', $trial) }}" class="btn btn-accent !px-6">{{ __('tenders.try_free') }} <span class="gx-arrow" aria-hidden="true">→</span></a>@endif
+                        <a href="{{ \App\Services\OnlineTools::url($tool, 'dashboard') }}" rel="nofollow" class="{{ $trial ? 'text-sm font-semibold text-ink' : 'btn btn-accent !px-6' }}"><span class="{{ $trial ? 'link-u' : '' }}">{{ __('tenders.open_tool') }}</span> <span class="gx-arrow" aria-hidden="true">→</span></a>
+                    @endif
+                    <a href="#pricing" class="{{ $tool ? 'text-sm font-semibold text-ink' : 'btn btn-accent !px-6' }}">{{ __('site.pages.pricing') }} <span aria-hidden="true">↓</span></a>
                     @if($product->demo_url)<a href="{{ $product->demo_url }}" target="_blank" rel="noopener" class="text-sm font-semibold text-ink"><span class="link-u">{{ __('site.common.live_demo') }}</span> ↗</a>@endif
-                    <a href="{{ url('/get-a-quote') }}?service={{ urlencode($product->tr('name', 'en')) }}&amp;demo=1" class="inline-flex items-center gap-1.5 text-sm font-semibold text-ink"><span class="link-u">{{ __('site.common.request_demo') }}</span> <span class="gx-arrow" aria-hidden="true">→</span></a>
+                    @unless($tool)<a href="{{ url('/get-a-quote') }}?service={{ urlencode($product->tr('name', 'en')) }}&amp;demo=1" class="inline-flex items-center gap-1.5 text-sm font-semibold text-ink"><span class="link-u">{{ __('site.common.request_demo') }}</span> <span class="gx-arrow" aria-hidden="true">→</span></a>@endunless
                     @if($product->docs_url)<a href="{{ $product->docs_url }}" target="_blank" rel="noopener" class="text-sm font-semibold text-ink"><span class="link-u">{{ __('site.common.docs') }}</span> ↗</a>@endif
                 </div>
             </div>
@@ -23,8 +29,8 @@
                     @php($facts = array_filter([
                         __('site.product_facts.category') => $product->category?->tr('name'),
                         __('site.product_facts.runs') => $product->hosting ? __('site.hosting.'.$product->hosting) : null,
-                        __('site.product_facts.licence') => $product->license_kind ? __('site.product_facts.kind_'.$product->license_kind) : null,
-                        __('site.product_facts.delivery') => __('site.product_facts.delivery_text'),
+                        __('site.product_facts.licence') => $product->license_kind && ! $tool ? __('site.product_facts.kind_'.$product->license_kind) : null,
+                        __('site.product_facts.delivery') => $tool ? __('tenders.in_browser') : __('site.product_facts.delivery_text'),
                         __('site.product_facts.payment') => __('site.product_facts.payment_text'),
                         __('site.product_facts.support') => __('site.product_facts.support_text'),
                     ]))

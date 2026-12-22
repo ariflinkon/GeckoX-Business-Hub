@@ -87,6 +87,7 @@ class NavigationTest extends TestCase
     public function test_tools_is_a_mega_menu_before_and_after_the_first_tool(): void
     {
         $header = fn () => Menu::get('header');
+        Product::where('slug', 'tenders')->firstOrFail()->update(['is_active' => false]);   // the menu before its first tool
         $this->assertSame(['/studio', '/technology', '/products', '/tools', '/pricing', '/work'], $header()->pluck('url')->all());
         $this->assertSame(['/tools', '/tools?category=tools'], $header()->firstWhere('url', '/tools')->children->pluck('url')->all());
         $this->get('/?lang=en')->assertOk()->assertSee('Online tools')->assertSee('First tool on the way');

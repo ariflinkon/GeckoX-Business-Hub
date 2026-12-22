@@ -17,6 +17,8 @@ use App\Http\Controllers\Site\SeoController;
 use App\Http\Controllers\Site\SetupController;
 use App\Http\Controllers\Site\SocialAuthController;
 use App\Http\Controllers\Site\SupportController;
+use App\Http\Controllers\Site\TenderController;
+use App\Http\Controllers\Site\ToolController;
 use App\Http\Middleware\SetCurrency;
 use App\Support\Currency;
 use Illuminate\Http\Request;
@@ -46,6 +48,11 @@ Route::middleware('site')->group(function () {
     Route::get('services/{slug}', [ContentController::class, 'service'])->name('services.show');
     Route::get('products', [ContentController::class, 'products'])->name('products.index');
     Route::get('tools', [ContentController::class, 'products'])->defaults('menu', 'tools')->name('tools.index');
+    // Free preview of the Tender tool (its product page is /tenders).
+    Route::get('tenders/all', [TenderController::class, 'index'])->middleware('throttle:60,1')->name('tenders.index');
+    Route::get('tenders/notice/{tender}', [TenderController::class, 'show'])->whereNumber('tender')->middleware('throttle:60,1')->name('tenders.show');
+    // An online tool's "Packages" link (config/tools.php).
+    Route::get('tools/{tool}/plans', [ToolController::class, 'plans'])->middleware('throttle:30,1')->name('tools.plans');
     // Product pages moved to geckox.net/<slug>; old /products/<slug> links keep working with a permanent redirect.
     Route::get('products/{slug}', [ContentController::class, 'legacyProduct'])->name('products.legacy');
     Route::get('work', [ContentController::class, 'work'])->name('work.index');
@@ -119,6 +126,8 @@ Route::middleware('site')->group(function () {
     });
 
     Route::middleware(['auth', 'verified.when_required'])->group(function () {
+        // An online tool sends its visitors here to sign in with the website account.
+        Route::get('tools/{tool}/open', [ToolController::class, 'open'])->middleware('throttle:30,1')->name('tools.open');
         // Customer portal
         Route::get('account', [PortalController::class, 'dashboard'])->name('account.dashboard');
         Route::get('account/licenses', [PortalController::class, 'licenses'])->name('portal.licenses');

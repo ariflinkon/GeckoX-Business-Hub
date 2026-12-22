@@ -1,6 +1,10 @@
 @php
     $order = array_keys(\App\Models\Plan::PERIODS);
     $plans = ($planList ?? $product->activePlans)->sortBy(fn ($p) => [array_search($p->billing_period, $order, true), (float) $p->price_bdt])->values();
+    // An online tool shows its free trial as a line of its own, so the cards and the period switch hold only the paid plans.
+    $tool = \App\Services\OnlineTools::is($product->license_product_code);
+    $toolTrial = $tool ? $plans->firstWhere('is_trial', true) : null;
+    $plans = $tool ? $plans->where('is_trial', false)->values() : $plans;
     $periods = $plans->pluck('billing_period')->unique()->values();
     // Tiers: several plans share a period (Starter · Business · Enterprise, each monthly / 6 months / yearly) → a period switch over the tier cards.
     // One plan per period (Excel tools: Monthly · 6 months · Yearly · Lifetime) → one card per period, side by side.
@@ -15,6 +19,12 @@
     $months = ['quarterly' => 3, 'half_yearly' => 6, 'yearly' => 12];
 @endphp
 {{-- Plan cards: hairline cards with a thin tone bar on top; the most chosen plan sits on deep green. --}}
+@if($toolTrial)
+    <div class="reveal mx-auto mt-10 flex max-w-4xl flex-wrap items-center justify-between gap-x-8 gap-y-4 rounded-[12px] border border-line bg-paper p-5 sm:p-6">
+        <div class="min-w-0 flex-1 basis-72"><p class="font-display text-lg font-semibold text-ink">{{ __('tenders.trial_title') }}</p><p class="mt-1 text-sm text-muted">{{ __('tenders.trial_text') }}</p></div>
+        <a href="{{ route('checkout.show', $toolTrial) }}" class="btn btn-dark">{{ __('tenders.try_free') }} <span class="gx-arrow" aria-hidden="true">→</span></a>
+    </div>
+@endif
 <div data-currency-scope @if($toggle) data-billing data-default="{{ $default }}" @endif class="mt-10">
     <div class="mb-8 flex flex-wrap items-center justify-center gap-3">
         @if($toggle)
@@ -92,6 +102,6 @@
     @endforeach
     <p class="mt-7 text-center text-xs text-muted">
         {{ match ($currency) { 'USD' => __('site.plans.usd_note'), 'INR' => __('site.plans.inr_note'), default => __('site.checkout.currency_note', ['currency' => 'BDT (৳)']) } }}
-        @if($product->sellsLicense()){{ __('site.checkout.license') }}@endif
+        @if($tool){{ __('tenders.once') }}@elseif($product->sellsLicense()){{ __('site.checkout.license') }}@endif
     </p>
 </div>

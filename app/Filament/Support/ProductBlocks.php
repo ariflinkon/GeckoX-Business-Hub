@@ -20,7 +20,7 @@ class ProductBlocks extends PageBlocks
     {
         return [
             self::problemSolution(), self::productFeatures(), self::gallery(), self::productPricing(), self::checkout(),
-            self::guarantee(), self::productFaq(),
+            self::guarantee(), self::productFaq(), self::tenderList(), self::tenderSample(),
             // General blocks that fit a sales page
             self::stats(), self::features(), self::compare(), self::mediaText(), self::steps(), self::testimonials(), self::logos(),
             self::faq(), self::richText(), self::leadForm(), self::html(),
@@ -78,6 +78,22 @@ class ProductBlocks extends PageBlocks
                 Fields::text('caption', 'Caption'),
             ])->grid(2)->collapsible()->defaultItems(0),
             self::layout(),
+        ]);
+    }
+
+    public static function tenderList(): Block
+    {
+        return Block::make('tender_list')->label('Tender tool: latest open tenders')->icon('heroicon-o-clipboard-document-list')->schema([
+            ...self::heading(),
+            Placeholder::make('note')->hiddenLabel()->content('Reads the newest tenders from the tool. Leave the heading empty for the standard one.'),
+            self::layout(),
+        ]);
+    }
+
+    public static function tenderSample(): Block
+    {
+        return Block::make('tender_sample')->label('Tender tool: example result')->icon('heroicon-o-scale')->schema([
+            Placeholder::make('note')->hiddenLabel()->content('A made-up result, always marked as an example.'),
         ]);
     }
 

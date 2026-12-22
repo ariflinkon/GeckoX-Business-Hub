@@ -1,5 +1,6 @@
 @extends('layouts.portal', ['title' => $license->product_name ?: $license->product_code])
 @php
+    $tool = \App\Services\OnlineTools::is($license->product_code);
     $key = $license->key();
     $devices = collect($license->devices ?? [])->where('status', 'active')->values();
     $date = fn ($d) => $d ? bn_digits($d->translatedFormat('d M Y')) : '—';
@@ -7,6 +8,7 @@
 @section('actions')
     <div class="flex flex-wrap items-center gap-2">
         @include('portal._badge', ['license' => $license])
+        @if($tool)<a href="{{ \App\Services\OnlineTools::url($license->product_code, 'dashboard') }}" class="btn btn-dark btn-sm">{{ __('tenders.open_tool') }} →</a>@endif
         @if($license->download_url)<a href="{{ $license->download_url }}" class="btn btn-ghost btn-sm" rel="noopener" target="_blank"><x-site.icon name="arrow-down-tray" class="h-4 w-4" />{{ __('portal.download') }}</a>@endif
         @if($license->renewable())
             <a href="#renew" class="btn btn-primary btn-sm">{{ __('portal.renew') }}</a>
@@ -21,7 +23,10 @@
 
 <div class="grid gap-6 lg:grid-cols-[1.5fr_1fr] lg:items-start">
     <div class="space-y-6">
-        {{-- Key --}}
+        {{-- Key and devices: not for an online tool, which opens with the website account --}}
+        @if($tool)
+        <section class="pt-card p-5 sm:p-6"><p class="text-muted">{{ __('tenders.in_browser') }}</p><p class="mt-3 font-mono text-xs text-muted">{{ $license->license_id }}</p></section>
+        @else
         <section class="pt-card p-5 sm:p-6">
             <h2 class="font-display text-lg font-semibold">{{ __('portal.license_key') }}</h2>
             @if($key)
@@ -69,6 +74,8 @@
                 </ul>
             @endif
         </section>
+        @endif
+
         @endif
 
         {{-- Renew --}}
