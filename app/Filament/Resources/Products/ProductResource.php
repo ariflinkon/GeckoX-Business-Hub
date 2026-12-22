@@ -88,6 +88,10 @@ class ProductResource extends Resource
                             // a choice that does not fit the new category (e.g. "GeckoX cloud" for a desktop app) is cleared
                             ->afterStateUpdated(fn (Get $get, Set $set) => array_key_exists((string) $get('hosting'), Product::hostingOptions(static::categorySlug($get('product_category_id')))) ? null : $set('hosting', null))
                             ->helperText('Cloud, Excel, Desktop and Mobile show in the Products menu; Online tools shows in the Tools menu.'),
+                        Select::make('product_niche_id')->label('Niche')->relationship('niche', 'slug', fn ($query) => $query->orderBy('sort'))
+                            ->getOptionLabelFromRecordUsing(fn ($record) => $record->tr('name', 'en'))->preload()->native(false)
+                            ->placeholder('Other software')
+                            ->helperText('Who it is for: the heading it is listed under in the Products menu. Add more in Product niches.'),
                         Select::make('hosting')->label('Where it runs')->native(false)
                             ->options(fn (Get $get) => Product::hostingOptions(static::categorySlug($get('product_category_id'))))
                             ->placeholder('Not shown')
@@ -206,6 +210,7 @@ class ProductResource extends Resource
                 ImageColumn::make('logo')->disk('public_uploads')->square()->label(''),
                 TextColumn::make('name')->state(fn ($record) => $record->tr('name', 'en'))->description(fn ($record) => $record->tr('tagline', 'en'))->wrap(),
                 TextColumn::make('category.name')->label('Category')->state(fn ($record) => $record->category?->tr('name', 'en'))->placeholder('—'),
+                TextColumn::make('niche.name')->label('Niche')->state(fn ($record) => $record->niche?->tr('name', 'en'))->placeholder('—')->visible(static::software()),
                 TextColumn::make('license_product_code')->label('License code')->visible(static::software())->placeholder('—')
                     ->description(fn ($record) => $record->source === 'license' ? 'synced' : null),
                 TextColumn::make('plans_count')->counts('plans')->label('Plans'),
@@ -213,6 +218,8 @@ class ProductResource extends Resource
             ])
             ->filters([
                 SelectFilter::make('product_category_id')->label('Category')->relationship('category', 'slug')
+                    ->getOptionLabelFromRecordUsing(fn ($record) => $record->tr('name', 'en'))->visible(static::software()),
+                SelectFilter::make('product_niche_id')->label('Niche')->relationship('niche', 'slug')
                     ->getOptionLabelFromRecordUsing(fn ($record) => $record->tr('name', 'en'))->visible(static::software()),
                 SelectFilter::make('source')->visible(static::software())->options(['local' => 'Made on the website', 'license' => 'From the license server']),
             ])

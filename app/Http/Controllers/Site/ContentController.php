@@ -8,6 +8,7 @@ use App\Models\Category;
 use App\Models\Post;
 use App\Models\Product;
 use App\Models\ProductCategory;
+use App\Models\ProductNiche;
 use App\Models\Project;
 use App\Models\Service;
 use App\Services\EpsGateway;
@@ -35,10 +36,14 @@ class ContentController extends Controller
         $category = $categories->firstWhere('slug', request('category'));
         $products = Product::active()->where('type', 'saas')->inMenu($menu)->with(['activePlans', 'category'])
             ->when($category, fn ($q) => $q->where('product_category_id', $category->id))->get();
+        // The niches of what is listed; one of them narrows the list further.
+        $niches = ProductNiche::active()->whereKey($products->pluck('product_niche_id')->filter()->unique()->all())->get();
+        $niche = $niches->firstWhere('slug', request('niche'));
+        $products = $niche ? $products->where('product_niche_id', $niche->id)->values() : $products;
 
         $trackEvents = [['event' => 'ViewCategory', 'data' => TrackEvents::plans($products->map(fn ($p) => $p->startingPlan()), $category?->tr('name', 'en') ?: 'All '.$menu)]];
 
-        return view('site.products-index', compact('menu', 'products', 'categories', 'category', 'trackEvents'));
+        return view('site.products-index', compact('menu', 'products', 'categories', 'category', 'niches', 'niche', 'trackEvents'));
     }
 
     /** Old address /products/<slug>: send people and search engines to /<slug> for good, keeping ?plan= and the like. */
