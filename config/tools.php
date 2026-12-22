@@ -9,10 +9,16 @@ return [
     'geckox-tender' => [
         'url' => env('TENDER_URL', 'https://geckox.net/tender'),
         'secret' => env('TENDER_TOOL_SECRET'),
+        // What it answers at site/admin/*, shown live in Admin → Products.
+        'admin' => ['tender-overview', 'companies', 'data', 'rules', 'reports', 'notices'],
+        // Its own admin page asks for a code from the phone. Customers' own data and the security log are only there.
+        'admin_page' => 'admin',
     ],
     'geckox-sitelog' => [
         'url' => env('SITELOG_URL', 'https://geckox.net/sitelog'),
         'secret' => env('SITELOG_TOOL_SECRET'),
+        // What it answers at site/admin/*, shown live in Admin → Products.
+        'admin' => ['overview', 'customers', 'ai-log', 'settings'],
         // Has phone and desktop apps, and wants to hear at once when a customer's licence changes.
         'apps' => true,
         'push' => true,

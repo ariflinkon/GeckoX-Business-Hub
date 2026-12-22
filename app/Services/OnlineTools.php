@@ -44,6 +44,12 @@ class OnlineTools
         return route('tools.start', $code);
     }
 
+    /** Whether the tool answers one of the signed admin addresses, so the page in Products shows live data. */
+    public static function answers(?string $code, string $section): bool
+    {
+        return self::is($code) && in_array($section, (array) config("tools.$code.admin"), true);
+    }
+
     public static function url(string $code, string $path = ''): string
     {
         return rtrim((string) config("tools.$code.url"), '/').'/'.ltrim($path, '/');

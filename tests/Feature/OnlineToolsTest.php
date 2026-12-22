@@ -26,7 +26,7 @@ class OnlineToolsTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        config(['tools.'.self::TOOL => ['url' => 'https://geckox.test/tender', 'secret' => 'tool-secret'],
+        config(['tools.'.self::TOOL => ['url' => 'https://geckox.test/tender', 'admin_page' => 'admin', 'secret' => 'tool-secret'],
             'services.gx_store' => ['url' => 'https://license.test', 'key_id' => 'k', 'secret' => 's', 'webhook_secret' => 'w']]);
         $s = app(Settings::class);
         $s->setGroup('license', ['enabled' => true, 'driver' => 'store'] + $s->group('license'));
@@ -163,7 +163,8 @@ class OnlineToolsTest extends TestCase
         $this->actingAs($this->customer())->get($url)->assertForbidden();
         $this->actingAs(User::factory()->create(['role' => 'editor']))->get($url)->assertForbidden();
         $this->actingAs(User::factory()->create(['role' => 'admin', 'licenses_synced_at' => now()]))->get($url)->assertRedirectContains('/tender/sso?code=');
-        $this->get('/panel')->assertOk()->assertSee('https://geckox.test/tender/admin', false);
+        $project = Product::where('license_product_code', self::TOOL)->value('id');
+        $this->get("/panel/software/$project/settings")->assertOk()->assertSee('https://geckox.test/tender/admin', false);
     }
 
     public function test_signing_out_of_the_tool_signs_out_here(): void
