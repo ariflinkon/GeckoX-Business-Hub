@@ -1,0 +1,671 @@
+{
+    "overview": {
+        "ok": true,
+        "states": {
+            "trial": 0,
+            "active": 1,
+            "grace": 0,
+            "read_only": 0,
+            "suspended": 0
+        },
+        "days": [
+            {
+                "date": "2026-12-09",
+                "logs": 0,
+                "reports": 0,
+                "cost_usd": 0
+            },
+            {
+                "date": "2026-12-10",
+                "logs": 0,
+                "reports": 0,
+                "cost_usd": 0
+            },
+            {
+                "date": "2026-12-11",
+                "logs": 0,
+                "reports": 0,
+                "cost_usd": 0
+            },
+            {
+                "date": "2026-12-12",
+                "logs": 0,
+                "reports": 0,
+                "cost_usd": 0
+            },
+            {
+                "date": "2026-12-13",
+                "logs": 0,
+                "reports": 0,
+                "cost_usd": 0
+            },
+            {
+                "date": "2026-12-14",
+                "logs": 0,
+                "reports": 0,
+                "cost_usd": 0
+            },
+            {
+                "date": "2026-12-15",
+                "logs": 0,
+                "reports": 0,
+                "cost_usd": 0
+            },
+            {
+                "date": "2026-12-16",
+                "logs": 0,
+                "reports": 0,
+                "cost_usd": 0
+            },
+            {
+                "date": "2026-12-17",
+                "logs": 0,
+                "reports": 0,
+                "cost_usd": 0
+            },
+            {
+                "date": "2026-12-18",
+                "logs": 0,
+                "reports": 0,
+                "cost_usd": 0
+            },
+            {
+                "date": "2026-12-19",
+                "logs": 0,
+                "reports": 0,
+                "cost_usd": 0
+            },
+            {
+                "date": "2026-12-20",
+                "logs": 0,
+                "reports": 0,
+                "cost_usd": 0
+            },
+            {
+                "date": "2026-12-21",
+                "logs": 0,
+                "reports": 0,
+                "cost_usd": 0
+            },
+            {
+                "date": "2026-12-22",
+                "logs": 2,
+                "reports": 0,
+                "cost_usd": 0.0152
+            }
+        ],
+        "ai": {
+            "runs": 2,
+            "failed": 1,
+            "cost_usd": 0.0152,
+            "voice_minutes": 0,
+            "days": 14
+        },
+        "storage_bytes": 207936,
+        "oldest_job_seconds": null,
+        "waiting_jobs": 0,
+        "failed_jobs": 0,
+        "stuck_logs": 0,
+        "waiting_exports": 0,
+        "spent_today_usd": 0.0152,
+        "budget_today_usd": 10,
+        "ai_state": "on",
+        "scheduler_at": null,
+        "hub_at": null,
+        "newest_backup": null,
+        "alarms": [],
+        "missing": [
+            "GEMINI_API_KEY",
+            "GEMINI_PAID_TIER",
+            "BACKUP_KEY",
+            "MAIL_MAILER"
+        ]
+    },
+    "customers": {
+        "ok": true,
+        "items": [
+            {
+                "id": "01a29e13-416a-7b58-b404-095b072e2641",
+                "name": "মেসার্স নির্মাণ ট্রেডার্স",
+                "owner": {
+                    "geckox_id": 7,
+                    "name": "রাকিব হাসান",
+                    "email": "rakib@example.com"
+                },
+                "license": "GX-TEST-0FCOEMO3",
+                "state": "active",
+                "plan_name": "Pro",
+                "trial": false,
+                "ends_at": "2027-01-21T14:06:31Z",
+                "usage": {
+                    "ai_logs": {
+                        "used": 1,
+                        "limit": 300,
+                        "warn": false,
+                        "full": false
+                    },
+                    "voice_minutes": {
+                        "used": 1,
+                        "limit": 900,
+                        "warn": false,
+                        "full": false
+                    },
+                    "storage_mb": {
+                        "used": 1,
+                        "limit": 25600,
+                        "warn": false,
+                        "full": false
+                    },
+                    "users": {
+                        "used": 1,
+                        "limit": 10,
+                        "warn": false,
+                        "full": false
+                    },
+                    "projects": {
+                        "used": 1,
+                        "limit": 15,
+                        "warn": false,
+                        "full": false
+                    },
+                    "mobile_devices": {
+                        "used": 1,
+                        "limit": 10,
+                        "warn": false,
+                        "full": false
+                    },
+                    "desktop_devices": {
+                        "used": 0,
+                        "limit": 2,
+                        "warn": false,
+                        "full": false
+                    }
+                },
+                "checked_at": "2026-12-22T14:06:31Z",
+                "last_active_at": "2026-12-22T14:06:31Z",
+                "created_at": "2026-12-22T14:06:31Z",
+                "suspended_reason": null,
+                "support_until": "2026-12-23T14:06:31Z",
+                "delete_requested_at": null
+            }
+        ],
+        "total": 1
+    },
+    "customer": {
+        "ok": true,
+        "id": "01a29e13-416a-7b58-b404-095b072e2641",
+        "name": "মেসার্স নির্মাণ ট্রেডার্স",
+        "owner": {
+            "geckox_id": 7,
+            "name": "রাকিব হাসান",
+            "email": "rakib@example.com"
+        },
+        "license": "GX-TEST-0FCOEMO3",
+        "state": "active",
+        "plan_name": "Pro",
+        "trial": false,
+        "ends_at": "2027-01-21T14:06:31Z",
+        "usage": {
+            "ai_logs": {
+                "used": 1,
+                "limit": 300,
+                "warn": false,
+                "full": false
+            },
+            "voice_minutes": {
+                "used": 1,
+                "limit": 900,
+                "warn": false,
+                "full": false
+            },
+            "storage_mb": {
+                "used": 1,
+                "limit": 25600,
+                "warn": false,
+                "full": false
+            },
+            "users": {
+                "used": 1,
+                "limit": 10,
+                "warn": false,
+                "full": false
+            },
+            "projects": {
+                "used": 1,
+                "limit": 15,
+                "warn": false,
+                "full": false
+            },
+            "mobile_devices": {
+                "used": 1,
+                "limit": 10,
+                "warn": false,
+                "full": false
+            },
+            "desktop_devices": {
+                "used": 0,
+                "limit": 2,
+                "warn": false,
+                "full": false
+            }
+        },
+        "checked_at": "2026-12-22T14:06:31Z",
+        "last_active_at": "2026-12-22T14:06:31Z",
+        "created_at": "2026-12-22T14:06:31Z",
+        "suspended_reason": null,
+        "support_until": "2026-12-23T14:06:31Z",
+        "delete_requested_at": null,
+        "devices": [
+            {
+                "id": "01a29e13-4226-7395-907e-43efeaf24a8e",
+                "name": "Redmi Note 12",
+                "platform": "android",
+                "app_version": "1.0.0",
+                "user": {
+                    "id": "01a29e13-4168-7585-ad2c-10a694259e0f",
+                    "name": "রাকিব হাসান"
+                },
+                "last_seen_at": "2026-12-22T14:06:31Z"
+            }
+        ]
+    },
+    "customer/logs": {
+        "ok": true,
+        "items": [
+            {
+                "id": "01a29e13-418a-7262-a56d-6b0e729aaa5b",
+                "project": {
+                    "id": "01a29e13-4171-7bf3-8e77-3f1913333512",
+                    "code": "UBRPM",
+                    "name_bn": "ছয়তলা আবাসিক ভবন",
+                    "name_en": null
+                },
+                "number": 1,
+                "date": "2026-12-22",
+                "shift": "full_day",
+                "log_type": "normal",
+                "no_work_reason": null,
+                "status": "approved",
+                "revision": 1,
+                "language": "bn",
+                "summary_bn": "দ্বিতীয় তলার ছাদ ঢালাই হয়েছে। দুপুরে বৃষ্টিতে দুই ঘণ্টা কাজ বন্ধ ছিল।",
+                "summary_en": null,
+                "problem": null,
+                "lock_version": 5,
+                "author": {
+                    "id": "01a29e13-4168-7585-ad2c-10a694259e0f",
+                    "name": "রাকিব হাসান"
+                },
+                "approved_at": "2026-12-22T14:06:31Z",
+                "updated_at": "2026-12-22T14:06:31Z",
+                "weather": "rain",
+                "weather_note": "দুপুরে বৃষ্টি",
+                "hours_lost": 2,
+                "capture_notes": null,
+                "return_note": null,
+                "process_count": 1,
+                "open_questions": [
+                    "সিমেন্ট কত ব্যাগ খরচ হয়েছে?"
+                ],
+                "carried_from": null,
+                "submitted_by": null,
+                "submitted_at": null,
+                "approved_by": {
+                    "id": "01a29e13-4168-7585-ad2c-10a694259e0f",
+                    "name": "রাকিব হাসান"
+                },
+                "items": {
+                    "work_done": [
+                        {
+                            "id": "01a29e13-420a-78fd-8882-0c08f0575b00",
+                            "section": "work_done",
+                            "position": 1,
+                            "data": {
+                                "activity": "ছাদ ঢালাই",
+                                "location": "দ্বিতীয় তলা",
+                                "quantity": 350,
+                                "unit": "cft",
+                                "progress_percent": null,
+                                "status": "done"
+                            },
+                            "source": {
+                                "type": "voice",
+                                "id": "01a29e13-41ef-716c-9a8d-6dafd4710227",
+                                "start_ms": 0,
+                                "end_ms": 6000
+                            },
+                            "spoken": "সাড়ে তিনশ ঘনফুট",
+                            "confidence": 0.92,
+                            "needs_check": false,
+                            "lock_version": 1
+                        }
+                    ],
+                    "manpower": [
+                        {
+                            "id": "01a29e13-420a-7f64-8882-0c08f0f5750a",
+                            "section": "manpower",
+                            "position": 1,
+                            "data": {
+                                "trade": "রাজমিস্ত্রি",
+                                "count": 8,
+                                "hours": null,
+                                "contractor": null
+                            },
+                            "source": {
+                                "type": "voice",
+                                "id": "01a29e13-41ef-716c-9a8d-6dafd4710227",
+                                "start_ms": 6000,
+                                "end_ms": 11000
+                            },
+                            "spoken": "রাজমিস্ত্রি আটজন",
+                            "confidence": 0.92,
+                            "needs_check": false,
+                            "lock_version": 1
+                        },
+                        {
+                            "id": "01a29e13-420b-7272-a68d-97ac97a2672b",
+                            "section": "manpower",
+                            "position": 2,
+                            "data": {
+                                "trade": "হেলপার",
+                                "count": 12,
+                                "hours": null,
+                                "contractor": null
+                            },
+                            "source": {
+                                "type": "voice",
+                                "id": "01a29e13-41ef-716c-9a8d-6dafd4710227",
+                                "start_ms": 6000,
+                                "end_ms": 11000
+                            },
+                            "spoken": "হেলপার বারোজন",
+                            "confidence": 0.92,
+                            "needs_check": false,
+                            "lock_version": 1
+                        }
+                    ],
+                    "equipment": [],
+                    "materials": [
+                        {
+                            "id": "01a29e13-420b-7687-a68d-97ac97ad75e3",
+                            "section": "materials",
+                            "position": 1,
+                            "data": {
+                                "name": "সিমেন্ট",
+                                "received": 30,
+                                "used": null,
+                                "unit": "bag",
+                                "supplier": null,
+                                "note": null
+                            },
+                            "source": {
+                                "type": "voice",
+                                "id": "01a29e13-41ef-716c-9a8d-6dafd4710227",
+                                "start_ms": 11000,
+                                "end_ms": 17000
+                            },
+                            "spoken": "না না, ত্রিশ ব্যাগ",
+                            "confidence": 0.61,
+                            "needs_check": false,
+                            "lock_version": 1
+                        }
+                    ],
+                    "issues": [
+                        {
+                            "id": "01a29e13-420b-7a7e-a68d-97ac97eeab05",
+                            "section": "issues",
+                            "position": 1,
+                            "data": {
+                                "type": "delay",
+                                "description": "বৃষ্টিতে কাজ বন্ধ ছিল",
+                                "impact": "দুই ঘণ্টা দেরি",
+                                "action": null,
+                                "owner": null,
+                                "resolved": false
+                            },
+                            "source": {
+                                "type": "voice",
+                                "id": "01a29e13-41ef-716c-9a8d-6dafd4710227",
+                                "start_ms": 17000,
+                                "end_ms": 22000
+                            },
+                            "spoken": "বৃষ্টিতে দুই ঘণ্টা কাজ বন্ধ ছিল",
+                            "confidence": 0.92,
+                            "needs_check": false,
+                            "lock_version": 1
+                        }
+                    ],
+                    "safety": [],
+                    "visitors": [],
+                    "next_day": [
+                        {
+                            "id": "01a29e13-420b-7ec0-a68d-97ac98a9947a",
+                            "section": "next_day",
+                            "position": 1,
+                            "data": {
+                                "plan": "কলামের শাটারিং শুরু",
+                                "needs": null
+                            },
+                            "source": {
+                                "type": "voice",
+                                "id": "01a29e13-41ef-716c-9a8d-6dafd4710227",
+                                "start_ms": 22000,
+                                "end_ms": 26000
+                            },
+                            "spoken": "কালকে কলামের শাটারিং শুরু হবে",
+                            "confidence": 0.92,
+                            "needs_check": false,
+                            "lock_version": 1
+                        }
+                    ]
+                },
+                "photos": [],
+                "voice_notes": [
+                    {
+                        "id": "01a29e13-41ef-716c-9a8d-6dafd4710227",
+                        "log_id": "01a29e13-418a-7262-a56d-6b0e729aaa5b",
+                        "position": 1,
+                        "duration_ms": 25992,
+                        "bytes": 207936,
+                        "has_audio": true,
+                        "language": "bn",
+                        "transcript": "আজকে দ্বিতীয় তলার ছাদ ঢালাই হয়েছে, সাড়ে তিনশ ঘনফুট। রাজমিস্ত্রি আটজন আর হেলপার বারোজন ছিল। সিমেন্ট এসেছে পঞ্চাশ ব্যাগ, না না, ত্রিশ ব্যাগ। দুপুরে বৃষ্টিতে দুই ঘণ্টা কাজ বন্ধ ছিল। কালকে কলামের শাটারিং শুরু হবে।",
+                        "segments": [
+                            {
+                                "start_ms": 0,
+                                "end_ms": 6000,
+                                "text": "আজকে দ্বিতীয় তলার ছাদ ঢালাই হয়েছে, সাড়ে তিনশ ঘনফুট।"
+                            },
+                            {
+                                "start_ms": 6000,
+                                "end_ms": 11000,
+                                "text": "রাজমিস্ত্রি আটজন আর হেলপার বারোজন ছিল।"
+                            },
+                            {
+                                "start_ms": 11000,
+                                "end_ms": 17000,
+                                "text": "সিমেন্ট এসেছে পঞ্চাশ ব্যাগ, না না, ত্রিশ ব্যাগ।"
+                            },
+                            {
+                                "start_ms": 17000,
+                                "end_ms": 22000,
+                                "text": "দুপুরে বৃষ্টিতে দুই ঘণ্টা কাজ বন্ধ ছিল।"
+                            },
+                            {
+                                "start_ms": 22000,
+                                "end_ms": 25992,
+                                "text": "কালকে কলামের শাটারিং শুরু হবে।"
+                            }
+                        ],
+                        "transcript_edited": false,
+                        "recorded_at": "2026-12-22T14:06:31Z",
+                        "lock_version": 2
+                    }
+                ],
+                "progress": null
+            },
+            {
+                "id": "01a29e13-4221-7c9f-a7f0-0d0a8c962eb4",
+                "project": {
+                    "id": "01a29e13-4171-7bf3-8e77-3f1913333512",
+                    "code": "UBRPM",
+                    "name_bn": "ছয়তলা আবাসিক ভবন",
+                    "name_en": null
+                },
+                "number": 2,
+                "date": "2026-12-22",
+                "shift": "night",
+                "log_type": "normal",
+                "no_work_reason": null,
+                "status": "draft",
+                "revision": 1,
+                "language": "bn",
+                "summary_bn": null,
+                "summary_en": null,
+                "problem": null,
+                "lock_version": 1,
+                "author": {
+                    "id": "01a29e13-4168-7585-ad2c-10a694259e0f",
+                    "name": "রাকিব হাসান"
+                },
+                "approved_at": null,
+                "updated_at": "2026-12-22T14:06:31Z",
+                "weather": null,
+                "weather_note": null,
+                "hours_lost": null,
+                "capture_notes": "রড কম",
+                "return_note": null,
+                "process_count": 0,
+                "open_questions": [],
+                "carried_from": null,
+                "submitted_by": null,
+                "submitted_at": null,
+                "approved_by": null,
+                "items": {
+                    "work_done": [],
+                    "manpower": [],
+                    "equipment": [],
+                    "materials": [],
+                    "issues": [],
+                    "safety": [],
+                    "visitors": [],
+                    "next_day": []
+                },
+                "photos": [],
+                "voice_notes": [],
+                "progress": null
+            }
+        ]
+    },
+    "ai-runs": {
+        "ok": true,
+        "items": [
+            {
+                "id": "01a29e13-41f8-7404-9f7e-d4bdacad5736",
+                "company": "মেসার্স নির্মাণ ট্রেডার্স",
+                "company_id": "01a29e13-416a-7b58-b404-095b072e2641",
+                "step": "transcribe",
+                "provider": "fake",
+                "model": "fake-1",
+                "status": "failed",
+                "attempts": 1,
+                "input_tokens": 1531,
+                "output_tokens": 220,
+                "audio_seconds": 25.992,
+                "cost_usd": 0.0039465,
+                "latency_ms": 1,
+                "error_code": "TIMEOUT",
+                "created_at": "2026-12-22T14:06:31Z"
+            },
+            {
+                "id": "01a29e13-4202-7af5-bd7a-295903d3140b",
+                "company": "মেসার্স নির্মাণ ট্রেডার্স",
+                "company_id": "01a29e13-416a-7b58-b404-095b072e2641",
+                "step": "extract",
+                "provider": "fake",
+                "model": "fake-1",
+                "status": "done",
+                "attempts": 1,
+                "input_tokens": 3000,
+                "output_tokens": 900,
+                "audio_seconds": 0,
+                "cost_usd": 0.01125,
+                "latency_ms": 0,
+                "error_code": null,
+                "created_at": "2026-12-22T14:06:31Z"
+            }
+        ],
+        "total": 2
+    },
+    "settings": {
+        "ok": true,
+        "settings": {
+            "ai_on": true,
+            "ai_steps": {
+                "transcribe": {
+                    "provider": "gemini",
+                    "model": "gemini-3.8-flash",
+                    "thinking": "low"
+                },
+                "photos": {
+                    "provider": "gemini",
+                    "model": "gemini-3.5-flash-lite",
+                    "thinking": "low"
+                },
+                "extract": {
+                    "provider": "gemini",
+                    "model": "gemini-3.8-flash",
+                    "thinking": "low"
+                },
+                "translate": {
+                    "provider": "gemini",
+                    "model": "gemini-3.5-flash-lite",
+                    "thinking": "low"
+                }
+            },
+            "ai_prices": {
+                "gemini-3.8-flash": [
+                    {
+                        "from": "2026-01-01",
+                        "input": 0.75,
+                        "output": 3.75
+                    },
+                    {
+                        "from": "2027-01-01",
+                        "input": 1.5,
+                        "output": 7.5
+                    }
+                ],
+                "gemini-3.5-flash-lite": [
+                    {
+                        "from": "2026-01-01",
+                        "input": 0.3,
+                        "output": 2.5
+                    }
+                ]
+            },
+            "ai_budget_day_usd": 10,
+            "ai_budget_company_day_usd": 1,
+            "audio_days": 90
+        },
+        "providers": {
+            "gemini": {
+                "key": "missing",
+                "steps": [
+                    "transcribe",
+                    "photos",
+                    "extract",
+                    "translate"
+                ]
+            },
+            "soniox": {
+                "key": "missing",
+                "steps": [
+                    "transcribe"
+                ]
+            }
+        },
+        "obstacle": null,
+        "announcement": null
+    }
+}
