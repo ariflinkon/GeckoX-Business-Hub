@@ -20,7 +20,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use UnitEnum;
 
-/** Cloud, Desktop, Mobile, Excel… Each one is a column in the Products or Tools mega menu and a filter on that page. */
+/** Cloud, Desktop, Mobile, Excel… Each one is a section of the Products or Tools mega menu and a filter on that page. */
 class ProductCategoryResource extends Resource
 {
     protected static ?string $model = ProductCategory::class;
@@ -45,7 +45,7 @@ class ProductCategoryResource extends Resource
             Grid::make(3)->schema([
                 Fields::slug('name.en'),
                 Select::make('icon')->searchable()->native(false)->allowHtml()
-                    ->options(collect(MegaMenuDefaults::ICONS)->mapWithKeys(fn ($i) => [$i => '<span style="display:inline-flex;align-items:center;gap:.5rem">'.svg('heroicon-o-'.$i, '', ['style' => 'width:18px;height:18px'])->toHtml().e($i).'</span>'])->all()),
+                    ->options(MegaMenuDefaults::iconOptions()),
                 TextInput::make('sort')->numeric()->default(0),
             ]),
             Select::make('menu')->label('Shown in')->options(ProductMenu::MENUS)->default('products')->required()->native(false)

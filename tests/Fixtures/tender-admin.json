@@ -1,0 +1,1042 @@
+{
+    "overview": {
+        "ok": true,
+        "message": null,
+        "data": {
+            "stats": {
+                "trials_new": 1,
+                "plans_active": 0,
+                "expiring_soon": 1,
+                "tenders_open": 3,
+                "reports_open": 1
+            },
+            "collector": {
+                "source": "egp",
+                "circuit": "running",
+                "reason": "Permission received",
+                "changed_at": "2026-12-22T06:00:00.000000Z",
+                "last_success_at": null,
+                "requests_today": 0,
+                "daily_cap": 3000,
+                "pages_last_day": 0,
+                "pages_last_hour": 0,
+                "parse_failure_rate": 0,
+                "newest_tender_at": "2026-12-22 06:00:00",
+                "robots": "none",
+                "last_run": {
+                    "id": 1,
+                    "source": "egp",
+                    "kind": "light",
+                    "status": "done",
+                    "cursor": null,
+                    "pages": 12,
+                    "found": 40,
+                    "failed": 1,
+                    "note": null,
+                    "finished_at": null,
+                    "created_at": "2026-12-22T06:00:00.000000Z",
+                    "updated_at": "2026-12-22T06:00:00.000000Z"
+                }
+            }
+        }
+    },
+    "collector": {
+        "ok": true,
+        "message": null,
+        "data": {
+            "health": {
+                "source": "egp",
+                "circuit": "running",
+                "reason": "Permission received",
+                "changed_at": "2026-12-22T06:00:00.000000Z",
+                "last_success_at": null,
+                "requests_today": 0,
+                "daily_cap": 3000,
+                "pages_last_day": 0,
+                "pages_last_hour": 0,
+                "parse_failure_rate": 0,
+                "newest_tender_at": "2026-12-22 06:00:00",
+                "robots": "none",
+                "last_run": {
+                    "id": 1,
+                    "source": "egp",
+                    "kind": "light",
+                    "status": "done",
+                    "cursor": null,
+                    "pages": 12,
+                    "found": 40,
+                    "failed": 1,
+                    "note": null,
+                    "finished_at": null,
+                    "created_at": "2026-12-22T06:00:00.000000Z",
+                    "updated_at": "2026-12-22T06:00:00.000000Z"
+                }
+            },
+            "runs": [
+                {
+                    "id": 1,
+                    "source": "egp",
+                    "kind": "light",
+                    "status": "done",
+                    "pages": 12,
+                    "found": 40,
+                    "failed": 1,
+                    "note": null,
+                    "finished_at": null,
+                    "created_at": "2026-12-22T06:00:00.000000Z",
+                    "updated_at": "2026-12-22T06:00:00.000000Z"
+                }
+            ]
+        }
+    },
+    "quality": {
+        "ok": true,
+        "message": null,
+        "data": {
+            "failures": [
+                {
+                    "id": 1,
+                    "source": "egp",
+                    "kind": "notice",
+                    "ref": "900001",
+                    "reason": "No closing date found",
+                    "parser_version": 1,
+                    "raw_page_id": null,
+                    "resolved_at": null,
+                    "created_at": "2026-12-22T06:00:00.000000Z",
+                    "updated_at": "2026-12-22T06:00:00.000000Z"
+                }
+            ],
+            "uncertain": [
+                {
+                    "id": 1,
+                    "external_id": "1111111",
+                    "title": "Improvement of BC road at Sample Ward",
+                    "package_no": null,
+                    "security_amount": "5000000.00",
+                    "estimate": {
+                        "amount": "240000000.00",
+                        "listed_cost": null,
+                        "confidence": "probable"
+                    },
+                    "package": null
+                }
+            ],
+            "unclassified": [
+                {
+                    "id": 2,
+                    "external_id": "1234567",
+                    "title": "Supply of unknown things"
+                }
+            ],
+            "estimates": {
+                "exact": 2,
+                "probable": 1
+            }
+        }
+    },
+    "matches": {
+        "ok": true,
+        "message": null,
+        "data": {
+            "rows": {
+                "current_page": 1,
+                "data": [
+                    {
+                        "id": 1,
+                        "score": 73,
+                        "verdict": "NEEDS_DOC",
+                        "reason": "profile_incomplete",
+                        "report_note": "The estimate looks too low",
+                        "company": "মেসার্স নির্মাণ ট্রেডার্স",
+                        "tender": "Improvement of BC road at Sample Ward"
+                    }
+                ],
+                "first_page_url": "http://localhost:8000/site/admin/matches?page=1",
+                "from": 1,
+                "last_page": 1,
+                "last_page_url": "http://localhost:8000/site/admin/matches?page=1",
+                "links": [
+                    {
+                        "url": null,
+                        "label": "&laquo; Previous",
+                        "page": null,
+                        "active": false
+                    },
+                    {
+                        "url": "http://localhost:8000/site/admin/matches?page=1",
+                        "label": "1",
+                        "page": 1,
+                        "active": true
+                    },
+                    {
+                        "url": null,
+                        "label": "Next &raquo;",
+                        "page": null,
+                        "active": false
+                    }
+                ],
+                "next_page_url": null,
+                "path": "http://localhost:8000/site/admin/matches",
+                "per_page": 30,
+                "prev_page_url": null,
+                "to": 1,
+                "total": 1
+            },
+            "all": false
+        }
+    },
+    "match": {
+        "ok": true,
+        "message": null,
+        "data": {
+            "match": {
+                "id": 1,
+                "score": 73,
+                "factors": {
+                    "work_type": {
+                        "points": 40,
+                        "max": 40,
+                        "reason": "matches_preference"
+                    },
+                    "past_work": {
+                        "points": 0,
+                        "max": 20,
+                        "reason": "no_contracts"
+                    },
+                    "district": {
+                        "points": 15,
+                        "max": 15,
+                        "reason": "in_district"
+                    },
+                    "value": {
+                        "points": 8,
+                        "max": 15,
+                        "reason": "no_preference"
+                    },
+                    "method_time": {
+                        "points": 10,
+                        "max": 10,
+                        "reason": "enough_time"
+                    }
+                },
+                "verdict": "NEEDS_DOC",
+                "reason": "profile_incomplete",
+                "document_type": "e-PW3",
+                "rule_version": 1,
+                "input_hash": "fdb9ebb8a73cae34c7788143f4a4d2faa8caada597a9dde27238564991240962",
+                "report_note": "The estimate looks too low",
+                "reported": true,
+                "company": "মেসার্স নির্মাণ ট্রেডার্স",
+                "checks": [
+                    {
+                        "key": "similar_contract",
+                        "clause": "ITT 13.1(b)",
+                        "min": "120000000.00",
+                        "max": "192000000.00",
+                        "status": "missing",
+                        "source": "plan_estimate",
+                        "confidence": "probable"
+                    },
+                    {
+                        "key": "turnover",
+                        "clause": "ITT 14.1(b)",
+                        "min": "160000000.00",
+                        "max": "240000000.00",
+                        "status": "missing",
+                        "source": "plan_estimate",
+                        "confidence": "probable"
+                    },
+                    {
+                        "key": "liquid_assets",
+                        "clause": "ITT 14.1(c)",
+                        "min": "40000000.00",
+                        "max": "53333333.33",
+                        "status": "missing",
+                        "source": "plan_estimate",
+                        "confidence": "probable"
+                    },
+                    {
+                        "key": "capacity",
+                        "clause": "ITT 14.1(d)",
+                        "min": "168000000.00",
+                        "max": "192000000.00",
+                        "status": "above",
+                        "source": "plan_estimate",
+                        "confidence": "probable"
+                    }
+                ]
+            },
+            "phrases": [
+                {
+                    "id": 1,
+                    "tender_id": 1,
+                    "work_type_code": "roads",
+                    "phrase": "road",
+                    "from_category": false
+                }
+            ],
+            "tender": {
+                "id": 1,
+                "external_id": "1111111",
+                "title": "Improvement of BC road at Sample Ward",
+                "office": "LGED, Sample",
+                "district": "dhaka",
+                "district_text": null,
+                "nature": "Works",
+                "method": "OTM",
+                "closes_at": "2027-01-11T06:00:00+00:00",
+                "published_at": "2026-12-22T06:00:00+00:00",
+                "live": true,
+                "estimate": "240000000.00",
+                "estimate_confidence": "probable",
+                "amendments": 0,
+                "work_types": [
+                    "roads"
+                ],
+                "tracked": false,
+                "score": null,
+                "verdict": null,
+                "reason": null,
+                "gap": null,
+                "reference": null,
+                "status": "Live",
+                "method_label": null,
+                "organisation": null,
+                "app_id": null,
+                "package_no": null,
+                "eligibility_excerpt": null,
+                "notice_figures": null,
+                "document_price": null,
+                "security_amount": "5000000.00",
+                "duration_months": 18,
+                "document_last_sale_at": null,
+                "meeting_at": null,
+                "opens_at": null,
+                "security_last_at": null,
+                "detail_fetched_at": "2026-12-22T06:00:00+00:00",
+                "valid_until": null,
+                "source": "egp",
+                "official_url": "https://www.eprocure.gov.bd/resources/common/ViewTender.jsp?id=1111111&h=t",
+                "lots": [],
+                "versions": []
+            }
+        }
+    },
+    "rules": {
+        "ok": true,
+        "message": null,
+        "data": {
+            "active": {
+                "id": 1,
+                "weights": {
+                    "work_type": 40,
+                    "past_work": 20,
+                    "district": 15,
+                    "value": 15,
+                    "method_time": 10
+                },
+                "note": "First version"
+            },
+            "versions": [
+                {
+                    "id": 1,
+                    "note": "First version",
+                    "active": true,
+                    "created_at": "2026-12-22T06:00:00.000000Z",
+                    "weights": {
+                        "work_type": 40,
+                        "past_work": 20,
+                        "district": 15,
+                        "value": 15,
+                        "method_time": 10
+                    }
+                }
+            ],
+            "types": [
+                {
+                    "code": "roads",
+                    "name_en": "Roads and pavement",
+                    "name_bn": "রাস্তা ও পেভমেন্ট",
+                    "phrases": [
+                        {
+                            "id": 1,
+                            "work_type_code": "roads",
+                            "phrase": "road",
+                            "negative": false
+                        },
+                        {
+                            "id": 2,
+                            "work_type_code": "roads",
+                            "phrase": "carpeting",
+                            "negative": false
+                        }
+                    ]
+                },
+                {
+                    "code": "bridges",
+                    "name_en": "Bridges and culverts",
+                    "name_bn": "সেতু ও কালভার্ট",
+                    "phrases": [
+                        {
+                            "id": 17,
+                            "work_type_code": "bridges",
+                            "phrase": "bridge",
+                            "negative": false
+                        },
+                        {
+                            "id": 18,
+                            "work_type_code": "bridges",
+                            "phrase": "culvert",
+                            "negative": false
+                        }
+                    ]
+                },
+                {
+                    "code": "drains",
+                    "name_en": "Drains and sewer",
+                    "name_bn": "ড্রেন ও পয়োনিষ্কাশন",
+                    "phrases": [
+                        {
+                            "id": 31,
+                            "work_type_code": "drains",
+                            "phrase": "drain",
+                            "negative": false
+                        },
+                        {
+                            "id": 32,
+                            "work_type_code": "drains",
+                            "phrase": "drainage",
+                            "negative": false
+                        }
+                    ]
+                },
+                {
+                    "code": "buildings",
+                    "name_en": "Buildings",
+                    "name_bn": "ভবন",
+                    "phrases": [
+                        {
+                            "id": 41,
+                            "work_type_code": "buildings",
+                            "phrase": "academic building",
+                            "negative": false
+                        },
+                        {
+                            "id": 42,
+                            "work_type_code": "buildings",
+                            "phrase": "office building",
+                            "negative": false
+                        }
+                    ]
+                },
+                {
+                    "code": "repair",
+                    "name_en": "Repair and renovation",
+                    "name_bn": "মেরামত ও সংস্কার",
+                    "phrases": [
+                        {
+                            "id": 55,
+                            "work_type_code": "repair",
+                            "phrase": "repair",
+                            "negative": false
+                        },
+                        {
+                            "id": 56,
+                            "work_type_code": "repair",
+                            "phrase": "renovation",
+                            "negative": false
+                        }
+                    ]
+                },
+                {
+                    "code": "river",
+                    "name_en": "River and embankment",
+                    "name_bn": "নদী ও বাঁধ",
+                    "phrases": [
+                        {
+                            "id": 69,
+                            "work_type_code": "river",
+                            "phrase": "embankment",
+                            "negative": false
+                        },
+                        {
+                            "id": 70,
+                            "work_type_code": "river",
+                            "phrase": "bank protection",
+                            "negative": false
+                        }
+                    ]
+                },
+                {
+                    "code": "excavation",
+                    "name_en": "Canal and pond excavation",
+                    "name_bn": "খাল ও পুকুর খনন",
+                    "phrases": [
+                        {
+                            "id": 81,
+                            "work_type_code": "excavation",
+                            "phrase": "re-excavation",
+                            "negative": false
+                        },
+                        {
+                            "id": 82,
+                            "work_type_code": "excavation",
+                            "phrase": "excavation",
+                            "negative": false
+                        }
+                    ]
+                },
+                {
+                    "code": "water",
+                    "name_en": "Water supply",
+                    "name_bn": "পানি সরবরাহ",
+                    "phrases": [
+                        {
+                            "id": 92,
+                            "work_type_code": "water",
+                            "phrase": "pipeline",
+                            "negative": false
+                        },
+                        {
+                            "id": 93,
+                            "work_type_code": "water",
+                            "phrase": "pipe line",
+                            "negative": false
+                        }
+                    ]
+                },
+                {
+                    "code": "electrical",
+                    "name_en": "Electrical works",
+                    "name_bn": "বৈদ্যুতিক কাজ",
+                    "phrases": [
+                        {
+                            "id": 104,
+                            "work_type_code": "electrical",
+                            "phrase": "substation",
+                            "negative": false
+                        },
+                        {
+                            "id": 105,
+                            "work_type_code": "electrical",
+                            "phrase": "sub-station",
+                            "negative": false
+                        }
+                    ]
+                },
+                {
+                    "code": "sanitary",
+                    "name_en": "Sanitary and plumbing",
+                    "name_bn": "স্যানিটারি ও প্লাম্বিং",
+                    "phrases": [
+                        {
+                            "id": 114,
+                            "work_type_code": "sanitary",
+                            "phrase": "sanitary",
+                            "negative": false
+                        },
+                        {
+                            "id": 115,
+                            "work_type_code": "sanitary",
+                            "phrase": "plumbing",
+                            "negative": false
+                        }
+                    ]
+                },
+                {
+                    "code": "boundary",
+                    "name_en": "Boundary walls and gates",
+                    "name_bn": "সীমানা প্রাচীর ও গেট",
+                    "phrases": [
+                        {
+                            "id": 125,
+                            "work_type_code": "boundary",
+                            "phrase": "boundary wall",
+                            "negative": false
+                        },
+                        {
+                            "id": 126,
+                            "work_type_code": "boundary",
+                            "phrase": "gate",
+                            "negative": false
+                        }
+                    ]
+                },
+                {
+                    "code": "steel",
+                    "name_en": "Steel structures and sheds",
+                    "name_bn": "স্টিল কাঠামো ও শেড",
+                    "phrases": [
+                        {
+                            "id": 136,
+                            "work_type_code": "steel",
+                            "phrase": "steel structure",
+                            "negative": false
+                        },
+                        {
+                            "id": 137,
+                            "work_type_code": "steel",
+                            "phrase": "market shed",
+                            "negative": false
+                        }
+                    ]
+                },
+                {
+                    "code": "earth",
+                    "name_en": "Earthworks",
+                    "name_bn": "মাটির কাজ",
+                    "phrases": [
+                        {
+                            "id": 146,
+                            "work_type_code": "earth",
+                            "phrase": "earth filling",
+                            "negative": false
+                        },
+                        {
+                            "id": 147,
+                            "work_type_code": "earth",
+                            "phrase": "land development",
+                            "negative": false
+                        }
+                    ]
+                }
+            ],
+            "aliases": [
+                {
+                    "id": 1,
+                    "alias": "bagerhat",
+                    "district_code": "bagerhat"
+                },
+                {
+                    "id": 2,
+                    "alias": "বাগেরহাট",
+                    "district_code": "bagerhat"
+                },
+                {
+                    "id": 3,
+                    "alias": "bandarban",
+                    "district_code": "bandarban"
+                }
+            ],
+            "districts": [
+                {
+                    "code": "bagerhat",
+                    "name_en": "Bagerhat",
+                    "name_bn": "বাগেরহাট"
+                },
+                {
+                    "code": "bandarban",
+                    "name_en": "Bandarban",
+                    "name_bn": "বান্দরবান"
+                },
+                {
+                    "code": "barguna",
+                    "name_en": "Barguna",
+                    "name_bn": "বরগুনা"
+                },
+                {
+                    "code": "barishal",
+                    "name_en": "Barishal",
+                    "name_bn": "বরিশাল"
+                },
+                {
+                    "code": "bhola",
+                    "name_en": "Bhola",
+                    "name_bn": "ভোলা"
+                },
+                {
+                    "code": "bogura",
+                    "name_en": "Bogura",
+                    "name_bn": "বগুড়া"
+                }
+            ],
+            "unknown": [
+                "Dhakka"
+            ],
+            "templates": [
+                {
+                    "id": 1,
+                    "code": "e-PW3",
+                    "active_version": 1,
+                    "versions": [
+                        {
+                            "version": 1,
+                            "definition": {
+                                "guidance": {
+                                    "similar_contract": [
+                                        "ITT 13.1(b)",
+                                        "0.5",
+                                        "0.8"
+                                    ],
+                                    "turnover": [
+                                        "ITT 14.1(b)",
+                                        "1",
+                                        "1.5"
+                                    ],
+                                    "liquid_assets": [
+                                        "ITT 14.1(c)",
+                                        "3",
+                                        "4"
+                                    ],
+                                    "capacity": [
+                                        "ITT 14.1(d)",
+                                        "0.7",
+                                        "0.8"
+                                    ],
+                                    "jv": {
+                                        "allowed": true,
+                                        "lead": "40",
+                                        "other": "25",
+                                        "min_estimate": null
+                                    }
+                                },
+                                "fields": [
+                                    {
+                                        "key": "experience_years",
+                                        "clause": "13.1(a)",
+                                        "type": "years"
+                                    },
+                                    {
+                                        "key": "similar_count",
+                                        "clause": "13.1(b)",
+                                        "type": "count"
+                                    },
+                                    {
+                                        "key": "similar_contract",
+                                        "clause": "13.1(b)",
+                                        "type": "money"
+                                    },
+                                    {
+                                        "key": "turnover",
+                                        "clause": "14.1(b)",
+                                        "type": "money"
+                                    },
+                                    {
+                                        "key": "liquid_assets",
+                                        "clause": "14.1(c)",
+                                        "type": "money"
+                                    },
+                                    {
+                                        "key": "capacity",
+                                        "clause": "14.1(d)",
+                                        "type": "money"
+                                    },
+                                    {
+                                        "key": "personnel",
+                                        "clause": "15.1",
+                                        "type": "list"
+                                    },
+                                    {
+                                        "key": "equipment",
+                                        "clause": "16.1",
+                                        "type": "list"
+                                    },
+                                    {
+                                        "key": "documents",
+                                        "clause": "23.1(n)",
+                                        "type": "list"
+                                    }
+                                ]
+                            },
+                            "at": "2026-12-22T06:00:00+00:00"
+                        }
+                    ]
+                },
+                {
+                    "id": 2,
+                    "code": "e-PW3A",
+                    "active_version": 1,
+                    "versions": [
+                        {
+                            "version": 1,
+                            "definition": {
+                                "guidance": {
+                                    "similar_contract": [
+                                        "ITT 13.1(b)",
+                                        "0.5",
+                                        "0.8"
+                                    ],
+                                    "turnover": [
+                                        "ITT 14.1(b)",
+                                        "1",
+                                        "1.5"
+                                    ],
+                                    "liquid_assets": [
+                                        "ITT 14.1(c)",
+                                        "3",
+                                        "4"
+                                    ],
+                                    "capacity": [
+                                        "ITT 14.1(d)",
+                                        "0.7",
+                                        "0.8"
+                                    ],
+                                    "jv": {
+                                        "allowed": true,
+                                        "lead": "40",
+                                        "other": "25",
+                                        "min_estimate": null
+                                    }
+                                },
+                                "fields": [
+                                    {
+                                        "key": "experience_years",
+                                        "clause": "13.1(a)",
+                                        "type": "years"
+                                    },
+                                    {
+                                        "key": "similar_count",
+                                        "clause": "13.1(b)",
+                                        "type": "count"
+                                    },
+                                    {
+                                        "key": "similar_contract",
+                                        "clause": "13.1(b)",
+                                        "type": "money"
+                                    },
+                                    {
+                                        "key": "turnover",
+                                        "clause": "14.1(b)",
+                                        "type": "money"
+                                    },
+                                    {
+                                        "key": "liquid_assets",
+                                        "clause": "14.1(c)",
+                                        "type": "money"
+                                    },
+                                    {
+                                        "key": "capacity",
+                                        "clause": "14.1(d)",
+                                        "type": "money"
+                                    },
+                                    {
+                                        "key": "personnel",
+                                        "clause": "15.1",
+                                        "type": "list"
+                                    },
+                                    {
+                                        "key": "equipment",
+                                        "clause": "16.1",
+                                        "type": "list"
+                                    },
+                                    {
+                                        "key": "documents",
+                                        "clause": "23.2(m)",
+                                        "type": "list"
+                                    }
+                                ]
+                            },
+                            "at": "2026-12-22T06:00:00+00:00"
+                        }
+                    ]
+                }
+            ]
+        }
+    },
+    "customers": {
+        "ok": true,
+        "message": null,
+        "data": {
+            "q": "",
+            "rows": {
+                "current_page": 1,
+                "data": [
+                    {
+                        "id": 1,
+                        "name": "মেসার্স নির্মাণ ট্রেডার্স",
+                        "users_count": 1,
+                        "plan": "Pro",
+                        "trial": true,
+                        "ends_at": "2026-12-29T06:00:00+00:00",
+                        "suspended": false
+                    }
+                ],
+                "first_page_url": "http://localhost:8000/site/admin/customers?page=1",
+                "from": 1,
+                "last_page": 1,
+                "last_page_url": "http://localhost:8000/site/admin/customers?page=1",
+                "links": [
+                    {
+                        "url": null,
+                        "label": "&laquo; Previous",
+                        "page": null,
+                        "active": false
+                    },
+                    {
+                        "url": "http://localhost:8000/site/admin/customers?page=1",
+                        "label": "1",
+                        "page": 1,
+                        "active": true
+                    },
+                    {
+                        "url": null,
+                        "label": "Next &raquo;",
+                        "page": null,
+                        "active": false
+                    }
+                ],
+                "next_page_url": null,
+                "path": "http://localhost:8000/site/admin/customers",
+                "per_page": 30,
+                "prev_page_url": null,
+                "to": 1,
+                "total": 1
+            }
+        }
+    },
+    "customer": {
+        "ok": true,
+        "message": null,
+        "data": {
+            "company": {
+                "id": 1,
+                "name": "মেসার্স নির্মাণ ট্রেডার্স",
+                "name_en": "Nirman Traders",
+                "suspended": false,
+                "created_at": "2026-12-22T06:00:00+00:00",
+                "support_until": null
+            },
+            "access": {
+                "state": "trial",
+                "plan": "Pro",
+                "plan_code": "pro",
+                "ends_at": "2026-12-29T06:00:00+00:00",
+                "features": {
+                    "analyses": 30,
+                    "companies": 1,
+                    "export": 1,
+                    "jv_simulator": 1,
+                    "team_pipeline": 1,
+                    "telegram": 1,
+                    "users": 3
+                },
+                "analyses_used": 0
+            },
+            "completeness": 25,
+            "users": [
+                {
+                    "id": 1,
+                    "name": "Rakib Hasan",
+                    "email": "rakib@example.com",
+                    "phone": "01700000000",
+                    "role": "owner",
+                    "license": null,
+                    "suspended": false
+                }
+            ],
+            "licenses": "https://geckox.net/panel"
+        }
+    },
+    "content": {
+        "ok": true,
+        "message": null,
+        "data": {
+            "announcements": [
+                {
+                    "id": 1,
+                    "title": "Work tonight",
+                    "body": "From 11 pm to 1 am",
+                    "starts_at": "2026-12-22T06:00:00.000000Z",
+                    "ends_at": null,
+                    "created_at": "2026-12-22T06:00:00.000000Z",
+                    "updated_at": "2026-12-22T06:00:00.000000Z"
+                }
+            ]
+        }
+    },
+    "rules/preview": {
+        "ok": true,
+        "message": null,
+        "data": {
+            "roads": "BC road"
+        }
+    },
+    "templates/test": {
+        "ok": true,
+        "message": null,
+        "data": [
+            {
+                "key": "experience_years",
+                "clause": "ITT 13.1(a)",
+                "type": "years",
+                "value": null,
+                "confidence": "low",
+                "excerpt": null,
+                "page": null
+            },
+            {
+                "key": "similar_count",
+                "clause": "ITT 13.1(b)",
+                "type": "count",
+                "value": null,
+                "confidence": "low",
+                "excerpt": null,
+                "page": null
+            },
+            {
+                "key": "similar_contract",
+                "clause": "ITT 13.1(b)",
+                "type": "money",
+                "value": null,
+                "confidence": "low",
+                "excerpt": null,
+                "page": null
+            },
+            {
+                "key": "turnover",
+                "clause": "ITT 14.1(b)",
+                "type": "money",
+                "value": null,
+                "confidence": "low",
+                "excerpt": null,
+                "page": null
+            },
+            {
+                "key": "liquid_assets",
+                "clause": "ITT 14.1(c)",
+                "type": "money",
+                "value": null,
+                "confidence": "low",
+                "excerpt": null,
+                "page": null
+            },
+            {
+                "key": "capacity",
+                "clause": "ITT 14.1(d)",
+                "type": "money",
+                "value": null,
+                "confidence": "low",
+                "excerpt": null,
+                "page": null
+            },
+            {
+                "key": "personnel",
+                "clause": "ITT 15.1",
+                "type": "list",
+                "value": "general experience 5 years",
+                "confidence": "low",
+                "excerpt": "ITT 15.1 general experience 5 years",
+                "page": 1
+            },
+            {
+                "key": "equipment",
+                "clause": "ITT 16.1",
+                "type": "list",
+                "value": null,
+                "confidence": "low",
+                "excerpt": null,
+                "page": null
+            },
+            {
+                "key": "documents",
+                "clause": "ITT 23.1(n)",
+                "type": "list",
+                "value": null,
+                "confidence": "low",
+                "excerpt": null,
+                "page": null
+            }
+        ]
+    }
+}

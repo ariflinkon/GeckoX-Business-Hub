@@ -1,10 +1,14 @@
 <?php
 
-namespace App\Filament\Pages\SiteLog;
+namespace App\Filament\Resources\Software\Pages;
 
+use App\Filament\Resources\Software\SoftwareResource;
+use App\Models\Product;
+use App\Services\OnlineTools;
 use App\Services\ToolAdmin;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Repeater;
@@ -18,22 +22,21 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Illuminate\Support\Carbon;
 
-/** AI providers, budgets and the notice to users. All of it is stored in the tool. Keys stay in its .env file. */
-class Settings extends SiteLogPage
+/**
+ * How the project is connected, the same for every project, and below it the tool's own settings when it keeps them here
+ * (Site Log: AI providers, budgets and the notice to users). Those are stored in the tool. Keys stay in its .env file.
+ */
+class Settings extends ProjectPage
 {
     private const REASONS = ['KEY' => 'the key is missing', 'PRICE' => 'the model has no price below', 'OFF' => 'AI is switched off'];
+
+    private const PLANS = ['trial' => 'Free trial', 'starter' => 'Starter', 'pro' => 'Pro', 'business' => 'Business'];
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-adjustments-horizontal';
 
     protected static ?string $navigationLabel = 'Settings';
 
-    protected static ?string $title = 'Site Log: settings';
-
-    protected static ?int $navigationSort = 84;
-
-    protected static ?string $slug = 'site-log/settings';
-
-    protected string $view = 'filament.pages.site-log.settings';
+    protected string $view = 'filament.pages.software.settings';
 
     /** @var array<string, mixed>|null null while the tool does not answer */
     public ?array $data = null;
@@ -43,16 +46,44 @@ class Settings extends SiteLogPage
 
     public ?string $silent = null;
 
-    public function mount(): void
+    public function mount(int|string $record): void
     {
-        $this->show($this->ask('settings'));
+        parent::mount($record);
+        if ($this->answers('settings')) {
+            $this->show($this->ask('settings'));
+        }
+    }
+
+    protected function getViewData(): array
+    {
+        $product = $this->getRecord();
+        $code = $this->code();
+        $notices = $this->answers('notices') ? $this->data('content') : null;
+
+        return [
+            'live' => $this->answers('settings'),
+            'notices' => $this->answers('notices') ? $notices['announcements'] ?? [] : null,
+            'noticeProblem' => $this->answers('notices') ? $this->problem : null,
+            'connection' => [
+                'Status' => SoftwareResource::connection($product),
+                'License code' => $code ?: 'None yet',
+                'Where it runs' => Product::allHosting()[$product->hosting] ?? 'Not chosen',
+                'Address' => OnlineTools::is($code) ? OnlineTools::url($code) : 'None',
+                'Last sync with the License Panel' => $product->license_synced_at?->diffForHumans() ?? 'Never',
+            ],
+            'admin' => app(OnlineTools::class)->ready($code) && filled(config("tools.$code.admin_page")) ? OnlineTools::url($code, config("tools.$code.admin_page")) : null,
+        ];
     }
 
     public function form(Schema $schema): Schema
     {
         return $schema->statePath('data')->components([
             Section::make('AI')->schema([
-                Toggle::make('ai_on')->label('AI is on')->helperText('Off: people can still record and write logs by hand.'),
+                Toggle::make('ai_on')->label('AI is on')->helperText('The main switch. Off: everyone writes logs by hand.'),
+                CheckboxList::make('ai_plans')->label('Packages with voice and photo AI')->options(self::PLANS)->columns(4)
+                    ->helperText('None chosen: nobody records, and no package uses it. It needs a paid Gemini key. When you add a package, write it in that package in Catalog, Products too.'),
+                Toggle::make('ai_text')->label('Drafts from typed notes, for everyone else')
+                    ->helperText('Works with a free Gemini key. Google may then use and read the notes, and the app says so and asks first. With a paid key every draft costs money.'),
                 ...array_map(fn (string $step, string $label) => Grid::make(4)->schema([
                     Select::make("ai_steps.$step.provider")->label($label)->options(['gemini' => 'Google Gemini'] + ($step === 'transcribe' ? ['soniox' => 'Soniox'] : []))->required()->selectablePlaceholder(false),
                     TextInput::make("ai_steps.$step.model")->label('Model')->required()->maxLength(60)->regex('/^[a-z0-9.\-]+$/')->columnSpan(2),
@@ -81,6 +112,22 @@ class Settings extends SiteLogPage
         ]);
     }
 
+    public function announceAction(): Action
+    {
+        return self::withReason(Action::make('announce')->label('Add a notice')->icon('heroicon-o-megaphone')->modalDescription('Shown at the top of the app to every user.'),
+            fn (array $data) => $this->tell('content/announce', array_filter(['title' => $data['title'], 'body' => $data['body'], 'ends_at' => $data['ends_at'] ?? null], 'filled'), $data['reason'], $data['title'], 'The notice is shown now'), [
+                TextInput::make('title')->required()->maxLength(200),
+                Textarea::make('body')->label('Text')->required()->maxLength(1000)->rows(4),
+                DatePicker::make('ends_at')->label('Last day')->format('Y-m-d')->after('today')->helperText('Empty: until you end it.'),
+            ]);
+    }
+
+    public function endNoticeAction(): Action
+    {
+        return self::withReason(Action::make('endNotice')->label('End')->color('gray')->size('sm'),
+            fn (array $arguments, array $data) => $this->tell('content/end', ['announcement' => (int) $arguments['id']], $data['reason'], $arguments['title'], 'The notice is no longer shown'));
+    }
+
     protected function getHeaderActions(): array
     {
         return [
@@ -106,7 +153,7 @@ class Settings extends SiteLogPage
         }
         $notice = array_filter($values['notice'] ?? [], 'filled');
         $answer = $this->tell('settings/save', ['settings' => [
-            'ai_on' => (bool) $values['ai_on'], 'ai_steps' => $values['ai_steps'], 'ai_prices' => (object) $prices,
+            'ai_on' => (bool) $values['ai_on'], 'ai_plans' => array_values($values['ai_plans'] ?? []), 'ai_text' => (bool) ($values['ai_text'] ?? false), 'ai_steps' => $values['ai_steps'], 'ai_prices' => (object) $prices,
             'ai_budget_day_usd' => (float) $values['ai_budget_day_usd'], 'ai_budget_company_day_usd' => (float) $values['ai_budget_company_day_usd'], 'audio_days' => (int) $values['audio_days'],
             'announcement' => isset($notice['text_bn'], $notice['text_en']) ? $notice : null,
         ]], $reason, null, 'Saved');
@@ -118,7 +165,7 @@ class Settings extends SiteLogPage
     protected function test(string $step, string $reason): void
     {
         try {
-            $answer = app(ToolAdmin::class)->change(auth()->user(), self::CODE, 'settings/test', ['step' => $step], $reason, $step, 45);
+            $answer = app(ToolAdmin::class)->change(auth()->user(), $this->code(), 'settings/test', ['step' => $step], $reason, $step, 45);
         } catch (\RuntimeException $e) {
             Notification::make()->title('Not tested')->body($e->getMessage())->danger()->send();
 

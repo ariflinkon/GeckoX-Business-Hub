@@ -7,7 +7,8 @@
     ];
     $active = fn ($item) => request()->url() === $item->href() || $item->children->contains(fn ($c) => request()->url() === $c->href());
     $division = fn ($item) => collect(['studio', 'technology'])->first(fn ($k) => str_contains((string) $item->url, $k));
-    // Products and Tools are filled from the catalog: four full-width columns in their own tones, no intro column.
+    // Products and Tools are filled from the catalog. Products has its categories (Cloud, Excel…) in a list on the left and the
+    // niches of the chosen one beside it; Tools has plain full-width columns.
     // Studio and Technology open with an intro column in a soft brand tint (lime, pine).
     $catalog = fn ($item) => isset(\App\Support\ProductMenu::MENUS[$item->source]);
     $tone = fn ($item) => $catalog($item) ? 'products' : ($division($item) ?? 'pine');
@@ -39,11 +40,26 @@
                              columns beside it, and under them only a help line in the panel's own colour (no separate band). --}}
                         @php($lead = $aside->first())
                         @php($isCatalog = $catalog($item))
+                        @php($rail = $item->source === 'products')
                         @php($single = $isCatalog && $groups->count() === 1)
                         <div class="invisible absolute inset-x-0 top-full -translate-y-1 opacity-0 transition duration-200 group-hover/mm:visible group-hover/mm:translate-y-0 group-hover/mm:opacity-100 group-focus-within/mm:visible group-focus-within/mm:translate-y-0 group-focus-within/mm:opacity-100">
                             <div class="gx-mega border-y border-line bg-paper shadow-[0_24px_40px_-28px_rgba(0,0,0,.3)]" data-tone="{{ $tone($item) }}">
                                 <div class="gx-mega-scroll">
-                                <div class="container-x gx-mega-grid {{ $isCatalog ? 'is-plain' : '' }}">
+                                <div class="container-x gx-mega-grid {{ $isCatalog && ! $rail ? 'is-plain' : '' }}" @if($rail) data-mega-tabs @endif>
+                                    @if($rail)
+                                    <ul class="gx-mega-intro gx-rail">
+                                        @foreach($groups as $groupName => $links)
+                                            @php($first = $links->first())
+                                            <li>
+                                                <a href="{{ $first->section_url ? url($first->section_url) : $first->href() }}" data-mega-tab="mega-{{ $item->id }}-{{ $loop->index }}" class="{{ $loop->first ? 'is-active' : '' }}">
+                                                    <x-site.icon :name="$first->section_icon ?: 'squares-2x2'" class="h-5 w-5 shrink-0" />
+                                                    <span class="min-w-0 flex-1">{{ $groupName }}</span>
+                                                    <span class="gx-rail-n">{{ $first->section_url && ! $first->section_count ? __('site.products_menu.soon_short') : bn_digits($first->section_count ?: $links->count()) }}</span>
+                                                </a>
+                                            </li>
+                                        @endforeach
+                                    </ul>
+                                    @endif
                                     @unless($isCatalog)
                                     <div class="gx-mega-intro">
                                         <p class="font-display text-[26px] font-semibold leading-tight text-ink" style="letter-spacing:-.02em">{{ $item->tr('label') }}</p>
@@ -61,6 +77,38 @@
                                     </div>
                                     @endunless
                                     <div class="gx-mega-main">
+                                        @if($rail)
+                                        <div class="gx-panes">
+                                            @foreach($groups as $groupName => $links)
+                                                <div id="mega-{{ $item->id }}-{{ $loop->index }}" class="gx-pane {{ $loop->first ? 'is-active' : '' }}" role="group" aria-label="{{ $groupName }}">
+                                                    @if($links->first()->section_url && ! $links->first()->section_count)
+                                                        <div class="max-w-md px-2.5">
+                                                            <p class="font-display text-lg font-semibold text-ink">{{ $links->first()->tr('label') }}</p>
+                                                            <p class="mt-1.5 text-sm leading-relaxed text-muted">{{ $links->first()->tr('description') }}</p>
+                                                            <a href="{{ url('/contact') }}" class="mt-4 inline-block text-sm font-semibold text-primary">{{ $links->first()->tr('meta') }} →</a>
+                                                        </div>
+                                                    @else
+                                                        <div class="grid grid-cols-2 gap-x-8 gap-y-7 {{ in_array($links->groupBy(fn ($c) => $c->tr('niche'))->count(), [2, 4], true) ? '' : 'xl:grid-cols-3' }}">
+                                                            @foreach($links->groupBy(fn ($c) => $c->tr('niche')) as $nicheName => $own)
+                                                                <div>
+                                                                    @if($nicheName !== '')
+                                                                        @php($nicheUrl = $own->first()->niche_url)
+                                                                        <p class="gx-niche">
+                                                                            <x-site.icon :name="$own->first()->niche_icon ?: 'squares-2x2'" class="h-4 w-4 shrink-0" />
+                                                                            @if($nicheUrl)<a href="{{ url($nicheUrl) }}">{{ $nicheName }}</a>@else<span>{{ $nicheName }}</span>@endif
+                                                                        </p>
+                                                                    @endif
+                                                                    <ul>
+                                                                        @foreach($own as $child)<li>@include('partials.mega-link', ['link' => $child, 'plain' => true])</li>@endforeach
+                                                                    </ul>
+                                                                </div>
+                                                            @endforeach
+                                                        </div>
+                                                    @endif
+                                                </div>
+                                            @endforeach
+                                        </div>
+                                        @else
                                         <div class="grid gap-8 py-7" style="grid-template-columns: repeat({{ $single ? 1 : ($isCatalog ? 4 : max(1, $groups->count())) }}, minmax(0, 1fr))">
                                             @foreach($groups as $groupName => $links)
                                                 <div class="gx-mega-col" style="--col: {{ $loop->index % 4 }}">
@@ -73,6 +121,7 @@
                                                 </div>
                                             @endforeach
                                         </div>
+                                        @endif
                                         <div class="gx-mega-foot flex items-center justify-between gap-6 px-2.5 text-xs">
                                             <span class="text-muted">{{ $isCatalog ? __('promo.mega.'.$item->source.'_help') : __('site.nav.mega_help') }}</span>
                                             <span class="flex shrink-0 items-center gap-6">
@@ -184,7 +233,7 @@
         </button>
     </div>
 
-    <div class="relative flex-1 overflow-hidden">
+    <div class="relative flex-1 overflow-clip">{{-- clip, not hidden: a hidden box can still be scrolled sideways by a tap, which cut off the text --}}
         {{-- Level 1 --}}
         <div class="mnav-root absolute inset-0 overflow-y-auto overscroll-contain">
             <div class="container-x pb-6">
@@ -235,6 +284,48 @@
                         <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M12.7 5.3a1 1 0 0 1 0 1.4L9.4 10l3.3 3.3a1 1 0 1 1-1.4 1.4l-4-4a1 1 0 0 1 0-1.4l4-4a1 1 0 0 1 1.4 0Z"/></svg>
                         {{ __('site.nav.back') }}
                     </button>
+                    @if($item->source === 'products')
+                        {{-- Products on a phone: the categories as four compact buttons, under them only the chosen one. A niche is a small coloured
+                             label, its products stand under it in larger dark type, so the two are never mistaken for each other. --}}
+                        <div class="mt-1 flex items-baseline justify-between gap-4">
+                            <p class="font-display text-[26px] font-semibold leading-none tracking-tight">{{ $item->tr('label') }}</p>
+                            @if($lead = $aside->first())<a href="{{ $lead->href() }}" class="shrink-0 py-1 text-sm font-semibold text-primary">{{ $lead->tr('label') }} <span aria-hidden="true">→</span></a>@endif
+                        </div>
+                        <div data-mega-tabs>
+                            <div class="mt-4 grid grid-cols-2 gap-2">
+                                @foreach($groups as $groupName => $links)
+                                    @php($first = $links->first())
+                                    <button type="button" data-mega-tab="mmega-{{ $item->id }}-{{ $loop->index }}" aria-pressed="{{ $loop->first ? 'true' : 'false' }}" class="gx-mtab {{ $loop->first ? 'is-active' : '' }}">
+                                        <x-site.icon :name="$first->section_icon ?: 'squares-2x2'" class="h-[18px] w-[18px] shrink-0" />
+                                        <span class="min-w-0 flex-1">{{ $groupName }}</span>
+                                        <span class="gx-mtab-n">{{ $first->section_url && ! $first->section_count ? __('site.products_menu.soon_short') : bn_digits($first->section_count ?: $links->count()) }}</span>
+                                    </button>
+                                @endforeach
+                            </div>
+                            @foreach($groups as $groupName => $links)
+                                <div id="mmega-{{ $item->id }}-{{ $loop->index }}" class="gx-mpane {{ $loop->first ? 'is-active' : '' }}" role="group" aria-label="{{ $groupName }}">
+                                    @if($links->first()->section_url && ! $links->first()->section_count)
+                                        <p class="text-base font-semibold text-ink">{{ $links->first()->tr('label') }}</p>
+                                        <p class="mt-1 text-sm leading-relaxed text-muted">{{ $links->first()->tr('description') }}</p>
+                                        <a href="{{ url('/contact') }}" class="mt-3 inline-block py-1 text-sm font-semibold text-primary">{{ $links->first()->tr('meta') }} →</a>
+                                    @else
+                                        @foreach($links->groupBy(fn ($c) => $c->tr('niche')) as $nicheName => $own)
+                                            <div class="gx-mniche">
+                                                @if($nicheName !== '')<p><x-site.icon :name="$own->first()->niche_icon ?: 'squares-2x2'" class="h-3.5 w-3.5 shrink-0" />{{ $nicheName }}</p>@endif
+                                                @foreach($own as $child)
+                                                    <a href="{{ $child->href() }}" @if($child->new_tab) target="_blank" rel="noopener" @endif>
+                                                        <span class="min-w-0 flex-1">{{ $child->tr('label') }}</span>
+                                                        @if($b = $child->tr('badge'))<span class="rounded-full bg-accent px-1.5 py-px text-xs font-bold uppercase text-dark">{{ $b }}</span>@endif
+                                                        <x-site.icon name="chevron-right" class="h-3.5 w-3.5 shrink-0 text-muted/60" />
+                                                    </a>
+                                                @endforeach
+                                            </div>
+                                        @endforeach
+                                    @endif
+                                </div>
+                            @endforeach
+                        </div>
+                    @else
                     <p class="mt-3 font-display text-[34px] font-semibold leading-none tracking-tight">{{ $item->tr('label') }}</p>
                     @if($lead = $aside->first())
                         <a href="{{ $lead->href() }}" class="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-primary">{{ $lead->tr('label') }} <span aria-hidden="true">→</span></a>
@@ -258,6 +349,7 @@
                             </ul>
                         </section>
                     @endforeach
+                    @endif
 
                     @if($aside->count() > 1)
                         <div class="mt-8 grid gap-2">

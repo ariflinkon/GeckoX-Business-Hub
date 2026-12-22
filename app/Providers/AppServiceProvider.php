@@ -18,6 +18,7 @@ use App\Models\PopupCampaign;
 use App\Models\Post;
 use App\Models\Product;
 use App\Models\ProductCategory;
+use App\Models\ProductNiche;
 use App\Models\Project;
 use App\Models\Redirect;
 use App\Models\Service;
@@ -73,7 +74,7 @@ class AppServiceProvider extends ServiceProvider
         // Any change to what visitors see rebuilds the cached pages (orders, leads and users do not).
         foreach ([Campaign::class, CareerOpening::class, Category::class, Client::class, Coupon::class,
             Faq::class, MenuItem::class, Page::class, Plan::class, PopupCampaign::class, Post::class, Product::class,
-            ProductCategory::class, Project::class, Redirect::class, Service::class, Setting::class,
+            ProductCategory::class, ProductNiche::class, Project::class, Redirect::class, Service::class, Setting::class,
             TeamMember::class, Testimonial::class] as $model) {
             $model::saved(fn () => PageCache::flush());
             $model::deleted(fn () => PageCache::flush());

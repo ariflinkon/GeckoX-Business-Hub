@@ -13,7 +13,7 @@
                 <div class="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
                     @if($tool)
                         @if($trial)<a href="{{ route('checkout.show', $trial) }}" class="btn btn-accent !px-6">{{ \App\Services\OnlineTools::text($tool, 'try_free') }} <span class="gx-arrow" aria-hidden="true">→</span></a>@endif
-                        <a href="{{ \App\Services\OnlineTools::url($tool, 'dashboard') }}" rel="nofollow" class="{{ $trial ? 'text-sm font-semibold text-ink' : 'btn btn-accent !px-6' }}"><span class="{{ $trial ? 'link-u' : '' }}">{{ \App\Services\OnlineTools::text($tool, 'open_tool') }}</span> <span class="gx-arrow" aria-hidden="true">→</span></a>
+                        <a href="{{ \App\Services\OnlineTools::openUrl($tool) }}" rel="nofollow" class="{{ $trial ? 'text-sm font-semibold text-ink' : 'btn btn-accent !px-6' }}"><span class="{{ $trial ? 'link-u' : '' }}">{{ \App\Services\OnlineTools::text($tool, 'open_tool') }}</span> <span class="gx-arrow" aria-hidden="true">→</span></a>
                     @endif
                     <a href="#pricing" class="{{ $tool ? 'text-sm font-semibold text-ink' : 'btn btn-accent !px-6' }}">{{ __('site.pages.pricing') }} <span aria-hidden="true">↓</span></a>
                     @if($product->demo_url)<a href="{{ $product->demo_url }}" target="_blank" rel="noopener" class="text-sm font-semibold text-ink"><span class="link-u">{{ __('site.common.live_demo') }}</span> ↗</a>@endif
