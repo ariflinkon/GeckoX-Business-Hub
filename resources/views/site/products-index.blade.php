@@ -4,10 +4,19 @@
     <section class="py-16 md:py-24">
         <div class="container-x">
             @if($categories->count() > 1)
-                <nav class="gx-tabs mb-12" aria-label="{{ __('site.pages.'.$menu) }}">
+                <nav class="gx-tabs {{ $niches->count() > 1 ? 'mb-6' : 'mb-12' }}" aria-label="{{ __('site.pages.'.$menu) }}">
                     <a href="{{ route($menu.'.index') }}" @if(!$category) aria-current="page" @endif>{{ __('site.products_menu.filter_all') }}</a>
                     @foreach($categories as $c)
                         <a href="{{ route($menu.'.index', ['category' => $c->slug]) }}" @if($category?->is($c)) aria-current="page" @endif>{{ $c->tr('name') }}</a>
+                    @endforeach
+                </nav>
+            @endif
+            @if($niches->count() > 1)
+                @php($chip = fn ($on) => 'rounded-full border px-3.5 py-1.5 text-sm transition '.($on ? 'border-ink bg-ink font-semibold text-paper' : 'border-line text-muted hover:border-ink hover:text-ink'))
+                <nav class="mb-12 flex flex-wrap gap-2" aria-label="{{ __('site.products_menu.niches') }}">
+                    <a href="{{ route($menu.'.index', array_filter(['category' => $category?->slug])) }}" class="{{ $chip(! $niche) }}" @if(!$niche) aria-current="page" @endif>{{ __('site.products_menu.all_niches') }}</a>
+                    @foreach($niches as $n)
+                        <a href="{{ route($menu.'.index', array_filter(['category' => $category?->slug, 'niche' => $n->slug])) }}" class="{{ $chip($niche?->is($n)) }}" @if($niche?->is($n)) aria-current="page" @endif>{{ $n->tr('name') }}</a>
                     @endforeach
                 </nav>
             @endif

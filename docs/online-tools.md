@@ -1,11 +1,11 @@
 # Online tools
 
-A tool in the **Tools** menu can be a separate app on GeckoX's cloud. Customers use their geckox.net account, buy on geckox.net, and the License Panel keeps the term. The first one is Tender Match Engine (`geckox-tender`, app in `ariflinkon/Tender-Match-Engine`, served at `/tender`). The second is GeckoX Site Log (`geckox-sitelog`, app in `ariflinkon/Construction-Daily-Log`, served at `/sitelog`, product page `/construction-daily-log`), which also has phone and desktop apps.
+A tool can be a separate app on GeckoX's cloud. Customers use their geckox.net account, buy on geckox.net, and the License Panel keeps the term. The first one is Tender Match Engine (`geckox-tender`, app in `ariflinkon/Tender-Match-Engine`, served at `/tender`). The second is GeckoX Site Log (`geckox-sitelog`, app in `ariflinkon/Construction-Daily-Log`, served at `/sitelog`, product page `/construction-daily-log`), which also has phone and desktop apps. Both are listed under **Products**, Cloud software; the **Tools** menu is for small tools.
 
 ## Adding a tool
 
 1. License Panel: a cloud product with its plans (a migration such as `2026_12_22_013_tender_product_and_plans`).
-2. Here: an entry in `config/tools.php` under the same product code, and a product in the category **Online tools** with that license code. The trial plan has `is_trial` and price 0.
+2. Here: an entry in `config/tools.php` under the same product code, and a product with that license code: in **Cloud software** with its niche (Admin, Catalog, Product niches) for a full product, in **Online tools** for a small one. The trial plan has `is_trial` and price 0.
 3. A shared secret in both `.env` files (here `TENDER_TOOL_SECRET`). Without it the sign-in, the preview and the admin link stay off.
 
 4. The words on the shared pages (open, try free, trial, how it is delivered, upgrade) are the same for every tool: `shared` in `lang/bn/tools.php` and `lang/en/tools.php`. Add an entry under the product code only for what must differ. Read them with `OnlineTools::text()`.

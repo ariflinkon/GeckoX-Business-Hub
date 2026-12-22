@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\Product;
 use App\Models\ProductCategory;
+use App\Support\ProductNicheDefaults;
 use Illuminate\Database\Seeder;
 
 class CatalogSeeder extends Seeder
@@ -76,5 +77,6 @@ class CatalogSeeder extends Seeder
                 }
             }
         }
+        ProductNicheDefaults::apply();
     }
 }

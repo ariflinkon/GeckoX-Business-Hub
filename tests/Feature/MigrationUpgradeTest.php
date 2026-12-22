@@ -68,12 +68,17 @@ class MigrationUpgradeTest extends TestCase
             $this->assertSame([], $this->tables(), 'The database must be empty.');
             $this->migrate(false);
             $this->fill();
-            $before = $this->sums();
+            $categories = DB::table('products')->pluck('product_category_id', 'license_product_code')->all();
+            $only = ['products' => array_values(array_diff(Schema::getColumnListing('products'), ['product_category_id']))];   // checked by itself below
+            $before = $this->sums($only);
             $this->assertNotContains([], array_column($before, 'rows'));
             foreach ([1, 2] as $run) {
                 DB::table('migrations')->whereIn('migration', array_map(fn ($f) => basename($f, '.php'), $this->migrations(true)))->delete();
                 $this->migrate(true);
-                $after = $this->sums(array_map(fn ($table) => $table['columns'], $before));
+                $after = $this->sums($only + array_map(fn ($table) => $table['columns'], $before));
+                // The one row an update may touch: Tender Match Engine moves from Tools to Products.
+                $moved = array_diff_assoc($categories, DB::table('products')->pluck('product_category_id', 'license_product_code')->all());
+                $this->assertSame(['geckox-tender'], array_keys($moved), "Run $run: the category of a product changed.");
                 foreach ($before as $table => $was) {
                     $this->assertSame([], array_diff($was['columns'], $after[$table]['columns']), "Run $run: a column of $table is gone.");
                     $this->assertSame([], array_values(array_diff($was['rows'], $after[$table]['rows'])), "Run $run: a row of $table changed.");

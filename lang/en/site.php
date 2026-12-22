@@ -115,6 +115,7 @@ return [
     'products_menu' => [
         'all' => 'All products', 'all_desc' => 'Ready-made software on subscription. Licensed the moment you pay.',
         'other' => 'More products', 'see_all' => 'See all :count', 'filter_all' => 'All',
+        'no_niche' => 'Other software', 'niches' => 'Business type', 'all_niches' => 'Every business type', 'soon_short' => 'Soon',
         'soon' => 'First product on the way', 'soon_meta' => 'Ask us for early access',
     ],
     'tools_menu' => [
