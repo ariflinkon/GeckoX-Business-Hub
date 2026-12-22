@@ -22,6 +22,8 @@ The product page address must not be the folder the tool is served from: `public
 
 `access` is `null` (never bought), or `{license, plan, trial, starts_at, ends_at, active, plan_name, status, grace_until, entitlements}`. `status` is `active`, `grace`, `expired`, `suspended` or `revoked`. `entitlements` is what the plan allows, as set in the License Panel; `null` when the panel has not told us, and a missing key means not allowed. A running paid licence comes before a trial, and the bigger plan before the smaller.
 
+Two switches in `config/tools.php` change what a tool hears. `'paid_ends_trial' => true`: the first paid licence ends the trial, so a suspended customer does not go on with the rest of it. `'visitor_locale' => true`: `user.locale` is the language the visitor reads this website in; without it, it is the site's default.
+
 `GET /tools/{code}/plans` leads to the customer's licence (renew, upgrade), or to the packages.
 
 ## Signed calls
@@ -54,3 +56,7 @@ Builds are published in Admin, Catalog, Site Log, App releases. The public addre
 ## Push to the tool
 
 With `'push' => true`, this website calls `POST {tool}/site/access-changed` with `{"user": 12}` after a License Panel event or an order changed a licence. It waits 3 seconds and ignores a failure, because the tool also asks by itself every 15 minutes. The tool should only note that its answer is old, and ask again later.
+
+## Administration of GeckoX Site Log
+
+Admin, Catalog, Site Log (administrators only): numbers and health, customers, AI log, app releases and settings. The pages keep no copy: each asks the tool with `POST {tool}/site/admin/{action}` (`App\Services\ToolAdmin`). If the tool is silent they say so and show no numbers. Every change needs a reason and is written to `tool_audits` before the tool is asked: `sent` means that no answer came, then `ok` or `refused`. Logs of a customer can be read only while that customer allows it.
