@@ -110,6 +110,13 @@ class OnlineTools
             && hash_equals(self::signature((string) config("tools.$code.secret"), 'tool-to-site', '/'.$request->path(), $timestamp, $request->getContent()), strtolower((string) $request->header('X-GX-Signature')));
     }
 
+    /** The sign-out link of the tool, made for one customer and good for a minute. */
+    public function closes(string $code, User $user, string $time, string $signature): bool
+    {
+        return ctype_digit($time) && abs(time() - (int) $time) <= 60
+            && hash_equals(self::signature((string) config("tools.$code.secret"), 'tool-to-site', "close/{$user->id}", $time, ''), strtolower($signature));
+    }
+
     /**
      * Reads something public from the tool, such as the open tenders. Kept a few minutes; when the tool does not answer,
      * the last good answer is shown.

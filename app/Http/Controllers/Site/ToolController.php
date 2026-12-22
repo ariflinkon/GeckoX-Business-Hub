@@ -7,6 +7,7 @@ use App\Models\License;
 use App\Models\Product;
 use App\Services\OnlineTools;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 
 /** Opens an online tool with the website account, and sends the tool's "renew" links to the right place. */
 class ToolController extends Controller
@@ -21,6 +22,20 @@ class ToolController extends Controller
 
         return redirect()->away($tools->returnUrl($tool, $request->user(), $data['state'], $area))
             ->withHeaders(['Referrer-Policy' => 'no-referrer', 'Cache-Control' => 'no-store']);
+    }
+
+    /** Signed out of the tool, so signed out here too. The signature keeps other sites from signing people out. */
+    public function close(Request $request, string $tool, OnlineTools $tools)
+    {
+        abort_unless($tools->ready($tool), 404);
+        $user = $request->user();
+        if ($user !== null && $tools->closes($tool, $user, (string) $request->query('time'), (string) $request->query('signature'))) {
+            Auth::logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+        }
+
+        return redirect()->to(Product::where('license_product_code', $tool)->where('is_active', true)->first()?->url() ?? route('home'));
     }
 
     /** "Packages" inside the tool: the customer's licence with its renewals, else the packages on the product page. */

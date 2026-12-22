@@ -15,7 +15,8 @@ The product page address must not be the folder the tool is served from: `public
 1. The tool keeps a random `state` in the visitor's session and sends them to `GET /tools/{code}/open?state=…` (`&area=admin` for its admin).
 2. After signing in here they return to `{tool}/sso?code=…&state=…`. The code works once, for 60 seconds.
 3. The tool checks `state` and calls `POST /api/tools/{code}/session` with `{"code": "…"}`. The answer holds `area`, `user` and `access`.
-4. Later, `POST /api/tools/{code}/access` with `{"user": 12}` re-reads the access.
+4. Later, `POST /api/tools/{code}/access` with `{"user": 12}` re-reads the access. The answer also says in `admin` whether the account is still an administrator here.
+5. Signing out of the tool leads to `GET /tools/{code}/close?time=…&signature=…`, which ends the session here too. The signature is made as below with the path `close/{user id}` and an empty body.
 
 `access` is `null` (never bought), or `{license, plan, trial, starts_at, ends_at, active}`. A running paid licence comes before a trial, and the bigger plan before the smaller.
 

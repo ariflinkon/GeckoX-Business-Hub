@@ -117,11 +117,23 @@ class OnlineToolsTest extends TestCase
         $this->get('/panel')->assertOk()->assertSee('https://geckox.test/tender/admin', false);
     }
 
+    public function test_signing_out_of_the_tool_signs_out_here(): void
+    {
+        $user = $this->customer();
+        $time = (string) time();
+        $url = fn (int $id): string => '/tools/'.self::TOOL.'/close?'.http_build_query(['time' => $time, 'signature' => OnlineTools::signature('tool-secret', 'tool-to-site', "close/$id", $time, '')]);
+        $this->actingAs($user)->get('/tools/'.self::TOOL.'/close')->assertRedirect(url('/tenders'));
+        $this->get($url($user->id + 1));
+        $this->assertAuthenticated();
+        $this->get($url($user->id))->assertRedirect(url('/tenders'));
+        $this->assertGuest();
+    }
+
     public function test_access_prefers_a_running_paid_licence_and_the_bigger_plan(): void
     {
         $user = $this->customer();
         $path = '/api/tools/'.self::TOOL.'/access';
-        $this->call_tool_api($path, ['user' => $user->id])->assertOk()->assertJsonPath('access', null);
+        $this->call_tool_api($path, ['user' => $user->id])->assertOk()->assertJsonPath('access', null)->assertJsonPath('admin', false);
         $this->licence($user, 'LIC-OLD', 'subscription', 'business', now()->subDays(9));
         $this->call_tool_api($path, ['user' => $user->id])->assertJsonPath('access.license', 'LIC-OLD')->assertJsonPath('access.active', false);
         $this->licence($user, 'LIC-TRIAL2', 'trial', 'pro', now()->addDays(5));

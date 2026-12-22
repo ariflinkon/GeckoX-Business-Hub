@@ -53,6 +53,7 @@ Route::middleware('site')->group(function () {
     Route::get('tenders/notice/{tender}', [TenderController::class, 'show'])->whereNumber('tender')->middleware('throttle:60,1')->name('tenders.show');
     // An online tool's "Packages" link (config/tools.php).
     Route::get('tools/{tool}/plans', [ToolController::class, 'plans'])->middleware('throttle:30,1')->name('tools.plans');
+    Route::get('tools/{tool}/close', [ToolController::class, 'close'])->middleware('throttle:30,1')->name('tools.close');
     // Product pages moved to geckox.net/<slug>; old /products/<slug> links keep working with a permanent redirect.
     Route::get('products/{slug}', [ContentController::class, 'legacyProduct'])->name('products.legacy');
     Route::get('work', [ContentController::class, 'work'])->name('work.index');

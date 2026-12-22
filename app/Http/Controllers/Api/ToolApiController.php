@@ -25,6 +25,6 @@ class ToolApiController extends Controller
         $user = User::find((int) $request->json('user'));
 
         // A deleted account has no access any more.
-        return response()->json(['ok' => true, 'exists' => $user !== null, 'access' => $user === null ? null : $tools->access($tool, $user)]);
+        return response()->json(['ok' => true, 'exists' => $user !== null, 'admin' => $user?->role === 'admin', 'access' => $user === null ? null : $tools->access($tool, $user)]);
     }
 }
