@@ -4,12 +4,15 @@ namespace App\Services;
 
 use App\Models\License;
 use App\Models\Plan;
+use App\Models\Product;
 use App\Models\User;
+use Illuminate\Http\Client\Response;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
+use RuntimeException;
 use Throwable;
 
 /**
@@ -40,13 +43,19 @@ class OnlineTools
         return rtrim((string) config("tools.$code.url"), '/').'/'.ltrim($path, '/');
     }
 
+    /** A text of the shared pages in this tool's own words (lang/{locale}/tools.php). */
+    public static function text(string $code, string $key): string
+    {
+        return __("tools.$code.$key");
+    }
+
     // ------------------------------------------------------------------ sign-in
 
     /** @param 'app'|'admin' $area */
     public function returnUrl(string $code, User $user, string $state, string $area): string
     {
         $ticket = Str::random(48);
-        Cache::put('tool-code:'.hash('sha256', $ticket), ['tool' => $code, 'user' => $user->id, 'area' => $area], self::CODE_SECONDS);
+        Cache::put('tool-code:'.hash('sha256', $ticket), ['tool' => $code, 'user' => $user->id, 'area' => $area, 'locale' => app()->getLocale()], self::CODE_SECONDS);
 
         return self::url($code, 'sso').'?'.http_build_query(['code' => $ticket, 'state' => $state]);
     }
@@ -64,7 +73,7 @@ class OnlineTools
             'area' => $found['area'],
             'user' => [
                 'id' => $user->id, 'name' => $user->name, 'email' => $user->email, 'email_verified' => $user->email_verified_at !== null,
-                'phone' => $user->phone, 'company' => $user->company, 'locale' => app()->getLocale(), 'admin' => $user->role === 'admin',
+                'phone' => $user->phone, 'company' => $user->company, 'locale' => config("tools.$code.visitor_locale") ? $found['locale'] ?? app()->getLocale() : app()->getLocale(), 'admin' => $user->role === 'admin',
             ],
             'access' => $this->access($code, $user),
         ];
@@ -76,7 +85,10 @@ class OnlineTools
      * What this customer may use now: a running paid licence before a trial, the bigger plan before the smaller one.
      * Without a running licence, the one that ended last, so the tool can say when it ended.
      *
-     * @return array{license: string, plan: ?string, trial: bool, starts_at: ?int, ends_at: ?int, active: bool}|null
+     * `status` is active, grace, expired, suspended or revoked. `entitlements` is what the plan allows, or null when the
+     * License Panel has not told us.
+     *
+     * @return array{license: string, plan: ?string, trial: bool, starts_at: ?int, ends_at: ?int, active: bool, plan_name: ?string, status: string, grace_until: ?int, entitlements: array<string, mixed>|null}|null
      */
     public function access(string $code, User $user): ?array
     {
@@ -84,13 +96,51 @@ class OnlineTools
         $rank = Plan::query()->whereHas('product', fn ($q) => $q->where('license_product_code', $code))->where('is_trial', false)
             ->orderBy('price_bdt')->pluck('license_plan')->unique()->values()->flip();
         $running = fn (License $l): bool => in_array($l->state(), ['active', 'expiring'], true) && $l->expires_at !== null;
-        $best = License::query()->where('user_id', $user->id)->where('product_code', $code)->whereIn('type', ['subscription', 'trial'])->get()
+        $all = License::query()->where('user_id', $user->id)->where('product_code', $code)->whereIn('type', ['subscription', 'trial'])->get();
+        if (config("tools.$code.paid_ends_trial") && $all->contains(fn (License $l) => ! $l->isTrial())) {
+            $all = $all->reject(fn (License $l) => $l->isTrial());
+        }
+        $best = $all
             ->sortByDesc(fn (License $l) => [(int) $running($l), (int) ! $l->isTrial(), (int) ($running($l) ? $rank->get($l->plan_code, 0) : 0), $l->expires_at?->timestamp ?? 0])->first();
 
         return $best === null ? null : [
             'license' => $best->license_id, 'plan' => $best->plan_code, 'trial' => $best->isTrial(),
             'starts_at' => ($best->activated_at ?? $best->issued_at)?->timestamp, 'ends_at' => $best->expires_at?->timestamp, 'active' => $running($best),
+            'plan_name' => $best->plan_name, 'status' => match ($best->state()) {
+                'active', 'expiring', 'pending' => 'active',
+                'converted' => 'expired',
+                default => $best->state(),
+            }, 'grace_until' => $best->grace_until?->timestamp, 'entitlements' => $this->entitlements($best),
         ];
+    }
+
+    /**
+     * From the licence itself, or from the last catalogue when the licence was read before the panel sent them.
+     *
+     * @return array<string, mixed>|null
+     */
+    protected function entitlements(License $license): ?array
+    {
+        $own = $license->raw['plan']['entitlements'] ?? null;
+        if (is_array($own) && $own !== []) {
+            return $own;
+        }
+        $plans = Product::where('license_product_code', $license->product_code)->first()?->license_snapshot['plans'] ?? [];
+
+        return collect($plans)->firstWhere('code', $license->plan_code)['entitlements'] ?? null;
+    }
+
+    /** Tells the tool that a customer's licence changed. Best effort: the tool also asks by itself every 15 minutes. */
+    public function changed(string $code, User $user): void
+    {
+        if (! self::is($code) || ! config("tools.$code.push") || ! $this->ready($code)) {
+            return;
+        }
+        try {
+            $this->call($code, 'site/access-changed', ['user' => $user->id], 3);
+        } catch (Throwable $e) {
+            Log::info("Online tool $code was not told about a licence change: ".$e->getMessage());
+        }
     }
 
     // ------------------------------------------------------------------ signed server calls
@@ -118,6 +168,36 @@ class OnlineTools
     }
 
     /**
+     * A signed call that is never kept: licence changes and the admin screens.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     *
+     * @throws Throwable when the tool is not set up, does not answer or refuses
+     */
+    public function call(string $code, string $path, array $data = [], int $seconds = 8): array
+    {
+        if (! $this->ready($code)) {
+            throw new RuntimeException('The shared secret of this tool is not set.');
+        }
+        $answer = $this->send($code, $path, $data, $seconds)->throw()->json();
+
+        return is_array($answer) ? $answer : throw new RuntimeException('The tool gave an unreadable answer.');
+    }
+
+    /** @param array<string, mixed> $data */
+    protected function send(string $code, string $path, array $data, int $seconds): Response
+    {
+        $body = json_encode((object) $data, JSON_UNESCAPED_UNICODE);
+        $timestamp = (string) time();
+
+        return Http::timeout($seconds)->connectTimeout(3)->acceptJson()->withHeaders([
+            'X-GX-Timestamp' => $timestamp,
+            'X-GX-Signature' => self::signature((string) config("tools.$code.secret"), 'site-to-tool', '/'.ltrim($path, '/'), $timestamp, $body),
+        ])->withBody($body, 'application/json')->post(self::url($code, $path));
+    }
+
+    /**
      * Reads something public from the tool, such as the open tenders. Kept a few minutes; when the tool does not answer,
      * the last good answer is shown.
      *
@@ -135,12 +215,7 @@ class OnlineTools
             return $kept['data'];
         }
         try {
-            $body = json_encode((object) $query, JSON_UNESCAPED_UNICODE);
-            $timestamp = (string) time();
-            $response = Http::timeout(8)->connectTimeout(3)->acceptJson()->withHeaders([
-                'X-GX-Timestamp' => $timestamp,
-                'X-GX-Signature' => self::signature((string) config("tools.$code.secret"), 'site-to-tool', '/'.ltrim($path, '/'), $timestamp, $body),
-            ])->withBody($body, 'application/json')->post(self::url($code, $path));
+            $response = $this->send($code, $path, $query, 8);
             if ($response->status() === 404) {
                 return null;
             }

@@ -40,7 +40,6 @@ return [
     'upgrade' => 'Upgrade to paid',
     'upgrade_title' => 'Upgrade this trial',
     'upgrade_lead' => 'Pick a plan. Your trial turns into a paid license and keeps its devices.',
-    'upgrade_lead_tool' => 'Pick a package. Your company, saved tenders and notes stay as they are.',
     'upgrade_now' => 'Upgrade now',
     'license_key' => 'License key',
     'key_hidden' => 'For your safety the full key is shown only for licenses bought here. If you lost it, get a new key below.',

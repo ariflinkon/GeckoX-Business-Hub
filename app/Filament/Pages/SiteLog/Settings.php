@@ -1,0 +1,150 @@
+<?php
+
+namespace App\Filament\Pages\SiteLog;
+
+use App\Services\ToolAdmin;
+use BackedEnum;
+use Filament\Actions\Action;
+use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\DateTimePicker;
+use Filament\Forms\Components\Repeater;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
+use Filament\Notifications\Notification;
+use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Schema;
+use Illuminate\Support\Carbon;
+
+/** AI providers, budgets and the notice to users. All of it is stored in the tool. Keys stay in its .env file. */
+class Settings extends SiteLogPage
+{
+    private const REASONS = ['KEY' => 'the key is missing', 'PRICE' => 'the model has no price below', 'OFF' => 'AI is switched off'];
+
+    protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-adjustments-horizontal';
+
+    protected static ?string $navigationLabel = 'Settings';
+
+    protected static ?string $title = 'Site Log: settings';
+
+    protected static ?int $navigationSort = 84;
+
+    protected static ?string $slug = 'site-log/settings';
+
+    protected string $view = 'filament.pages.site-log.settings';
+
+    /** @var array<string, mixed>|null null while the tool does not answer */
+    public ?array $data = null;
+
+    /** @var array<string, string> provider => "set" or "missing" */
+    public array $keys = [];
+
+    public ?string $silent = null;
+
+    public function mount(): void
+    {
+        $this->show($this->ask('settings'));
+    }
+
+    public function form(Schema $schema): Schema
+    {
+        return $schema->statePath('data')->components([
+            Section::make('AI')->schema([
+                Toggle::make('ai_on')->label('AI is on')->helperText('Off: people can still record and write logs by hand.'),
+                ...array_map(fn (string $step, string $label) => Grid::make(4)->schema([
+                    Select::make("ai_steps.$step.provider")->label($label)->options(['gemini' => 'Google Gemini'] + ($step === 'transcribe' ? ['soniox' => 'Soniox'] : []))->required()->selectablePlaceholder(false),
+                    TextInput::make("ai_steps.$step.model")->label('Model')->required()->maxLength(60)->regex('/^[a-z0-9.\-]+$/')->columnSpan(2),
+                    Select::make("ai_steps.$step.thinking")->label('Thinking')->options(['low' => 'Low', 'medium' => 'Medium', 'high' => 'High'])->required()->selectablePlaceholder(false),
+                ]), array_keys(self::STEPS), self::STEPS),
+            ]),
+            Section::make('Limits')->columns(3)->schema([
+                TextInput::make('ai_budget_day_usd')->label('Budget per day, all customers')->prefix('$')->numeric()->minValue(0)->maxValue(10000)->required(),
+                TextInput::make('ai_budget_company_day_usd')->label('Budget per day, one customer')->prefix('$')->numeric()->minValue(0)->maxValue(10000)->required(),
+                TextInput::make('audio_days')->label('Keep recordings')->suffix('days')->integer()->minValue(7)->maxValue(3650)->required()->helperText('The written words stay.'),
+            ]),
+            Section::make('Model prices')->description('In US dollars. The budget is counted with these, and a model without a price is not used.')->collapsed()->schema([
+                Repeater::make('prices')->hiddenLabel()->columns(5)->addActionLabel('Add a price')->reorderable(false)->schema([
+                    TextInput::make('model')->required()->maxLength(60)->regex('/^[a-z0-9.\-]+$/'),
+                    DatePicker::make('from')->label('From')->required()->format('Y-m-d'),
+                    TextInput::make('input')->label('1M tokens in')->numeric()->minValue(0),
+                    TextInput::make('output')->label('1M tokens out')->numeric()->minValue(0),
+                    TextInput::make('minute')->label('Minute of sound')->numeric()->minValue(0),
+                ]),
+            ]),
+            Section::make('Notice to users')->description('Shown at the top of the app. Leave both empty for no notice.')->columns(2)->schema([
+                Textarea::make('notice.text_bn')->label('In Bangla')->maxLength(500)->requiredWith('data.notice.text_en'),
+                Textarea::make('notice.text_en')->label('In English')->maxLength(500)->requiredWith('data.notice.text_bn'),
+                DateTimePicker::make('notice.ends_at')->label('Until')->seconds(false)->timezone('Asia/Dhaka')->helperText('Dhaka time. Empty: until you remove it.'),
+            ]),
+        ]);
+    }
+
+    protected function getHeaderActions(): array
+    {
+        return [
+            Action::make('test')->label('Test the connection')->icon('heroicon-o-signal')->color('gray')->visible(fn () => $this->data !== null)->modalDescription('Asks the provider one very small question with the saved settings.')
+                ->schema([Select::make('step')->options(self::STEPS)->default('extract')->required()->selectablePlaceholder(false), self::reason()])->modalWidth('md')
+                ->action(fn (array $data) => $this->test($data['step'], $data['reason'])),
+            Action::make('save')->label('Save changes')->icon('heroicon-o-check')->visible(fn () => $this->data !== null)
+                // A mistake in the form shows before the reason is asked for.
+                ->mountUsing(function (Schema $schema): void {
+                    $this->form->validate();
+                    $schema->fill();
+                })
+                ->schema([self::reason()])->modalWidth('md')->action(fn (array $data) => $this->save($data['reason'])),
+        ];
+    }
+
+    public function save(string $reason): void
+    {
+        $values = $this->form->getState();
+        $prices = [];
+        foreach ($values['prices'] ?? [] as $row) {
+            $prices[$row['model']][] = ['from' => $row['from']] + array_map('floatval', array_filter(array_intersect_key($row, array_flip(['input', 'output', 'minute'])), 'filled'));
+        }
+        $notice = array_filter($values['notice'] ?? [], 'filled');
+        $answer = $this->tell('settings/save', ['settings' => [
+            'ai_on' => (bool) $values['ai_on'], 'ai_steps' => $values['ai_steps'], 'ai_prices' => (object) $prices,
+            'ai_budget_day_usd' => (float) $values['ai_budget_day_usd'], 'ai_budget_company_day_usd' => (float) $values['ai_budget_company_day_usd'], 'audio_days' => (int) $values['audio_days'],
+            'announcement' => isset($notice['text_bn'], $notice['text_en']) ? $notice : null,
+        ]], $reason, null, 'Saved');
+        if ($answer !== null) {
+            $this->show($answer);
+        }
+    }
+
+    protected function test(string $step, string $reason): void
+    {
+        try {
+            $answer = app(ToolAdmin::class)->change(auth()->user(), self::CODE, 'settings/test', ['step' => $step], $reason, $step, 45);
+        } catch (\RuntimeException $e) {
+            Notification::make()->title('Not tested')->body($e->getMessage())->danger()->send();
+
+            return;
+        }
+        $answer['works']
+            ? Notification::make()->title(self::STEPS[$step].' works')->body(number_format($answer['milliseconds'] / 1000, 1).' seconds')->success()->send()
+            : Notification::make()->title(self::STEPS[$step].' does not work')->body('Reason: '.(self::REASONS[$answer['reason']] ?? $answer['reason']).'.')->danger()->persistent()->send();
+    }
+
+    /** @param array<string, mixed>|null $answer */
+    protected function show(?array $answer): void
+    {
+        $this->silent = $answer === null ? $this->problem : null;
+        if ($answer === null) {
+            return;
+        }
+        $this->keys = array_map(fn (array $provider): string => $provider['key'], $answer['providers']);
+        $values = $answer['settings'];
+        $prices = [];
+        foreach ($values['ai_prices'] as $model => $rows) {
+            foreach ($rows as $row) {
+                $prices[] = ['model' => $model] + $row + ['input' => null, 'output' => null, 'minute' => null];
+            }
+        }
+        $notice = $answer['announcement'];
+        $this->form->fill(array_diff_key($values, ['ai_prices' => 1]) + ['prices' => $prices, 'notice' => ['text_bn' => $notice['text_bn'] ?? null, 'text_en' => $notice['text_en'] ?? null, 'ends_at' => isset($notice['ends_at']) ? Carbon::parse($notice['ends_at'])->toDateTimeString() : null]]);
+    }
+}

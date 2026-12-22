@@ -44,3 +44,46 @@ jobs:
 
       - name: Execute tests
         run: php artisan test
+
+  upgrade:
+    runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        mariadb: ['10.11', '11']
+
+    name: Update on MariaDB ${{ matrix.mariadb }}
+
+    services:
+      mariadb:
+        image: mariadb:${{ matrix.mariadb }}
+        env:
+          MARIADB_ROOT_PASSWORD: test
+          MARIADB_DATABASE: hub_upgrade
+        ports: ['3306:3306']
+        options: --health-cmd="healthcheck.sh --connect --innodb_initialized" --health-interval=5s --health-timeout=5s --health-retries=20
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: 8.3
+          extensions: pdo_mysql, pdo_sqlite
+          coverage: none
+
+      - name: Install
+        run: |
+          composer install --prefer-dist --no-interaction --no-progress
+          cp .env.example .env
+          php artisan key:generate
+
+      - name: The new migrations keep every old row
+        run: php artisan test --filter=MigrationUpgradeTest
+        env:
+          UPGRADE_DB: mariadb://root:test@127.0.0.1:3306/hub_upgrade

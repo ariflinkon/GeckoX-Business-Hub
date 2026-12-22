@@ -33,11 +33,6 @@ return [
     'locked_title' => 'Sign in for the full details',
     'locked_text' => 'Everything is open during the 7-day free trial. No card or payment needed.',
     'locked' => ['office' => 'Procuring office', 'security' => 'Tender security and its deadline', 'eligibility' => 'Turnover, experience and liquid asset requirements', 'match' => 'How your company compares, and what falls short', 'checklist' => 'Document checklist and submission steps', 'link' => 'Link to the official e-GP notice'],
-    'open_tool' => 'Open the tool',
-    'try_free' => 'Try free for 7 days',
-    'trial_title' => 'Try it free for 7 days first',
-    'trial_text' => 'Everything in the Pro package. No payment, and nothing is charged when the 7 days end.',
-    'once' => 'Every package is a one-time payment. It never renews by itself.',
     'disclaimer' => 'This analysis supports your decision. The procuring entity decides on eligibility. GeckoX is not a government body.',
     'sample' => 'Example',
     'sample_title' => 'What you see for one tender',
@@ -50,5 +45,4 @@ return [
         ['Liquid assets', '৳40 lakh', '৳28 lakh', '৳12 lakh short', false],
     ],
     'sample_note' => 'Short: ৳12 lakh of liquid assets. Check whether a bank credit line can cover it.',
-    'in_browser' => 'Nothing to install. It opens in your browser with your geckox.net account.',
 ];

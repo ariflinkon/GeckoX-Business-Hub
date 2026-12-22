@@ -184,6 +184,7 @@ class OrderFulfillment
             $key = $line['key'] ?? null;
             if ($lic) {
                 $this->sync->store($user, $lic, $key, $order);
+                app(OnlineTools::class)->changed((string) ($lic['product'] ?? ''), $user);
             }
             $order->update([
                 // Encrypted at rest; renewals keep the customer's existing key.

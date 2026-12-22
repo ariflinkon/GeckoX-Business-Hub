@@ -10,4 +10,15 @@ return [
         'url' => env('TENDER_URL', 'https://geckox.net/tender'),
         'secret' => env('TENDER_TOOL_SECRET'),
     ],
+    'geckox-sitelog' => [
+        'url' => env('SITELOG_URL', 'https://geckox.net/sitelog'),
+        'secret' => env('SITELOG_TOOL_SECRET'),
+        // Has phone and desktop apps, and wants to hear at once when a customer's licence changes.
+        'apps' => true,
+        'push' => true,
+        // Is told the language the visitor reads this website in. Without this a tool hears the site's default language.
+        'visitor_locale' => true,
+        // The first paid licence ends the trial. Otherwise a suspended customer would work on with what is left of it.
+        'paid_ends_trial' => true,
+    ],
 ];

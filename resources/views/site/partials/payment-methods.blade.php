@@ -10,11 +10,11 @@
             <img src="{{ asset('images/payments/eps-checkout.webp') }}" alt="EPS · bKash · Nagad · Rocket · VISA · Mastercard · AMEX · banks" width="900" height="155" loading="lazy" decoding="async" class="mt-3 ml-7 h-auto w-[calc(100%-1.75rem)] max-w-[26rem] rounded-lg bg-white">
             {{-- Why it is safe to pay here: the admin's note (Settings → Checkout form), shown once this method is chosen --}}
             @if($note = t(setting('checkout.eps_trust')))
-                <span class="gx-trust mt-3 ml-7 hidden rounded-lg px-3.5 py-3 text-xs leading-relaxed group-has-[[name=payment_method]:checked]:flex group-has-[[name=payment_method]:checked]:items-start group-has-[[name=payment_method]:checked]:gap-2.5"><x-site.icon name="shield-check" class="mt-0.5 h-4 w-4 shrink-0 text-primary" /><span>{{ $note }}</span></span>
+                <span class="gx-trust mt-3 ml-7 hidden rounded-lg px-3.5 py-3 text-xs leading-relaxed group-has-[input:checked]:flex group-has-[input:checked]:items-start group-has-[input:checked]:gap-2.5"><x-site.icon name="shield-check" class="mt-0.5 h-4 w-4 shrink-0 text-primary" /><span>{{ $note }}</span></span>
             @endif
         @endif
         @if($m === 'manual')
-            <span class="mt-3 hidden pl-7 group-has-[[name=payment_method]:checked]:block">
+            <span class="mt-3 hidden pl-7 group-has-[input:checked]:block">
                 <span class="block text-sm text-muted">{{ __('site.checkout.manual_note') }}</span>
                 <span class="mt-3 grid gap-2 sm:grid-cols-2">
                     @foreach($manual as $mm)

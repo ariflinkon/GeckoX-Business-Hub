@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Services\CustomerNames;
 use App\Services\LicenseSync;
 use App\Services\Marketing\Campaigns;
+use App\Services\OnlineTools;
 use App\Services\StoreApi;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
@@ -71,7 +72,10 @@ class LicenseWebhookController extends Controller
                 } elseif ($type === 'license.deleted' && ! empty($event['data']['license_id'])) {
                     License::where('user_id', $user->id)->where('license_id', $event['data']['license_id'])->delete();
                 }
+                $before = License::where('user_id', $user->id)->pluck('product_code');
                 $sync->refresh($user);
+                License::where('user_id', $user->id)->pluck('product_code')->merge($before)->push($event['data']['license']['product'] ?? null)->filter()->unique()
+                    ->filter(fn (string $code) => OnlineTools::is($code))->each(fn (string $code) => app(OnlineTools::class)->changed($code, $user));
                 // Expiry pipeline: the license and trial automations (Outreach → Campaigns → Automations) pick the change up
                 // now, with a one-click renewal (or trial upgrade) link at the customer's own price; the next run sends them.
                 if (in_array($type, ['license.expiring', 'license.expired', 'trial.expired', 'trial.started', 'license.created'], true)) {

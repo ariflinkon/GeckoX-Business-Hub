@@ -191,6 +191,18 @@ class StoreApi
         return $this->call('POST', '/licenses/'.rawurlencode($licenseId).'/devices/'.$deviceId.'/release', ['customer' => self::externalId($user)]);
     }
 
+    /** @param array{device_id: string, public_key: string, platform: string, name?: string, app_version?: string} $device */
+    public function registerDevice(User $user, string $licenseId, array $device): array
+    {
+        return $this->call('POST', '/licenses/'.rawurlencode($licenseId).'/devices', ['customer' => self::externalId($user)] + $device);
+    }
+
+    /** An app that signed out by itself. Not counted as a release by the customer. */
+    public function signOutDevice(User $user, string $licenseId, int $deviceId): array
+    {
+        return $this->call('POST', '/licenses/'.rawurlencode($licenseId).'/devices/'.$deviceId.'/sign-out', ['customer' => self::externalId($user)]);
+    }
+
     // ------------------------------------------------------------------ webhooks + single sign-on
 
     /** Checks X-GX-Signature = hex HMAC-SHA256(webhook secret, TIMESTAMP + "." + raw body) and a 5-minute clock window. */

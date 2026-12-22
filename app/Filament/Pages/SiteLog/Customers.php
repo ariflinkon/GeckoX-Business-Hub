@@ -1,0 +1,133 @@
+<?php
+
+namespace App\Filament\Pages\SiteLog;
+
+use App\Filament\Resources\Licenses\LicenseResource;
+use App\Filament\Resources\Users\UserResource;
+use App\Models\User;
+use BackedEnum;
+use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
+use Filament\Forms\Components\Radio;
+use Filament\Forms\Components\TextInput;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Concerns\InteractsWithTable;
+use Filament\Tables\Contracts\HasTable;
+use Filament\Tables\Filters\SelectFilter;
+use Filament\Tables\Table;
+use Illuminate\Pagination\LengthAwarePaginator;
+use Livewire\Attributes\Locked;
+use Livewire\Attributes\Url;
+
+class Customers extends SiteLogPage implements HasTable
+{
+    use InteractsWithTable;
+
+    protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-building-office-2';
+
+    protected static ?string $navigationLabel = 'Customers';
+
+    protected static ?string $title = 'Site Log customers';
+
+    protected static ?int $navigationSort = 81;
+
+    protected static ?string $slug = 'site-log/customers';
+
+    protected string $view = 'filament.pages.site-log.customers';
+
+    /** @var array<string, mixed>|null */
+    #[Url(as: 'filters')]
+    public ?array $tableFilters = null;
+
+    /** @var ?string */
+    #[Url(as: 'search')]
+    public $tableSearch = '';
+
+    /** The logs of one customer who allowed support to look, while this page is open. @var array{name: string, items: list<array<string, mixed>>}|null */
+    #[Locked]
+    public ?array $support = null;
+
+    public function table(Table $table): Table
+    {
+        return $table
+            ->records(function (?string $search, array $filters, int $page, int $recordsPerPage): LengthAwarePaginator {
+                $found = $this->ask('customers', ['search' => $search ?: null, 'state' => $filters['state']['value'] ?? null, 'page' => $page, 'per_page' => $recordsPerPage]);
+
+                return new LengthAwarePaginator(collect($found['items'] ?? [])->keyBy('id'), $found['total'] ?? 0, $recordsPerPage, $page);
+            })
+            ->searchable()
+            ->searchPlaceholder('Company, owner or e-mail')
+            ->columns([
+                TextColumn::make('name')->label('Company')->weight('medium')->description(fn (array $record) => $record['owner']['name'].', '.$record['owner']['email']),
+                TextColumn::make('state')->badge()->formatStateUsing(fn (string $state) => self::STATES[$state] ?? $state)
+                    ->color(fn (string $state) => match ($state) {
+                        'active' => 'success', 'trial' => 'info', 'grace' => 'warning', 'suspended' => 'danger', default => 'gray'
+                    })
+                    ->description(fn (array $record) => $record['delete_requested_at'] ? 'Asked to be deleted' : $record['suspended_reason']),
+                TextColumn::make('plan_name')->label('Plan')->placeholder('None'),
+                TextColumn::make('ends_at')->label('Ends')->date('d M Y', 'Asia/Dhaka')->placeholder('—'),
+                TextColumn::make('ai')->label('AI logs')->state(fn (array $record) => self::usage($record['usage']['ai_logs']))->color(fn (array $record) => self::tone($record['usage']['ai_logs'])),
+                TextColumn::make('voice')->label('Voice min')->state(fn (array $record) => self::usage($record['usage']['voice_minutes']))->color(fn (array $record) => self::tone($record['usage']['voice_minutes'])),
+                TextColumn::make('storage')->label('Storage MB')->state(fn (array $record) => self::usage($record['usage']['storage_mb']))->color(fn (array $record) => self::tone($record['usage']['storage_mb'])),
+                TextColumn::make('last_active_at')->label('Last active')->since()->placeholder('Never'),
+            ])
+            ->filters([SelectFilter::make('state')->options(self::STATES)])
+            ->recordActions([
+                Action::make('details')->icon('heroicon-o-eye')->modalHeading(fn (array $record) => $record['name'])->modalSubmitAction(false)->modalCancelActionLabel('Close')
+                    ->modalContent(fn (array $record) => view('filament.pages.site-log.customer', ['one' => $this->ask('customer', ['company' => $record['id']]), 'problem' => $this->problem])),
+                ActionGroup::make([
+                    self::withReason(Action::make('recheck')->label('Ask for the plan again')->icon('heroicon-o-arrow-path'),
+                        fn (array $record, array $data) => $this->tell('customer/recheck', ['company' => $record['id']], $data['reason'], $record['name'], 'The plan was read again')),
+                    self::withReason(Action::make('extra')->label('Give extra quota')->icon('heroicon-o-plus-circle')->modalDescription('Only for the current month, or for the rest of a trial.'),
+                        fn (array $record, array $data) => $this->tell('customer/extra', ['company' => $record['id'], 'feature' => $data['feature'], 'amount' => (int) $data['amount'] * ($data['feature'] === 'voice_seconds' ? 60 : 1)], $data['reason'], $record['name'], 'Extra quota given'), [
+                            Radio::make('feature')->label('What')->options(['ai_logs' => 'AI logs', 'voice_seconds' => 'Voice minutes'])->default('ai_logs')->required(),
+                            TextInput::make('amount')->label('How many more')->integer()->minValue(1)->maxValue(1000)->required(),
+                        ]),
+                    self::withReason(Action::make('release')->label('Release a device')->icon('heroicon-o-device-phone-mobile')->modalDescription('The app on it is signed out and its place becomes free.'),
+                        fn (array $record, array $data) => $this->tell('customer/release-device', ['company' => $record['id'], 'device' => $data['device']], $data['reason'], $record['name'], 'Device released'), [
+                            Radio::make('device')->required()->options(fn (?array $record) => $record === null ? [] : collect($this->ask('customer', ['company' => $record['id']])['devices'] ?? [])
+                                ->mapWithKeys(fn (array $one) => [$one['id'] => $one['name'].' ('.$one['platform'].'), '.$one['user']['name']])->all())
+                                ->helperText(fn (Radio $component) => $component->getOptions() === [] ? 'This customer has no signed-in device.' : null),
+                        ]),
+                    self::withReason(Action::make('suspend')->label('Suspend')->icon('heroicon-o-no-symbol')->color('danger')->visible(fn (array $record) => $record['state'] !== 'suspended')
+                        ->modalDescription('Nobody in this company can record or change anything. They can still read and download.'),
+                        fn (array $record, array $data) => $this->tell('customer/suspend', ['company' => $record['id'], 'suspend' => true], $data['reason'], $record['name'], 'Customer suspended')),
+                    self::withReason(Action::make('restore')->label('Restore')->icon('heroicon-o-check-circle')->color('success')->visible(fn (array $record) => $record['suspended_reason'] !== null),
+                        fn (array $record, array $data) => $this->tell('customer/suspend', ['company' => $record['id'], 'suspend' => false], $data['reason'], $record['name'], 'Customer restored')),
+                    self::withReason(Action::make('logs')->label('Read their logs')->icon('heroicon-o-lifebuoy')->visible(fn (array $record) => $record['support_until'] !== null)
+                        ->modalDescription('This customer lets support look for a limited time. That you looked is written down.'),
+                        fn (array $record, array $data) => $this->openLogs($record, $data['reason'])),
+                    Action::make('license')->label('Open the license')->icon('heroicon-o-key')->visible(fn (array $record) => $record['license'] !== null)->url(fn (array $record) => LicenseResource::getUrl('index', ['search' => $record['license']])),
+                    Action::make('account')->label('Open the account')->icon('heroicon-o-user')->visible(fn (array $record) => User::whereKey($record['owner']['geckox_id'])->exists())->url(fn (array $record) => UserResource::getUrl('edit', ['record' => $record['owner']['geckox_id']])),
+                ]),
+            ])
+            ->emptyStateHeading(fn () => $this->problem === null ? 'No customers here' : 'Nothing to show')
+            ->emptyStateDescription(fn () => $this->problem);
+    }
+
+    protected function getViewData(): array
+    {
+        return ['support' => $this->support];
+    }
+
+    public function closeLogs(): void
+    {
+        $this->support = null;
+    }
+
+    /** @param array<string, mixed> $record */
+    protected function openLogs(array $record, string $reason): void
+    {
+        $answer = $this->tell('customer/logs', ['company' => $record['id']], $reason, $record['name'], 'Opened');
+        $this->support = $answer === null ? null : ['name' => $record['name'], 'items' => array_map(fn (array $log): array => [
+            'title' => $log['project']['code'].'-'.str_pad((string) $log['number'], 3, '0', STR_PAD_LEFT).', '.$log['date'], 'status' => $log['status'], 'problem' => $log['problem'], 'summary' => $log['summary_bn'] ?? $log['summary_en'],
+            'note' => $log['capture_notes'], 'heard' => array_values(array_filter(array_column($log['voice_notes'], 'transcript'))),
+        ], $answer['items'])];
+    }
+
+    /** @param array{warn: bool, full: bool} $line */
+    protected static function tone(array $line): ?string
+    {
+        return $line['full'] ? 'danger' : ($line['warn'] ? 'warning' : null);
+    }
+}

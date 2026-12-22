@@ -8,7 +8,7 @@
 @section('actions')
     <div class="flex flex-wrap items-center gap-2">
         @include('portal._badge', ['license' => $license])
-        @if($tool)<a href="{{ \App\Services\OnlineTools::url($license->product_code, 'dashboard') }}" class="btn btn-dark btn-sm">{{ __('tenders.open_tool') }} →</a>@endif
+        @if($tool)<a href="{{ \App\Services\OnlineTools::url($license->product_code, 'dashboard') }}" class="btn btn-dark btn-sm">{{ \App\Services\OnlineTools::text($license->product_code, 'open_tool') }} →</a>@endif
         @if($license->download_url)<a href="{{ $license->download_url }}" class="btn btn-ghost btn-sm" rel="noopener" target="_blank"><x-site.icon name="arrow-down-tray" class="h-4 w-4" />{{ __('portal.download') }}</a>@endif
         @if($license->renewable())
             <a href="#renew" class="btn btn-primary btn-sm">{{ __('portal.renew') }}</a>
@@ -25,7 +25,7 @@
     <div class="space-y-6">
         {{-- Key and devices: not for an online tool, which opens with the website account --}}
         @if($tool)
-        <section class="pt-card p-5 sm:p-6"><p class="text-muted">{{ __('tenders.in_browser') }}</p><p class="mt-3 font-mono text-xs text-muted">{{ $license->license_id }}</p></section>
+        <section class="pt-card p-5 sm:p-6"><p class="text-muted">{{ \App\Services\OnlineTools::text($license->product_code, 'in_browser') }}</p><p class="mt-3 font-mono text-xs text-muted">{{ $license->license_id }}</p></section>
         @else
         <section class="pt-card p-5 sm:p-6">
             <h2 class="font-display text-lg font-semibold">{{ __('portal.license_key') }}</h2>
@@ -108,7 +108,7 @@
         @if($license->upgradeable() && $upgradePlans->isNotEmpty())
         <section id="upgrade" class="pt-card scroll-mt-24 p-5 sm:p-6">
             <h2 class="font-display text-lg font-semibold">{{ __('portal.upgrade_title') }}</h2>
-            <p class="mt-1 text-sm text-muted">{{ __($tool ? 'portal.upgrade_lead_tool' : 'portal.upgrade_lead') }}</p>
+            <p class="mt-1 text-sm text-muted">{{ $tool ? \App\Services\OnlineTools::text($license->product_code, 'upgrade_lead') : __('portal.upgrade_lead') }}</p>
             <div class="mt-4 grid gap-3 sm:grid-cols-2">
                 @foreach($upgradePlans as $p)
                     @php($q = $quotes[$p->id] ?? null)
