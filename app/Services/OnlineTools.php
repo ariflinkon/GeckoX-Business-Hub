@@ -10,6 +10,7 @@ use Illuminate\Http\Client\Response;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use RuntimeException;
@@ -37,22 +38,27 @@ class OnlineTools
         return self::is($code) && filled(config("tools.$code.secret"));
     }
 
+    /** Where every "Open" button leads: the same way in for every tool (ToolController::start). */
+    public static function openUrl(string $code): string
+    {
+        return route('tools.start', $code);
+    }
+
     /** Whether the tool answers one of the signed admin addresses, so the page in Products shows live data. */
     public static function answers(?string $code, string $section): bool
     {
         return self::is($code) && in_array($section, (array) config("tools.$code.admin"), true);
     }
 
-    /** Where "Open" buttons lead. The tool starts the sign-in itself, so it can tie the answer to this browser. */
     public static function url(string $code, string $path = ''): string
     {
         return rtrim((string) config("tools.$code.url"), '/').'/'.ltrim($path, '/');
     }
 
-    /** A text of the shared pages in this tool's own words (lang/{locale}/tools.php). */
+    /** A text of the shared pages: the tool's own words when it has them, else the ones all tools share (lang/{locale}/tools.php). */
     public static function text(string $code, string $key): string
     {
-        return __("tools.$code.$key");
+        return Lang::has("tools.$code.$key") ? __("tools.$code.$key") : __("tools.shared.$key");
     }
 
     // ------------------------------------------------------------------ sign-in
@@ -77,12 +83,58 @@ class OnlineTools
 
         return [
             'area' => $found['area'],
-            'user' => [
-                'id' => $user->id, 'name' => $user->name, 'email' => $user->email, 'email_verified' => $user->email_verified_at !== null,
-                'phone' => $user->phone, 'company' => $user->company, 'locale' => config("tools.$code.visitor_locale") ? $found['locale'] ?? app()->getLocale() : app()->getLocale(), 'admin' => $user->role === 'admin',
-            ],
+            'user' => $this->account($code, $user, $found['locale'] ?? app()->getLocale()),
             'access' => $this->access($code, $user),
         ];
+    }
+
+    /** @return array<string, mixed> what a tool learns about a person */
+    protected function account(string $code, User $user, string $locale): array
+    {
+        return [
+            'id' => $user->id, 'name' => $user->name, 'email' => $user->email, 'email_verified' => $user->email_verified_at !== null,
+            'phone' => $user->phone, 'company' => $user->company, 'locale' => config("tools.$code.visitor_locale") ? $locale : app()->getLocale(), 'admin' => $user->role === 'admin',
+        ];
+    }
+
+    // ------------------------------------------------------------------ first setup
+
+    /**
+     * Asks the tool what it needs to know before this customer can start. The page for it is here, the same for every tool.
+     *
+     * @return array{ready: bool, member?: bool, fields?: list<array<string, mixed>>}|null null when the tool has no setup to show here
+     *
+     * @throws Throwable when the tool does not answer
+     */
+    public function setup(string $code, User $user): ?array
+    {
+        $response = $this->send($code, 'site/setup', $this->person($code, $user), 8);
+
+        return $response->status() === 404 ? null : $this->answer($response);
+    }
+
+    /**
+     * @param  array<string, mixed>  $answers
+     * @return array<string, list<string>> what the tool did not accept, by answer; empty when it is done
+     *
+     * @throws Throwable when the tool does not answer
+     */
+    public function saveSetup(string $code, User $user, array $answers): array
+    {
+        // A tool may prepare its first page now, such as finding the matching tenders.
+        $response = $this->send($code, 'site/setup/save', $this->person($code, $user) + ['answers' => $answers], 40);
+        if ($response->status() === 422) {
+            return $response->json('errors') ?: throw new RuntimeException('The tool refused the setup without a reason.');
+        }
+        $this->answer($response);
+
+        return [];
+    }
+
+    /** @return array<string, mixed> */
+    protected function person(string $code, User $user): array
+    {
+        return ['user' => $this->account($code, $user, app()->getLocale()), 'access' => $this->access($code, $user), 'locale' => app()->getLocale()];
     }
 
     // ------------------------------------------------------------------ access
@@ -186,7 +238,14 @@ class OnlineTools
         if (! $this->ready($code)) {
             throw new RuntimeException('The shared secret of this tool is not set.');
         }
-        $answer = $this->send($code, $path, $data, $seconds)->throw()->json();
+
+        return $this->answer($this->send($code, $path, $data, $seconds));
+    }
+
+    /** @return array<string, mixed> */
+    protected function answer(Response $response): array
+    {
+        $answer = $response->throw()->json();
 
         return is_array($answer) ? $answer : throw new RuntimeException('The tool gave an unreadable answer.');
     }

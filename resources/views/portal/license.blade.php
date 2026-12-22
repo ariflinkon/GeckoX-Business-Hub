@@ -8,7 +8,7 @@
 @section('actions')
     <div class="flex flex-wrap items-center gap-2">
         @include('portal._badge', ['license' => $license])
-        @if($tool)<a href="{{ \App\Services\OnlineTools::url($license->product_code, 'dashboard') }}" class="btn btn-dark btn-sm">{{ \App\Services\OnlineTools::text($license->product_code, 'open_tool') }} →</a>@endif
+        @if($tool)<a href="{{ \App\Services\OnlineTools::openUrl($license->product_code) }}" class="btn btn-dark btn-sm">{{ \App\Services\OnlineTools::text($license->product_code, 'open_tool') }} →</a>@endif
         @if($license->download_url)<a href="{{ $license->download_url }}" class="btn btn-ghost btn-sm" rel="noopener" target="_blank"><x-site.icon name="arrow-down-tray" class="h-4 w-4" />{{ __('portal.download') }}</a>@endif
         @if($license->renewable())
             <a href="#renew" class="btn btn-primary btn-sm">{{ __('portal.renew') }}</a>

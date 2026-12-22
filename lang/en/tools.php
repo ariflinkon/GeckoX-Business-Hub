@@ -1,23 +1,52 @@
 <?php
 
-/** Texts of the shared pages (product, order, portal) for each online tool, by product code. Read with OnlineTools::text(). */
+/**
+ * Texts of the shared pages (product, order, portal, first setup) for the online tools. Read with OnlineTools::text():
+ * a tool's own words under its product code win over the ones in `shared`.
+ */
 return [
-    'geckox-tender' => [
-        'open_tool' => 'Open the tool',
-        'try_free' => 'Try free for 7 days',
-        'trial_title' => 'Try it free for 7 days first',
-        'trial_text' => 'Everything in the Pro package. No payment, and nothing is charged when the 7 days end.',
-        'once' => 'Every package is a one-time payment. It never renews by itself.',
-        'in_browser' => 'Nothing to install. It opens in your browser with your geckox.net account.',
-        'upgrade_lead' => 'Pick a package. Your company, saved tenders and notes stay as they are.',
-    ],
-    'geckox-sitelog' => [
-        'open_tool' => 'Open Site Log',
+    'shared' => [
+        'open_tool' => 'Open the app',
         'try_free' => 'Try free for 7 days',
         'trial_title' => 'Try it free for 7 days first',
         'trial_text' => 'Everything in the Pro package. No payment, and nothing is charged when the 7 days end.',
         'once' => 'Every package is a one-time payment. It never renews by itself.',
         'in_browser' => 'Nothing to install. It opens in the browser of your phone or computer with your geckox.net account.',
+        'upgrade_lead' => 'Pick a package. Everything you saved stays as it is.',
+    ],
+    'geckox-tender' => [
+        'upgrade_lead' => 'Pick a package. Your company, saved tenders and notes stay as they are.',
+    ],
+    'geckox-sitelog' => [
         'upgrade_lead' => 'Pick a package. Your projects, logs, photos and reports stay as they are.',
+    ],
+
+    // The one page that opens every tool for the first time.
+    'setup' => [
+        'steps' => ['account' => 'Account', 'plan' => 'Package', 'setup' => 'Setup', 'open' => 'Start'],
+        'step_done' => 'done',
+        'title' => 'Set up :name',
+        'lead' => 'It takes a minute, and only once. You can change everything later inside the app.',
+        'company' => 'Company name',
+        'company_hint' => 'No company? Write your own name.',
+        'go' => 'Save and start',
+        'going' => 'Preparing…',
+        'plan' => 'Package',
+        'until' => 'Valid until',
+        'account' => 'Account',
+        'search' => 'Search',
+        'all' => 'Choose all',
+        'none' => 'Clear all',
+        'chosen' => ' chosen',
+        'member' => 'Just open my team’s company for now',
+        'not_saved' => 'We could not be sure it was saved. Please try again.',
+        'no_plan_title' => 'Choose a package first',
+        'no_plan_text' => 'To open :name you need a running package or a free trial.',
+        'no_plan_go' => 'See the packages',
+        'invited' => 'If somebody invited you to a team, open the link they sent. You need no package.',
+        'silent_title' => 'The app is not answering right now',
+        'silent_text' => 'Please try again in a moment. Your package and your data are safe.',
+        'again' => 'Try again',
+        'support' => 'Write to support',
     ],
 ];

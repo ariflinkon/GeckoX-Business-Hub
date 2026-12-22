@@ -184,6 +184,14 @@
     .pt-key { display: flex; align-items: center; gap: .5rem; border: 1px dashed color-mix(in oklab, var(--gx-primary) 45%, var(--gx-line)); background: color-mix(in oklab, var(--gx-accent) 8%, var(--gx-surface)); border-radius: var(--gx-radius); padding: .7rem .9rem; }
     .pt-meter { height: .45rem; border-radius: 999px; background: var(--gx-line); overflow: hidden; }
     .pt-meter > span { display: block; height: 100%; border-radius: inherit; background: var(--gx-primary); }
+    /* One answer to choose, in the first setup of an online tool */
+    .pt-choice { position: relative; display: inline-flex; min-height: 2.75rem; cursor: pointer; align-items: center; gap: .4rem; border: 1px solid var(--gx-line); border-radius: 999px; padding: .4rem 1rem; font-size: var(--text-sm); font-weight: 500; transition: background .15s, border-color .15s; }
+    .pt-choice[hidden] { display: none; }
+    .pt-choice svg { display: none; }
+    .pt-choice:hover { border-color: var(--gx-primary); }
+    .pt-choice:has(:checked) { border-color: var(--gx-primary); background: var(--gx-primary); color: var(--gx-primary-ink); }
+    .pt-choice:has(:checked) svg { display: block; }
+    .pt-choice:has(:focus-visible) { outline: 3px solid var(--gx-primary); outline-offset: 2px; }
 }
 
 /* Mobile menu sheet: level 1 slides aside when a section opens; items rise in when the sheet opens */

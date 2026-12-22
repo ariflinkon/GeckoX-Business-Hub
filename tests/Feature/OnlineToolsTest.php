@@ -62,7 +62,7 @@ class OnlineToolsTest extends TestCase
         $trial = $product->activePlans()->where('is_trial', true)->sole();
 
         $this->get('/tenders?lang=bn')->assertOk()->assertSee('টেন্ডার ম্যাচ ইঞ্জিন')->assertSee('৭ দিন ফ্রি চালান')
-            ->assertSee(route('checkout.show', $trial), false)->assertSee('৳৪,৭৯০')->assertSee('উদাহরণ')->assertSee('https://geckox.test/tender/dashboard', false)
+            ->assertSee(route('checkout.show', $trial), false)->assertSee('৳৪,৭৯০')->assertSee('উদাহরণ')->assertSee('/tools/'.self::TOOL.'/start', false)
             ->assertSee('চূড়ান্ত যোগ্যতা নির্ধারণ করে ক্রয়কারী প্রতিষ্ঠান')->assertDontSee('data-period="one_time"', false);
         $this->get('/products?lang=en')->assertOk()->assertViewHas('products', fn ($products) => $products->contains('slug', 'tenders'));
         $this->get('/tools?lang=en')->assertOk()->assertViewHas('products', fn ($products) => $products->isEmpty());
@@ -107,6 +107,54 @@ class OnlineToolsTest extends TestCase
         $this->call_tool_api($path, ['code' => $query['code']])->assertOk()->assertJsonPath('user.id', $user->id)->assertJsonPath('user.email_verified', false)
             ->assertJsonPath('area', 'app')->assertJsonPath('access.plan', 'pro')->assertJsonPath('access.trial', true)->assertJsonPath('access.active', true);
         $this->call_tool_api($path, ['code' => $query['code']])->assertStatus(422);
+    }
+
+    /** @return array<string, mixed> */
+    private function setupAnswer(array $extra = []): array
+    {
+        return $extra + ['ready' => false, 'member' => false, 'fields' => [
+            ['name' => 'project', 'type' => 'text', 'label' => 'First project', 'max' => 200],
+            ['name' => 'districts', 'type' => 'choices', 'label' => 'Which districts?', 'options' => [['value' => 'dhaka', 'label' => 'Dhaka'], ['value' => 'bogura', 'label' => '<b>Bogura</b>', 'find' => 'Bogra']]],
+        ]];
+    }
+
+    public function test_every_tool_opens_through_the_same_setup_page(): void
+    {
+        // The array session of the tests loses error messages when they are kept as JSON. Real sessions keep them (tools/stack-test.sh of Site Log).
+        config(['session.serialization' => 'php']);
+        $start = '/tools/'.self::TOOL.'/start';
+        $this->get($start)->assertRedirect(route('login'));
+        $user = $this->customer(['company' => null]);
+        $this->licence($user, 'LIC-T1', 'trial', 'pro', now()->addDays(4));
+        Http::fake(['geckox.test/tender/site/setup' => Http::response($this->setupAnswer()), 'geckox.test/tender/site/setup/save' => Http::sequence()->push(['errors' => ['answers.districts' => ['Choose a district.']]], 422)->pushStatus(500)->push(['ok' => true])]);
+        $this->actingAs($user)->get("$start?lang=en")->assertOk()->assertSee('Set up Tender Match Engine')->assertSee('First project')->assertSee('&lt;b&gt;Bogura', false)->assertSee('name="answers[districts][]"', false)->assertDontSee('my team');
+        Http::assertSent(fn ($r) => $r['user']['id'] === $user->id && $r['access']['plan'] === 'pro' && $r['locale'] === 'en'
+            && $r->header('X-GX-Signature')[0] === OnlineTools::signature('tool-secret', 'site-to-tool', '/site/setup', $r->header('X-GX-Timestamp')[0], $r->body()));
+
+        $this->post($start, ['answers' => ['project' => 'Tower']])->assertSessionHasErrors('answers.company');
+        $answers = ['company' => 'Nirman Traders', 'project' => 'Tower', 'districts' => ['bogura']];
+        $this->post($start, ['answers' => $answers])->assertRedirect($start)->assertSessionHasErrors('answers.districts');
+        $this->get($start)->assertSee('Choose a district.')->assertSee('value="Nirman Traders"', false);
+        $this->post($start, ['answers' => $answers])->assertRedirect($start)->assertSessionHasErrors('tool');
+        $this->assertNull($user->fresh()->company);
+        $this->post($start, ['answers' => $answers])->assertRedirect("https://geckox.test/tender/login?as={$user->id}");
+        $this->assertSame('Nirman Traders', $user->fresh()->company);
+        Http::assertSent(fn ($r) => str_ends_with($r->url(), '/setup/save') && $r['answers'] === $answers);
+    }
+
+    public function test_opening_goes_straight_in_when_there_is_nothing_to_set_up(): void
+    {
+        $user = $this->customer();
+        Http::fake(['geckox.test/tender/site/setup' => Http::sequence()->push(['ready' => true])->pushStatus(404)->push($this->setupAnswer())->pushStatus(500)->push($this->setupAnswer(['member' => true]))]);
+        $open = fn () => $this->actingAs($user)->get('/tools/'.self::TOOL.'/start?lang=en');
+        $open()->assertRedirect("https://geckox.test/tender/login?as={$user->id}");
+        $open()->assertRedirect("https://geckox.test/tender/login?as={$user->id}");   // a tool from before the shared setup
+        $open()->assertOk()->assertSee('Choose a package first')->assertDontSee('First project');
+        $open()->assertStatus(503)->assertSee('The app is not answering');
+        $this->licence($user, 'LIC-P1', 'subscription', 'pro', now()->addMonth());
+        $open()->assertOk()->assertSee('First project')->assertSee('my team');
+        config(['tools.'.self::TOOL.'.secret' => null]);
+        $open()->assertNotFound();
     }
 
     public function test_only_an_administrator_opens_the_tool_admin(): void
@@ -163,8 +211,8 @@ class OnlineToolsTest extends TestCase
 
         Http::assertSent(fn ($r) => $r['items'][0]['product'] === self::TOOL && $r['items'][0]['plan'] === 'pro' && $r['items'][0]['trial'] === true && $r['items'][0]['start_now'] === true && $r['items'][0]['hosting'] === 'cloud');
         $this->assertSame('completed', $order->refresh()->status, (string) $order->license_error);
-        $this->actingAs($user)->get(route('orders.show', 'GX-TT1'))->assertOk()->assertSee('https://geckox.test/tender/dashboard', false)->assertDontSee('GXT-GXTM-AAAA-72ER');
-        $this->get('/account')->assertOk()->assertSee('https://geckox.test/tender/dashboard', false);
+        $this->actingAs($user)->get(route('orders.show', 'GX-TT1'))->assertOk()->assertSee('/tools/'.self::TOOL.'/start', false)->assertDontSee('GXT-GXTM-AAAA-72ER');
+        $this->get('/account')->assertOk()->assertSee('/tools/'.self::TOOL.'/start', false);
         $this->get('/account/licenses/LIC-NEW1')->assertOk()->assertDontSee('GXT-GXTM-AAAA-72ER')->assertSee('id="upgrade"', false);
         $this->get('/tools/'.self::TOOL.'/plans')->assertRedirect(route('portal.license', 'LIC-NEW1').'#upgrade');
     }

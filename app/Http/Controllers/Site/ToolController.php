@@ -5,13 +5,76 @@ namespace App\Http\Controllers\Site;
 use App\Http\Controllers\Controller;
 use App\Models\License;
 use App\Models\Product;
+use App\Models\User;
 use App\Services\OnlineTools;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
+use Throwable;
 
-/** Opens an online tool with the website account, and sends the tool's "renew" links to the right place. */
+/** Opens every online tool the same way: sign in, a package, one short setup, and into the tool. See docs/online-tools.md. */
 class ToolController extends Controller
 {
+    /** Every "Open" button. Somebody who has not set the tool up yet does that here first. */
+    public function start(Request $request, string $tool, OnlineTools $tools)
+    {
+        abort_unless($tools->ready($tool), 404);
+        $user = $request->user();
+        try {
+            $setup = $tools->setup($tool, $user);
+        } catch (Throwable $e) {
+            Log::warning("Online tool $tool did not answer the setup question: ".$e->getMessage());
+
+            return response()->view('portal.tool-start', $this->page($tool, 'silent'), 503);
+        }
+        if ($setup === null || ($setup['ready'] ?? false)) {
+            return $this->enter($tool, $user);
+        }
+        $access = $tools->access($tool, $user);
+        $state = in_array($access['status'] ?? null, ['active', 'grace'], true) ? 'setup' : 'no_plan';
+
+        return view('portal.tool-start', $this->page($tool, $state) + ['access' => $access, 'member' => $setup['member'] ?? false, 'fields' => $setup['fields'] ?? []]);
+    }
+
+    public function storeSetup(Request $request, string $tool, OnlineTools $tools)
+    {
+        abort_unless($tools->ready($tool), 404);
+        $user = $request->user();
+        $request->validate(['answers' => 'required|array|max:30', 'answers.company' => 'required|string|max:160'], [], ['answers.company' => __('tools.setup.company')]);
+        // The tool checks its own fields.
+        $answers = $request->input('answers');
+        try {
+            $errors = $tools->saveSetup($tool, $user, $answers);
+        } catch (Throwable $e) {
+            Log::warning("Online tool $tool did not take the setup: ".$e->getMessage());
+
+            // It may have been saved all the same. The first page asks the tool again and goes on if so.
+            return redirect()->route('tools.start', $tool)->withInput()->withErrors(['tool' => __('tools.setup.not_saved')]);
+        }
+        if ($errors !== []) {
+            return redirect()->route('tools.start', $tool)->withInput()->withErrors($errors);
+        }
+        if (blank($user->company)) {
+            $user->update(['company' => $answers['company']]);
+        }
+
+        return $this->enter($tool, $user);
+    }
+
+    /** The tool signs the visitor in again when somebody else is still signed in there. */
+    protected function enter(string $tool, User $user)
+    {
+        return redirect()->away(OnlineTools::url($tool, 'login').'?as='.$user->id)->withHeaders(['Cache-Control' => 'no-store']);
+    }
+
+    /** @return array<string, mixed> */
+    protected function page(string $tool, string $state): array
+    {
+        $product = Product::where('license_product_code', $tool)->first();
+
+        return ['tool' => $tool, 'state' => $state, 'product' => $product, 'name' => $product?->tr('name') ?? $tool];
+    }
+
     /** The tool sent this visitor to sign in. They go back with a one-time code. */
     public function open(Request $request, string $tool, OnlineTools $tools)
     {

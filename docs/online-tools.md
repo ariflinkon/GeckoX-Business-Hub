@@ -8,9 +8,37 @@ A tool can be a separate app on GeckoX's cloud. Customers use their geckox.net a
 2. Here: an entry in `config/tools.php` under the same product code, and a product with that license code: in **Cloud software** with its niche (Admin, Catalog, Product niches) for a full product, in **Online tools** for a small one. The trial plan has `is_trial` and price 0.
 3. A shared secret in both `.env` files (here `TENDER_TOOL_SECRET`). Without it the sign-in, the preview and the admin link stay off.
 
-4. The words on the shared pages (open, try free, trial, how it is delivered, upgrade): an entry under the product code in `lang/bn/tools.php` and `lang/en/tools.php`, read with `OnlineTools::text()`.
+4. The words on the shared pages (open, try free, trial, how it is delivered, upgrade) are the same for every tool: `shared` in `lang/bn/tools.php` and `lang/en/tools.php`. Add an entry under the product code only for what must differ. Read them with `OnlineTools::text()`.
+5. In the tool: the two setup calls and the `/login` rules under **Opening a tool** below. Do not build a first page of its own.
 
 The product page address must not be the folder the tool is served from: `public_html/tender` hides anything at `/tender`, so the product is at `/tenders`.
+
+## Opening a tool
+
+Every tool opens the same way, and the page for the first setup is here, not in the tool. Every "Open" button leads to `GET /tools/{code}/start` (`OnlineTools::openUrl()`):
+
+1. The customer signs in, if needed.
+2. This website asks the tool: `POST {tool}/site/setup`.
+3. Set up already: on to `{tool}/login?as={user id}`. No running package: a page that leads to the packages. Otherwise the setup page: the company name, filled in from the account, and then what the tool asks for.
+4. The answers go to `POST {tool}/site/setup/save`, and the customer goes on to `{tool}/login?as={user id}`.
+
+Both calls are signed (below) and carry `user` and `access` as in the answer of `session`, and `locale` (`bn` or `en`), the language for labels and errors.
+
+`site/setup` answers `{"ready": true}`, or `{"ready": false, "member": false, "fields": […]}`. `ready` is true when the customer owns a company there, or is in somebody else's and has bought nothing. `member` is true when they are in somebody else's company, so the page offers to open that one. Ask for as little as the first useful page needs, three fields at most. A field:
+
+| Key | Meaning |
+|---|---|
+| `name`, `label` | required; `company` is taken |
+| `type` | `text`, `choice` (one of `options`) or `choices` (one or more; above 20 options it gets a search and "choose all") |
+| `hint`, `value`, `max` | optional: help text, first answer, longest text |
+| `options` | list of `{"value", "label", "find"}`; `find` is optional extra text for the search |
+
+`site/setup/save` also has `answers` (`company` and the fields). It creates the company and answers `{"ok": true}`, also when the company was there already, so sending twice does no harm. It has 40 seconds. A wrong answer is `422 {"errors": {"answers.project": ["…"]}}`. A tool that answers `site/setup` with 404 is opened straight away.
+
+The tool's part:
+
+- `GET /login?as=…`: when somebody else is still signed in there, sign them out and start the sign-in again.
+- Somebody without a company goes to `GET /tools/{code}/start` here. The page they asked for stays in the tool's session, and `/login` leads back to it.
 
 ## Sign-in
 

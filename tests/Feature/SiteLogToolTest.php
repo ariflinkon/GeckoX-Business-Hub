@@ -126,9 +126,9 @@ class SiteLogToolTest extends TestCase
         $this->assertSame(9, $product->activePlans()->where('is_trial', false)->count());
         $trial = $product->activePlans()->where('is_trial', true)->sole();
         $this->assertSame('pro', $trial->license_plan);
-        $this->get('/construction-daily-log?lang=bn')->assertOk()->assertSee('জেকোএক্স সাইট লগ')->assertSee('উদাহরণ')->assertSee('সাইট লগ খুলুন')->assertSee('উল্লেখ নেই')
-            ->assertSee(route('checkout.show', $trial), false)->assertSee('https://geckox.test/sitelog/dashboard', false)->assertDontSee('টেন্ডার ম্যাচ ইঞ্জিন চালান');
-        $this->get('/construction-daily-log?lang=en')->assertOk()->assertSee('Open Site Log')->assertSee('Everything in the Pro package')->assertSee('made up')->assertDontSee('tools.geckox');
+        $this->get('/construction-daily-log?lang=bn')->assertOk()->assertSee('জেকোএক্স সাইট লগ')->assertSee('উদাহরণ')->assertSee('অ্যাপ খুলুন')->assertSee('উল্লেখ নেই')
+            ->assertSee(route('checkout.show', $trial), false)->assertSee('/tools/'.self::TOOL.'/start', false)->assertDontSee('টেন্ডার ম্যাচ ইঞ্জিন চালান');
+        $this->get('/construction-daily-log?lang=en')->assertOk()->assertSee('Open the app')->assertSee('Everything in the Pro package')->assertSee('made up')->assertDontSee('tools.geckox');
         // Under Products as cloud software, and no promise of an AI that no package has.
         Menu::flush();
         $this->get('/products?lang=en')->assertOk()->assertSee('GeckoX Site Log')->assertSee('GeckoX cloud');
