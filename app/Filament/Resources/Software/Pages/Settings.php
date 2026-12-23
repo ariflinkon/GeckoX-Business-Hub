@@ -82,6 +82,9 @@ class Settings extends ProjectPage
         if ($this->isRent()) {
             return $schema->statePath('data')->components(RentSettingsForm::components());
         }
+        if ($this->isJewel()) {
+            return $schema->statePath('data')->components(JewelSettingsForm::components());
+        }
 
         return $schema->statePath('data')->components([
             Section::make('AI')->schema([
@@ -137,7 +140,7 @@ class Settings extends ProjectPage
     protected function getHeaderActions(): array
     {
         return [
-            Action::make('test')->label('Test the connection')->icon('heroicon-o-signal')->color('gray')->visible(fn () => $this->data !== null && ! $this->isRent())->modalDescription('Asks the provider one very small question with the saved settings.')
+            Action::make('test')->label('Test the connection')->icon('heroicon-o-signal')->color('gray')->visible(fn () => $this->data !== null && ! $this->isRent() && ! $this->isJewel())->modalDescription('Asks the provider one very small question with the saved settings.')
                 ->schema([Select::make('step')->options(self::STEPS)->default('extract')->required()->selectablePlaceholder(false), self::reason()])->modalWidth('md')
                 ->action(fn (array $data) => $this->test($data['step'], $data['reason'])),
             Action::make('save')->label('Save changes')->icon('heroicon-o-check')->visible(fn () => $this->data !== null)
@@ -156,9 +159,23 @@ class Settings extends ProjectPage
         return config("tools.{$this->code()}.settings_form") === 'rent';
     }
 
+    /** Jewellery Shop Manager: messages, the assistant and the legal lock. */
+    protected function isJewel(): bool
+    {
+        return config("tools.{$this->code()}.settings_form") === 'jewel';
+    }
+
     public function save(string $reason): void
     {
         $values = $this->form->getState();
+        if ($this->isJewel()) {
+            $answer = $this->tell('settings/save', ['settings' => JewelSettingsForm::values($values)], $reason, null, 'Saved');
+            if ($answer !== null) {
+                $this->show($answer);
+            }
+
+            return;
+        }
         if ($this->isRent()) {
             $answer = $this->tell('settings/save', ['settings' => RentSettingsForm::values($values)], $reason, null, 'Saved');
             if ($answer !== null) {
@@ -208,6 +225,11 @@ class Settings extends ProjectPage
         $values = $answer['settings'];
         if ($this->isRent()) {
             $this->form->fill($values + RentSettingsForm::limits());
+
+            return;
+        }
+        if ($this->isJewel()) {
+            $this->form->fill(array_diff_key($values, ['rules' => 1]));
 
             return;
         }

@@ -42,6 +42,14 @@ class Customers extends ProjectPage implements HasTable
     #[Locked]
     public ?array $support = null;
 
+    /** What a tool without AI counts for each customer. @return array<string, string> */
+    protected function counted(): array
+    {
+        return match (config("tools.{$this->code()}.settings_form")) {
+            'rent' => ['units' => 'Units'], 'jewel' => ['items' => 'Pieces', 'staff' => 'Staff', 'branches' => 'Branches'], default => [],
+        };
+    }
+
     public function table(Table $table): Table
     {
         if ($this->answers('companies')) {
@@ -70,7 +78,8 @@ class Customers extends ProjectPage implements HasTable
                 TextColumn::make('ends_at')->label('Ends')->date('d M Y', 'Asia/Dhaka')->placeholder('—'),
                 TextColumn::make('ai')->label('AI logs')->state(fn (array $record) => self::usage($record['usage']['ai_logs']))->color(fn (array $record) => self::tone($record['usage']['ai_logs']))->visible(fn () => $this->answers('ai-log')),
                 TextColumn::make('voice')->label('Voice min')->state(fn (array $record) => self::usage($record['usage']['voice_minutes']))->color(fn (array $record) => self::tone($record['usage']['voice_minutes']))->visible(fn () => $this->answers('ai-log')),
-                TextColumn::make('units')->state(fn (array $record) => self::usage($record['usage']['units']))->color(fn (array $record) => self::tone($record['usage']['units']))->hidden(fn () => $this->answers('ai-log')),
+                ...array_map(fn (string $what, string $label) => TextColumn::make($what)->label($label)->state(fn (array $record) => self::usage($record['usage'][$what]))->color(fn (array $record) => self::tone($record['usage'][$what])),
+                    array_keys($this->counted()), $this->counted()),
                 TextColumn::make('storage')->label('Storage MB')->state(fn (array $record) => self::usage($record['usage']['storage_mb']))->color(fn (array $record) => self::tone($record['usage']['storage_mb'])),
                 TextColumn::make('last_active_at')->label('Last active')->since()->placeholder('Never'),
             ])

@@ -115,3 +115,11 @@ The product itself is listed under Products as cloud software. Settings holds th
 ## Administration of GeckoX Landlord & Rent Manager
 
 Catalog, the product: Overview (the tool sends its own cards), Customers (package, units and last use, never a tenant) and Settings (rent rules by area, tax figures, message limits, the reading assistant). Changes work as above. The rules and tax figures are kept in the tool with the date they start; the message limits are kept here in the settings group `tools`.
+
+## Administration of GeckoX Jewellery Shop Manager
+
+Catalog, the product: Overview (the tool sends its own cards), Customers (package, pieces, staff, branches and last use, never a customer, price or weight of a shop), **Rates**, **Rules** and Settings (messages, the assistant, the legal lock). Changes work as above.
+
+- **Rates** (`App\Filament\Resources\Software\Pages\GoldRates`) is the rate desk. A notice of BAJUS is entered once, with the price of a gram, its start time in Dhaka and its source. The form shows the change against the last rate, and every shop has the notice within a minute. A notice is never changed, only cancelled and entered again. It calls `site/admin/rates`, `rates/save` and `rates/cancel`.
+- **Rules** (`GoldRules`) are VAT, the minimum making charge and the deductions for old gold, each with a start and a source. A change is a new rule. "Confirm" takes away the mark "check this" that shops see beside a rule from the press.
+- **The legal lock** in Settings belongs to the pledge ledger and the gold saving scheme. It needs the name of a lawyer and the date of a written opinion. Leave it closed without one.
