@@ -72,6 +72,8 @@ class Settings extends ProjectPage
                 'Last sync with the License Panel' => $product->license_synced_at?->diffForHumans() ?? 'Never',
             ],
             'admin' => app(OnlineTools::class)->ready($code) && filled(config("tools.$code.admin_page")) ? OnlineTools::url($code, config("tools.$code.admin_page")) : null,
+            'packages' => SoftwareResource::getUrl('edit', ['record' => $product]),
+            'prices' => app(OnlineTools::class)->ready($code) && filled(config("tools.$code.prices_page")) ? OnlineTools::url($code, config("tools.$code.prices_page")) : null,
         ];
     }
 

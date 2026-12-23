@@ -20,6 +20,9 @@ return [
     'geckox-sitelog' => [
         'upgrade_lead' => 'একটি প্যাকেজ বেছে নিন। আপনার প্রজেক্ট, লগ, ছবি ও রিপোর্ট যেমন আছে তেমনই থাকবে।',
     ],
+    'geckox-estimate' => [
+        'upgrade_lead' => 'একটি প্যাকেজ বেছে নিন। আপনার এস্টিমেট, দর ও লিংক যেমন আছে তেমনই থাকবে।',
+    ],
 
     // The one page that opens every tool for the first time.
     'setup' => [
