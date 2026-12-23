@@ -2,9 +2,11 @@
 
 namespace Tests\Feature;
 
+use App\Filament\Resources\Software\SoftwareResource;
 use App\Models\Plan;
 use App\Models\Product;
 use App\Models\ProductCategory;
+use App\Models\User;
 use App\Support\Menu;
 use App\Support\ProductMenu;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -65,6 +67,16 @@ class EstimateToolTest extends TestCase
     {
         $example = (string) file_get_contents(base_path('.env.example'));
         $this->assertStringContainsString('ESTIMATE_TOOL_SECRET=', $example);
-        $this->assertSame(['push' => true, 'visitor_locale' => true, 'paid_ends_trial' => true], array_diff_key(config('tools.'.self::TOOL), ['url' => 1, 'secret' => 1]));
+        $this->assertSame(['prices_page' => 'admin/rates', 'push' => true, 'visitor_locale' => true, 'paid_ends_trial' => true], array_diff_key(config('tools.'.self::TOOL), ['url' => 1, 'secret' => 1]));
+    }
+
+    /** The page in the admin panel that leads to both kinds of prices. */
+    public function test_administrator_finds_package_and_market_prices(): void
+    {
+        config(['tools.'.self::TOOL.'.secret' => str_repeat('s', 40)]);
+        $product = Product::where('license_product_code', self::TOOL)->sole();
+        $this->actingAs(User::factory()->create(['role' => 'admin']));
+        $this->get(SoftwareResource::getUrl('settings', ['record' => $product]))->assertOk()
+            ->assertSee(SoftwareResource::getUrl('edit', ['record' => $product]), false)->assertSee('/estimate/admin/rates', false);
     }
 }

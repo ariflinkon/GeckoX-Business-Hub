@@ -30,6 +30,8 @@ return [
     'geckox-estimate' => [
         'url' => env('ESTIMATE_URL', 'https://geckox.net/estimate'),
         'secret' => env('ESTIMATE_TOOL_SECRET'),
+        // Where an administrator publishes the market prices all its customers start from.
+        'prices_page' => 'admin/rates',
         'push' => true,
         'visitor_locale' => true,
         'paid_ends_trial' => true,
