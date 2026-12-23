@@ -20,7 +20,7 @@ class ProductBlocks extends PageBlocks
     {
         return [
             self::problemSolution(), self::productFeatures(), self::gallery(), self::productPricing(), self::checkout(),
-            self::guarantee(), self::productFaq(), self::tenderList(), self::tenderSample(), self::sitelogSample(),
+            self::guarantee(), self::productFaq(), self::tenderList(), self::tenderSample(), self::sitelogSample(), self::rentSample(),
             // General blocks that fit a sales page
             self::stats(), self::features(), self::compare(), self::mediaText(), self::steps(), self::testimonials(), self::logos(),
             self::faq(), self::richText(), self::leadForm(), self::html(),
@@ -101,6 +101,13 @@ class ProductBlocks extends PageBlocks
     {
         return Block::make('sitelog_sample')->label('Site Log: example report')->icon('heroicon-o-document-text')->schema([
             Placeholder::make('note')->hiddenLabel()->content('A made-up report, always marked as an example.'),
+        ]);
+    }
+
+    public static function rentSample(): Block
+    {
+        return Block::make('rent_sample')->label('Landlord & Rent: example month')->icon('heroicon-o-home-modern')->schema([
+            Placeholder::make('note')->hiddenLabel()->content('A made-up bill, caretaker\'s cash and receipt, always marked as an example.'),
         ]);
     }
 

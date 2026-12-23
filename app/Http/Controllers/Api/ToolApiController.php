@@ -10,9 +10,12 @@ use App\Services\LicenseSync;
 use App\Services\OnlineTools;
 use App\Services\StoreApi;
 use App\Services\StoreApiException;
+use App\Services\ToolMessages;
 use Closure;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 
 /** Signed calls from an online tool: swap a sign-in code for the account, re-read a customer's access, app devices and releases. */
 class ToolApiController extends Controller
@@ -61,6 +64,33 @@ class ToolApiController extends Controller
         $releases = AppRelease::query()->published()->where('product_code', $tool)->where('channel', 'stable')->orderByDesc('build')->get()->unique('platform');
 
         return response()->json(['ok' => true, 'releases' => (object) $releases->mapWithKeys(fn (AppRelease $r) => [$r->platform => $r->summary()])->all()]);
+    }
+
+    /** Bills, receipts and reminders of the tool's customers, through this website's phones, WhatsApp numbers and mail. */
+    public function messages(Request $request, string $tool, OnlineTools $tools, ToolMessages $messages): JsonResponse
+    {
+        abort_unless($tools->verify($tool, $request) && config("tools.$tool.messages"), 401);
+        $data = Validator::make($request->json()->all(), [
+            'user' => ['required', 'integer'], 'license' => ['required', 'string', 'max:40'], 'messages' => ['required', 'array', 'list', 'min:1', 'max:'.ToolMessages::MOST],
+            'messages.*.id' => ['required', 'uuid', 'distinct:ignore_case'], 'messages.*.channel' => ['required', Rule::in(ToolMessages::CHANNELS)], 'messages.*.to' => ['required', 'string', 'max:190'],
+            'messages.*.subject' => ['nullable', 'string', 'max:150'], 'messages.*.body' => ['required', 'string', 'max:1500'],
+        ])->validate();
+        $user = User::find($data['user']);
+        $license = $user === null ? null : $messages->license($tool, $user, $data['license']);
+        if ($license === null) {
+            return response()->json(['ok' => false, 'error' => ['code' => 'NOT_FOUND', 'message' => 'No running licence of this customer.']], 404);
+        }
+
+        return response()->json(['ok' => true, 'messages' => $messages->send($tool, $user, $license, $data['messages'])]);
+    }
+
+    public function messageStatus(Request $request, string $tool, OnlineTools $tools, ToolMessages $messages): JsonResponse
+    {
+        abort_unless($tools->verify($tool, $request) && config("tools.$tool.messages"), 401);
+        $data = Validator::make($request->json()->all(), ['user' => ['required', 'integer'], 'ids' => ['required', 'array', 'list', 'max:200'], 'ids.*' => ['uuid']])->validate();
+        $user = User::find($data['user']);
+
+        return response()->json(['ok' => true, 'messages' => $user === null ? [] : $messages->states($tool, $user, array_map(strtolower(...), $data['ids']))]);
     }
 
     /** Runs a License Panel call on a licence, after checking that it belongs to this customer and this tool. */

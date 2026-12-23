@@ -36,4 +36,16 @@ return [
         'visitor_locale' => true,
         'paid_ends_trial' => true,
     ],
+    'geckox-rent' => [
+        'url' => env('RENT_URL', 'https://geckox.net/rent'),
+        'secret' => env('RENT_TOOL_SECRET'),
+        'admin' => ['overview', 'customers', 'settings'],
+        // Which form Settings shows (App\Filament\Resources\Software\Pages\RentSettingsForm).
+        'settings_form' => 'rent',
+        'push' => true,
+        'visitor_locale' => true,
+        'paid_ends_trial' => true,
+        // May send its customers' bills, receipts and reminders through this website's SMS, WhatsApp and e-mail (App\Services\ToolMessages).
+        'messages' => true,
+    ],
 ];

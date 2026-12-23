@@ -1,0 +1,13 @@
+{
+ "overview": {"ok": true, "states": {"trial": 2, "active": 3, "grace": 0, "read_only": 1, "suspended": 0},
+  "facts": [["Units in use", "42", "in 6 companies", null], ["Bills this month", "40", "31 receipts", null], ["Newest backup", "none", "Cron ran: never", "danger"]],
+  "daily": {"columns": ["Bills", "Receipts", "Messages"], "rows": [["2026-12-23", 12, 7, 3]]}, "missing": ["BACKUP_KEY"], "alarms": []},
+ "customers": {"ok": true, "total": 1, "items": [{"id": "9d5c1c1e-0f6e-4f0b-9c39-0c7f3b1f0001", "name": "শাপলা ভিলা", "state": "active", "plan_name": "Pro", "ends_at": "2027-01-20T00:00:00Z", "license": "LIC-R1", "last_active_at": "2026-12-23T08:00:00Z", "suspended_reason": null, "delete_requested_at": null,
+  "owner": {"geckox_id": 1, "name": "Owner One", "email": "owner@example.com"}, "usage": {"units": {"used": 12, "limit": 30, "warn": false, "full": false}, "storage_mb": {"used": 4, "limit": 5120, "warn": false, "full": false}}}]},
+ "customer": {"ok": true, "id": "9d5c1c1e-0f6e-4f0b-9c39-0c7f3b1f0001", "name": "শাপলা ভিলা", "state": "active", "plan_name": "Pro", "ends_at": "2027-01-20T00:00:00Z", "checked_at": "2026-12-23T08:00:00Z", "created_at": "2026-12-20T08:00:00Z", "last_active_at": "2026-12-23T08:00:00Z",
+  "suspended_reason": null, "support_until": null, "delete_requested_at": null, "owner": {"geckox_id": 1, "name": "Owner One", "email": "owner@example.com"},
+  "usage": {"units": {"used": 12, "limit": 30, "warn": false, "full": false}, "staff": {"used": 1, "limit": 5, "warn": false, "full": false}, "storage_mb": {"used": 4, "limit": 5120, "warn": false, "full": false}, "messages": {"used": 9, "limit": 150, "warn": false, "full": false}}},
+ "settings": {"ok": true, "providers": {"gemini": {"key": "missing"}}, "settings": {"assist_on": false,
+  "rule_sets": [{"area": "dhaka-north", "name_bn": "ঢাকা উত্তর", "name_en": "Dhaka North", "from": "2026-01-20", "source_bn": "ঢাকা উত্তর সিটি করপোরেশনের নির্দেশিকা, ২০ জানুয়ারি ২০২৬", "source_en": "Dhaka North City Corporation guideline, 20 January 2026", "max_advance_months": 3, "raise_after_months": 24, "raise_month_from": 6, "raise_month_to": 7, "vacate_notice_months": 2, "due_day": 10, "monthly_receipt": true}],
+  "tax_rules": [{"from": "2026-07-01", "residential_percent": 25, "commercial_percent": 30, "bank_limit_taka": 25000}]}}
+}

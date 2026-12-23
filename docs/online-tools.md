@@ -1,6 +1,6 @@
 # Online tools
 
-A tool can be a separate app on GeckoX's cloud. Customers use their geckox.net account, buy on geckox.net, and the License Panel keeps the term. The first one is Tender Match Engine (`geckox-tender`, app in `ariflinkon/Tender-Match-Engine`, served at `/tender`). The second is GeckoX Site Log (`geckox-sitelog`, app in `ariflinkon/Construction-Daily-Log`, served at `/sitelog`, product page `/construction-daily-log`), which also has phone and desktop apps. Both of these are listed under **Products**, Cloud software; the **Tools** menu is for small tools. The first small tool there is Construction Estimate Pack (`geckox-estimate`, app in `ariflinkon/Construction-Estimate-Pack`, served at `/estimate`, product page `/construction-estimate`).
+A tool can be a separate app on GeckoX's cloud. Customers use their geckox.net account, buy on geckox.net, and the License Panel keeps the term. The first one is Tender Match Engine (`geckox-tender`, app in `ariflinkon/Tender-Match-Engine`, served at `/tender`). The second is GeckoX Site Log (`geckox-sitelog`, app in `ariflinkon/Construction-Daily-Log`, served at `/sitelog`, product page `/construction-daily-log`), which also has phone and desktop apps. Both of these are listed under **Products**, Cloud software; the **Tools** menu is for small tools. The first small tool there is Construction Estimate Pack (`geckox-estimate`, app in `ariflinkon/Construction-Estimate-Pack`, served at `/estimate`, product page `/construction-estimate`). GeckoX Landlord & Rent Manager (`geckox-rent`, app in `ariflinkon/Landlord-Rent-Manager`, served at `/rent`, product page `/landlord-rent-manager`) is again under Products.
 
 ## Adding a tool
 
@@ -81,6 +81,26 @@ A refusal keeps the panel's status and `error.code`, such as `PLATFORM_NOT_ALLOW
 
 Builds are published in Admin, Catalog, Site Log, App releases. The public address is `GET /downloads/{code}/{platform}`: the newest published build, from private storage or as a link to a store.
 
+## Messages through GeckoX
+
+Only for a tool with `'messages' => true` in `config/tools.php`. Its customers' bills, receipts and reminders go out through this website's own phones, WhatsApp numbers and mail service, as service notices. Tenants of a customer have no account here, so each text must begin with the name of the house or the owner. The tool must also work without this: the senders are few and may be off.
+
+`POST /api/tools/{code}/messages` with `user`, `license` and up to 50 `messages`:
+
+| Key | Meaning |
+|---|---|
+| `id` | UUID made by the tool. An id that was accepted is never sent again; the answer tells its state |
+| `channel` | `sms`, `whatsapp` or `email` |
+| `to` | phone number or e-mail address |
+| `subject` | e-mail only |
+| `body` | text, up to 1,500 letters |
+
+The licence must be running (or in its extra days) and belong to this customer and this tool, otherwise `404`. The answer lists each `id` with `state` and `reason`. `POST /api/tools/{code}/messages/status` with `user` and up to 200 `ids` gives the same list later; ids that this customer did not send are left out.
+
+`state` is `queued`, `sent`, `delivered`, `failed` or `refused`. A refused message was not sent and may be asked for again with the same id. Reasons: `BAD_ADDRESS`, `CHANNEL_OFF`, `OPTED_OUT` (the number replied STOP), `LICENSE_LIMIT`, `TOOL_LIMIT`, `NOT_ACCEPTED`, `ID_TAKEN`; for a failure `NOT_ON_WHATSAPP`, `NOT_SENT`, `MAIL`, `UNCERTAIN` or `REMOVED`.
+
+Limits per day, changed in Admin, Catalog, the product, Settings: 100 for one licence, and for the whole tool half of what the active phones or numbers may send, so order and renewal notices always have room. E-mail has its own number (300). `geckox:tool-mail` sends waiting e-mails every minute and empties their text afterwards.
+
 ## Push to the tool
 
 With `'push' => true`, this website calls `POST {tool}/site/access-changed` with `{"user": 12}` after a License Panel event or an order changed a licence. It waits 3 seconds and ignores a failure, because the tool also asks by itself every 15 minutes. The tool should only note that its answer is old, and ask again later.
@@ -90,3 +110,7 @@ With `'push' => true`, this website calls `POST {tool}/site/access-changed` with
 Admin, Catalog, Site Log (administrators only): numbers and health, customers, AI log, app releases and settings. The pages keep no copy: each asks the tool with `POST {tool}/site/admin/{action}` (`App\Services\ToolAdmin`). If the tool is silent they say so and show no numbers. Every change needs a reason and is written to `tool_audits` before the tool is asked: `sent` means that no answer came, then `ok` or `refused`. Logs of a customer can be read only while that customer allows it.
 
 The product itself is listed under Products as cloud software. Settings holds the packages that may use the voice and photo AI (none at the start) and the switch for drafts from typed notes. After giving a package the AI, write it in that package in Catalog, Products: the page takes its words from there.
+
+## Administration of GeckoX Landlord & Rent Manager
+
+Catalog, the product: Overview (the tool sends its own cards), Customers (package, units and last use, never a tenant) and Settings (rent rules by area, tax figures, message limits, the reading assistant). Changes work as above. The rules and tax figures are kept in the tool with the date they start; the message limits are kept here in the settings group `tools`.
