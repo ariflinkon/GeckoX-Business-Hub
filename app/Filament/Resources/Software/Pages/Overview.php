@@ -32,6 +32,11 @@ class Overview extends ProjectPage
         if ($n === null) {
             return ['basics' => $this->basics(), 'live' => false, 'problem' => $this->problem];
         }
+        // A tool that sends its own cards needs nothing else here.
+        if (isset($n['facts'])) {
+            return ['basics' => $this->basics(), 'live' => true, 'problem' => null, 'states' => $n['states'], 'facts' => array_map(fn (array $fact): array => array_pad(array_slice($fact, 0, 4), 5, null), $n['facts']), 'daily' => $n['daily'],
+                'missing' => $n['missing'], 'alarms' => $n['alarms'], 'days' => [], 'ai' => 'off'];
+        }
         $ago = fn ($time): string => $time === null ? 'never' : Carbon::createFromTimestamp($time)->diffForHumans();
 
         return [

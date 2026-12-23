@@ -12,6 +12,7 @@ use App\Services\OrderFulfillment;
 use App\Services\OrderLifecycle;
 use App\Services\SmsGateway;
 use App\Services\StoreApi;
+use App\Services\ToolMessages;
 use App\Services\UsdRate;
 use App\Services\WhatsappRunner;
 use Illuminate\Foundation\Inspiring;
@@ -55,6 +56,10 @@ Artisan::command('geckox:sms-maintain', function (SmsGateway $sms) {
     $this->info("SMS: {$r['released']} put back in the queue, {$r['expired']} expired");
 })->purpose('Re-queue SMS a phone did not report on and expire old ones');
 
+Artisan::command('geckox:tool-mail', function (ToolMessages $messages) {
+    $this->info($messages->sendMail().' e-mails sent for online tools');
+})->purpose('Send the e-mails that online tools asked for');
+
 // Built-in WhatsApp server: the per-minute cron keeps it running on the website's own hosting (docs/whatsapp-gateway-api.md).
 Artisan::command('geckox:whatsapp {--stop : Switch the built-in servers off until the next run}', function (WhatsappRunner $runner) {
     if ($this->option('stop')) {
@@ -83,6 +88,7 @@ $task = fn (string $command, array $args = []) => Schedule::call(fn () => Artisa
 $tz = (string) setting('general.timezone', 'Asia/Dhaka');
 
 $task('geckox:sms-maintain')->everyMinute()->withoutOverlapping();
+$task('geckox:tool-mail')->everyMinute()->withoutOverlapping(5);
 $task('geckox:whatsapp')->everyMinute()->withoutOverlapping(5);
 $task('geckox:marketing')->everyMinute()->withoutOverlapping();
 $task('geckox:cart-recovery')->everyFiveMinutes()->withoutOverlapping();

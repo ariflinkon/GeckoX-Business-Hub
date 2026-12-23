@@ -4,7 +4,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-/** What the first tool for an office needs from the account: one letterhead, a second step at sign-in, and messages through this website's channels. */
+/** What the first tool for an office needs from the account: one letterhead and a second step at sign-in. */
 return new class extends Migration
 {
     public function up(): void
@@ -37,22 +37,6 @@ return new class extends Migration
                 $t->string('logo_path')->nullable();
                 $t->string('signature_path')->nullable();
                 $t->timestamps();
-            });
-        }
-
-        if (! Schema::hasTable('tool_messages')) {
-            Schema::create('tool_messages', function (Blueprint $t) {
-                $t->id();
-                $t->string('tool', 60);
-                $t->string('key', 60);                                     // the tool's own number of the message; the same one is never sent twice
-                $t->foreignId('user_id')->nullable()->constrained()->nullOnDelete();
-                $t->string('channel', 10);
-                $t->foreignId('sms_message_id')->nullable()->constrained()->nullOnDelete();
-                $t->string('status', 10)->default('handed');
-                $t->string('error', 250)->nullable();
-                $t->timestamps();
-                $t->unique(['tool', 'key']);
-                $t->index(['user_id', 'created_at']);
             });
         }
     }

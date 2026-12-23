@@ -2,6 +2,7 @@
 @section('content')
     @php($tool = \App\Services\OnlineTools::is($product->license_product_code) ? $product->license_product_code : null)
     @php($trial = $tool ? $product->activePlans->firstWhere('is_trial', true) : null)
+    @php($video = \App\Services\OnlineTools::video($tool))
     {{-- Solid brand-colour top (Admin → Appearance → "Product & service page top"); no breadcrumb or category line --}}
     <section class="band-hero relative isolate overflow-hidden">
         @include('blocks.partials.hero-rings')
@@ -15,6 +16,7 @@
                         @if($trial)<a href="{{ route('checkout.show', $trial) }}" class="btn btn-accent !px-6">{{ \App\Services\OnlineTools::text($tool, 'try_free') }} <span class="gx-arrow" aria-hidden="true">→</span></a>@endif
                         <a href="{{ \App\Services\OnlineTools::openUrl($tool) }}" rel="nofollow" class="{{ $trial ? 'text-sm font-semibold text-ink' : 'btn btn-accent !px-6' }}"><span class="{{ $trial ? 'link-u' : '' }}">{{ \App\Services\OnlineTools::text($tool, 'open_tool') }}</span> <span class="gx-arrow" aria-hidden="true">→</span></a>
                     @endif
+                    @if($video)<a href="#video" class="text-sm font-semibold text-ink">{{ \App\Services\OnlineTools::text($tool, 'video_watch') }} <span aria-hidden="true">↓</span></a>@endif
                     <a href="#pricing" class="{{ $tool ? 'text-sm font-semibold text-ink' : 'btn btn-accent !px-6' }}">{{ __('site.pages.pricing') }} <span aria-hidden="true">↓</span></a>
                     @if($product->demo_url)<a href="{{ $product->demo_url }}" target="_blank" rel="noopener" class="text-sm font-semibold text-ink"><span class="link-u">{{ __('site.common.live_demo') }}</span> ↗</a>@endif
                     @unless($tool)<a href="{{ url('/get-a-quote') }}?service={{ urlencode($product->tr('name', 'en')) }}&amp;demo=1" class="inline-flex items-center gap-1.5 text-sm font-semibold text-ink"><span class="link-u">{{ __('site.common.request_demo') }}</span> <span class="gx-arrow" aria-hidden="true">→</span></a>@endunless
@@ -49,6 +51,14 @@
 
     @if($d = $product->tr('description'))
         <section class="pb-8"><div class="container-x"><div class="prose-gx max-w-3xl">{!! $d !!}</div></div></section>
+    @endif
+
+    @if($video)
+        <section id="video" class="scroll-mt-24 pt-14 md:pt-20"><div class="container-x"><div class="mx-auto max-w-4xl">
+            <h2 class="font-display text-3xl font-semibold leading-[1.1] tracking-tight sm:text-4xl">{{ \App\Services\OnlineTools::text($tool, 'video_title') }}</h2>
+            <p class="mb-6 mt-3 text-muted">{{ \App\Services\OnlineTools::text($tool, 'video_text') }}</p>
+            @include('site.partials.tool-video')
+        </div></div></section>
     @endif
 
     {{-- Sales page sections (Admin → Products → Sales page); without any, the standard layout. --}}

@@ -55,6 +55,12 @@ class OnlineTools
         return rtrim((string) config("tools.$code.url"), '/').'/'.ltrim($path, '/');
     }
 
+    /** The video that shows how to use the tool, without its extension. */
+    public static function video(?string $code): ?string
+    {
+        return self::is($code) ? config("tools.$code.video") : null;
+    }
+
     /** A text of the shared pages: the tool's own words when it has them, else the ones all tools share (lang/{locale}/tools.php). */
     public static function text(string $code, string $key): string
     {

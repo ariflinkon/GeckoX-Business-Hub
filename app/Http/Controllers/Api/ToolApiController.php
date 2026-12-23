@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Models\AppRelease;
 use App\Models\BusinessProfile;
 use App\Models\License;
-use App\Models\ToolMessage;
 use App\Models\User;
 use App\Services\LicenseSync;
 use App\Services\OnlineTools;
@@ -39,43 +38,13 @@ class ToolApiController extends Controller
         return response()->json(['ok' => true, 'exists' => $user !== null, 'admin' => $user?->role === 'admin', 'access' => $user === null ? null : $tools->access($tool, $user)]);
     }
 
-    /** Puts one message in the WhatsApp, SMS or e-mail channel of this website, for a customer whose package is running. */
-    public function message(Request $request, string $tool, OnlineTools $tools, ToolMessages $messages): JsonResponse
-    {
-        $user = $this->customer($request, $tool, $tools, 'messages');
-        $data = Validator::make($request->json()->all(), [
-            'id' => 'required|string|max:60', 'channel' => ['required', Rule::in(ToolMessages::CHANNELS)], 'to' => ['required', 'string', 'max:190', ...($request->json('channel') === 'email' ? ['email'] : [])],
-            'text' => 'required|string|max:4000', 'subject' => 'nullable|string|max:190', 'code' => 'nullable|boolean',
-        ])->validate();
-        if (! in_array($tools->access($tool, $user)['status'] ?? null, ['active', 'grace'], true)) {
-            return response()->json(['ok' => false, 'error' => 'no_plan'], 422);
-        }
-
-        return response()->json(['ok' => true] + $messages->send($tool, $user, $data)->state());
-    }
-
-    /** How messages went that this customer sent earlier. */
-    public function messageStates(Request $request, string $tool, OnlineTools $tools): JsonResponse
-    {
-        $user = $this->customer($request, $tool, $tools, 'messages');
-        $ids = array_slice(array_map('strval', array_filter((array) $request->json('ids'), 'is_scalar')), 0, 200);
-        $found = ToolMessage::query()->with('sms')->where(['tool' => $tool, 'user_id' => $user->id])->whereIn('key', $ids)->get();
-
-        return response()->json(['ok' => true, 'messages' => (object) $found->mapWithKeys(fn (ToolMessage $message) => [$message->key => $message->state()])->all()]);
-    }
-
     /** The letterhead the customer filled in under My account, Business. */
     public function branding(Request $request, string $tool, OnlineTools $tools): JsonResponse
     {
-        return response()->json(['ok' => true, 'branding' => BusinessProfile::of($this->customer($request, $tool, $tools, 'branding'))->letterhead()]);
-    }
+        abort_unless($tools->verify($tool, $request) && config("tools.$tool.branding"), 401);
+        $user = User::find((int) $request->json('user'));
 
-    /** Only for a tool that has this switched on in config/tools.php. */
-    protected function customer(Request $request, string $tool, OnlineTools $tools, string $part): User
-    {
-        abort_unless($tools->verify($tool, $request) && config("tools.$tool.$part"), 401);
-
-        return User::find((int) $request->json('user')) ?? abort(response()->json(['ok' => false, 'error' => 'user'], 422));
+        return $user === null ? response()->json(['ok' => false, 'error' => 'user'], 422) : response()->json(['ok' => true, 'branding' => BusinessProfile::of($user)->letterhead()]);
     }
 
     /** A phone or desktop app takes a slot of the owner's licence. */
@@ -105,6 +74,34 @@ class ToolApiController extends Controller
         $releases = AppRelease::query()->published()->where('product_code', $tool)->where('channel', 'stable')->orderByDesc('build')->get()->unique('platform');
 
         return response()->json(['ok' => true, 'releases' => (object) $releases->mapWithKeys(fn (AppRelease $r) => [$r->platform => $r->summary()])->all()]);
+    }
+
+    /** Bills, receipts and reminders of the tool's customers, through this website's phones, WhatsApp numbers and mail. */
+    public function messages(Request $request, string $tool, OnlineTools $tools, ToolMessages $messages): JsonResponse
+    {
+        abort_unless($tools->verify($tool, $request) && config("tools.$tool.messages"), 401);
+        $data = Validator::make($request->json()->all(), [
+            'user' => ['required', 'integer'], 'license' => ['required', 'string', 'max:40'], 'messages' => ['required', 'array', 'list', 'min:1', 'max:'.ToolMessages::MOST],
+            'messages.*.id' => ['required', 'uuid', 'distinct:ignore_case'], 'messages.*.channel' => ['required', Rule::in(ToolMessages::CHANNELS)], 'messages.*.to' => ['required', 'string', 'max:190'],
+            'messages.*.subject' => ['nullable', 'string', 'max:150'], 'messages.*.body' => ['required', 'string', 'max:1500'],
+            'messages.*.code' => ['nullable', 'boolean'],
+        ])->validate();
+        $user = User::find($data['user']);
+        $license = $user === null ? null : $messages->license($tool, $user, $data['license']);
+        if ($license === null) {
+            return response()->json(['ok' => false, 'error' => ['code' => 'NOT_FOUND', 'message' => 'No running licence of this customer.']], 404);
+        }
+
+        return response()->json(['ok' => true, 'messages' => $messages->send($tool, $user, $license, $data['messages'])]);
+    }
+
+    public function messageStatus(Request $request, string $tool, OnlineTools $tools, ToolMessages $messages): JsonResponse
+    {
+        abort_unless($tools->verify($tool, $request) && config("tools.$tool.messages"), 401);
+        $data = Validator::make($request->json()->all(), ['user' => ['required', 'integer'], 'ids' => ['required', 'array', 'list', 'max:200'], 'ids.*' => ['uuid']])->validate();
+        $user = User::find($data['user']);
+
+        return response()->json(['ok' => true, 'messages' => $user === null ? [] : $messages->states($tool, $user, array_map(strtolower(...), $data['ids']))]);
     }
 
     /** Runs a License Panel call on a licence, after checking that it belongs to this customer and this tool. */

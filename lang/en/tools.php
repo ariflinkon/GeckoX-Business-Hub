@@ -13,6 +13,9 @@ return [
         'once' => 'Every package is a one-time payment. It never renews by itself.',
         'in_browser' => 'Nothing to install. It opens in the browser of your phone or computer with your geckox.net account.',
         'upgrade_lead' => 'Pick a package. Everything you saved stays as it is.',
+        'video_title' => 'See how to use it',
+        'video_text' => 'Every step from start to finish in two and a half minutes. The video is in Bangla.',
+        'video_watch' => 'Watch the video',
     ],
     'geckox-tender' => [
         'upgrade_lead' => 'Pick a package. Your company, saved tenders and notes stay as they are.',
@@ -20,8 +23,20 @@ return [
     'geckox-sitelog' => [
         'upgrade_lead' => 'Pick a package. Your projects, logs, photos and reports stay as they are.',
     ],
+    'geckox-jewel' => [
+        'try_free' => 'Try free for 14 days',
+        'trial_title' => 'Try it free for 14 days first',
+        'trial_text' => 'Everything in the Pro package. No payment, and nothing is charged when the 14 days end.',
+        'upgrade_lead' => 'Pick a package. Your stock, memos, karigars and accounts stay as they are.',
+    ],
     'geckox-estimate' => [
         'upgrade_lead' => 'Pick a package. Your estimates, prices and links stay as they are.',
+    ],
+    'geckox-rent' => [
+        'try_free' => 'Try free for 14 days',
+        'trial_title' => 'Try it free for 14 days first',
+        'trial_text' => 'Everything in the Pro package. No payment, and nothing is charged when the 14 days end.',
+        'upgrade_lead' => 'Pick a package. Your buildings, tenants, bills and accounts stay as they are.',
     ],
     'geckox-travel' => [
         'upgrade_lead' => 'Pick a package. Your bookings, travellers, papers and accounts stay as they are.',

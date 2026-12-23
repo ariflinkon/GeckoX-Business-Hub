@@ -42,6 +42,14 @@ class Customers extends ProjectPage implements HasTable
     #[Locked]
     public ?array $support = null;
 
+    /** What a tool without AI counts for each customer. @return array<string, string> */
+    protected function counted(): array
+    {
+        return match (config("tools.{$this->code()}.settings_form")) {
+            'rent' => ['units' => 'Units'], 'jewel' => ['items' => 'Pieces', 'staff' => 'Staff', 'branches' => 'Branches'], default => [],
+        };
+    }
+
     public function table(Table $table): Table
     {
         if ($this->answers('companies')) {
@@ -68,8 +76,10 @@ class Customers extends ProjectPage implements HasTable
                     ->description(fn (array $record) => $record['delete_requested_at'] ? 'Asked to be deleted' : $record['suspended_reason']),
                 TextColumn::make('plan_name')->label('Plan')->placeholder('None'),
                 TextColumn::make('ends_at')->label('Ends')->date('d M Y', 'Asia/Dhaka')->placeholder('—'),
-                TextColumn::make('ai')->label('AI logs')->state(fn (array $record) => self::usage($record['usage']['ai_logs']))->color(fn (array $record) => self::tone($record['usage']['ai_logs'])),
-                TextColumn::make('voice')->label('Voice min')->state(fn (array $record) => self::usage($record['usage']['voice_minutes']))->color(fn (array $record) => self::tone($record['usage']['voice_minutes'])),
+                TextColumn::make('ai')->label('AI logs')->state(fn (array $record) => self::usage($record['usage']['ai_logs']))->color(fn (array $record) => self::tone($record['usage']['ai_logs']))->visible(fn () => $this->answers('ai-log')),
+                TextColumn::make('voice')->label('Voice min')->state(fn (array $record) => self::usage($record['usage']['voice_minutes']))->color(fn (array $record) => self::tone($record['usage']['voice_minutes']))->visible(fn () => $this->answers('ai-log')),
+                ...array_map(fn (string $what, string $label) => TextColumn::make($what)->label($label)->state(fn (array $record) => self::usage($record['usage'][$what]))->color(fn (array $record) => self::tone($record['usage'][$what])),
+                    array_keys($this->counted()), $this->counted()),
                 TextColumn::make('storage')->label('Storage MB')->state(fn (array $record) => self::usage($record['usage']['storage_mb']))->color(fn (array $record) => self::tone($record['usage']['storage_mb'])),
                 TextColumn::make('last_active_at')->label('Last active')->since()->placeholder('Never'),
             ])
@@ -80,12 +90,12 @@ class Customers extends ProjectPage implements HasTable
                 ActionGroup::make([
                     self::withReason(Action::make('recheck')->label('Ask for the plan again')->icon('heroicon-o-arrow-path'),
                         fn (array $record, array $data) => $this->tell('customer/recheck', ['company' => $record['id']], $data['reason'], $record['name'], 'The plan was read again')),
-                    self::withReason(Action::make('extra')->label('Give extra quota')->icon('heroicon-o-plus-circle')->modalDescription('Only for the current month, or for the rest of a trial.'),
+                    self::withReason(Action::make('extra')->label('Give extra quota')->icon('heroicon-o-plus-circle')->visible(fn () => $this->answers('ai-log'))->modalDescription('Only for the current month, or for the rest of a trial.'),
                         fn (array $record, array $data) => $this->tell('customer/extra', ['company' => $record['id'], 'feature' => $data['feature'], 'amount' => (int) $data['amount'] * ($data['feature'] === 'voice_seconds' ? 60 : 1)], $data['reason'], $record['name'], 'Extra quota given'), [
                             Radio::make('feature')->label('What')->options(['ai_logs' => 'AI logs', 'voice_seconds' => 'Voice minutes'])->default('ai_logs')->required(),
                             TextInput::make('amount')->label('How many more')->integer()->minValue(1)->maxValue(1000)->required(),
                         ]),
-                    self::withReason(Action::make('release')->label('Release a device')->icon('heroicon-o-device-phone-mobile')->modalDescription('The app on it is signed out and its place becomes free.'),
+                    self::withReason(Action::make('release')->label('Release a device')->icon('heroicon-o-device-phone-mobile')->visible(fn () => $this->answers('ai-log'))->modalDescription('The app on it is signed out and its place becomes free.'),
                         fn (array $record, array $data) => $this->tell('customer/release-device', ['company' => $record['id'], 'device' => $data['device']], $data['reason'], $record['name'], 'Device released'), [
                             Radio::make('device')->required()->options(fn (?array $record) => $record === null ? [] : collect($this->ask('customer', ['company' => $record['id']])['devices'] ?? [])
                                 ->mapWithKeys(fn (array $one) => [$one['id'] => $one['name'].' ('.$one['platform'].'), '.$one['user']['name']])->all())
@@ -96,7 +106,7 @@ class Customers extends ProjectPage implements HasTable
                         fn (array $record, array $data) => $this->tell('customer/suspend', ['company' => $record['id'], 'suspend' => true], $data['reason'], $record['name'], 'Customer suspended')),
                     self::withReason(Action::make('restore')->label('Restore')->icon('heroicon-o-check-circle')->color('success')->visible(fn (array $record) => $record['suspended_reason'] !== null),
                         fn (array $record, array $data) => $this->tell('customer/suspend', ['company' => $record['id'], 'suspend' => false], $data['reason'], $record['name'], 'Customer restored')),
-                    self::withReason(Action::make('logs')->label('Read their logs')->icon('heroicon-o-lifebuoy')->visible(fn (array $record) => $record['support_until'] !== null)
+                    self::withReason(Action::make('logs')->label('Read their logs')->icon('heroicon-o-lifebuoy')->visible(fn (array $record) => ($record['support_until'] ?? null) !== null)
                         ->modalDescription('This customer lets support look for a limited time. That you looked is written down.'),
                         fn (array $record, array $data) => $this->openLogs($record, $data['reason'])),
                     Action::make('license')->label('Open the license')->icon('heroicon-o-key')->visible(fn (array $record) => $record['license'] !== null)->url(fn (array $record) => LicenseResource::getUrl('index', ['search' => $record['license']])),

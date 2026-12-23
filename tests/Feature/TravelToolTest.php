@@ -2,11 +2,12 @@
 
 namespace Tests\Feature;
 
-use App\Mail\ToolMail;
+use App\Mail\TemplatedMail;
 use App\Models\BusinessProfile;
 use App\Models\License;
 use App\Models\Plan;
 use App\Models\Product;
+use App\Models\SmsDevice;
 use App\Models\SmsMessage;
 use App\Models\SmsOptout;
 use App\Models\ToolMessage;
@@ -21,6 +22,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
@@ -119,51 +121,45 @@ class TravelToolTest extends TestCase
         $this->assertSame(1, BusinessProfile::count());
     }
 
-    public function test_messages_go_out_once_through_the_own_channels(): void
+    /** @param array<string, mixed> $more */
+    private function message(User $user, array $more = []): TestResponse
     {
-        app(Settings::class)->setGroup('sms', ['whatsapp_enabled' => true, 'enabled' => true]);
-        $user = $this->customer();
-        $message = ['user' => $user->id, 'id' => 'm-1', 'channel' => 'whatsapp', 'to' => '01700000009', 'text' => 'আপনার রসিদ তৈরি।'];
-        $this->signed('messages', $message)->assertOk()->assertJson(['ok' => true, 'status' => 'handed', 'error' => null]);
-        $this->signed('messages', $message)->assertOk()->assertJson(['status' => 'handed']);
-        $sms = SmsMessage::where('to', '8801700000009')->sole();
-        $this->assertSame(['whatsapp', 'transactional', $user->id], [$sms->channel, $sms->purpose, $sms->user_id]);
-
-        $sms->update(['status' => 'delivered']);
-        $this->signed('messages/status', ['user' => $user->id, 'ids' => ['m-1', 'unknown']])->assertOk()->assertExactJson(['ok' => true, 'messages' => ['m-1' => ['status' => 'sent', 'error' => null]]]);
-        // Another customer cannot ask about it.
-        $this->assertSame([], $this->signed('messages/status', ['user' => $this->customer()->id, 'ids' => ['m-1']])->json('messages'));
+        return $this->signed('messages', ['user' => $user->id, 'license' => 'LIC-T'.$user->id, 'messages' => [$more + ['id' => (string) Str::uuid(), 'channel' => 'sms', 'to' => '01700000009', 'body' => 'Hello']]]);
     }
 
-    public function test_messages_respect_a_stop_the_switches_and_the_package(): void
+    public function test_a_code_goes_first_soon_ends_and_reaches_somebody_who_said_stop(): void
     {
-        $user = $this->customer();
-        $send = fn (array $more, ?User $by = null) => $this->signed('messages', $more + ['user' => ($by ?? $user)->id, 'id' => uniqid('m'), 'channel' => 'sms', 'to' => '01700000009', 'text' => 'Hello']);
-        $send([])->assertOk()->assertJson(['status' => 'failed', 'error' => 'channel_off']);
         app(Settings::class)->setGroup('sms', ['enabled' => true]);
-        $send(['to' => '12'])->assertOk()->assertJson(['status' => 'failed', 'error' => 'bad_number']);
+        SmsDevice::create(['name' => 'sms', 'channel' => 'sms', 'per_minute' => 10, 'per_day' => 100, 'is_active' => true, 'allow_marketing' => false]);
         SmsOptout::create(['phone' => '8801700000009', 'source' => 'reply']);
-        $send([])->assertOk()->assertJson(['status' => 'failed', 'error' => 'opted_out']);
-        $send(['code' => true])->assertOk()->assertJson(['status' => 'handed']);
-        $this->assertTrue(SmsMessage::sole()->expires_at->lte(now()->addMinutes(10)));
-
-        $send(['channel' => 'fax'])->assertStatus(422);
-        $send([], $this->customer('active', -30))->assertStatus(422)->assertJson(['error' => 'no_plan']);
-        $this->signed('messages', ['user' => 999999, 'id' => 'x', 'channel' => 'sms', 'to' => '01700000009', 'text' => 'x'])->assertStatus(422);
-        $this->signed('messages', ['user' => $user->id], secret: 'wrong')->assertUnauthorized();
-        // A tool without this switch gets nothing, even with a right signature.
-        config(['tools.geckox-estimate.secret' => self::SECRET]);
-        $this->signed('messages', ['user' => $user->id], 'geckox-estimate')->assertUnauthorized();
-        $this->signed('branding', ['user' => $user->id], 'geckox-estimate')->assertUnauthorized();
+        $user = $this->customer();
+        $this->message($user)->assertOk()->assertJsonPath('messages.0.reason', 'OPTED_OUT');
+        $this->message($user, ['code' => true])->assertOk()->assertJsonPath('messages.0.state', 'queued');
+        $code = SmsMessage::sole();
+        $this->assertSame(1, $code->priority);
+        $this->assertTrue($code->expires_at->lte(now()->addMinutes(10)));
+        $this->message($user, ['code' => 'perhaps'])->assertStatus(422);
+        // Anybody else's message is an ordinary one.
+        $this->message($user, ['to' => '01700000008'])->assertOk()->assertJsonPath('messages.0.state', 'queued');
+        $this->assertNotSame(1, SmsMessage::where('to', '8801700000008')->sole()->priority);
     }
 
     public function test_an_e_mail_carries_the_name_of_the_business(): void
     {
         Mail::fake();
         $user = $this->customer();
-        $this->signed('messages', ['user' => $user->id, 'id' => 'e-1', 'channel' => 'email', 'to' => 'traveller@example.com', 'text' => "Hello\n<b>line</b>", 'subject' => 'Receipt'])->assertOk()->assertJson(['status' => 'sent']);
-        Mail::assertSent(ToolMail::class, fn (ToolMail $mail) => $mail->hasTo('traveller@example.com') && $mail->hasReplyTo($user->email) && $mail->hasSubject('Receipt') && str_contains($mail->render(), '&lt;b&gt;line'));
-        $this->assertSame('sent', ToolMessage::sole()->state()['status']);
-        $this->signed('messages', ['user' => $user->id, 'id' => 'e-2', 'channel' => 'email', 'to' => 'nobody', 'text' => 'x'])->assertStatus(422);
+        $this->message($user, ['channel' => 'email', 'to' => 'traveller@example.com', 'body' => "Hello\n<b>line</b>", 'subject' => 'Receipt'])->assertOk()->assertJsonPath('messages.0.state', 'queued');
+        $this->artisan('geckox:tool-mail')->assertSuccessful();
+        Mail::assertSent(TemplatedMail::class, fn (TemplatedMail $mail) => $mail->hasTo('traveller@example.com') && $mail->from === [['name' => 'Test Travels', 'address' => config('mail.from.address')]]
+            && $mail->replyTo[0]['address'] === $user->email && str_contains($mail->rendered['html'], '&lt;b&gt;line'));
+        $this->assertSame('sent', ToolMessage::sole()->state);
+    }
+
+    public function test_the_letterhead_is_only_for_a_tool_that_prints_it(): void
+    {
+        config(['tools.geckox-estimate.secret' => self::SECRET]);
+        $this->signed('branding', ['user' => $this->customer()->id], 'geckox-estimate')->assertUnauthorized();
+        $this->signed('branding', ['user' => 999999])->assertStatus(422);
+        $this->signed('branding', ['user' => 1], secret: 'wrong')->assertUnauthorized();
     }
 }
