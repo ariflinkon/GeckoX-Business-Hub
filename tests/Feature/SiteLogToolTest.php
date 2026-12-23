@@ -192,6 +192,28 @@ class SiteLogToolTest extends TestCase
         $this->assertSame(['10 AI logs'], array_column(array_column($plan->refresh()->features, 'text'), 'en'));
     }
 
+    public function test_the_page_and_the_packages_tell_what_the_software_does_now(): void
+    {
+        $product = Product::where('license_product_code', self::TOOL)->sole();
+        $this->assertStringContainsString('bills', $product->tr('tagline', 'en'));
+        $this->assertCount(12, $product->features);
+        $line = fn (string $plan): array => array_column(array_column(Plan::where('product_id', $product->id)->where('license_plan', $plan)->where('license_months', 12)->sole()->features, 'text'), 'en');
+        $this->assertContains('Expenses, cash and bank books', $line('starter'));
+        $this->assertNotContains('Party ledgers, cheques and payment approval', $line('starter'));
+        $this->assertContains('BOQ, measurement book, running bills and variations', $line('business'));
+        $product->forceFill(['is_active' => true])->save();
+        $this->get('/construction-daily-log')->assertOk()->assertDontSee('AI logs');
+
+        // A second run changes nothing, and what an administrator took out or wrote stays.
+        $plan = Plan::where('product_id', $product->id)->where('license_plan', 'pro')->where('license_months', 1)->sole();
+        $plan->forceFill(['features' => [['text' => ['en' => 'Mine', 'bn' => 'আমার'], 'included' => true]]])->saveQuietly();
+        $product->forceFill(['tagline' => ['en' => 'My words', 'bn' => 'আমার কথা']])->saveQuietly();
+        $before = [$product->refresh()->features, Plan::where('product_id', $product->id)->pluck('features', 'id')->all()];
+        (require database_path('migrations/2026_12_23_110000_sitelog_works_texts.php'))->up();
+        $this->assertSame('My words', $product->refresh()->tr('tagline', 'en'));
+        $this->assertSame($before, [$product->features, Plan::where('product_id', $product->id)->pluck('features', 'id')->all()]);
+    }
+
     // ------------------------------------------------------------------ access
 
     public function test_access_tells_plan_state_and_entitlements(): void
