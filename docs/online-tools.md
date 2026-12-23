@@ -1,6 +1,6 @@
 # Online tools
 
-A tool can be a separate app on GeckoX's cloud. Customers use their geckox.net account, buy on geckox.net, and the License Panel keeps the term. The first one is Tender Match Engine (`geckox-tender`, app in `ariflinkon/Tender-Match-Engine`, served at `/tender`). The second is GeckoX Site Log (`geckox-sitelog`, app in `ariflinkon/Construction-Daily-Log`, served at `/sitelog`, product page `/construction-daily-log`), which also has phone and desktop apps. Both of these are listed under **Products**, Cloud software; the **Tools** menu is for small tools. The first small tool there is Construction Estimate Pack (`geckox-estimate`, app in `ariflinkon/Construction-Estimate-Pack`, served at `/estimate`, product page `/construction-estimate`). GeckoX Landlord & Rent Manager (`geckox-rent`, app in `ariflinkon/Landlord-Rent-Manager`, served at `/rent`, product page `/landlord-rent-manager`) is again under Products. GeckoX Jewellery Shop Manager (`geckox-jewel`, app in `ariflinkon/Jewellery-Shop-Manager`, served at `/jewel`, product page `/jewellery-shop-software`) is under Products too, with a 14-day trial of Pro.
+A tool can be a separate app on GeckoX's cloud. Customers use their geckox.net account, buy on geckox.net, and the License Panel keeps the term. The first one is Tender Match Engine (`geckox-tender`, app in `ariflinkon/Tender-Match-Engine`, served at `/tender`). The second is GeckoX Site Log (`geckox-sitelog`, app in `ariflinkon/Construction-Daily-Log`, served at `/sitelog`, product page `/construction-daily-log`), which also has phone and desktop apps. Both of these are listed under **Products**, Cloud software; the **Tools** menu is for small tools. The first small tool there is Construction Estimate Pack (`geckox-estimate`, app in `ariflinkon/Construction-Estimate-Pack`, served at `/estimate`, product page `/construction-estimate`). GeckoX Landlord & Rent Manager (`geckox-rent`, app in `ariflinkon/Landlord-Rent-Manager`, served at `/rent`, product page `/landlord-rent-manager`) is again under Products. GeckoX Jewellery Shop Manager (`geckox-jewel`, app in `ariflinkon/Jewellery-Shop-Manager`, served at `/jewel`, product page `/jewellery-shop-software`) is under Products too, with a 14-day trial of Pro. GeckoX Travel (`geckox-travel`, app in `ariflinkon/Travel-and-Umrah-Agency-Software`, served at `/travel`, product page `/travel-umrah`) is under Products as well, with a 7-day trial of Pro.
 
 ## Adding a tool
 
@@ -67,6 +67,20 @@ hex HMAC-SHA256(secret, direction + "\n" + path + "\n" + timestamp + "\n" + sha2
 
 This website calls the tool for the free preview: `POST {tool}/site/tenders` and `POST {tool}/site/tenders/{id}`. Answers are kept for 5 minutes; if the tool is silent, the last good answer is shown for up to a day.
 
+## Letterhead
+
+One form for every tool: **My account, Business details** (`/account/business`). A tool with `'branding' => true` reads it with `POST /api/tools/{code}/branding` and `{"user": 12}`:
+
+`{"ok": true, "branding": {name, name_en, address, address_en, phone, email, website, licence_no, hajj_licence_no, umrah_licence_no, signatory, logo, signature}}`
+
+Texts are `null` when empty. `logo` and `signature` are `data:image/png;base64,…` or `data:image/jpeg;base64,…`, at most 1 MB each, or `null`. After a change the tool gets `site/access-changed`.
+
+## Two steps and other devices
+
+Customers can switch on a second step under **My account, Security** (`/account/security`): a code from an authenticator app, or one of ten codes for a lost phone. It is asked once per session, whichever way they signed in, so it also stands before every tool. `user.two_factor` in the answer of `session` says whether it is on. Staff accounts use the sign-in of the admin panel.
+
+"Sign out other devices" ends the other sessions here and calls `POST {tool}/site/sign-out` with `{"user": 12}` for every tool with `'sign_out' => true`. The tool ends all its sessions of that person.
+
 ## Phone and desktop apps
 
 Only for a tool with `'apps' => true` in `config/tools.php`. The tool's server calls these for the licence owner; the Hub checks that the licence belongs to that customer and that tool, then asks the License Panel (`docs/store-api.md` there, section 6.1).
@@ -95,12 +109,13 @@ Only for a tool with `'messages' => true` in `config/tools.php`. Its customers' 
 | `to` | phone number or e-mail address |
 | `subject` | e-mail only |
 | `body` | text, up to 1,500 letters |
+| `code` | optional, `true` for a one-time code that the reader just asked for (a status page of the tool's customer). It goes first, is dropped after 10 minutes, and also reaches somebody who replied STOP. Sign-in here never uses it |
 
 The licence must be running (or in its extra days) and belong to this customer and this tool, otherwise `404`. The answer lists each `id` with `state` and `reason`. `POST /api/tools/{code}/messages/status` with `user` and up to 200 `ids` gives the same list later; ids that this customer did not send are left out.
 
 `state` is `queued`, `sent`, `delivered`, `failed` or `refused`. A refused message was not sent and may be asked for again with the same id. Reasons: `BAD_ADDRESS`, `CHANNEL_OFF`, `OPTED_OUT` (the number replied STOP), `LICENSE_LIMIT`, `TOOL_LIMIT`, `NOT_ACCEPTED`, `ID_TAKEN`; for a failure `NOT_ON_WHATSAPP`, `NOT_SENT`, `MAIL`, `UNCERTAIN` or `REMOVED`.
 
-Limits per day, changed in Admin, Catalog, the product, Settings: 100 for one licence, and for the whole tool half of what the active phones or numbers may send, so order and renewal notices always have room. E-mail has its own number (300). `geckox:tool-mail` sends waiting e-mails every minute and empties their text afterwards.
+Limits per day, changed in Admin, Catalog, the product, Settings: 100 for one licence, and for the whole tool half of what the active phones or numbers may send, so order and renewal notices always have room. E-mail has its own number (300). The e-mails of a tool with `'branding' => true` carry the name of the business, and an answer goes to its address. `geckox:tool-mail` sends waiting e-mails every minute and empties their text afterwards.
 
 ## Push to the tool
 

@@ -23,6 +23,7 @@ Route::post('tools/{tool}/devices/release', [ToolApiController::class, 'releaseD
 Route::post('tools/{tool}/releases', [ToolApiController::class, 'releases'])->middleware('throttle:300,1')->name('api.tools.releases');
 Route::post('tools/{tool}/messages', [ToolApiController::class, 'messages'])->middleware('throttle:300,1')->name('api.tools.messages');
 Route::post('tools/{tool}/messages/status', [ToolApiController::class, 'messageStatus'])->middleware('throttle:300,1')->name('api.tools.messages.status');
+Route::post('tools/{tool}/branding', [ToolApiController::class, 'branding'])->middleware('throttle:300,1')->name('api.tools.branding');
 
 // Own SMS gateway: Android phones with a SIM fetch and send the site's SMS (docs/sms-gateway-api.md).
 Route::prefix('sms/v1')->group(function () {

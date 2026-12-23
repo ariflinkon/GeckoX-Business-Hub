@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Mail\TemplatedMail;
+use App\Models\BusinessProfile;
 use App\Models\License;
 use App\Models\SmsDevice;
 use App\Models\ToolMessage;
@@ -59,7 +60,7 @@ class ToolMessages
     }
 
     /**
-     * @param  list<array{id: string, channel: string, to: string, subject?: string|null, body: string}>  $messages
+     * @param  list<array{id: string, channel: string, to: string, subject?: string|null, body: string, code?: bool|null}>  $messages
      * @return list<array{id: string, state: string, reason: ?string}>
      */
     public function send(string $tool, User $user, License $license, array $messages): array
@@ -94,7 +95,11 @@ class ToolMessages
             }
             $mail = $row->refresh()->mail;
             try {
-                Mail::to($mail['to'])->send(new TemplatedMail(['subject' => $mail['subject'], 'html' => '<div style="font-family:sans-serif;font-size:16px;line-height:1.6">'.nl2br(e($mail['body'])).'</div>', 'text' => $mail['body']]));
+                $letter = new TemplatedMail(['subject' => $mail['subject'], 'html' => '<div style="font-family:sans-serif;font-size:16px;line-height:1.6">'.nl2br(e($mail['body'])).'</div>', 'text' => $mail['body']]);
+                if (isset($mail['name'])) {
+                    $letter->from(config('mail.from.address'), $mail['name'])->replyTo($mail['reply_to'], $mail['name']);
+                }
+                Mail::to($mail['to'])->send($letter);
                 $row->forceFill(['state' => 'sent', 'mail' => null])->save();
                 $sent++;
             } catch (Throwable $e) {
@@ -108,7 +113,7 @@ class ToolMessages
     }
 
     /**
-     * @param  array{id: string, channel: string, to: string, subject?: string|null, body: string}  $one
+     * @param  array{id: string, channel: string, to: string, subject?: string|null, body: string, code?: bool|null}  $one
      * @return array{id: string, state: string, reason: ?string}
      */
     protected function one(string $tool, User $user, License $license, array $one): array
@@ -126,9 +131,11 @@ class ToolMessages
         $row->forceFill(['user_id' => $user->id, 'license_id' => $license->license_id, 'channel' => $channel, 'created_at' => now(), 'state' => 'queued', 'reason' => null]);
         $reason = $this->refusal($tool, $license, $one);
         if ($reason === null && $channel === 'email') {
-            $row->mail = ['to' => $one['to'], 'subject' => Str::limit(trim((string) ($one['subject'] ?? '')) ?: Str::limit($one['body'], 60), 150, ''), 'body' => $one['body']];
+            $row->mail = ['to' => $one['to'], 'subject' => Str::limit(trim((string) ($one['subject'] ?? '')) ?: Str::limit($one['body'], 60), 150, ''), 'body' => $one['body']] + $this->letterhead($tool, $user);
         } elseif ($reason === null) {
-            $sms = $this->gateway->queue($one['to'], $one['body'], 'transactional', ['channel' => $channel, 'user' => $user]);
+            // A one-time code goes first, and is of no use to anybody after a few minutes.
+            $code = ($one['code'] ?? false) ? ['priority' => 1, 'expires_at' => now()->addMinutes(10)] : [];
+            $sms = $this->gateway->queue($one['to'], $one['body'], 'transactional', ['channel' => $channel, 'user' => $user] + $code);
             $sms === null ? $reason = 'NOT_ACCEPTED' : $row->sms_message_id = $sms->id;
         }
         if ($reason !== null) {
@@ -139,7 +146,22 @@ class ToolMessages
         return $this->answer($row->unsetRelation('sms')->load('sms'));
     }
 
-    /** @param array{id: string, channel: string, to: string, body: string} $one */
+    /**
+     * An e-mail of a tool that prints the letterhead carries the name of that business, and an answer goes there.
+     *
+     * @return array{}|array{name: string, reply_to: string}
+     */
+    protected function letterhead(string $tool, User $user): array
+    {
+        if (! config("tools.$tool.branding")) {
+            return [];
+        }
+        $profile = BusinessProfile::of($user);
+
+        return ['name' => $profile->name ?? $user->company ?? $user->name, 'reply_to' => $profile->email ?? $user->email];
+    }
+
+    /** @param array{id: string, channel: string, to: string, body: string, code?: bool|null} $one */
     protected function refusal(string $tool, License $license, array $one): ?string
     {
         $channel = $one['channel'];
@@ -149,7 +171,8 @@ class ToolMessages
             $channel === 'email' && filter_var($one['to'], FILTER_VALIDATE_EMAIL) === false => 'BAD_ADDRESS',
             $channel !== 'email' && SmsGateway::normalize($one['to']) === null => 'BAD_ADDRESS',
             $channel !== 'email' && ! $this->gateway->enabled($channel) => 'CHANNEL_OFF',
-            $channel !== 'email' && $this->gateway->isOptedOut($one['to']) => 'OPTED_OUT',
+            // Somebody who replied STOP still gets a code they asked for themselves.
+            $channel !== 'email' && ! ($one['code'] ?? false) && $this->gateway->isOptedOut($one['to']) => 'OPTED_OUT',
             $today()->where('license_id', $license->license_id)->count() >= self::perLicense() => 'LICENSE_LIMIT',
             $today()->where('channel', $channel)->count() >= self::perTool($channel) => 'TOOL_LIMIT',
             default => null,

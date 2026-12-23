@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\AppRelease;
+use App\Models\BusinessProfile;
 use App\Models\License;
 use App\Models\User;
 use App\Services\LicenseSync;
@@ -35,6 +36,15 @@ class ToolApiController extends Controller
 
         // A deleted account has no access any more.
         return response()->json(['ok' => true, 'exists' => $user !== null, 'admin' => $user?->role === 'admin', 'access' => $user === null ? null : $tools->access($tool, $user)]);
+    }
+
+    /** The letterhead the customer filled in under My account, Business. */
+    public function branding(Request $request, string $tool, OnlineTools $tools): JsonResponse
+    {
+        abort_unless($tools->verify($tool, $request) && config("tools.$tool.branding"), 401);
+        $user = User::find((int) $request->json('user'));
+
+        return $user === null ? response()->json(['ok' => false, 'error' => 'user'], 422) : response()->json(['ok' => true, 'branding' => BusinessProfile::of($user)->letterhead()]);
     }
 
     /** A phone or desktop app takes a slot of the owner's licence. */
@@ -74,6 +84,7 @@ class ToolApiController extends Controller
             'user' => ['required', 'integer'], 'license' => ['required', 'string', 'max:40'], 'messages' => ['required', 'array', 'list', 'min:1', 'max:'.ToolMessages::MOST],
             'messages.*.id' => ['required', 'uuid', 'distinct:ignore_case'], 'messages.*.channel' => ['required', Rule::in(ToolMessages::CHANNELS)], 'messages.*.to' => ['required', 'string', 'max:190'],
             'messages.*.subject' => ['nullable', 'string', 'max:150'], 'messages.*.body' => ['required', 'string', 'max:1500'],
+            'messages.*.code' => ['nullable', 'boolean'],
         ])->validate();
         $user = User::find($data['user']);
         $license = $user === null ? null : $messages->license($tool, $user, $data['license']);

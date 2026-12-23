@@ -63,4 +63,17 @@ return [
         // Memos and reminders of a shop go through this website, as for the rent app.
         'messages' => true,
     ],
+    'geckox-travel' => [
+        'url' => env('TRAVEL_URL', 'https://geckox.net/travel'),
+        'secret' => env('TRAVEL_TOOL_SECRET'),
+        'push' => true,
+        'visitor_locale' => true,
+        'paid_ends_trial' => true,
+        // Sends its messages through this website's WhatsApp, SMS and e-mail.
+        'messages' => true,
+        // Prints the letterhead of My account, Business, and hears at once when it changes.
+        'branding' => true,
+        // Ends its own sessions when a customer signs out other devices.
+        'sign_out' => true,
+    ],
 ];

@@ -38,6 +38,9 @@ return [
         'trial_text' => 'Everything in the Pro package. No payment, and nothing is charged when the 14 days end.',
         'upgrade_lead' => 'Pick a package. Your buildings, tenants, bills and accounts stay as they are.',
     ],
+    'geckox-travel' => [
+        'upgrade_lead' => 'Pick a package. Your bookings, travellers, papers and accounts stay as they are.',
+    ],
 
     // The one page that opens every tool for the first time.
     'setup' => [
