@@ -17,6 +17,7 @@ class ProductNicheDefaults
         'business' => ['Business management', 'ব্যবসা পরিচালনা', 'briefcase', ['inventory-business-manager']],
         'online-shops' => ['Online shops', 'অনলাইন শপ', 'shopping-bag', ['woo-order-flow']],
         'finance' => ['Samity & financial services', 'সমিতি ও আর্থিক সেবা', 'banknotes', ['samabay-samiti-manager', 'telex-pro-mobile-banking-telecom-system']],
+        'property' => ['Property & rent', 'বাড়ি ও প্রপার্টি', 'home-modern', ['landlord-rent-manager']],
     ];
 
     /** Adds the missing niches and files the products that have none yet. What the admin chose stays. */

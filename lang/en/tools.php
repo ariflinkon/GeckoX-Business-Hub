@@ -26,6 +26,12 @@ return [
     'geckox-estimate' => [
         'upgrade_lead' => 'Pick a package. Your estimates, prices and links stay as they are.',
     ],
+    'geckox-rent' => [
+        'try_free' => 'Try free for 14 days',
+        'trial_title' => 'Try it free for 14 days first',
+        'trial_text' => 'Everything in the Pro package. No payment, and nothing is charged when the 14 days end.',
+        'upgrade_lead' => 'Pick a package. Your buildings, tenants, bills and accounts stay as they are.',
+    ],
 
     // The one page that opens every tool for the first time.
     'setup' => [
