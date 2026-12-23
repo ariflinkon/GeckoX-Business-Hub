@@ -4,6 +4,12 @@
             @foreach($connection as $label => $value)<dt style="opacity:.7">{{ $label }}</dt><dd style="overflow-wrap:anywhere">{{ $value }}</dd>@endforeach
         </dl>
     </x-filament::section>
+    <x-filament::section heading="Prices" icon="heroicon-o-banknotes" description="What customers pay GeckoX for a package. A tool with its own price list opens it here too.">
+        <div style="display:flex;gap:.75rem;flex-wrap:wrap">
+            <x-filament::button tag="a" :href="$packages" icon="heroicon-o-credit-card">Change package prices</x-filament::button>
+            @if($prices !== null)<x-filament::button tag="a" :href="$prices" target="_blank" color="gray" icon="heroicon-o-arrow-top-right-on-square">Change market prices in the tool</x-filament::button>@endif
+        </div>
+    </x-filament::section>
     @if($admin !== null)
         <x-filament::section heading="Protected area" icon="heroicon-o-shield-check" description="A customer's own data (only with their consent) and the security log open on the project's own page, which asks for the code from your phone.">
             <x-filament::button tag="a" :href="$admin" target="_blank" icon="heroicon-o-arrow-top-right-on-square">Open the protected area</x-filament::button>

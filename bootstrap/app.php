@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\AskSecondStep;
 use App\Http\Middleware\CachePublicPage;
 use App\Http\Middleware\CaptureAttribution;
 use App\Http\Middleware\EnsureEmailIsVerifiedWhenRequired;
@@ -27,7 +28,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->encryptCookies(except: ['_fbp', '_fbc', '_ttp', '_ga', 'gx_currency']);
         $middleware->validateCsrfTokens(except: ['payment/eps/*', 'api/*', 'checkout/continue/*/stop', 'm/u/*', 'promo/*']);
         $middleware->alias(['verified.when_required' => EnsureEmailIsVerifiedWhenRequired::class]);
-        $middleware->appendToGroup('site', [HandleRedirects::class, SetLocale::class, SetCurrency::class, CaptureAttribution::class, CachePublicPage::class]);
+        $middleware->appendToGroup('site', [HandleRedirects::class, SetLocale::class, AskSecondStep::class, SetCurrency::class, CaptureAttribution::class, CachePublicPage::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

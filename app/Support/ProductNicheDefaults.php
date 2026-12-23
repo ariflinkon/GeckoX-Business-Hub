@@ -9,14 +9,17 @@ class ProductNicheDefaults
 {
     /** slug => [English, Bangla, heroicon, products filed here by address] */
     public const NICHES = [
-        'engineering' => ['Engineering & construction', 'ইঞ্জিনিয়ারিং ও কনস্ট্রাকশন', 'building-office-2', ['construction-daily-log']],
+        'engineering' => ['Engineering & construction', 'ইঞ্জিনিয়ারিং ও কনস্ট্রাকশন', 'building-office-2', ['construction-daily-log', 'construction-estimate']],
         'tenders' => ['Tenders & procurement', 'টেন্ডার ও ক্রয়', 'clipboard-document-list', ['tenders']],
         'shops' => ['Shops & super shops', 'দোকান ও সুপার শপ', 'building-storefront', ['grocery-super-shop-pro']],
+        'jewellery' => ['Jewellery & gold', 'জুয়েলারি ও স্বর্ণ', 'sparkles', ['jewellery-shop-software']],
         'garments' => ['Garments & manufacturing', 'গার্মেন্টস ও উৎপাদন', 'scissors', ['jobwork-pro']],
         'medical' => ['Medical & pharmacy', 'মেডিকেল ও ফার্মেসি', 'heart', ['pharmacy-stock-expiry-manager']],
         'business' => ['Business management', 'ব্যবসা পরিচালনা', 'briefcase', ['inventory-business-manager']],
         'online-shops' => ['Online shops', 'অনলাইন শপ', 'shopping-bag', ['woo-order-flow']],
         'finance' => ['Samity & financial services', 'সমিতি ও আর্থিক সেবা', 'banknotes', ['samabay-samiti-manager', 'telex-pro-mobile-banking-telecom-system']],
+        'property' => ['Property & rent', 'বাড়ি ও প্রপার্টি', 'home-modern', ['landlord-rent-manager']],
+        'travel' => ['Travel, Hajj & Umrah', 'ট্রাভেল, হজ ও উমরাহ', 'globe-asia-australia', ['travel-umrah']],
     ];
 
     /** Adds the missing niches and files the products that have none yet. What the admin chose stays. */

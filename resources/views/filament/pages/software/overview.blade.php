@@ -21,10 +21,18 @@
             @endforeach
         </div>
         {{ $cards($facts) }}
+        @if(isset($daily))
+        <x-filament::section heading="Per day" collapsible>
+            <table class="gx-sl-t"><thead><tr><th>Day</th>@foreach($daily['columns'] as $column)<th>{{ $column }}</th>@endforeach</tr></thead><tbody>
+                @foreach($daily['rows'] as $row)<tr><td>{{ \Illuminate\Support\Carbon::parse($row[0])->format('D, d M') }}</td>@foreach(array_slice($row, 1) as $value)<td>{{ number_format($value) }}</td>@endforeach</tr>@endforeach
+            </tbody></table>
+        </x-filament::section>
+        @else
         <x-filament::section heading="Per day" collapsible>
             <table class="gx-sl-t"><thead><tr><th>Day</th><th>Logs started</th><th>Official PDFs</th><th>AI cost</th></tr></thead><tbody>
                 @foreach($days as $day)<tr><td>{{ \Illuminate\Support\Carbon::parse($day['date'])->format('D, d M') }}</td><td>{{ number_format($day['logs']) }}</td><td>{{ number_format($day['reports']) }}</td><td>${{ number_format($day['cost_usd'], 2) }}</td></tr>@endforeach
             </tbody></table>
         </x-filament::section>
+        @endif
     @endif
 </x-filament-panels::page>

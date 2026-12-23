@@ -55,6 +55,12 @@ class OnlineTools
         return rtrim((string) config("tools.$code.url"), '/').'/'.ltrim($path, '/');
     }
 
+    /** The video that shows how to use the tool, without its extension. */
+    public static function video(?string $code): ?string
+    {
+        return self::is($code) ? config("tools.$code.video") : null;
+    }
+
     /** A text of the shared pages: the tool's own words when it has them, else the ones all tools share (lang/{locale}/tools.php). */
     public static function text(string $code, string $key): string
     {
@@ -94,6 +100,7 @@ class OnlineTools
         return [
             'id' => $user->id, 'name' => $user->name, 'email' => $user->email, 'email_verified' => $user->email_verified_at !== null,
             'phone' => $user->phone, 'company' => $user->company, 'locale' => config("tools.$code.visitor_locale") ? $locale : app()->getLocale(), 'admin' => $user->role === 'admin',
+            'two_factor' => $user->two_factor_at !== null,
         ];
     }
 
@@ -198,6 +205,18 @@ class OnlineTools
             $this->call($code, 'site/access-changed', ['user' => $user->id], 3);
         } catch (Throwable $e) {
             Log::info("Online tool $code was not told about a licence change: ".$e->getMessage());
+        }
+    }
+
+    /** "Sign out other devices" also ends the sessions in the tools. The device in hand is signed in again by itself. Best effort. */
+    public function signOut(User $user): void
+    {
+        foreach (array_keys(array_filter((array) config('tools'), fn (array $tool) => $tool['sign_out'] ?? false)) as $code) {
+            try {
+                $this->ready($code) && $this->call($code, 'site/sign-out', ['user' => $user->id], 5);
+            } catch (Throwable $e) {
+                Log::warning("Online tool $code did not sign a customer out: ".$e->getMessage());
+            }
         }
     }
 

@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\LicensePanelSignInController;
 use App\Http\Controllers\Admin\LicenseServerController;
 use App\Http\Controllers\Site\AccountController;
 use App\Http\Controllers\Site\AppDownloadController;
+use App\Http\Controllers\Site\BusinessController;
 use App\Http\Controllers\Site\CheckoutController;
 use App\Http\Controllers\Site\ContentController;
 use App\Http\Controllers\Site\EmailVerificationController;
@@ -14,6 +15,7 @@ use App\Http\Controllers\Site\PortalController;
 use App\Http\Controllers\Site\PromoController;
 use App\Http\Controllers\Site\QuoteController;
 use App\Http\Controllers\Site\SearchController;
+use App\Http\Controllers\Site\SecurityController;
 use App\Http\Controllers\Site\SeoController;
 use App\Http\Controllers\Site\SetupController;
 use App\Http\Controllers\Site\SocialAuthController;
@@ -134,6 +136,8 @@ Route::middleware('site')->group(function () {
     // E-mail verification (only asked for when Outreach → Channel Settings → Email requires it).
     Route::get('email/verify/{id}/{hash}', [EmailVerificationController::class, 'verify'])->whereNumber('id')->middleware('throttle:10,1')->name('verification.verify');
     Route::middleware('auth')->group(function () {
+        Route::get('account/second-step', [SecurityController::class, 'ask'])->name('second-step');
+        Route::post('account/second-step', [SecurityController::class, 'answer'])->middleware('throttle:10,1')->name('second-step.answer');
         Route::get('account/verify-email', [EmailVerificationController::class, 'notice'])->name('verification.notice');
         Route::post('account/verify-email', [EmailVerificationController::class, 'resend'])->middleware('throttle:4,1')->name('verification.send');
     });
@@ -162,6 +166,13 @@ Route::middleware('site')->group(function () {
         Route::get('account/profile', [PortalController::class, 'profile'])->name('portal.profile');
         Route::post('account/profile', [PortalController::class, 'updateProfile'])->middleware('throttle:10,1')->name('portal.profile.update');
         Route::post('account/password', [PortalController::class, 'updatePassword'])->middleware('throttle:5,1')->name('portal.password.update');
+        Route::get('account/business', [BusinessController::class, 'show'])->name('portal.business');
+        Route::post('account/business', [BusinessController::class, 'update'])->middleware('throttle:10,1')->name('portal.business.update');
+        Route::get('account/business/{picture}', [BusinessController::class, 'picture'])->whereIn('picture', ['logo', 'signature'])->name('portal.business.picture');
+        Route::get('account/security', [SecurityController::class, 'show'])->name('portal.security');
+        Route::post('account/security/two-step', [SecurityController::class, 'enable'])->middleware('throttle:10,1')->name('portal.security.enable');
+        Route::post('account/security/two-step/off', [SecurityController::class, 'disable'])->middleware('throttle:10,1')->name('portal.security.disable');
+        Route::post('account/security/devices', [SecurityController::class, 'endOthers'])->middleware('throttle:5,1')->name('portal.security.devices');
         Route::post('logout', [AccountController::class, 'logout'])->name('logout');
         Route::get('license-server', LicenseServerController::class)->middleware('throttle:20,1')->name('license-server');
     });

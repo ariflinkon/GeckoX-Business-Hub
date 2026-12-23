@@ -27,4 +27,53 @@ return [
         // The first paid licence ends the trial. Otherwise a suspended customer would work on with what is left of it.
         'paid_ends_trial' => true,
     ],
+    'geckox-estimate' => [
+        'url' => env('ESTIMATE_URL', 'https://geckox.net/estimate'),
+        'secret' => env('ESTIMATE_TOOL_SECRET'),
+        // Where an administrator publishes the market prices all its customers start from.
+        'prices_page' => 'admin/rates',
+        // How to use it, in public/ as .mp4 and .jpg. Give a new version a new name: browsers keep the old file.
+        'video' => 'videos/estimate-guide',
+        'push' => true,
+        'visitor_locale' => true,
+        'paid_ends_trial' => true,
+    ],
+    'geckox-rent' => [
+        'url' => env('RENT_URL', 'https://geckox.net/rent'),
+        'secret' => env('RENT_TOOL_SECRET'),
+        'admin' => ['overview', 'customers', 'settings'],
+        // Which form Settings shows (App\Filament\Resources\Software\Pages\RentSettingsForm).
+        'settings_form' => 'rent',
+        'push' => true,
+        'visitor_locale' => true,
+        'paid_ends_trial' => true,
+        // May send its customers' bills, receipts and reminders through this website's SMS, WhatsApp and e-mail (App\Services\ToolMessages).
+        'messages' => true,
+    ],
+    'geckox-jewel' => [
+        'url' => env('JEWEL_URL', 'https://geckox.net/jewel'),
+        'secret' => env('JEWEL_TOOL_SECRET'),
+        // What it answers at site/admin/*. The rate desk writes there too.
+        'admin' => ['overview', 'customers', 'rates', 'settings'],
+        // Which form Admin → Products → Settings shows for it.
+        'settings_form' => 'jewel',
+        'push' => true,
+        'visitor_locale' => true,
+        'paid_ends_trial' => true,
+        // Memos and reminders of a shop go through this website, as for the rent app.
+        'messages' => true,
+    ],
+    'geckox-travel' => [
+        'url' => env('TRAVEL_URL', 'https://geckox.net/travel'),
+        'secret' => env('TRAVEL_TOOL_SECRET'),
+        'push' => true,
+        'visitor_locale' => true,
+        'paid_ends_trial' => true,
+        // Sends its messages through this website's WhatsApp, SMS and e-mail.
+        'messages' => true,
+        // Prints the letterhead of My account, Business, and hears at once when it changes.
+        'branding' => true,
+        // Ends its own sessions when a customer signs out other devices.
+        'sign_out' => true,
+    ],
 ];

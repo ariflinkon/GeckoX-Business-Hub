@@ -26,6 +26,13 @@
         {{-- Key and devices: not for an online tool, which opens with the website account --}}
         @if($tool)
         <section class="pt-card p-5 sm:p-6"><p class="text-muted">{{ \App\Services\OnlineTools::text($license->product_code, 'in_browser') }}</p><p class="mt-3 font-mono text-xs text-muted">{{ $license->license_id }}</p></section>
+        @if(\App\Services\OnlineTools::video($license->product_code))
+        <section class="pt-card p-5 sm:p-6">
+            <h2 class="font-display text-lg font-semibold">{{ \App\Services\OnlineTools::text($license->product_code, 'video_title') }}</h2>
+            <p class="mb-4 mt-1 text-sm text-muted">{{ \App\Services\OnlineTools::text($license->product_code, 'video_text') }}</p>
+            @include('site.partials.tool-video', ['tool' => $license->product_code])
+        </section>
+        @endif
         @else
         <section class="pt-card p-5 sm:p-6">
             <h2 class="font-display text-lg font-semibold">{{ __('portal.license_key') }}</h2>

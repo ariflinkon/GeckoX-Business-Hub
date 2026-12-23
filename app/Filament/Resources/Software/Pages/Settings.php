@@ -72,11 +72,20 @@ class Settings extends ProjectPage
                 'Last sync with the License Panel' => $product->license_synced_at?->diffForHumans() ?? 'Never',
             ],
             'admin' => app(OnlineTools::class)->ready($code) && filled(config("tools.$code.admin_page")) ? OnlineTools::url($code, config("tools.$code.admin_page")) : null,
+            'packages' => SoftwareResource::getUrl('edit', ['record' => $product]),
+            'prices' => app(OnlineTools::class)->ready($code) && filled(config("tools.$code.prices_page")) ? OnlineTools::url($code, config("tools.$code.prices_page")) : null,
         ];
     }
 
     public function form(Schema $schema): Schema
     {
+        if ($this->isRent()) {
+            return $schema->statePath('data')->components(RentSettingsForm::components());
+        }
+        if ($this->isJewel()) {
+            return $schema->statePath('data')->components(JewelSettingsForm::components());
+        }
+
         return $schema->statePath('data')->components([
             Section::make('AI')->schema([
                 Toggle::make('ai_on')->label('AI is on')->helperText('The main switch. Off: everyone writes logs by hand.'),
@@ -131,7 +140,7 @@ class Settings extends ProjectPage
     protected function getHeaderActions(): array
     {
         return [
-            Action::make('test')->label('Test the connection')->icon('heroicon-o-signal')->color('gray')->visible(fn () => $this->data !== null)->modalDescription('Asks the provider one very small question with the saved settings.')
+            Action::make('test')->label('Test the connection')->icon('heroicon-o-signal')->color('gray')->visible(fn () => $this->data !== null && ! $this->isRent() && ! $this->isJewel())->modalDescription('Asks the provider one very small question with the saved settings.')
                 ->schema([Select::make('step')->options(self::STEPS)->default('extract')->required()->selectablePlaceholder(false), self::reason()])->modalWidth('md')
                 ->action(fn (array $data) => $this->test($data['step'], $data['reason'])),
             Action::make('save')->label('Save changes')->icon('heroicon-o-check')->visible(fn () => $this->data !== null)
@@ -144,9 +153,38 @@ class Settings extends ProjectPage
         ];
     }
 
+    /** Landlord & Rent Manager has rules and limits instead of AI steps. */
+    protected function isRent(): bool
+    {
+        return config("tools.{$this->code()}.settings_form") === 'rent';
+    }
+
+    /** Jewellery Shop Manager: messages, the assistant and the legal lock. */
+    protected function isJewel(): bool
+    {
+        return config("tools.{$this->code()}.settings_form") === 'jewel';
+    }
+
     public function save(string $reason): void
     {
         $values = $this->form->getState();
+        if ($this->isJewel()) {
+            $answer = $this->tell('settings/save', ['settings' => JewelSettingsForm::values($values)], $reason, null, 'Saved');
+            if ($answer !== null) {
+                $this->show($answer);
+            }
+
+            return;
+        }
+        if ($this->isRent()) {
+            $answer = $this->tell('settings/save', ['settings' => RentSettingsForm::values($values)], $reason, null, 'Saved');
+            if ($answer !== null) {
+                RentSettingsForm::saveLimits($values);
+                $this->show($answer);
+            }
+
+            return;
+        }
         $prices = [];
         foreach ($values['prices'] ?? [] as $row) {
             $prices[$row['model']][] = ['from' => $row['from']] + array_map('floatval', array_filter(array_intersect_key($row, array_flip(['input', 'output', 'minute'])), 'filled'));
@@ -185,6 +223,16 @@ class Settings extends ProjectPage
         }
         $this->keys = array_map(fn (array $provider): string => $provider['key'], $answer['providers']);
         $values = $answer['settings'];
+        if ($this->isRent()) {
+            $this->form->fill($values + RentSettingsForm::limits());
+
+            return;
+        }
+        if ($this->isJewel()) {
+            $this->form->fill(array_diff_key($values, ['rules' => 1]));
+
+            return;
+        }
         $prices = [];
         foreach ($values['ai_prices'] as $model => $rows) {
             foreach ($rows as $row) {
