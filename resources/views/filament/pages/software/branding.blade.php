@@ -11,7 +11,7 @@
         <x-filament::section heading="Preview" description="With what you have chosen below. Customers see it after you save.">
             @php($own = $colours + ['ground' => '#F5F7F7', 'deep' => '#0A2E38', 'ink' => '#16242A', 'main' => '#0B4F5C'])
             <div class="gx-face">
-                <figure><div class="area" style="background:{{ $own['ground'] }};color:{{ $own['ink'] }}">@if($shown['light'])<img src="{{ $shown['light'] }}" alt="">@else<img src="{{ $shown['icon'] ?? $mark }}" alt="" style="height:2rem">{{ $name }}@endif</div><figcaption>Website, sign-in and e-mails</figcaption></figure>
+                <figure><div class="area" style="background:{{ $own['ground'] }};color:{{ $own['ink'] }}">@if($shown['light'])<img src="{{ $shown['light'] }}" alt="">@else<img src="{{ $shown['icon'] ?? $mark }}" alt="" style="height:2rem">{{ $name }}@endif</div><figcaption>Sign-in, My account and e-mails</figcaption></figure>
                 <figure><div class="area" style="background:{{ $own['deep'] }};color:#fff">@if($shown['dark'] ?? $shown['light'])<img src="{{ $shown['dark'] ?? $shown['light'] }}" alt="">@else<img src="{{ $shown['icon'] ?? $mark }}" alt="" style="height:2rem">{{ $name }}@endif</div><figcaption>Side menu</figcaption></figure>
                 <figure><div class="area" style="background:{{ $own['deep'] }}"><img src="{{ $shown['icon'] ?? $mark }}" alt="" style="width:2.25rem;height:2.25rem"></div><figcaption>Side menu, folded</figcaption></figure>
                 <figure><div class="area" style="background:#DDE3E4;align-items:flex-end;padding-bottom:0"><div class="tab"><img src="{{ $shown['favicon'] ?? $shown['icon'] ?? $mark }}" alt=""><span>{{ $name }}</span></div></div><figcaption>Browser tab</figcaption></figure>

@@ -1,6 +1,7 @@
-@extends('layouts.portal', ['title' => $license->product_name ?: $license->product_code])
+@extends('layouts.portal', ['title' => $face ? \App\Services\ToolFace::name($face) : ($license->product_name ?: $license->product_code)])
 @php
     $tool = \App\Services\OnlineTools::is($license->product_code);
+    $face = app(\App\Services\ToolFace::class)->of($license->product_code);
     $key = $license->key();
     $devices = collect($license->devices ?? [])->where('status', 'active')->values();
     $date = fn ($d) => $d ? bn_digits($d->translatedFormat('d M Y')) : '—';
@@ -25,7 +26,7 @@
     <div class="space-y-6">
         {{-- Key and devices: not for an online tool, which opens with the website account --}}
         @if($tool)
-        <section class="pt-card p-5 sm:p-6"><p class="text-muted">{{ \App\Services\OnlineTools::text($license->product_code, 'in_browser') }}</p><p class="mt-3 font-mono text-xs text-muted">{{ $license->license_id }}</p></section>
+        <section class="pt-card p-5 sm:p-6">@if($face)<x-site.face-logo :face="$face" class="theme-scope mb-4" />@endif<p class="text-muted">{{ \App\Services\OnlineTools::text($license->product_code, 'in_browser') }}</p><p class="mt-3 font-mono text-xs text-muted">{{ $license->license_id }}</p></section>
         @if(\App\Services\OnlineTools::video($license->product_code))
         <section class="pt-card p-5 sm:p-6">
             <h2 class="font-display text-lg font-semibold">{{ \App\Services\OnlineTools::text($license->product_code, 'video_title') }}</h2>

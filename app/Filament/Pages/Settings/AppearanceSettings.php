@@ -3,6 +3,7 @@
 namespace App\Filament\Pages\Settings;
 
 use App\Services\FontKit;
+use App\Services\ToolFonts;
 use App\Support\Settings;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -78,7 +79,7 @@ class AppearanceSettings extends SettingsPage
                     ColorPicker::make('technology')->label('GeckoX Technology colour')->required()->rules($hex),
                 ]),
             ]),
-            Section::make('Typography & shape')->description('Pick English and Bangla fonts separately. When you save, the fonts are copied to this website, so pages never wait on Google.')->schema([
+            Section::make('Typography & shape')->description('Pick English and Bangla fonts separately. When you save, the fonts are copied to this website, so pages never wait on Google. Travel & Umrah uses them too, unless another font is chosen on its Branding page.')->schema([
                 Grid::make(2)->schema([
                     Select::make('font_display_en')->label('Headings · English')->options($opts('display_en'))->required()->native(false),
                     Select::make('font_body_en')->label('Body text · English')->options($opts('body_en'))->required()->native(false),
@@ -119,7 +120,12 @@ class AppearanceSettings extends SettingsPage
             if ($error = app(FontKit::class)->rebuild($theme)) {
                 Notification::make()->title('Fonts are loading from Google for now')
                     ->body('They could not be copied to this site: '.$error.' Save again to retry.')->warning()->send();
+
+                return;
             }
+        }
+        if (app(ToolFonts::class)->send() !== []) {
+            Notification::make()->title('A tool did not answer')->body('It gets the fonts within the hour.')->warning()->send();
         }
     }
 }

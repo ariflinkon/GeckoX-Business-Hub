@@ -2,7 +2,6 @@
 
 namespace App\Services;
 
-use App\Models\Plan;
 use App\Models\Product;
 use App\Support\PageCache;
 use Illuminate\Support\Facades\Cache;
@@ -11,8 +10,9 @@ use Illuminate\Support\Facades\URL;
 use Throwable;
 
 /**
- * An online tool can have a name, a logo and colours of its own ("face" in config/tools.php). The pages and account e-mails that a customer
- * of that tool meets here then show those instead of GeckoX's: sign-in, first setup, product page, checkout and order.
+ * An online tool can have a name, a logo and colours of its own ("face" in config/tools.php). What a customer meets on the way into that
+ * tool then shows those instead of GeckoX's: sign-in, first setup and the mails about the account and its order. In My account the logo stands
+ * beside the licence. The shop (product page, checkout, order) always keeps GeckoX's own menu, logo and footer.
  *
  * The tool keeps its face and answers site/face. An administrator changes it on Catalog, Software, the tool, Branding, and that takes effect
  * here at once. Without an answer the last one counts, and before the first one the values in config/tools.php.
@@ -26,8 +26,6 @@ class ToolFace
     /** Sign-in pages show the face of the tool the visitor came from. */
     private const SIGN_IN = ['login', 'register', 'password.*', 'verification.*', 'social.*', 'second-step', 'second-step.*'];
 
-    private ?string $worn = null;
-
     public function __construct(protected OnlineTools $tools) {}
 
     public static function has(?string $code): bool
@@ -35,16 +33,10 @@ class ToolFace
         return OnlineTools::is($code) && is_array(config("tools.$code.face"));
     }
 
-    /** This page belongs to that tool. */
-    public function wear(?string $code): void
-    {
-        $this->worn = self::has($code) ? $code : null;
-    }
-
     /** @return array{code: string, names: array{bn: string, en: string}, pictures: array<string, string|null>, colours: array<string, string>}|null null for GeckoX's own look */
     public function current(): ?array
     {
-        return $this->of($this->worn ?? $this->fromRequest());
+        return $this->of($this->fromRequest());
     }
 
     /** @return array{code: string, names: array{bn: string, en: string}, pictures: array<string, string|null>, colours: array<string, string>}|null */
@@ -94,6 +86,12 @@ class ToolFace
     public static function favicon(array $face): string
     {
         return $face['pictures']['favicon'] ?? $face['pictures']['icon'] ?? asset("images/tools/{$face['code']}.svg");
+    }
+
+    /** The small picture beside the name of the tool. */
+    public static function icon(array $face): string
+    {
+        return $face['pictures']['icon'] ?? $face['pictures']['favicon'] ?? asset("images/tools/{$face['code']}.svg");
     }
 
     /** @param array<string, mixed> $data @return array{at: int, data: array<string, mixed>} */
@@ -146,11 +144,8 @@ class ToolFace
     private static function ofPath(string $url): ?string
     {
         $path = trim((string) parse_url($url, PHP_URL_PATH), '/');
-        if (preg_match('#(?:^|/)tools/([a-z0-9-]+)(?:/|$)#', $path, $found)) {
-            return $found[1];
-        }
 
-        return preg_match('#(?:^|/)checkout/(\d+)$#', $path, $found) ? Plan::with('product')->find($found[1])?->product?->license_product_code : null;
+        return preg_match('#(?:^|/)tools/([a-z0-9-]+)(?:/|$)#', $path, $found) ? $found[1] : null;
     }
 
     /** Remembers for a visitor who came with a link from an e-mail where they were going. */
