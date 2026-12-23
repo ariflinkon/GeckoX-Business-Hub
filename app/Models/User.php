@@ -21,7 +21,7 @@ class User extends Authenticatable implements FilamentUser
 
     protected $fillable = ['name', 'email', 'phone', 'company', 'role', 'password'];
 
-    protected $hidden = ['password', 'remember_token'];
+    protected $hidden = ['password', 'remember_token', 'two_factor_secret', 'two_factor_codes'];
 
     protected function casts(): array
     {
@@ -30,6 +30,10 @@ class User extends Authenticatable implements FilamentUser
             'phone_verified_at' => 'datetime',
             'licenses_synced_at' => 'datetime',
             'password' => 'hashed',
+            'two_factor_secret' => 'encrypted',
+            'two_factor_codes' => 'array',
+            'two_factor_at' => 'datetime',
+            'sessions_ended_at' => 'datetime',
         ];
     }
 

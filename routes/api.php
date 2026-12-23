@@ -21,6 +21,9 @@ Route::post('tools/{tool}/devices', [ToolApiController::class, 'device'])->middl
 Route::post('tools/{tool}/devices/sign-out', [ToolApiController::class, 'signOutDevice'])->middleware('throttle:300,1')->name('api.tools.devices.sign-out');
 Route::post('tools/{tool}/devices/release', [ToolApiController::class, 'releaseDevice'])->middleware('throttle:300,1')->name('api.tools.devices.release');
 Route::post('tools/{tool}/releases', [ToolApiController::class, 'releases'])->middleware('throttle:300,1')->name('api.tools.releases');
+Route::post('tools/{tool}/messages', [ToolApiController::class, 'message'])->middleware('throttle:600,1')->name('api.tools.messages');
+Route::post('tools/{tool}/messages/status', [ToolApiController::class, 'messageStates'])->middleware('throttle:120,1')->name('api.tools.messages.status');
+Route::post('tools/{tool}/branding', [ToolApiController::class, 'branding'])->middleware('throttle:300,1')->name('api.tools.branding');
 
 // Own SMS gateway: Android phones with a SIM fetch and send the site's SMS (docs/sms-gateway-api.md).
 Route::prefix('sms/v1')->group(function () {

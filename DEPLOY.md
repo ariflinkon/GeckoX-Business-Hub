@@ -199,3 +199,12 @@ Order: License Panel 2.4.0 first, then this website, then the tool (`docs/GO_LIV
 After that, look at Admin, Products, GeckoX Site Log: customers, AI cost, health, app releases and settings of the tool.
 
 To go back: switch the product off. The tables may stay.
+
+## GeckoX Travel (online tool)
+
+Order: License Panel 2.6.0 first, then this website, then the tool (`docs/GO_LIVE.md` in `Travel-and-Umrah-Agency-Software`).
+
+1. Back up the database, upload the release and run `php artisan migrate --force`. It adds two tables (`business_profiles`, `tool_messages`), five empty columns on `users`, the niche and the hidden product.
+2. Put `TRAVEL_TOOL_SECRET` in `.env`, the same value as `GECKOX_TOOL_SECRET` in the tool, and run `php artisan config:cache`.
+3. Check the prices in Admin, Catalog, Products. Switch the product on only after the tool's smoke test passed.
+4. Outreach Hub, Settings: WhatsApp and SMS must be on for the tool's messages, and the daily limit of each sender large enough for all agencies together.

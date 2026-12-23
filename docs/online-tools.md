@@ -1,6 +1,6 @@
 # Online tools
 
-A tool can be a separate app on GeckoX's cloud. Customers use their geckox.net account, buy on geckox.net, and the License Panel keeps the term. The first one is Tender Match Engine (`geckox-tender`, app in `ariflinkon/Tender-Match-Engine`, served at `/tender`). The second is GeckoX Site Log (`geckox-sitelog`, app in `ariflinkon/Construction-Daily-Log`, served at `/sitelog`, product page `/construction-daily-log`), which also has phone and desktop apps. Both of these are listed under **Products**, Cloud software; the **Tools** menu is for small tools. The first small tool there is Construction Estimate Pack (`geckox-estimate`, app in `ariflinkon/Construction-Estimate-Pack`, served at `/estimate`, product page `/construction-estimate`).
+A tool can be a separate app on GeckoX's cloud. Customers use their geckox.net account, buy on geckox.net, and the License Panel keeps the term. The first one is Tender Match Engine (`geckox-tender`, app in `ariflinkon/Tender-Match-Engine`, served at `/tender`). The second is GeckoX Site Log (`geckox-sitelog`, app in `ariflinkon/Construction-Daily-Log`, served at `/sitelog`, product page `/construction-daily-log`), which also has phone and desktop apps. Both of these are listed under **Products**, Cloud software; the **Tools** menu is for small tools. The first small tool there is Construction Estimate Pack (`geckox-estimate`, app in `ariflinkon/Construction-Estimate-Pack`, served at `/estimate`, product page `/construction-estimate`). GeckoX Travel (`geckox-travel`, app in `ariflinkon/Travel-and-Umrah-Agency-Software`, served at `/travel`, product page `/travel-umrah`) is under **Products** too.
 
 ## Adding a tool
 
@@ -65,6 +65,31 @@ hex HMAC-SHA256(secret, direction + "\n" + path + "\n" + timestamp + "\n" + sha2
 `direction` is `tool-to-site` for calls to this website and `site-to-tool` for calls to the tool. `path` starts with `/` and leaves out the folder the app is served from.
 
 This website calls the tool for the free preview: `POST {tool}/site/tenders` and `POST {tool}/site/tenders/{id}`. Answers are kept for 5 minutes; if the tool is silent, the last good answer is shown for up to a day.
+
+## Letterhead
+
+One form for every tool: **My account, Business details** (`/account/business`). A tool with `'branding' => true` reads it with `POST /api/tools/{code}/branding` and `{"user": 12}`:
+
+`{"ok": true, "branding": {name, name_en, address, address_en, phone, email, website, licence_no, hajj_licence_no, umrah_licence_no, signatory, logo, signature}}`
+
+Texts are `null` when empty. `logo` and `signature` are `data:image/png;base64,…` or `data:image/jpeg;base64,…`, at most 1 MB each, or `null`. After a change the tool gets `site/access-changed`.
+
+## Messages
+
+A tool with `'messages' => true` sends service messages of its customers through this website's WhatsApp, SMS and e-mail. They leave from GeckoX's own numbers, share the limits of Outreach Hub, Settings, and count as service notices, so quiet hours do not hold them back.
+
+| Call | Body | Answer |
+|---|---|---|
+| `POST /api/tools/{code}/messages` | `user`, `id` (the tool's own number of the message), `channel` (`whatsapp`, `sms`, `email`), `to`, `text`, `subject` for e-mail, `code: true` for a one-time code | `{"ok": true, "status": "handed", "error": null}` |
+| `POST /api/tools/{code}/messages/status` | `user`, `ids` (up to 200) | `messages`: `status` and `error` by id |
+
+`status` is `handed` (waiting here), `sent` or `failed`. `error` is `channel_off`, `bad_number`, `opted_out` or what the phone said. The same `id` is never sent twice. `422` with `no_plan`: the customer has no running package. Somebody who answered STOP gets nothing but a code they asked for. A code goes first in the queue and is dropped after 10 minutes. The codes are for customers of the tool's customer (a status page); sign-in here never uses SMS.
+
+## Two steps and other devices
+
+Customers can switch on a second step under **My account, Security** (`/account/security`): a code from an authenticator app, or one of ten codes for a lost phone. It is asked once per session, whichever way they signed in, so it also stands before every tool. `user.two_factor` in the answer of `session` says whether it is on. Staff accounts use the sign-in of the admin panel.
+
+"Sign out other devices" ends the other sessions here and calls `POST {tool}/site/sign-out` with `{"user": 12}` for every tool with `'sign_out' => true`. The tool ends all its sessions of that person.
 
 ## Phone and desktop apps
 

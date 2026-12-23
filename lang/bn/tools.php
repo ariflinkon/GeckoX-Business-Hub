@@ -23,6 +23,9 @@ return [
     'geckox-estimate' => [
         'upgrade_lead' => 'একটি প্যাকেজ বেছে নিন। আপনার এস্টিমেট, দর ও লিংক যেমন আছে তেমনই থাকবে।',
     ],
+    'geckox-travel' => [
+        'upgrade_lead' => 'একটি প্যাকেজ বেছে নিন। আপনার বুকিং, যাত্রী, কাগজপত্র ও হিসাব যেমন আছে তেমনই থাকবে।',
+    ],
 
     // The one page that opens every tool for the first time.
     'setup' => [

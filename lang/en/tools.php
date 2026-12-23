@@ -23,6 +23,9 @@ return [
     'geckox-estimate' => [
         'upgrade_lead' => 'Pick a package. Your estimates, prices and links stay as they are.',
     ],
+    'geckox-travel' => [
+        'upgrade_lead' => 'Pick a package. Your bookings, travellers, papers and accounts stay as they are.',
+    ],
 
     // The one page that opens every tool for the first time.
     'setup' => [

@@ -8,6 +8,8 @@
         ['portal.orders', 'receipt-percent', __('portal.nav.orders'), 'portal.orders'],
         ['portal.support', 'lifebuoy', __('portal.nav.tickets'), 'portal.support*'],
         ['portal.profile', 'user-circle', __('portal.nav.profile'), 'portal.profile'],
+        ['portal.business', 'building-office-2', __('portal.nav.business'), 'portal.business'],
+        ['portal.security', 'shield-check', __('portal.nav.security'), 'portal.security'],
     ];
     $support = array_filter([
         ['url' => route('products.index'), 'icon' => 'squares-2x2', 'label' => __('portal.nav.shop')],

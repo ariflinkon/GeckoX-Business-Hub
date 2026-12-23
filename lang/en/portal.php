@@ -3,7 +3,7 @@
 return [
     'nav' => [
         'tickets' => 'Support requests', 'menu' => 'Menu', 'my_account' => 'My account', 'overview' => 'Overview', 'licenses' => 'Licenses', 'orders' => 'Orders & invoices',
-        'profile' => 'Profile & security', 'help' => 'Help', 'shop' => 'Browse products', 'whatsapp' => 'WhatsApp us', 'support' => 'Contact support', 'admin' => 'Admin panel',
+        'profile' => 'Profile', 'business' => 'Business details', 'security' => 'Security', 'help' => 'Help', 'shop' => 'Browse products', 'whatsapp' => 'WhatsApp us', 'support' => 'Contact support', 'admin' => 'Admin panel',
     ],
     'back_to_site' => 'Back to website',
     'welcome' => 'Welcome back, :name',
@@ -80,6 +80,22 @@ return [
     'new_password' => 'New password',
     'confirm_password' => 'Repeat new password',
     'password_changed' => 'Your password was changed.',
+    'devices_ended' => 'All other devices are signed out.',
+    'second' => [
+        'title' => 'Two-step sign-in', 'lead' => 'After your password you also type a code from an app on your phone. Somebody who knows only your password cannot get in.',
+        'on' => 'On', 'off' => 'Off', 'start' => 'Switch it on', 'staff' => 'This account manages the website, so it uses the sign-in of the admin panel.',
+        'scan' => 'Open Google Authenticator or a similar app and scan this picture.', 'type' => 'Or type this key into the app:', 'prove' => 'Code shown in the app', 'finish' => 'Finish',
+        'is_on' => 'Two-step sign-in is on.', 'is_off' => 'Two-step sign-in is off.', 'codes' => 'Keep these codes', 'codes_lead' => 'Lost your phone? Each code lets you in once. Write them down now, because they are not shown again.', 'left' => ':n codes for a lost phone are left.',
+        'stop' => 'Switch it off', 'stop_lead' => 'Type a code from the app to switch it off.', 'wrong' => 'That code is not right. Look at the app again: a new code appears every 30 seconds.', 'wait' => 'Too many wrong codes. Please wait five minutes.',
+        'ask' => 'One more step', 'ask_lead' => 'Type the 6-digit code from the app on your phone, or one of your codes for a lost phone.', 'code' => 'Code', 'trust' => 'Do not ask on this device for 30 days', 'go' => 'Continue',
+    ],
+    'devices_out' => ['title' => 'Lost a phone or used a shared computer?', 'lead' => 'This signs you out everywhere except here, in the online apps too.', 'button' => 'Sign out other devices'],
+    'business' => [
+        'title' => 'Business details', 'lead' => 'Your online apps print this on receipts, invoices and other papers.', 'papers' => 'On your papers', 'licences' => 'Licences', 'pictures' => 'Logo and signature', 'optional' => 'optional',
+        'name' => 'Business name', 'name_en' => 'Business name in English', 'address' => 'Address', 'address_en' => 'Address in English', 'phone' => 'Phone', 'email' => 'Email', 'website' => 'Website',
+        'licence_no' => 'Licence number', 'hajj_licence_no' => 'Hajj licence number', 'umrah_licence_no' => 'Umrah licence number', 'signatory' => 'Name under the signature',
+        'logo' => 'Logo', 'signature' => 'Signature', 'picture_hint' => 'PNG or JPG, up to 1 MB', 'remove' => 'Remove',
+    ],
     'customer_id' => 'Customer ID',
     'support' => [
         'title' => 'Support', 'lead' => 'Ask us anything about your software, license or payment. We reply here and by e-mail.',
