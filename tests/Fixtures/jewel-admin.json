@@ -1,0 +1,790 @@
+{
+ "overview": {
+  "ok": true,
+  "states": {
+   "trial": 0,
+   "active": 1,
+   "grace": 0,
+   "read_only": 0,
+   "suspended": 0
+  },
+  "facts": [
+   [
+    "Companies",
+    "1",
+    "0 staff",
+    null
+   ],
+   [
+    "Memos this month",
+    "0",
+    "0 voided",
+    null
+   ],
+   [
+    "Current rate",
+    "0 hours old",
+    "since 23 Dec, 13:55",
+    "success"
+   ],
+   [
+    "Messages through GeckoX",
+    "0",
+    "0 failed or refused this month",
+    null
+   ],
+   [
+    "Cron ran",
+    "never",
+    "main site answered: never",
+    "danger"
+   ],
+   [
+    "Newest backup",
+    "none",
+    "0 failed jobs",
+    "danger"
+   ],
+   [
+    "Private files",
+    "0 MB",
+    "0 files",
+    null
+   ]
+  ],
+  "daily": {
+   "columns": [
+    "Memos",
+    "Old gold",
+    "Messages"
+   ],
+   "rows": [
+    [
+     "2026-12-23",
+     0,
+     0,
+     0
+    ],
+    [
+     "2026-12-22",
+     0,
+     0,
+     0
+    ],
+    [
+     "2026-12-21",
+     0,
+     0,
+     0
+    ],
+    [
+     "2026-12-20",
+     0,
+     0,
+     0
+    ],
+    [
+     "2026-12-19",
+     0,
+     0,
+     0
+    ],
+    [
+     "2026-12-18",
+     0,
+     0,
+     0
+    ],
+    [
+     "2026-12-17",
+     0,
+     0,
+     0
+    ],
+    [
+     "2026-12-16",
+     0,
+     0,
+     0
+    ],
+    [
+     "2026-12-15",
+     0,
+     0,
+     0
+    ],
+    [
+     "2026-12-14",
+     0,
+     0,
+     0
+    ],
+    [
+     "2026-12-13",
+     0,
+     0,
+     0
+    ],
+    [
+     "2026-12-12",
+     0,
+     0,
+     0
+    ],
+    [
+     "2026-12-11",
+     0,
+     0,
+     0
+    ],
+    [
+     "2026-12-10",
+     0,
+     0,
+     0
+    ]
+   ]
+  },
+  "missing": [
+   "BACKUP_KEY"
+  ],
+  "alarms": []
+ },
+ "customers": {
+  "ok": true,
+  "items": [
+   {
+    "id": "01a2a413-6fcf-7d3b-9b22-f65688426d39",
+    "name": "নকশি জুয়েলার্স 1",
+    "owner": {
+     "geckox_id": 1,
+     "name": "Owner One",
+     "email": "owner@example.com"
+    },
+    "license": "LIC-J1",
+    "state": "active",
+    "plan_name": "Business",
+    "trial": false,
+    "ends_at": "2031-12-22T18:04:26Z",
+    "usage": {
+     "items": {
+      "used": 1,
+      "limit": null,
+      "warn": false,
+      "full": false
+     },
+     "branches": {
+      "used": 1,
+      "limit": 5,
+      "warn": false,
+      "full": false
+     },
+     "staff": {
+      "used": 0,
+      "limit": 30,
+      "warn": false,
+      "full": false
+     },
+     "storage_mb": {
+      "used": 0,
+      "limit": 20480,
+      "warn": false,
+      "full": false
+     },
+     "messages": {
+      "used": 0,
+      "limit": 1000,
+      "warn": false,
+      "full": false
+     },
+     "assist": {
+      "used": 0,
+      "limit": 0,
+      "warn": false,
+      "full": false
+     }
+    },
+    "checked_at": "2026-12-23T08:00:00Z",
+    "last_active_at": "2026-12-23T08:00:00Z",
+    "created_at": "2026-12-23T08:00:00Z",
+    "suspended_reason": null,
+    "support_until": null,
+    "delete_requested_at": null
+   }
+  ],
+  "total": 1
+ },
+ "rates": {
+  "ok": true,
+  "sets": [
+   {
+    "id": "01a2a413-7024-786e-a03d-52b58099b3db",
+    "starts_at": "2026-12-24T04:00:00Z",
+    "source": "Example notice of tomorrow",
+    "lines": {
+     "gold:22": 1730000,
+     "gold:21": 1642000,
+     "gold:18": 1410500,
+     "gold:san": 1149500,
+     "silver:22": 40000
+    },
+    "bhori": {
+     "gold:22": 20178700,
+     "gold:21": 19152300,
+     "gold:18": 16452100,
+     "gold:san": 13407800,
+     "silver:22": 466600
+    },
+    "by": 1,
+    "state": "coming"
+   },
+   {
+    "id": "01a2a413-6fc8-73b2-bd4a-9c6b4062238b",
+    "starts_at": "2026-12-23T07:55:00Z",
+    "source": "Test notice",
+    "lines": {
+     "gold:22": 1719000,
+     "gold:21": 1642000,
+     "gold:18": 1410500,
+     "gold:san": 1149500,
+     "silver:22": 40000
+    },
+    "bhori": {
+     "gold:22": 20050400,
+     "gold:21": 19152300,
+     "gold:18": 16452100,
+     "gold:san": 13407800,
+     "silver:22": 466600
+    },
+    "by": null,
+    "state": "counting"
+   },
+   {
+    "id": "01a2a413-7022-7445-bd02-6c6aeb5ada6f",
+    "starts_at": "2026-12-22T05:00:00Z",
+    "source": "Example notice",
+    "lines": {
+     "gold:22": 1719000,
+     "gold:21": 1642000,
+     "gold:18": 1410500,
+     "gold:san": 1149500,
+     "silver:22": 40000
+    },
+    "bhori": {
+     "gold:22": 20050400,
+     "gold:21": 19152300,
+     "gold:18": 16452100,
+     "gold:san": 13407800,
+     "silver:22": 466600
+    },
+    "by": 1,
+    "state": "past"
+   }
+  ],
+  "current": {
+   "id": "01a2a413-6fc8-73b2-bd4a-9c6b4062238b",
+   "starts_at": "2026-12-23T07:55:00Z",
+   "source": "Test notice",
+   "lines": {
+    "gold:22": 1719000,
+    "gold:21": 1642000,
+    "gold:18": 1410500,
+    "gold:san": 1149500,
+    "silver:22": 40000
+   },
+   "bhori": {
+    "gold:22": 20050400,
+    "gold:21": 19152300,
+    "gold:18": 16452100,
+    "gold:san": 13407800,
+    "silver:22": 466600
+   },
+   "by": null,
+   "state": "counting"
+  },
+  "age_hours": 0,
+  "karats": [
+   {
+    "key": "gold:22",
+    "name": "22 karat"
+   },
+   {
+    "key": "gold:21",
+    "name": "21 karat"
+   },
+   {
+    "key": "gold:18",
+    "name": "18 karat"
+   },
+   {
+    "key": "gold:san",
+    "name": "Sanatan"
+   },
+   {
+    "key": "silver:22",
+    "name": "Silver 22 karat"
+   },
+   {
+    "key": "silver:21",
+    "name": "Silver 21 karat"
+   },
+   {
+    "key": "silver:18",
+    "name": "Silver 18 karat"
+   },
+   {
+    "key": "silver:san",
+    "name": "Silver Sanatan"
+   }
+  ]
+ },
+ "settings": {
+  "ok": true,
+  "settings": {
+   "assist_on": false,
+   "messages_on": true,
+   "message_limits": {
+    "company_day": 200,
+    "person_day": 3
+   },
+   "legal": {
+    "pawn_ledger": {
+     "open": false,
+     "lawyer": null,
+     "dated": null
+    },
+    "saving_scheme": {
+     "open": false,
+     "lawyer": null,
+     "dated": null
+    }
+   },
+   "rules": [
+    {
+     "id": "01a2a413-6fc0-704d-869f-0b8e5d1af38e",
+     "kind": "cash_report",
+     "metal": "gold",
+     "name": "Cash that has to be noted",
+     "type": "money",
+     "value": 100000000,
+     "more": null,
+     "from": "2023-06-30T18:00:00Z",
+     "source": "BAJUS guideline 2023 (press)",
+     "own": false,
+     "confirmed": false
+    },
+    {
+     "id": "01a2a413-6fbf-7f9d-80f4-42dfd2cd87d3",
+     "kind": "discount_diamond",
+     "metal": "diamond",
+     "name": "Largest discount on diamond",
+     "type": "percent",
+     "value": 2500,
+     "more": null,
+     "from": "2023-06-30T18:00:00Z",
+     "source": "BAJUS guideline 2023 (press)",
+     "own": false,
+     "confirmed": false
+    },
+    {
+     "id": "01a2a413-6fbf-7e14-80f4-42dfd1b2c035",
+     "kind": "discount_gold",
+     "metal": "gold",
+     "name": "Largest discount on gold",
+     "type": "percent",
+     "value": 0,
+     "more": null,
+     "from": "2023-06-30T18:00:00Z",
+     "source": "BAJUS guideline 2023 (press)",
+     "own": false,
+     "confirmed": false
+    },
+    {
+     "id": "01a2a413-6fbf-7ec0-80f4-42dfd20fa05c",
+     "kind": "discount_making",
+     "metal": "gold",
+     "name": "Largest discount on making",
+     "type": "percent",
+     "value": 0,
+     "more": null,
+     "from": "2023-06-30T18:00:00Z",
+     "source": "BAJUS guideline 2023 (press)",
+     "own": false,
+     "confirmed": false
+    },
+    {
+     "id": "01a2a413-6fbf-7712-80f4-42dfce6185fb",
+     "kind": "making_base",
+     "metal": "gold",
+     "name": "Making charge is counted on",
+     "type": "base",
+     "value": 0,
+     "more": null,
+     "from": "2023-06-30T18:00:00Z",
+     "source": "Not known on which price. The announced one is taken.",
+     "own": false,
+     "confirmed": false
+    },
+    {
+     "id": "01a2a413-6fbf-7635-80f4-42dfce517b74",
+     "kind": "making_min",
+     "metal": "gold",
+     "name": "Minimum making charge",
+     "type": "percent",
+     "value": 800,
+     "more": null,
+     "from": "2026-12-08T18:00:00Z",
+     "source": "BAJUS statement of 9 December 2026 (Jugantor, 10 December)",
+     "own": false,
+     "confirmed": false
+    },
+    {
+     "id": "01a2a413-6fbf-77fb-80f4-42dfce7ea5c8",
+     "kind": "making_vat",
+     "metal": "gold",
+     "name": "VAT on the making charge",
+     "type": "percent",
+     "value": 0,
+     "more": null,
+     "from": "2023-06-30T18:00:00Z",
+     "source": "Not known. Ask a VAT adviser.",
+     "own": false,
+     "confirmed": false
+    },
+    {
+     "id": "01a2a413-6fbf-7cb8-80f4-42dfd0b9238f",
+     "kind": "old_exchange",
+     "metal": "gold",
+     "name": "Old gold, taken off in exchange",
+     "type": "percent",
+     "value": 900,
+     "more": null,
+     "from": "2026-11-21T18:00:00Z",
+     "source": "BAJUS, from 22 November 2026 (Jugantor)",
+     "own": false,
+     "confirmed": false
+    },
+    {
+     "id": "01a2a413-6fbf-7b1a-80f4-42dfcfae36a5",
+     "kind": "old_exchange",
+     "metal": "gold",
+     "name": "Old gold, taken off in exchange",
+     "type": "percent",
+     "value": 1200,
+     "more": null,
+     "from": "2026-08-31T18:00:00Z",
+     "source": "BAJUS, September 2026 (press, the exact day is not known)",
+     "own": false,
+     "confirmed": false
+    },
+    {
+     "id": "01a2a413-6fbf-78b4-80f4-42dfcedd5afc",
+     "kind": "old_exchange",
+     "metal": "gold",
+     "name": "Old gold, taken off in exchange",
+     "type": "percent",
+     "value": 1000,
+     "more": null,
+     "from": "2023-06-30T18:00:00Z",
+     "source": "BAJUS, July 2023 (press)",
+     "own": false,
+     "confirmed": false
+    },
+    {
+     "id": "01a2a413-6fbf-7d64-80f4-42dfd0d32c6f",
+     "kind": "old_purchase",
+     "metal": "gold",
+     "name": "Old gold, taken off when bought",
+     "type": "percent",
+     "value": 1500,
+     "more": null,
+     "from": "2026-11-21T18:00:00Z",
+     "source": "BAJUS, from 22 November 2026 (Jugantor)",
+     "own": false,
+     "confirmed": false
+    },
+    {
+     "id": "01a2a413-6fbf-7bef-80f4-42dfd078ed58",
+     "kind": "old_purchase",
+     "metal": "gold",
+     "name": "Old gold, taken off when bought",
+     "type": "percent",
+     "value": 1800,
+     "more": null,
+     "from": "2026-08-31T18:00:00Z",
+     "source": "BAJUS, September 2026 (press, the exact day is not known)",
+     "own": false,
+     "confirmed": false
+    },
+    {
+     "id": "01a2a413-6fbf-7a51-80f4-42dfcf04f546",
+     "kind": "old_purchase",
+     "metal": "gold",
+     "name": "Old gold, taken off when bought",
+     "type": "percent",
+     "value": 2000,
+     "more": null,
+     "from": "2023-06-30T18:00:00Z",
+     "source": "BAJUS, July 2023 (press)",
+     "own": false,
+     "confirmed": false
+    },
+    {
+     "id": "01a2a413-6fc0-71e3-869f-0b8e5dd9e582",
+     "kind": "papers",
+     "metal": "gold",
+     "name": "Papers for old gold",
+     "type": "papers",
+     "value": 0,
+     "more": {
+      "ask": [
+       "name",
+       "address",
+       "phone",
+       "nid",
+       "nid_front",
+       "nid_back",
+       "owner"
+      ]
+     },
+     "from": "2023-06-30T18:00:00Z",
+     "source": "BAJUS guideline 2023 (press)",
+     "own": false,
+     "confirmed": false
+    },
+    {
+     "id": "01a2a413-6fc0-7137-869f-0b8e5dd22819",
+     "kind": "source_tax",
+     "metal": "gold",
+     "name": "Source tax on buying gold",
+     "type": "percent",
+     "value": 50,
+     "more": null,
+     "from": "2026-06-30T18:00:00Z",
+     "source": "Finance Bill 2026 (press)",
+     "own": false,
+     "confirmed": false
+    },
+    {
+     "id": "01a2a413-6fbf-7533-80f4-42dfcd784d9f",
+     "kind": "vat",
+     "metal": "diamond",
+     "name": "VAT (inside the price)",
+     "type": "money",
+     "value": 250000,
+     "more": null,
+     "from": "2026-06-30T18:00:00Z",
+     "source": "Finance Act 2026 and BAJUS notices (press)",
+     "own": false,
+     "confirmed": false
+    },
+    {
+     "id": "01a2a413-6fbe-7849-adc5-ed6b761c4245",
+     "kind": "vat",
+     "metal": "gold",
+     "name": "VAT (inside the price)",
+     "type": "money",
+     "value": 250000,
+     "more": null,
+     "from": "2026-06-30T18:00:00Z",
+     "source": "Finance Act 2026 and BAJUS notices (press)",
+     "own": false,
+     "confirmed": false
+    },
+    {
+     "id": "01a2a413-6fbf-7262-80f4-42dfcc390cae",
+     "kind": "vat",
+     "metal": "platinum",
+     "name": "VAT (inside the price)",
+     "type": "money",
+     "value": 250000,
+     "more": null,
+     "from": "2026-06-30T18:00:00Z",
+     "source": "Finance Act 2026 and BAJUS notices (press)",
+     "own": false,
+     "confirmed": false
+    },
+    {
+     "id": "01a2a413-6fbf-740c-80f4-42dfcc953ecd",
+     "kind": "vat",
+     "metal": "silver",
+     "name": "VAT (inside the price)",
+     "type": "money",
+     "value": 10000,
+     "more": null,
+     "from": "2026-06-30T18:00:00Z",
+     "source": "Finance Act 2026 and BAJUS notices (press)",
+     "own": false,
+     "confirmed": false
+    }
+   ]
+  },
+  "kinds": [
+   {
+    "key": "vat",
+    "name": "VAT (inside the price)",
+    "type": "money",
+    "metals": [
+     "gold",
+     "silver",
+     "platinum",
+     "diamond"
+    ]
+   },
+   {
+    "key": "making_min",
+    "name": "Minimum making charge",
+    "type": "percent",
+    "metals": [
+     "gold"
+    ]
+   },
+   {
+    "key": "making_base",
+    "name": "Making charge is counted on",
+    "type": "base",
+    "metals": [
+     "gold"
+    ]
+   },
+   {
+    "key": "making_vat",
+    "name": "VAT on the making charge",
+    "type": "percent",
+    "metals": [
+     "gold"
+    ]
+   },
+   {
+    "key": "old_exchange",
+    "name": "Old gold, taken off in exchange",
+    "type": "percent",
+    "metals": [
+     "gold",
+     "silver"
+    ]
+   },
+   {
+    "key": "old_purchase",
+    "name": "Old gold, taken off when bought",
+    "type": "percent",
+    "metals": [
+     "gold",
+     "silver"
+    ]
+   },
+   {
+    "key": "discount_gold",
+    "name": "Largest discount on gold",
+    "type": "percent",
+    "metals": [
+     "gold"
+    ]
+   },
+   {
+    "key": "discount_making",
+    "name": "Largest discount on making",
+    "type": "percent",
+    "metals": [
+     "gold"
+    ]
+   },
+   {
+    "key": "discount_diamond",
+    "name": "Largest discount on diamond",
+    "type": "percent",
+    "metals": [
+     "diamond"
+    ]
+   },
+   {
+    "key": "cash_report",
+    "name": "Cash that has to be noted",
+    "type": "money",
+    "metals": [
+     "gold"
+    ]
+   },
+   {
+    "key": "source_tax",
+    "name": "Source tax on buying gold",
+    "type": "percent",
+    "metals": [
+     "gold"
+    ]
+   },
+   {
+    "key": "papers",
+    "name": "Papers for old gold",
+    "type": "papers",
+    "metals": [
+     "gold"
+    ]
+   }
+  ],
+  "providers": {
+   "gemini": {
+    "key": "missing"
+   }
+  }
+ },
+ "customer": {
+  "ok": true,
+  "id": "01a2a413-6fcf-7d3b-9b22-f65688426d39",
+  "name": "নকশি জুয়েলার্স 1",
+  "owner": {
+   "geckox_id": 1,
+   "name": "Owner One",
+   "email": "owner@example.com"
+  },
+  "license": "LIC-J1",
+  "state": "active",
+  "plan_name": "Business",
+  "trial": false,
+  "ends_at": "2031-12-22T18:04:26Z",
+  "usage": {
+   "items": {
+    "used": 1,
+    "limit": null,
+    "warn": false,
+    "full": false
+   },
+   "branches": {
+    "used": 1,
+    "limit": 5,
+    "warn": false,
+    "full": false
+   },
+   "staff": {
+    "used": 0,
+    "limit": 30,
+    "warn": false,
+    "full": false
+   },
+   "storage_mb": {
+    "used": 0,
+    "limit": 20480,
+    "warn": false,
+    "full": false
+   },
+   "messages": {
+    "used": 0,
+    "limit": 1000,
+    "warn": false,
+    "full": false
+   },
+   "assist": {
+    "used": 0,
+    "limit": 0,
+    "warn": false,
+    "full": false
+   }
+  },
+  "checked_at": "2026-12-23T08:00:00Z",
+  "last_active_at": "2026-12-23T08:00:00Z",
+  "created_at": "2026-12-23T08:00:00Z",
+  "suspended_reason": null,
+  "support_until": null,
+  "delete_requested_at": null
+ }
+}

@@ -50,4 +50,17 @@ return [
         // May send its customers' bills, receipts and reminders through this website's SMS, WhatsApp and e-mail (App\Services\ToolMessages).
         'messages' => true,
     ],
+    'geckox-jewel' => [
+        'url' => env('JEWEL_URL', 'https://geckox.net/jewel'),
+        'secret' => env('JEWEL_TOOL_SECRET'),
+        // What it answers at site/admin/*. The rate desk writes there too.
+        'admin' => ['overview', 'customers', 'rates', 'settings'],
+        // Which form Admin → Products → Settings shows for it.
+        'settings_form' => 'jewel',
+        'push' => true,
+        'visitor_locale' => true,
+        'paid_ends_trial' => true,
+        // Memos and reminders of a shop go through this website, as for the rent app.
+        'messages' => true,
+    ],
 ];
