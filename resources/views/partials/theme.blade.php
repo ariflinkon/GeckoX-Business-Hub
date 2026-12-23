@@ -80,6 +80,9 @@ html[data-theme=dark] .theme-scope{ {!! $darkT !!} }
 .btn{border-radius:var(--gx-radius)}
 .btn-dark{background:var(--gx-primary);color:var(--gx-primary-ink)}
 .btn-dark:hover{background:color-mix(in oklab,var(--gx-primary) 86%,black)}
+.field{background:var(--gx-surface);border-radius:var(--gx-radius)}
+.gx-pcard{--tone:var(--gx-primary-fixed)!important;border-radius:var(--gx-radius);box-shadow:0 0 0 1px var(--gx-line)!important}
+.gx-pcard.is-popular{--tone:var(--gx-accent-fixed)!important}
 .font-display{letter-spacing:-.01em!important}
 @endif
 @if(!empty($th['custom_css'])){!! $th['custom_css'] !!}@endif
