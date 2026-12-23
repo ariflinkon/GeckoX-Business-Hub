@@ -26,7 +26,7 @@ use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
-/** GeckoX Travel: its product, the letterhead it prints and the messages it sends through this website. */
+/** Travel & Umrah: its product, the letterhead it prints and the messages it sends through this website. */
 class TravelToolTest extends TestCase
 {
     use RefreshDatabase;
@@ -81,7 +81,7 @@ class TravelToolTest extends TestCase
         $this->assertSame(9, $paid->count());
         $this->assertSame('pro', $product->activePlans()->where('is_trial', true)->sole()->license_plan);
         $this->assertContains('/travel-umrah', array_column(ProductMenu::rows('products'), 'url'));
-        $this->get('/travel-umrah?lang=bn')->assertOk()->assertSee('GeckoX ট্রাভেল')->assertSee('/tools/'.self::TOOL.'/start', false);
+        $this->get('/travel-umrah?lang=bn')->assertOk()->assertSee('ট্রাভেল ও উমরাহ')->assertDontSee('GeckoX ট্রাভেল')->assertDontSee('মেসেজ')->assertSee('/tools/'.self::TOOL.'/start', false);
         $this->get('/travel-umrah?lang=en')->assertOk()->assertSee('10 users, 25 open batches');
     }
 
@@ -129,6 +129,8 @@ class TravelToolTest extends TestCase
 
     public function test_a_code_goes_first_soon_ends_and_reaches_somebody_who_said_stop(): void
     {
+        // Travel itself may only send e-mail. The rule is the same for every tool that may send SMS.
+        config(['tools.'.self::TOOL.'.messages' => true]);
         app(Settings::class)->setGroup('sms', ['enabled' => true]);
         SmsDevice::create(['name' => 'sms', 'channel' => 'sms', 'per_minute' => 10, 'per_day' => 100, 'is_active' => true, 'allow_marketing' => false]);
         SmsOptout::create(['phone' => '8801700000009', 'source' => 'reply']);
@@ -142,6 +144,16 @@ class TravelToolTest extends TestCase
         // Anybody else's message is an ordinary one.
         $this->message($user, ['to' => '01700000008'])->assertOk()->assertJsonPath('messages.0.state', 'queued');
         $this->assertNotSame(1, SmsMessage::where('to', '8801700000008')->sole()->priority);
+    }
+
+    public function test_sms_and_whatsapp_never_leave_from_the_phones_of_this_website(): void
+    {
+        app(Settings::class)->setGroup('sms', ['enabled' => true, 'whatsapp_enabled' => true]);
+        foreach (['sms', 'whatsapp'] as $channel) {
+            SmsDevice::create(['name' => $channel, 'channel' => $channel, 'per_minute' => 10, 'per_day' => 100, 'is_active' => true, 'allow_marketing' => false]);
+            $this->message($this->customer(), ['channel' => $channel, 'code' => true])->assertOk()->assertJsonPath('messages.0.reason', 'CHANNEL_OFF');
+        }
+        $this->assertSame(0, SmsMessage::count());
     }
 
     public function test_an_e_mail_carries_the_name_of_the_business(): void

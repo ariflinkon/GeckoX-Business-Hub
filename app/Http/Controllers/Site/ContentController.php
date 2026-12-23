@@ -12,6 +12,7 @@ use App\Models\ProductNiche;
 use App\Models\Project;
 use App\Models\Service;
 use App\Services\EpsGateway;
+use App\Services\ToolFace;
 use App\Support\TrackEvents;
 
 class ContentController extends Controller
@@ -57,6 +58,7 @@ class ContentController extends Controller
     public function product(string $slug)
     {
         $product = Product::where('slug', $slug)->where('is_active', true)->with('activePlans')->firstOrFail();
+        app(ToolFace::class)->wear($product->license_product_code);
         $shown = $product->activePlans->firstWhere('id', (int) request('plan')) ?? $product->activePlans->firstWhere('is_popular', true) ?? $product->startingPlan();
         $trackEvents = $shown ? [['event' => 'ViewContent', 'data' => TrackEvents::plan($shown)]] : [];
 

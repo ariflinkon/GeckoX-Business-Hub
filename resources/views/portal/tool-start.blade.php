@@ -6,7 +6,7 @@
     // The company comes first in every tool, already filled in from the account. The rest is what the tool asks for.
     $questions = [['name' => 'company', 'type' => 'text', 'label' => __('tools.setup.company'), 'hint' => __('tools.setup.company_hint'), 'value' => auth()->user()->company, 'max' => 160, 'autocomplete' => 'organization'], ...($fields ?? [])];
 @endphp
-@extends('layouts.portal', ['title' => $title, 'lead' => $state === 'setup' ? __('tools.setup.lead') : null])
+@extends(app(\App\Services\ToolFace::class)->current() ? 'layouts.product' : 'layouts.portal', ['title' => $title, 'lead' => $state === 'setup' ? __('tools.setup.lead') : null])
 @section('content')
 <ol class="mb-7 flex max-w-2xl items-start">
     @foreach($steps as $i => $step)

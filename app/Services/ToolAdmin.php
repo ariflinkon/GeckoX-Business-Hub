@@ -42,14 +42,15 @@ class ToolAdmin
 
     /**
      * @param  array<string, mixed>  $data
+     * @param  array<string, mixed>|null  $details  what the audit log keeps when $data holds a file or a key
      * @return array<string, mixed>
      *
      * @throws RuntimeException with a message for the administrator
      */
-    public function change(User $by, string $code, string $path, array $data, string $reason, ?string $subject = null, int $seconds = 20): array
+    public function change(User $by, string $code, string $path, array $data, string $reason, ?string $subject = null, int $seconds = 20, ?array $details = null): array
     {
         abort_unless($by->isAdmin(), 403);
-        $audit = self::note($by, $code, $path, $reason, $subject, $data, 'sent');
+        $audit = self::note($by, $code, $path, $reason, $subject, $details ?? $data, 'sent');
         try {
             $answer = $this->read($code, $path, $data + ['admin' => $by->id, 'reason' => $reason, 'request' => (string) Str::uuid()], $seconds);
         } catch (RuntimeException $e) {

@@ -89,12 +89,13 @@ abstract class ProjectPage extends Page
      * Changes something in the tool and says how it went.
      *
      * @param  array<string, mixed>  $data
+     * @param  array<string, mixed>|null  $details  what the audit log keeps when $data holds a file or a key
      * @return array<string, mixed>|null
      */
-    protected function tell(string $path, array $data, string $reason, ?string $subject, string $done): ?array
+    protected function tell(string $path, array $data, string $reason, ?string $subject, string $done, ?array $details = null): ?array
     {
         try {
-            $answer = app(ToolAdmin::class)->change(auth()->user(), $this->code(), $path, $data, $reason, $subject);
+            $answer = app(ToolAdmin::class)->change(auth()->user(), $this->code(), $path, $data, $reason, $subject, details: $details);
         } catch (RuntimeException $e) {
             Notification::make()->title('Not done')->body($e->getMessage() === ToolAdmin::SILENT ? 'The tool did not answer. Check whether the change was made before you try again.' : $e->getMessage())->danger()->persistent()->send();
 

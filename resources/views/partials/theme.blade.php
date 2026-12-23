@@ -1,5 +1,13 @@
 @php
     $th = app(\App\Support\Settings::class)->group('theme');
+    // An online tool with a look of its own: its colours, its font, and none of the extra CSS written for this website.
+    $look = app(\App\Services\ToolFace::class)->current()['colours'] ?? null;
+    if ($look) {
+        $soft = fn (int $part) => "color-mix(in oklab,{$look['ink']} {$part}%,{$look['ground']})";
+        $th = ['paper' => $look['ground'], 'surface' => '#FFFFFF', 'ink' => $look['ink'], 'muted' => $soft(68), 'line' => $soft(14), 'primary' => $look['main'], 'primary_ink' => '#FFFFFF',
+            'accent' => $look['accent'], 'dark' => $look['deep'], 'deep' => $look['main'], 'studio' => $look['main'], 'technology' => $look['main'], 'night' => '#0C181C', 'night_ink' => '#EEF3F3', 'hero_bg' => $look['deep'],
+            'radius' => 'soft', 'custom_css' => null, 'font_display_en' => 'Anek Bangla', 'font_body_en' => 'Anek Bangla', 'font_display_bn' => 'Anek Bangla', 'font_body_bn' => 'Anek Bangla'] + $th;
+    }
     $radius = ['sharp' => '2px', 'soft' => '6px', 'round' => '14px'][$th['radius'] ?? 'soft'] ?? '6px';
     // Page width and side space on large screens: [max width, side padding].
     [$page, $gutter] = ['narrow' => ['1280px', '2.5rem'], 'wide' => ['1376px', '2rem'], 'wider' => ['1536px', '2rem']][$th['width'] ?? 'wide'] ?? ['1376px', '2rem'];
@@ -18,7 +26,14 @@
     $heroLight = (0.2126 * $hr + 0.7152 * $hg + 0.0722 * $hb) > 0.55;
     $band = "--gx-paper:{$th['paper']};--gx-surface:color-mix(in oklab,{$th['paper']} 7%,transparent);--gx-ink:{$th['paper']};--gx-muted:color-mix(in oklab,{$th['paper']} 72%,transparent);--gx-line:color-mix(in oklab,{$th['paper']} 16%,transparent);--gx-primary:{$th['accent']};--gx-primary-ink:{$th['dark']};";
 @endphp
-@if($selfHosted)
+@if($look)
+    <link rel="preload" href="/fonts/anek-bangla/{{ app()->getLocale() === 'bn' ? 'bengali' : 'latin' }}.woff2" as="font" type="font/woff2" crossorigin>
+    <style>
+        @@font-face{font-family:'Anek Bangla';font-weight:100 800;font-display:swap;src:url(/fonts/anek-bangla/bengali.woff2) format('woff2');unicode-range:U+0951-0952,U+0964-0965,U+0980-09FE,U+200C-200D,U+20B9,U+25CC}
+        @@font-face{font-family:'Anek Bangla';font-weight:100 800;font-display:swap;src:url(/fonts/anek-bangla/latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+1EF2-1EFF,U+20A0-20AB,U+20AD-20C0,U+2113}
+        @@font-face{font-family:'Anek Bangla';font-weight:100 800;font-display:swap;src:url(/fonts/anek-bangla/latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-200B,U+200E-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+    </style>
+@elseif($selfHosted)
     @if($pre = ($th['font_preload'][app()->getLocale()] ?? null))<link rel="preload" href="{{ $pre }}" as="font" type="font/woff2" crossorigin>@endif
     <style>{!! $th['font_faces'] !!}</style>
 @else
@@ -60,5 +75,12 @@ html[data-theme=dark]{
 html[data-theme=dark] .theme-scope{ {!! $darkT !!} }
 /* Always light: panels that sit on Spark or must keep dark text; .bg-dark keeps its light-on-dark text colours */
 .keep-light,html[data-theme=dark] .bg-dark{ {!! $light !!} }
+@if($look)
+/* The main button is the main colour, the fields are white, and corners and headings are the same as inside the tool */
+.btn{border-radius:var(--gx-radius)}
+.btn-dark{background:var(--gx-primary);color:var(--gx-primary-ink)}
+.btn-dark:hover{background:color-mix(in oklab,var(--gx-primary) 86%,black)}
+.font-display{letter-spacing:-.01em!important}
+@endif
 @if(!empty($th['custom_css'])){!! $th['custom_css'] !!}@endif
 </style>

@@ -1,0 +1,144 @@
+<?php
+
+namespace App\Filament\Resources\Software\Pages;
+
+use BackedEnum;
+use Filament\Actions\Action;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
+use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Schema;
+
+/**
+ * Which ways of sending a message the customers of an online tool have, for which packages and how many a month. The tool keeps this and
+ * refuses everything else itself. Automatic SMS and WhatsApp go through an account of the product, never through GeckoX's own phones or number.
+ */
+class ChannelControl extends ProjectPage
+{
+    public const NAMES = ['whatsapp' => 'Automatic WhatsApp', 'sms' => 'SMS', 'email' => 'E-mail', 'share' => 'Share on WhatsApp'];
+
+    private const HINTS = [
+        'whatsapp' => 'Sent by itself through the WhatsApp Business account below.',
+        'sms' => 'Sent by itself through the SMS company below.',
+        'email' => 'Sent by itself through the mail service of this website, with the name of the agency. Mails for signing in, confirming an address and resetting a password always go and are not part of this.',
+        'share' => 'A button that opens the WhatsApp of the agency itself with the text ready. Nothing is sent from here and it costs nothing.',
+    ];
+
+    protected static ?string $section = 'channels';
+
+    protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-chat-bubble-left-right';
+
+    protected static ?string $navigationLabel = 'Channel control';
+
+    protected static ?string $title = 'Channel control';
+
+    protected string $view = 'filament.pages.software.channels';
+
+    /** @var array<string, mixed>|null null while the tool does not answer */
+    public ?array $data = null;
+
+    /** @var list<string> */
+    public array $plans = [];
+
+    /** @var array<string, int> agencies by package */
+    public array $agencies = [];
+
+    /** @var array<string, array{ready: bool, has_key: bool}> */
+    public array $carriers = [];
+
+    public ?string $silent = null;
+
+    public function mount(int|string $record): void
+    {
+        parent::mount($record);
+        $this->show($this->ask('channels'));
+    }
+
+    public function form(Schema $schema): Schema
+    {
+        return $schema->statePath('data')->components([
+            ...array_map(fn (string $channel, string $name) => Section::make($name)->description(self::HINTS[$channel])->columns(3)->schema([
+                $channel === 'share'
+                    ? Select::make("channels.$channel.mode")->label('State')->options(['off' => 'Off', 'on' => 'On'])->required()->selectablePlaceholder(false)->live()
+                    : Select::make("channels.$channel.mode")->label('State')->options(['off' => 'Off', 'test' => 'Test: counted, nothing is sent', 'on' => 'On'])->required()->selectablePlaceholder(false)->live()
+                        ->helperText('Off: customers see no trace of it, and the tool refuses it.'),
+                ...($channel === 'share' ? [] : [TextInput::make("channels.$channel.cost")->label($channel === 'sms' ? 'Cost of one SMS part' : 'Cost of one message')->prefix('৳')->numeric()->minValue(0)->maxValue(1000)->step('0.01')->required()->helperText('For the estimate in the report.')]),
+                Grid::make(3)->columnSpanFull()->hidden(fn (Get $get): bool => $get("channels.$channel.mode") === 'off')->schema(fn (): array => array_map(fn (string $plan) => Grid::make(1)->schema([
+                    Toggle::make("channels.$channel.plans.$plan.on")->label(ucfirst($plan).' package')->helperText(fn (): string => ($n = $this->agencies[$plan] ?? 0) === 1 ? '1 agency' : "$n agencies"),
+                    ...($channel === 'share' ? [] : [TextInput::make("channels.$channel.plans.$plan.quota")->label('Messages a month')->integer()->minValue(0)->maxValue(1000000)->placeholder('No limit of its own')]),
+                ]), $this->plans)),
+            ]), array_keys(self::NAMES), self::NAMES),
+            Section::make('Account at the SMS company')->description('An account of this product. SMS cannot be switched on without it; Test works without.')->collapsed(fn (): bool => $this->carriers['sms']['ready'] ?? false)->columns(2)->schema([
+                TextInput::make('carriers.sms.url')->label('Address of the API')->placeholder('https://')->startsWith('https://')->maxLength(300),
+                Select::make('carriers.sms.method')->label('Method')->options(['POST' => 'POST', 'GET' => 'GET']),
+                TextInput::make('carriers.sms.fields')->label('Fields')->placeholder('api_key={key}&senderid={sender}&number={to}&message={text}')->helperText('As in the manual of the company, with {key}, {sender}, {to} and {text} in their places.')->maxLength(1000)->columnSpanFull(),
+                TextInput::make('carriers.sms.sender')->label('Sender ID')->maxLength(60),
+                TextInput::make('carriers.sms.ok')->label('Words in a good answer')->helperText('Such as 202 or "success". Empty: every answer without an error counts.')->maxLength(100),
+                $this->key('sms'),
+            ]),
+            Section::make('WhatsApp Business account')->description('An account of this product at Meta, with an approved template that has one variable in its body. Automatic WhatsApp cannot be switched on without it.')->collapsed(fn (): bool => $this->carriers['whatsapp']['ready'] ?? false)->columns(2)->schema([
+                TextInput::make('carriers.whatsapp.phone_id')->label('Phone number ID')->maxLength(60),
+                TextInput::make('carriers.whatsapp.template')->label('Name of the template')->maxLength(200),
+                TextInput::make('carriers.whatsapp.language')->label('Language of the template')->placeholder('bn')->maxLength(10),
+                $this->key('whatsapp'),
+            ]),
+        ]);
+    }
+
+    private function key(string $channel): TextInput
+    {
+        return TextInput::make("carriers.$channel.key")->label($channel === 'sms' ? 'API key' : 'Access token')->password()->autocomplete('new-password')->maxLength(1000)
+            ->helperText(fn (): string => ($this->carriers[$channel]['has_key'] ?? false) ? 'One is saved. Leave empty to keep it.' : 'Kept encrypted in the tool and never shown again.');
+    }
+
+    protected function getHeaderActions(): array
+    {
+        return [
+            Action::make('save')->label('Save changes')->icon('heroicon-o-check')->visible(fn (): bool => $this->data !== null)
+                // A mistake in the form shows before the reason is asked for.
+                ->mountUsing(function (Schema $schema): void {
+                    $this->form->validate();
+                    $schema->fill();
+                })
+                ->schema([self::reason()])->modalWidth('md')->action(fn (array $data) => $this->save($data['reason'])),
+        ];
+    }
+
+    public function save(string $reason): void
+    {
+        // The packages of a channel that is off are not on the page but stay as they are.
+        $this->form->validate();
+        $channels = [];
+        foreach (array_keys(self::NAMES) as $channel) {
+            $one = $this->data['channels'][$channel];
+            $channels[$channel] = ['mode' => $one['mode'], 'cost' => (int) round((float) ($one['cost'] ?? 0) * 100), 'plans' => array_map(
+                fn (array $plan): array => ['on' => (bool) $plan['on'], 'quota' => filled($plan['quota'] ?? null) ? (int) $plan['quota'] : null], $one['plans'])];
+        }
+        $carriers = $this->data['carriers'];
+        // The keys do not go into the audit log.
+        $answer = $this->tell('channels/save', ['channels' => $channels, 'carriers' => $carriers], $reason,
+            implode(', ', array_map(fn (string $channel): string => $channel.' '.$channels[$channel]['mode'], array_keys($channels))), 'Saved. It counts from now on',
+            ['channels' => $channels, 'carriers' => array_map(fn (array $account): array => ['key' => filled($account['key'] ?? null) ? 'new' : 'as before'] + $account, $carriers)]);
+        if ($answer !== null) {
+            $this->show($answer);
+        }
+    }
+
+    /** @param array<string, mixed>|null $answer */
+    protected function show(?array $answer): void
+    {
+        $this->silent = $answer === null ? $this->problem : null;
+        if ($answer === null) {
+            return;
+        }
+        [$this->plans, $this->agencies] = [$answer['plans'], $answer['agencies']];
+        $this->carriers = array_map(fn (array $account): array => ['ready' => $account['ready'], 'has_key' => $account['has_key']], $answer['carriers']);
+        $this->form->fill([
+            'channels' => array_map(fn (array $one): array => ['cost' => number_format($one['cost'] / 100, 2, '.', '')] + $one, $answer['channels']),
+            'carriers' => array_map(fn (array $account): array => array_diff_key($account, ['ready' => 1, 'has_key' => 1]) + ['key' => null], $answer['carriers']),
+        ]);
+    }
+}
