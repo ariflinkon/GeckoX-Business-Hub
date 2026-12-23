@@ -18,6 +18,9 @@ class SecondStepTest extends TestCase
 
     protected bool $seed = true;
 
+    /** The code that switched it on. Kept, because half a minute later the same sum gives another one. */
+    private string $used;
+
     private function code(string $secret, int $steps = 0): string
     {
         $totp = new Google2FA;
@@ -37,7 +40,8 @@ class SecondStepTest extends TestCase
         $this->actingAs($user)->get('/account/security?setup=1')->assertOk()->assertSee('data:image/svg+xml', false);
         $secret = Session::get('second_step_secret');
         $this->post('/account/security/two-step', ['code' => '000000'])->assertSessionHasErrors('code');
-        $this->post('/account/security/two-step', ['code' => $this->code($secret, -1)])->assertSessionHasNoErrors();
+        $this->used = $this->code($secret, -1);
+        $this->post('/account/security/two-step', ['code' => $this->used])->assertSessionHasNoErrors();
         $codes = Session::get('codes');
         $this->assertCount(10, $codes);
         $this->get('/account')->assertOk();                        // the device in hand goes on
@@ -73,7 +77,7 @@ class SecondStepTest extends TestCase
         $this->get('/account/second-step?lang=bn')->assertOk()->assertSee('আর একটি ধাপ');
 
         // The code used to switch it on does not work a second time.
-        $this->post('/account/second-step', ['code' => $this->code($secret, -1)])->assertSessionHasErrors('code');
+        $this->post('/account/second-step', ['code' => $this->used])->assertSessionHasErrors('code');
         $this->post('/account/second-step', ['code' => strtr($this->code($secret), ['0' => '০', '1' => '১', '2' => '২', '3' => '৩', '4' => '৪', '5' => '৫', '6' => '৬', '7' => '৭', '8' => '৮', '9' => '৯'])])->assertRedirect();
         $this->get('/account')->assertOk();
     }
