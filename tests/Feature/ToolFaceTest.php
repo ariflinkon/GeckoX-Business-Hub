@@ -92,7 +92,10 @@ class ToolFaceTest extends TestCase
     public function test_a_silent_tool_keeps_its_last_face_and_has_one_before_the_first(): void
     {
         unset($this->answers['face']);
-        $this->get('/travel-umrah?lang=en')->assertOk()->assertSee('Travel &amp; Umrah', false)->assertSee('tools/geckox-travel.svg')->assertSee('#0B4F5C');
+        // Only some folders of public are linked on the live server, and one named "tools" would hide the page /tools.
+        $this->assertFileExists(public_path('images/tools/geckox-travel.svg'));
+        $this->assertDirectoryDoesNotExist(public_path('tools'));
+        $this->get('/travel-umrah?lang=en')->assertOk()->assertSee('Travel &amp; Umrah', false)->assertSee('images/tools/geckox-travel.svg')->assertSee('#0B4F5C');
         $this->get('/travel-umrah');
         Http::assertSentCount(1);
         Cache::forever('tool-face:'.self::TOOL, ['at' => 0, 'data' => ['name_en' => 'Kept name', 'pictures' => ['light' => 'javascript:alert(1)'], 'colours' => ['main' => 'red;}body{display:none']]]);

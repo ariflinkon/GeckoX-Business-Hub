@@ -102,6 +102,8 @@ A tool with `face` in `config/tools.php` has its own name, logo and colours (`Ap
 
 `POST {tool}/site/face` answers `{"name", "name_en", "pictures": {light, dark, icon, favicon, mail}, "colours": {main, accent, deep, ground, ink}}`. A picture is an address that changes with its content, or `null` for the plain name. `mail` is a PNG, because mail programs show no SVG. The answer is kept for a minute; a silent tool keeps its last one, and before the first the values in `config/tools.php` count. Mails in this look use the built-in texts, not a template from Outreach, because GeckoX's name and colours are written into those.
 
+The plain icon of a tool is `public/images/tools/{code}.svg`. The live server links only `build`, `css`, `fonts`, `images`, `js` and `videos` of `public`, and a folder `public/tools` would hide the page `/tools`.
+
 Three pages in Admin, Catalog, the product, for a tool that lists them under `admin`:
 
 - **Branding** (`branding`, `branding/save`, `branding/back`): the names, a logo for a light and a dark background, the small icon and the favicon, as PNG or SVG up to 2 MB, with a preview and a way back to the one before. The tool checks the files and cleans an SVG. Saving also renames the product and empties the page cache, so everybody sees it at once.

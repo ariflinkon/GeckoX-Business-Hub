@@ -93,7 +93,7 @@ class ToolFace
     /** The small picture for the browser tab. */
     public static function favicon(array $face): string
     {
-        return $face['pictures']['favicon'] ?? $face['pictures']['icon'] ?? asset("tools/{$face['code']}.svg");
+        return $face['pictures']['favicon'] ?? $face['pictures']['icon'] ?? asset("images/tools/{$face['code']}.svg");
     }
 
     /** @param array<string, mixed> $data @return array{at: int, data: array<string, mixed>} */
