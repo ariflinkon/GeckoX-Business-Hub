@@ -49,7 +49,7 @@ class GoldRates extends ProjectPage
     {
         return self::withReason(Action::make('notice')->label('Enter a notice')->icon('heroicon-o-plus')
             ->modalDescription('Type the price of one gram as the notice of BAJUS has it, with VAT inside. Leave a line empty when the notice does not name it.')
-            ->fillForm(fn (): array => ['starts_at' => now()->toDateTimeString()]),
+            ->fillForm($this->proposed(...)),
             function (array $data): void {
                 $lines = array_filter($data['lines'] ?? [], 'filled');
                 $starts = Carbon::parse($data['starts_at'], 'UTC')->timezone('Asia/Dhaka');
@@ -61,6 +61,18 @@ class GoldRates extends ProjectPage
                     ->helperText(fn (Get $get): HtmlString => $this->difference($karat['key'], $get("lines.$n"))), $this->desk()['karats'] ?? [], array_keys($this->desk()['karats'] ?? []))),
                 Checkbox::make('compared')->label('I compared every line with the notice, and the changes above are right')->accepted()->required(),
             ])->modalWidth('2xl')->modalSubmitActionLabel('Confirm and send to every shop');
+    }
+
+    /** Empty, or what an automatic source announced. Somebody still compares it with the notice. @return array<string, mixed> */
+    protected function proposed(): array
+    {
+        $found = $this->desk()['proposal'] ?? null;
+        $keys = array_column($this->desk()['karats'] ?? [], 'key');
+
+        return $found === null ? ['starts_at' => now()->toDateTimeString()] : [
+            'starts_at' => Carbon::parse($found['starts_at'])->utc()->toDateTimeString(), 'source' => $found['source'],
+            'lines' => collect($found['lines'])->mapWithKeys(fn (int $paisa, string $key): array => [array_search($key, $keys, true) => (string) ($paisa / 100)])->all(),
+        ];
     }
 
     public function cancelRateAction(): Action

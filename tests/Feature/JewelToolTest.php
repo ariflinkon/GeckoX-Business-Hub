@@ -108,9 +108,9 @@ class JewelToolTest extends TestCase
     // ------------------------------------------------------------------ admin
 
     /** @return array{0: array<string, mixed>, 1: array{record: int}} the answers of the tool, as the tool itself wrote them, and the product */
-    private function panel(): array
+    private function panel(array $change = []): array
     {
-        $answers = json_decode((string) file_get_contents(base_path('tests/Fixtures/jewel-admin.json')), true);
+        $answers = array_replace_recursive(json_decode((string) file_get_contents(base_path('tests/Fixtures/jewel-admin.json')), true), $change);
         Http::fake(function (Request $r) use ($answers) {
             $path = str($r->url())->after('/site/admin/')->toString();
 
@@ -157,6 +157,13 @@ class JewelToolTest extends TestCase
         Livewire::test(GoldRates::class, $record)->callAction(TestAction::make('cancelRate')->arguments(['id' => $set['id'], 'source' => $set['source']]), ['reason' => 'Typed wrong'])->assertNotified('The notice was cancelled');
         $this->assertSame($set['id'], $this->lastSent('rates/cancel')['id']);
         $this->assertSame(['rates/save', 'rates/cancel'], ToolAudit::orderBy('id')->pluck('action')->all());
+    }
+
+    public function test_what_an_automatic_source_announced_waits_in_the_form_until_somebody_compared_it(): void
+    {
+        [, $record] = $this->panel(['rates' => ['proposal' => ['starts_at' => '2026-12-23T05:30:00Z', 'source' => 'A feed', 'lines' => ['gold:22' => 1730000]]]]);
+        Livewire::test(GoldRates::class, $record)->mountAction('notice')->assertSchemaStateSet(['source' => 'A feed', 'lines.0' => '17300'])
+            ->fillForm(['reason' => 'New notice'])->callMountedAction()->assertHasActionErrors(['compared']);
     }
 
     public function test_rules_are_added_confirmed_and_removed_with_a_reason(): void
