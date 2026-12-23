@@ -9,7 +9,7 @@
     @if($logo)
         <img src="{{ $logo }}" alt="{{ $name }}" class="h-9 w-auto max-w-[220px] object-contain object-left">
     @else
-        <img src="{{ $face['pictures']['icon'] ?? asset("images/tools/{$face['code']}.svg") }}" alt="" class="h-8 w-8 shrink-0 object-contain">
+        <img src="{{ ToolFace::icon($face) }}" alt="" class="h-8 w-8 shrink-0 object-contain">
         <span class="truncate text-lg font-semibold leading-none text-ink">{{ $name }}</span>
     @endif
 </a>

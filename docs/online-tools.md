@@ -98,7 +98,9 @@ Builds are published in Admin, Catalog, Site Log, App releases. The public addre
 
 ## A tool with a look of its own
 
-A tool with `face` in `config/tools.php` has its own name, logo and colours (`App\Services\ToolFace`). The first one is Travel & Umrah. These places wear it: the product page, checkout and order of its product, the first setup, and the sign-in pages when the visitor came from the tool; the mails for a new account, confirming an address, resetting a password, a paid order and an unfinished one. Links in those mails carry `tool=…`, because they are often opened in another browser. My account, invoices and all other products keep GeckoX's look.
+A tool with `face` in `config/tools.php` has its own name, logo and colours (`App\Services\ToolFace`). The first one is Travel & Umrah. These places wear it: the first setup and the sign-in pages when the visitor came from the tool; the mails for a new account, confirming an address, resetting a password, a paid order and an unfinished one. Links in those mails carry `tool=…`, because they are often opened in another browser. In My account its logo and name stand beside the licence.
+
+The shop keeps GeckoX's look for every product: the product page, checkout and order of such a tool have the same main menu, logo, colours and footer as all others. So do My account and invoices.
 
 `POST {tool}/site/face` answers `{"name", "name_en", "pictures": {light, dark, icon, favicon, mail}, "colours": {main, accent, deep, ground, ink}}`. A picture is an address that changes with its content, or `null` for the plain name. `mail` is a PNG, because mail programs show no SVG. The answer is kept for a minute; a silent tool keeps its last one, and before the first the values in `config/tools.php` count. Mails in this look use the built-in texts, not a template from Outreach, because GeckoX's name and colours are written into those.
 
@@ -106,9 +108,17 @@ The plain icon of a tool is `public/images/tools/{code}.svg`. The live server li
 
 Three pages in Admin, Catalog, the product, for a tool that lists them under `admin`:
 
-- **Branding** (`branding`, `branding/save`, `branding/back`): the names, a logo for a light and a dark background, the small icon and the favicon, as PNG or SVG up to 2 MB, with a preview and a way back to the one before. The tool checks the files and cleans an SVG. Saving also renames the product and empties the page cache, so everybody sees it at once.
+- **Branding** (`branding`, `branding/save`, `branding/back`): the names, the font inside the tool (`font`: `store`, or one of the `fonts` that the tool lists), a logo for a light and a dark background, the small icon and the favicon, as PNG or SVG up to 2 MB, with a preview and a way back to the one before. The tool checks the files and cleans an SVG. Saving also renames the product and empties the page cache, so everybody sees it at once.
 - **Channel control** (`channels`, `channels/save`): automatic WhatsApp, SMS, e-mail and "Share on WhatsApp", each off, in test or on, by package and with a number a month. The accounts at the SMS company and at Meta belong to the tool; a key is written, never shown, and does not go into the audit log.
 - **Message report** (`channel-report`, asks `report`): messages, SMS parts and the estimated cost by customer, channel and month.
+
+## Fonts of this website in a tool
+
+A tool with `'fonts' => true` in `config/tools.php` uses the fonts picked in Admin, Theme & colours (`App\Services\ToolFonts`). `POST {tool}/site/fonts` tells it:
+
+`{"text": ["Outfit", "Noto Sans Bengali"], "heads": ["Outfit", "Baloo Da 2"], "faces": [{"family", "weight", "range", "file"}]}`
+
+English stands before Bangla. A `file` is a path such as `/fonts/gx/….woff2` on this website, so the tool must run on the same domain. It is sent after every save of that page and every hour (`geckox:tool-fonts`), because old files are deleted when the fonts change. The tool checks each part before it writes a style sheet, and has a font of its own for when nothing came. An administrator can give the tool another font on its Branding page.
 
 ## Messages through GeckoX
 

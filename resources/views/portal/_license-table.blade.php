@@ -4,9 +4,10 @@
             <thead><tr><th>{{ __('portal.col.product') }}</th><th>{{ __('portal.col.status') }}</th><th>{{ __('portal.col.expires') }}</th><th class="hidden md:table-cell">{{ __('portal.col.devices') }}</th><th></th></tr></thead>
             <tbody>
             @foreach($licenses as $l)
+                @php($face = app(\App\Services\ToolFace::class)->of($l->product_code))
                 <tr>
                     <td>
-                        <a href="{{ route('portal.license', $l->license_id) }}" class="font-semibold hover:text-primary">{{ $l->product_name ?: $l->product_code }}</a>
+                        <a href="{{ route('portal.license', $l->license_id) }}" class="font-semibold hover:text-primary">@if($face)<img src="{{ \App\Services\ToolFace::icon($face) }}" alt="" class="mr-2 inline-block h-6 w-6 object-contain align-middle">{{ \App\Services\ToolFace::name($face) }}@else{{ $l->product_name ?: $l->product_code }}@endif</a>
                         <span class="mt-0.5 block font-mono text-xs text-muted">{{ $l->license_id }}@if($l->plan_name) · {{ $l->plan_name }}@elseif($l->period) · {{ $l->period }}@endif</span>
                     </td>
                     <td>@include('portal._badge', ['license' => $l])</td>

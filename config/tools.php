@@ -75,6 +75,8 @@ return [
         'branding' => true,
         // Ends its own sessions when a customer signs out other devices.
         'sign_out' => true,
+        // Uses the fonts of this website and hears when they change (App\Services\ToolFonts).
+        'fonts' => true,
         'admin' => ['branding', 'channels', 'channel-report'],
         // Has a name, a logo and colours of its own (App\Services\ToolFace). These are used until the tool has answered once.
         'face' => ['name' => 'ট্রাভেল ও উমরাহ', 'name_en' => 'Travel & Umrah',

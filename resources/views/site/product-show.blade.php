@@ -5,7 +5,7 @@
     @php($video = \App\Services\OnlineTools::video($tool))
     {{-- Solid brand-colour top (Admin → Appearance → "Product & service page top"); no breadcrumb or category line --}}
     <section class="band-hero relative isolate overflow-hidden">
-        @unless($own = \App\Services\ToolFace::has($tool))@include('blocks.partials.hero-rings')@endunless
+        @include('blocks.partials.hero-rings')
         <div class="container-x grid gap-12 py-14 md:py-20 lg:grid-cols-[1.1fr_1fr] lg:items-center">
             <div class="reveal">
                 @if($product->logo)<img src="{{ media($product->logo) }}" alt="" class="mb-6 h-14 w-14 rounded-[var(--gx-radius)] bg-white object-contain p-1.5">@endif
@@ -30,7 +30,7 @@
                     {{-- At-a-glance facts instead of a drawn mock-up. --}}
                     @php($facts = array_filter([
                         __('site.product_facts.category') => $product->category?->tr('name'),
-                        __('site.product_facts.runs') => $product->hosting && ! $own ? __('site.hosting.'.$product->hosting) : null,
+                        __('site.product_facts.runs') => $product->hosting ? __('site.hosting.'.$product->hosting) : null,
                         __('site.product_facts.licence') => $product->license_kind && ! $tool ? __('site.product_facts.kind_'.$product->license_kind) : null,
                         __('site.product_facts.delivery') => $tool ? \App\Services\OnlineTools::text($tool, 'in_browser') : __('site.product_facts.delivery_text'),
                         __('site.product_facts.payment') => __('site.product_facts.payment_text'),

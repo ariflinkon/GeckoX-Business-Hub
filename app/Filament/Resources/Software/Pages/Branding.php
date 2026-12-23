@@ -8,6 +8,7 @@ use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
@@ -16,12 +17,13 @@ use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 
 /**
  * The name and the logo of an online tool that has a look of its own. The tool keeps and checks them, also what an SVG may hold;
- * this website shows them on its sign-in, product and order pages and in account e-mails (App\Services\ToolFace).
+ * this website shows them on the sign-in and first setup of that tool, beside its licence in My account, and in account e-mails
+ * (App\Services\ToolFace). Its product page keeps the menu and footer of this website.
  */
 class Branding extends ProjectPage
 {
     private const PICTURES = [
-        'light' => ['Logo for a light background', 'Website, sign-in and e-mails.'],
+        'light' => ['Logo for a light background', 'Sign-in, My account and e-mails.'],
         'dark' => ['Logo for a dark background', 'The side menu.'],
         'icon' => ['Small icon', 'The side menu when it is folded. Square.'],
         'favicon' => ['Favicon', 'The browser tab. Square.'],
@@ -44,6 +46,9 @@ class Branding extends ProjectPage
     /** @var array<string, mixed>|null what "back to the one before" brings */
     public ?array $before = null;
 
+    /** @var array<string, string> the fonts that come with the tool */
+    public array $fonts = [];
+
     /** The light logo as PNG, drawn by the browser from an SVG, because mail programs show no SVG. */
     public ?string $mail = null;
 
@@ -61,6 +66,10 @@ class Branding extends ProjectPage
             Section::make('Name')->columns(2)->schema([
                 TextInput::make('name')->label('In Bangla')->required()->maxLength(60)->live(onBlur: true),
                 TextInput::make('name_en')->label('In English')->required()->maxLength(60)->live(onBlur: true),
+            ]),
+            Section::make('Font')->visible(fn (): bool => $this->fonts !== [])->schema([
+                Select::make('font')->label('Font inside the software')->options(fn (): array => ['store' => 'Font of the store'] + $this->fonts)->required()->selectablePlaceholder(false)->native(false)
+                    ->helperText('The font of the store is the one in Theme & colours, and changes with it. An agency can choose another one in its own settings. PDFs keep their font.'),
             ]),
             Section::make('Pictures')->description('PNG or SVG, 2 MB at most. Without a picture the name stands there as plain text.')->schema([
                 Grid::make(2)->schema(array_map(fn (string $key, array $words) => Grid::make(1)->schema([
@@ -83,14 +92,14 @@ class Branding extends ProjectPage
             }
         }
 
-        return ['shown' => $shown, 'name' => $this->data['name'] ?? '', 'draws' => str_starts_with((string) $shown['light'], 'data:image/svg'), 'mark' => asset("tools/{$this->code()}.svg"), 'colours' => $this->now['colours'] ?? []];
+        return ['shown' => $shown, 'name' => $this->data['name'] ?? '', 'draws' => str_starts_with((string) $shown['light'], 'data:image/svg'), 'mark' => asset("images/tools/{$this->code()}.svg"), 'colours' => $this->now['colours'] ?? []];
     }
 
     protected function getHeaderActions(): array
     {
         return [
             self::withReason(Action::make('back')->label('Back to the one before')->icon('heroicon-o-arrow-uturn-left')->color('gray')->visible(fn (): bool => $this->before !== null)
-                ->modalDescription(fn (): string => 'Name and pictures change places with the ones before'.($this->before ? ' ("'.$this->before['name'].'")' : '').'. Customers see it at once.'),
+                ->modalDescription(fn (): string => 'Name, font and pictures change places with the ones before'.($this->before ? ' ("'.$this->before['name'].'")' : '').'. Customers see it at once.'),
                 fn (array $data) => $this->took($this->tell('branding/back', [], $data['reason'], null, 'The one before is back'))),
             Action::make('save')->label('Save and show to everybody')->icon('heroicon-o-check')->visible(fn (): bool => $this->data !== null)
                 // A mistake in the form shows before the reason is asked for.
@@ -118,7 +127,7 @@ class Branding extends ProjectPage
         if (isset($pictures['light']) && $this->mail !== null && ! str_starts_with((string) base64_decode($pictures['light']), "\x89PNG")) {
             $pictures['mail'] = $this->mail;
         }
-        $names = ['name' => $values['name'], 'name_en' => $values['name_en']];
+        $names = ['name' => $values['name'], 'name_en' => $values['name_en']] + (isset($values['font']) ? ['font' => $values['font']] : []);
         $this->took($this->tell('branding/save', $names + ['pictures' => (object) $pictures], $reason, $values['name_en'], 'Everybody sees it now',
             $names + ['pictures' => array_map(fn (?string $picture): string => $picture === null ? 'taken away' : 'new', $pictures)]));
     }
@@ -145,8 +154,9 @@ class Branding extends ProjectPage
         }
         $this->now = array_intersect_key($answer, array_flip(['name', 'name_en', 'pictures', 'colours']));
         $this->before = $answer['before'] ?? null;
+        $this->fonts = $answer['fonts'] ?? [];
         $this->mail = null;
-        $this->form->fill(['name' => $answer['name'], 'name_en' => $answer['name_en']]);
+        $this->form->fill(['name' => $answer['name'], 'name_en' => $answer['name_en'], 'font' => $answer['font'] ?? 'store']);
     }
 
     private function file(string $picture): ?TemporaryUploadedFile

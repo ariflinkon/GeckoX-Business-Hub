@@ -12,6 +12,7 @@ use App\Services\OrderFulfillment;
 use App\Services\OrderLifecycle;
 use App\Services\SmsGateway;
 use App\Services\StoreApi;
+use App\Services\ToolFonts;
 use App\Services\ToolMessages;
 use App\Services\UsdRate;
 use App\Services\WhatsappRunner;
@@ -96,6 +97,7 @@ $task('geckox:retry-licenses')->everyTenMinutes()->withoutOverlapping();
 $task('orders:cancel-expired-pending')->everyFiveMinutes()->withoutOverlapping();
 $task('geckox:sync-catalog')->hourly()->withoutOverlapping()
     ->when(fn () => (bool) setting('license.auto_sync_catalog', true) && setting('license.driver', 'store') === 'store');
+$task('geckox:tool-fonts')->hourly()->withoutOverlapping();
 $task('geckox:usd-rate')->dailyAt('06:00')->timezone($tz)->withoutOverlapping()
     ->when(fn () => (bool) setting('payment.usd_auto', true));
 $task('model:prune', ['--model' => [TrackingEvent::class]])->daily()->withoutOverlapping();
@@ -111,9 +113,17 @@ Artisan::command('geckox:usd-rate {--now : Run even if automatic updates are off
 Artisan::command('geckox:fonts', function () {
     $error = app(FontKit::class)->rebuild();
     $error ? $this->error('Fonts not copied: '.$error) : $this->info('Fonts copied to public/'.FontKit::dir().'.');
+    $error ?: $this->call('geckox:tool-fonts');
 
     return $error ? 1 : 0;
 })->purpose('Copy the fonts picked in Admin → Appearance to this site');
+
+Artisan::command('geckox:tool-fonts', function (ToolFonts $fonts) {
+    $silent = $fonts->send();
+    $silent === [] ? $this->info('The online tools have the fonts of this site.') : $this->warn('No answer from: '.implode(', ', $silent));
+
+    return $silent === [] ? 0 : 1;
+})->purpose('Tell the online tools which fonts this site uses (hourly, and after a change)');
 
 Artisan::command('geckox:marketing', function (Campaigns $campaigns) {
     $r = $campaigns->tick();
