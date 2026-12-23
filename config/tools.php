@@ -27,4 +27,11 @@ return [
         // The first paid licence ends the trial. Otherwise a suspended customer would work on with what is left of it.
         'paid_ends_trial' => true,
     ],
+    'geckox-estimate' => [
+        'url' => env('ESTIMATE_URL', 'https://geckox.net/estimate'),
+        'secret' => env('ESTIMATE_TOOL_SECRET'),
+        'push' => true,
+        'visitor_locale' => true,
+        'paid_ends_trial' => true,
+    ],
 ];

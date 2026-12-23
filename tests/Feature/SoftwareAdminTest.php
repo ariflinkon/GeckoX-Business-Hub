@@ -77,7 +77,8 @@ class SoftwareAdminTest extends TestCase
         foreach (['cloud' => $cloud, 'excel' => $excel, 'desktop' => $desktop, 'mobile' => $mobile] as $tab => $one) {
             Livewire::test(ListProducts::class)->set('activeTab', $tab)->assertCanSeeTableRecords([$one])->assertCanNotSeeTableRecords(array_filter($all, fn (Product $p) => $p->isNot($one)));
         }
-        Product::where('license_product_code', 'geckox-tender')->update(['product_category_id' => $cloud->product_category_id]);
+        $inTools = ProductCategory::where('slug', 'tools')->value('id');
+        Product::where('product_category_id', $inTools)->update(['product_category_id' => $cloud->product_category_id]);
         $this->assertSame(['all', 'cloud', 'excel', 'desktop', 'mobile'], array_keys(Livewire::test(ListProducts::class)->instance()->getTabs()), 'An empty Online tools tab is not shown.');
         foreach ($all as $one) {
             $this->get(SoftwareResource::getUrl('view', ['record' => $one]))->assertOk();

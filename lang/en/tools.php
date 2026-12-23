@@ -20,6 +20,9 @@ return [
     'geckox-sitelog' => [
         'upgrade_lead' => 'Pick a package. Your projects, logs, photos and reports stay as they are.',
     ],
+    'geckox-estimate' => [
+        'upgrade_lead' => 'Pick a package. Your estimates, prices and links stay as they are.',
+    ],
 
     // The one page that opens every tool for the first time.
     'setup' => [
