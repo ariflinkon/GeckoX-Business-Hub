@@ -3,6 +3,8 @@
 namespace Tests\Feature;
 
 use App\Filament\Resources\Software\SoftwareResource;
+use App\Models\License;
+use App\Models\Order;
 use App\Models\Plan;
 use App\Models\Product;
 use App\Models\ProductCategory;
@@ -67,7 +69,29 @@ class EstimateToolTest extends TestCase
     {
         $example = (string) file_get_contents(base_path('.env.example'));
         $this->assertStringContainsString('ESTIMATE_TOOL_SECRET=', $example);
-        $this->assertSame(['prices_page' => 'admin/rates', 'push' => true, 'visitor_locale' => true, 'paid_ends_trial' => true], array_diff_key(config('tools.'.self::TOOL), ['url' => 1, 'secret' => 1]));
+        $this->assertSame(['prices_page' => 'admin/rates', 'video' => 'videos/estimate-guide', 'push' => true, 'visitor_locale' => true, 'paid_ends_trial' => true], array_diff_key(config('tools.'.self::TOOL), ['url' => 1, 'secret' => 1]));
+    }
+
+    /** On the product page, and for a customer on the licence and on the paid order. */
+    public function test_the_guide_video_is_shown_to_visitors_and_customers(): void
+    {
+        $video = 'videos/estimate-guide.mp4';
+        $this->assertFileExists(public_path($video));
+        $this->assertFileExists(public_path('videos/estimate-guide.jpg'));
+        config(['tools.'.self::TOOL.'.secret' => str_repeat('s', 40)]);
+        $product = Product::where('license_product_code', self::TOOL)->sole();
+        $product->forceFill(['is_active' => true])->saveQuietly();
+        $this->get('/construction-estimate')->assertOk()->assertSee($video, false);
+
+        $user = User::factory()->create();
+        $license = License::create(['user_id' => $user->id, 'license_id' => 'LIC-VIDEO', 'product_code' => self::TOOL, 'type' => 'trial', 'status' => 'active', 'expires_at' => now()->addWeek(), 'synced_at' => now()]);
+        $this->actingAs($user)->get(route('portal.license', $license->license_id))->assertOk()->assertSee($video, false);
+        $license->update(['product_code' => 'geckox-sitelog']);
+        $this->get(route('portal.license', $license->license_id))->assertOk()->assertDontSee('<video', false);
+
+        $plan = $product->activePlans()->where('is_trial', false)->firstOrFail();
+        $order = Order::create(['number' => 'GX-VIDEO', 'user_id' => $user->id, 'plan_id' => $plan->id, 'item_name' => 'x', 'amount' => $plan->price_bdt, 'currency' => 'BDT', 'customer_name' => 'A', 'email' => $user->email, 'phone' => '01700000000', 'payment_status' => 'paid', 'license_ref' => 'LIC-VIDEO']);
+        $this->view('site.order', ['order' => $order])->assertSee($video, false);
     }
 
     /** The page in the admin panel that leads to both kinds of prices. */

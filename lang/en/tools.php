@@ -13,6 +13,9 @@ return [
         'once' => 'Every package is a one-time payment. It never renews by itself.',
         'in_browser' => 'Nothing to install. It opens in the browser of your phone or computer with your geckox.net account.',
         'upgrade_lead' => 'Pick a package. Everything you saved stays as it is.',
+        'video_title' => 'See how to use it',
+        'video_text' => 'Every step from start to finish in two and a half minutes. The video is in Bangla.',
+        'video_watch' => 'Watch the video',
     ],
     'geckox-tender' => [
         'upgrade_lead' => 'Pick a package. Your company, saved tenders and notes stay as they are.',

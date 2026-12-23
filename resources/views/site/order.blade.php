@@ -21,6 +21,10 @@
                         {{-- An online tool: nothing to install and no key to type in. --}}
                         <p class="text-muted">{{ \App\Services\OnlineTools::text($toolCode, 'in_browser') }}</p>
                         <a href="{{ \App\Services\OnlineTools::openUrl($toolCode) }}" class="btn btn-dark mt-5">{{ \App\Services\OnlineTools::text($toolCode, 'open_tool') }} <span class="gx-arrow" aria-hidden="true">→</span></a>
+                        @if(\App\Services\OnlineTools::video($toolCode))
+                            <p class="mb-3 mt-8 font-semibold">{{ \App\Services\OnlineTools::text($toolCode, 'video_title') }}</p>
+                            @include('site.partials.tool-video', ['tool' => $toolCode])
+                        @endif
                     @elseif($order->license_key)
                         <p class="text-sm font-semibold">{{ __('site.order.license_key') }}</p>
                         <div class="mt-2 flex items-center gap-3 rounded-[10px] bg-surface p-4 md:p-5">

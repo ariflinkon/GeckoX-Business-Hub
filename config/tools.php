@@ -32,6 +32,8 @@ return [
         'secret' => env('ESTIMATE_TOOL_SECRET'),
         // Where an administrator publishes the market prices all its customers start from.
         'prices_page' => 'admin/rates',
+        // How to use it, in public/ as .mp4 and .jpg. Give a new version a new name: browsers keep the old file.
+        'video' => 'videos/estimate-guide',
         'push' => true,
         'visitor_locale' => true,
         'paid_ends_trial' => true,
