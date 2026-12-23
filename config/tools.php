@@ -69,11 +69,15 @@ return [
         'push' => true,
         'visitor_locale' => true,
         'paid_ends_trial' => true,
-        // Sends its messages through this website's WhatsApp, SMS and e-mail.
-        'messages' => true,
+        // Only e-mail goes through this website. SMS and WhatsApp are refused: they never leave from GeckoX's own phones or number.
+        'messages' => ['email'],
         // Prints the letterhead of My account, Business, and hears at once when it changes.
         'branding' => true,
         // Ends its own sessions when a customer signs out other devices.
         'sign_out' => true,
+        'admin' => ['branding', 'channels', 'channel-report'],
+        // Has a name, a logo and colours of its own (App\Services\ToolFace). These are used until the tool has answered once.
+        'face' => ['name' => 'ট্রাভেল ও উমরাহ', 'name_en' => 'Travel & Umrah',
+            'colours' => ['main' => '#0B4F5C', 'accent' => '#C8963E', 'deep' => '#0A2E38', 'ground' => '#F5F7F7', 'ink' => '#16242A']],
     ],
 ];

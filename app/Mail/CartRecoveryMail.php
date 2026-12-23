@@ -6,6 +6,7 @@ use App\Models\CheckoutCart;
 use App\Services\CartRecovery;
 use App\Services\Mail\EmailDesign;
 use App\Services\Mail\EmailTemplates;
+use App\Services\ToolFace;
 
 /**
  * An abandoned-checkout reminder. Each step uses an e-mail template from Outreach → Templates (by default steps 1, 2
@@ -31,7 +32,7 @@ class CartRecoveryMail extends TemplatedMail
         $text = strtr((string) t($step['text'] ?? null, $locale), $vars);
         $coupon = (string) ($step['coupon'] ?? '');
 
-        return EmailTemplates::render($key, $locale, ['full_name' => $cart->name, 'customer_email' => $cart->email] + $plain, function (array $p) use ($cart, $locale, $bn, $text, $coupon) {
+        return EmailDesign::as(app(ToolFace::class)->of($cart->plan->product->license_product_code), fn (): array => EmailTemplates::render($key, $locale, ['full_name' => $cart->name, 'customer_email' => $cart->email] + $plain, function (array $p) use ($cart, $locale, $bn, $text, $coupon) {
             $stop = '<a href="'.e($cart->stopUrl()).'" style="color:'.$p['muted'].'">'.($bn ? 'বন্ধ করুন' : 'Stop them').'</a>';
 
             return [
@@ -45,6 +46,6 @@ class CartRecoveryMail extends TemplatedMail
                 'coupon_box' => $coupon !== '' ? EmailTemplates::couponBox($coupon, $p, $locale).EmailDesign::small($bn ? 'লিংক খুললেই কোডটি বসে যাবে।' : 'The code is applied when you open the link.', $p) : '',
                 'unsubscribe_footer' => ($bn ? 'এই অর্ডার নিয়ে আর রিমাইন্ডার চান না? ' : 'No more reminders about this order? ').$stop,
             ];
-        }, ['subject' => $subject !== '' ? $subject : null]);
+        }, ['subject' => $subject !== '' ? $subject : null]));
     }
 }

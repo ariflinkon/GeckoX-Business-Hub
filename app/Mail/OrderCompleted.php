@@ -5,6 +5,7 @@ namespace App\Mail;
 use App\Models\Order;
 use App\Services\Mail\EmailDesign;
 use App\Services\Mail\EmailTemplates;
+use App\Services\ToolFace;
 
 /**
  * The purchase confirmation, sent the moment an order is paid: order summary, license key (or download), a one-click
@@ -67,7 +68,7 @@ class OrderCompleted extends TemplatedMail
                 ];
             };
 
-            return EmailTemplates::render('order_completed', $locale, $vars, $blocks);
+            return EmailDesign::as(app(ToolFace::class)->of($product?->license_product_code), fn (): array => EmailTemplates::render('order_completed', $locale, $vars, $blocks));
         } finally {
             app()->setLocale($previous);
         }

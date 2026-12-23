@@ -168,6 +168,8 @@ class ToolMessages
         $today = fn () => ToolMessage::query()->where('product_code', $tool)->where('state', '!=', 'refused')->where('created_at', '>=', now()->startOfDay());
 
         return match (true) {
+            // A tool may only be allowed some channels (config/tools.php).
+            is_array($allowed = config("tools.$tool.messages")) && ! in_array($channel, $allowed, true) => 'CHANNEL_OFF',
             $channel === 'email' && filter_var($one['to'], FILTER_VALIDATE_EMAIL) === false => 'BAD_ADDRESS',
             $channel !== 'email' && SmsGateway::normalize($one['to']) === null => 'BAD_ADDRESS',
             $channel !== 'email' && ! $this->gateway->enabled($channel) => 'CHANNEL_OFF',

@@ -17,6 +17,7 @@ use App\Services\Marketing\Contacts;
 use App\Services\OrderFulfillment;
 use App\Services\OrderLifecycle;
 use App\Services\Pricing;
+use App\Services\ToolFace;
 use App\Services\Tracking;
 use App\Support\CheckoutFields;
 use App\Support\TrackEvents;
@@ -48,6 +49,7 @@ class CheckoutController extends Controller
     public function show(Request $request, Plan $plan, EpsGateway $eps)
     {
         $this->available($plan);
+        app(ToolFace::class)->wear($plan->product->license_product_code);
         $data = $this->prepare($request, $plan, $eps);
         // Server copy of the checkout step, same event id as the browser pixel.
         $user = $request->user();
@@ -412,6 +414,8 @@ class CheckoutController extends Controller
         $order = Order::where('number', $order)->with('plan.product')->firstOrFail();
         $owner = auth()->check() && (auth()->id() === $order->user_id || auth()->user()->isStaff());
         abort_unless($owner || $request->hasValidSignature(), 403);
+
+        app(ToolFace::class)->wear($order->plan?->product?->license_product_code);
 
         return view('site.order', compact('order'));
     }
