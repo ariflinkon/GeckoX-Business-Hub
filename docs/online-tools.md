@@ -9,7 +9,8 @@ A tool can be a separate app on GeckoX's cloud. Customers use their geckox.net a
 3. A shared secret in both `.env` files (here `TENDER_TOOL_SECRET`). Without it the sign-in, the preview and the admin link stay off.
 
 4. The words on the shared pages (open, try free, trial, how it is delivered, upgrade) are the same for every tool: `shared` in `lang/bn/tools.php` and `lang/en/tools.php`. Add an entry under the product code only for what must differ. Read them with `OnlineTools::text()`.
-5. In the tool: the two setup calls and the `/login` rules under **Opening a tool** below. Do not build a first page of its own.
+5. A video that shows how to use it: `video` in `config/tools.php`. It stands on the product page, the customer's licence and the paid order. A tool may show the same file in its own panel, as Construction Estimate Pack does with `/videos/estimate-guide.mp4`.
+6. In the tool: the two setup calls and the `/login` rules under **Opening a tool** below. Do not build a first page of its own.
 
 The product page address must not be the folder the tool is served from: `public_html/tender` hides anything at `/tender`, so the product is at `/tenders`.
 
