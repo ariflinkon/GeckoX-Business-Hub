@@ -41,6 +41,9 @@ return [
     'geckox-travel' => [
         'upgrade_lead' => 'Pick a package. Your bookings, travellers, papers and accounts stay as they are.',
     ],
+    'geckox-pharmacy' => [
+        'upgrade_lead' => 'Pick a package. Your medicines, batches, registers and accounts stay as they are.',
+    ],
 
     // The one page that opens every tool for the first time.
     'setup' => [
