@@ -94,4 +94,16 @@ return [
         'face' => ['name' => 'ফার্মেসি কাউন্টার', 'name_en' => 'Pharmacy Counter',
             'colours' => ['main' => '#007A5E', 'accent' => '#007A5E', 'deep' => '#14211F', 'ground' => '#EEF2F1', 'ink' => '#14211F']],
     ],
+    'geckox-mudi' => [
+        'url' => env('MUDI_URL', 'https://geckox.net/grocery'),
+        'secret' => env('MUDI_TOOL_SECRET'),
+        'push' => true,
+        'visitor_locale' => true,
+        'paid_ends_trial' => true,
+        // No 'messages': what a shop sends its customers never goes through GeckoX's own phones, number or mail.
+        'sign_out' => true,
+        // Name, logo, packages and channels are edited in its own admin, /grocery/admin.
+        'face' => ['name' => 'মুদি ও জেনারেল স্টোর POS', 'name_en' => 'Grocery & General Store POS',
+            'colours' => ['main' => '#14573C', 'accent' => '#F0B323', 'deep' => '#1B211D', 'ground' => '#F6F7F4', 'ink' => '#1B211D']],
+    ],
 ];
