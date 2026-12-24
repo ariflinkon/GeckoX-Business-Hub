@@ -41,6 +41,9 @@ return [
     'geckox-travel' => [
         'upgrade_lead' => 'একটি প্যাকেজ বেছে নিন। আপনার বুকিং, যাত্রী, কাগজপত্র ও হিসাব যেমন আছে তেমনই থাকবে।',
     ],
+    'geckox-pharmacy' => [
+        'upgrade_lead' => 'একটি প্যাকেজ বেছে নিন। আপনার ওষুধ, ব্যাচ, রেজিস্টার ও হিসাব যেমন আছে তেমনই থাকবে।',
+    ],
 
     // The one page that opens every tool for the first time.
     'setup' => [
