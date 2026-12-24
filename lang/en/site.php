@@ -41,6 +41,7 @@ return [
     ],
     'form' => [
         'optional' => 'optional', 'choose' => 'Choose…',
+        'opening_message' => 'Please tell me the price of :product and when it opens.',
         'demo_message' => 'I would like a free demo of :product. A good time to call me is: ',
         'name' => 'Your name', 'email' => 'Email', 'phone' => 'Phone / WhatsApp', 'company' => 'Company or brand',
         'message' => 'What do you need?', 'service' => 'Interested in', 'budget' => 'Monthly budget', 'send' => 'Send message',

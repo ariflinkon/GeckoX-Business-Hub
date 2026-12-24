@@ -95,6 +95,8 @@ class KarkhanaToolTest extends TestCase
         $trial = Plan::where(['product_id' => $product->id, 'is_trial' => true])->sole();
         $this->get('/factory-production-wages?lang=bn')->assertOk()->assertSee('চালু হলে আমাকে জানান')->assertSee('/get-a-quote?service=')
             ->assertSee('/images/tools/geckox-karkhana/wages.jpg')->assertDontSee('/checkout/')->assertDontSee('karkhana.geckox.net');
+        app()->setLocale('bn');
+        $this->get(str_replace(url('/'), '', $product->fresh()->enquiryUrl()).'&lang=bn')->assertOk()->assertSee('উৎপাদন ও মজুরি কবে চালু হবে ও দাম কত');
         $this->get("/checkout/{$trial->id}")->assertNotFound();
         $this->get('/products')->assertOk()->assertSee('/factory-production-wages');
 
