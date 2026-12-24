@@ -87,6 +87,26 @@ class KarkhanaToolTest extends TestCase
         $this->get('/factory-production-wages?lang=bn')->assertOk()->assertSee('উৎপাদন ও মজুরি')->assertSee('২৫ জন শ্রমিক পর্যন্ত');
     }
 
+    public function test_before_the_first_prices_the_page_only_takes_enquiries_and_then_the_sale_and_the_trial_open(): void
+    {
+        $product = Product::where('license_product_code', self::TOOL)->sole();
+        $product->forceFill(['is_active' => true])->saveQuietly();
+        Menu::flush();
+        $trial = Plan::where(['product_id' => $product->id, 'is_trial' => true])->sole();
+        $this->get('/factory-production-wages?lang=bn')->assertOk()->assertSee('চালু হলে আমাকে জানান')->assertSee('/get-a-quote?service=')
+            ->assertSee('/images/tools/geckox-karkhana/wages.jpg')->assertDontSee('/checkout/')->assertDontSee('karkhana.geckox.net');
+        $this->get("/checkout/{$trial->id}")->assertNotFound();
+        $this->get('/products')->assertOk()->assertSee('/factory-production-wages');
+
+        app(ToolPrices::class)->sync(self::TOOL);
+        $this->assertTrue($trial->fresh()->is_active);
+        $this->get('/factory-production-wages?lang=bn')->assertOk()->assertDontSee('চালু হলে আমাকে জানান')->assertSee("/checkout/{$trial->id}");
+
+        $trial->fresh()->update(['is_active' => false]);
+        app(ToolPrices::class)->sync(self::TOOL);
+        $this->assertFalse($trial->fresh()->is_active, 'An administrator switched the trial off.');
+    }
+
     public function test_a_new_price_is_taken_a_missing_row_is_hidden_and_a_bad_answer_changes_nothing(): void
     {
         $this->product();

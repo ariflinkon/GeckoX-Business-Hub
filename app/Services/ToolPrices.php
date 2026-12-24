@@ -22,6 +22,12 @@ class ToolPrices
 
     public function __construct(protected OnlineTools $tools) {}
 
+    /** A tool that keeps its own prices and has not given any yet cannot be bought or opened: its page only takes enquiries. */
+    public static function waiting(Product $product): bool
+    {
+        return config("tools.{$product->license_product_code}.prices") && $product->activePlans->isEmpty();
+    }
+
     /** @return array{new: int, changed: int, hidden: int}|null null when the tool gave no usable answer; then nothing changes */
     public function sync(string $code): ?array
     {
@@ -41,6 +47,7 @@ class ToolPrices
         return DB::transaction(function () use ($product, $rows) {
             $count = ['new' => 0, 'changed' => 0, 'hidden' => 0];
             $keep = [];
+            $opening = ! Plan::where(['product_id' => $product->id, 'is_trial' => false])->exists();
             foreach (array_values($rows) as $i => $row) {
                 $plan = Plan::firstOrNew(['product_id' => $product->id, 'license_plan' => "{$row['package']}-{$row['workersUpTo']}", 'license_months' => $row['termMonths'], 'is_trial' => false]);
                 $new = ! $plan->exists || $plan->features === null;
@@ -52,6 +59,8 @@ class ToolPrices
                 $plan->save();
                 $keep[] = $plan->id;
             }
+            // The first prices open the sale, and with it the free trial. Later an administrator may switch the trial off.
+            $opening && Plan::where(['product_id' => $product->id, 'is_trial' => true])->update(['is_active' => true]);
             $count['hidden'] = Plan::where(['product_id' => $product->id, 'is_trial' => false, 'is_active' => true])->whereNotIn('id', $keep)->update(['is_active' => false]);
 
             return $count;
@@ -68,7 +77,7 @@ class ToolPrices
         return [
             'name' => ['en' => "$en, up to {$row['workersUpTo']} workers", 'bn' => "$bn, $workers জন শ্রমিক পর্যন্ত"],
             'features' => [
-                $line($row['package'] !== 'cloud', 'Android and iPhone app, also without internet', 'Android ও iPhone অ্যাপ, নেট ছাড়াও চলে'),
+                $line($row['package'] !== 'cloud', 'Android app, also without internet', 'Android অ্যাপ, নেট ছাড়াও চলে'),
                 $line($row['package'] !== 'mobile', 'Every page in the browser of a computer', 'কম্পিউটারের ব্রাউজারে সব পাতা'),
                 $line(true, 'All features and all staff accounts', 'সব ফিচার ও সব কর্মচারীর account'),
                 $line(true, 'Your data stays when you change the package', 'প্যাকেজ বদলালেও সব হিসাব থাকে'),

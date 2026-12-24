@@ -1,5 +1,7 @@
 <x-filament-panels::page>
-    @if($support !== null)
+    @if(isset($support['parts']))
+        @include('filament.pages.software.diagnostic.support')
+    @elseif($support !== null)
         <x-filament::section icon="heroicon-o-lifebuoy" :heading="'Last logs of '.$support['name']" description="Shown because this customer lets support look.">
             <x-slot name="afterHeader"><x-filament::button color="gray" size="sm" wire:click="closeLogs">Close</x-filament::button></x-slot>
             @forelse($support['items'] as $log)
