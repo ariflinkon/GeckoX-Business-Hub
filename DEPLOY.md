@@ -222,7 +222,7 @@ To go back: switch the product off.
 
 ## Diagnostic & Clinic (online tool)
 
-Order: License Panel 2.9.0 first, then this website, then the tool (`docs/GO_LIVE.md` in `diagnostic-clinic-erp`).
+Order: License Panel 2.11.0 first, then this website, then the tool (`docs/GO_LIVE.md` in `diagnostic-clinic-erp`).
 
 1. Back up the database, upload the release and run `php artisan migrate --force`. It adds only the hidden product and its packages, all without a price and off sale.
 2. Put `DIAGNOSTIC_TOOL_SECRET` in `.env`, the same value as `HUB_SECRET` in the tool, and run `php artisan config:cache`.
