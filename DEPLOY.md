@@ -233,7 +233,7 @@ To go back: switch the product off.
 
 ## Grocery & General Store POS (online tool)
 
-The app itself is already installed at geckox.net/grocery. Order: License Panel 2.12.0 first, then this website.
+The app itself is already installed at geckox.net/grocery. Order: License Panel 2.13.0 first, then this website.
 
 1. Back up the database, update the site and run `php artisan migrate --force`. It adds only the hidden product and its packages.
 2. Put `MUDI_TOOL_SECRET` in `.env`, the same value as `GECKOX_TOOL_SECRET` in `grocery-app/.env`, and run `php artisan config:cache` in both.
