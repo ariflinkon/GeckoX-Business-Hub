@@ -69,6 +69,11 @@ class Product extends Model
         return $this->hasMany(Plan::class)->orderBy('sort');
     }
 
+    public function enquiryUrl(): string
+    {
+        return url('/get-a-quote').'?service='.rawurlencode($this->tr('name', 'en'));
+    }
+
     public function activePlans()
     {
         return $this->plans()->where('is_active', true);

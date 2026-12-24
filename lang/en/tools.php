@@ -17,6 +17,10 @@ return [
         'video_text' => 'Every step from start to finish in two and a half minutes. The video is in Bangla.',
         'video_watch' => 'Watch the video',
     ],
+    'geckox-karkhana' => [
+        'trial_text' => 'The mobile app and the web both work. No payment needed, and nothing is charged after 7 days.',
+        'upgrade_lead' => 'Choose a package. Your workers, attendance, work and wages stay exactly as they are.',
+    ],
     'geckox-tender' => [
         'upgrade_lead' => 'Pick a package. Your company, saved tenders and notes stay as they are.',
     ],

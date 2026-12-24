@@ -36,6 +36,7 @@ class OrderFulfillment
      * The order line the Store API expects for this order:
      *   package change → {change_plan: LIC-…, plan}   (a bigger package for the days that are left, no time added)
      *   renewal       → {renew: LIC-…, months}   (also a same-package re-purchase, routed as an extension)
+     *   package change → {change_plan: LIC-…, plan}   (the end date stays; only for a tool with its own price table)
      *   trial upgrade → the new-license line plus {convert_trial: LIC-…}
      *   subscription  → {product, plan, months?, hosting?, trial?}
      *   device        → {product, license: lifetime | term:N | trial:MIN}
@@ -48,6 +49,10 @@ class OrderFulfillment
 
         if ($order->change_license_id) {
             return $item + ['change_plan' => $order->change_license_id, 'plan' => (string) $plan?->license_plan];
+        }
+        // 0 months: another package for the rest of the term, at the price the tool worked out.
+        if ($order->renew_license_id && $order->extend_months === 0) {
+            return $item + ['change_plan' => $order->renew_license_id, 'plan' => $plan?->license_plan];
         }
         if ($order->renew_license_id) {
             // Any number of months the plan buys (3, 6, 8, 12, 24…); the server adds it to the current end, or to today if it has ended.

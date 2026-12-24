@@ -98,7 +98,7 @@ Builds are published in Admin, Catalog, Site Log, App releases. The public addre
 
 ## A tool with a look of its own
 
-A tool with `face` in `config/tools.php` has its own name, logo and colours (`App\Services\ToolFace`). The first one is Travel & Umrah. These places wear it: the first setup and the sign-in pages when the visitor came from the tool; the mails for a new account, confirming an address, resetting a password, a paid order and an unfinished one. Links in those mails carry `tool=…`, because they are often opened in another browser. In My account its logo and name stand beside the licence.
+A tool with `face` in `config/tools.php` has its own name, logo and colours (`App\Services\ToolFace`). The first one is Travel & Umrah; Factory Production & Wages (`geckox-karkhana`) has one too and changes it in its own admin. These places wear it: the first setup and the sign-in pages when the visitor came from the tool; the mails for a new account, confirming an address, resetting a password, a paid order and an unfinished one. Links in those mails carry `tool=…`, because they are often opened in another browser. In My account its logo and name stand beside the licence.
 
 The shop keeps GeckoX's look for every product: the product page, checkout and order of such a tool have the same main menu, logo, colours and footer as all others. So do My account and invoices.
 
@@ -140,6 +140,14 @@ The licence must be running (or in its extra days) and belong to this customer a
 `state` is `queued`, `sent`, `delivered`, `failed` or `refused`. A refused message was not sent and may be asked for again with the same id. Reasons: `BAD_ADDRESS`, `CHANNEL_OFF`, `OPTED_OUT` (the number replied STOP), `LICENSE_LIMIT`, `TOOL_LIMIT`, `NOT_ACCEPTED`, `ID_TAKEN`; for a failure `NOT_ON_WHATSAPP`, `NOT_SENT`, `MAIL`, `UNCERTAIN` or `REMOVED`.
 
 Limits per day, changed in Admin, Catalog, the product, Settings: 100 for one licence, and for the whole tool half of what the active phones or numbers may send, so order and renewal notices always have room. E-mail has its own number (300). The e-mails of a tool with `'branding' => true` carry the name of the business, and an answer goes to its address. `geckox:tool-mail` sends waiting e-mails every minute and empties their text afterwards.
+
+## A tool with its own price table
+
+With `'prices' => true`, the prices are kept in the tool's admin and nowhere else. `geckox:tool-prices` (every ten minutes) reads `POST {tool}/site/plans` and writes the packages of the product here: `{"rows": [{"package", "workersUpTo", "termMonths", "price"}]}`, price in paisa. The licence plan is `{package}-{workersUpTo}` and must exist under that code in the License Panel. A row that is gone is hidden, never deleted; an unreadable or empty answer changes nothing. Texts of a package are written once and can be edited here.
+
+When a customer with a running paid licence picks another package, the order form asks `POST {tool}/site/quote` with `user`, `package`, `workersUpTo` and `termMonths`. `{"kind": "upgrade", "pay": …}` is charged, and the License Panel changes the plan and keeps the end date (order line `change_plan`). For anything smaller the form says to wait for the end of the term. If the tool does not answer, nothing is sold rather than the full price charged. Coupons do not count on such a change.
+
+GeckoX's product for this is `geckox-karkhana` (app in `ariflinkon/factory-production-wage-management`, product page `/factory-production-wages`): wages and production of small factories, sold under its own name.
 
 ## Push to the tool
 

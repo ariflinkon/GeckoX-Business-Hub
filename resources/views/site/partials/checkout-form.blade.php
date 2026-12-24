@@ -10,8 +10,9 @@
     $foreign = $cur !== 'BDT' && $total > 0;
     $customPrice ??= null;
     $autoRenew ??= null;
-    $upgradeLicense ??= null;
     $change ??= null;
+    $toolChange ??= null;
+    $upgradeLicense ??= null;
     $extraFields = \App\Support\CheckoutFields::for($plan);
     $extraOpen = ! setting('checkout.collapsed', false) || collect($extraFields)->contains(fn ($f) => ! empty($f['required']) || old('f_'.$f['key']));
     $wa = setting('general.whatsapp');
@@ -51,6 +52,9 @@
         @elseif(request()->boolean('new_license'))
             <input type="hidden" name="new_license" value="1">
         @endif
+        @if($toolChange)
+            <div class="rounded-[10px] bg-surface px-5 py-4 text-sm"><p>{{ \App\Services\ToolPrices::message($toolChange) }}</p></div>
+        @endif
         @if($upgradeLicense)
             <div class="rounded-[10px] bg-surface px-5 py-4 text-sm"><strong>{{ __('site.checkout.upgrading', ['id' => $upgradeLicense->license_id]) }}</strong></div>
         @endif
@@ -58,7 +62,7 @@
         @if($change)
             <div class="gx-co-note" data-plan-change>
                 <x-site.icon name="arrow-path" class="h-5 w-5 shrink-0 text-primary" />
-                <span><strong class="font-semibold">{{ __('site.checkout.change', ['from' => $change['old']->tr('name'), 'to' => $plan->tr('name')]) }}</strong>
+                <span><strong class="font-semibold">{{ __('site.checkout.change_to', ['from' => $change['old']->tr('name'), 'to' => $plan->tr('name')]) }}</strong>
                 <span class="block text-muted">{{ __('site.checkout.change_how', ['diff' => money($change['to'] - $change['from']), 'of' => bn_digits((string) $change['of']), 'days' => bn_digits((string) $change['days']), 'date' => bn_digits($change['until']->translatedFormat('d M Y'))]) }}</span></span>
             </div>
         @endif
