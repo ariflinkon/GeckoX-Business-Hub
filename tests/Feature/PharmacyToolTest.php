@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Filament\Resources\Products\Pages\EditProduct;
+use App\Filament\Resources\Software\Pages\EditProject;
 use App\Models\Plan;
 use App\Models\Product;
 use App\Models\User;
@@ -90,7 +91,9 @@ class PharmacyToolTest extends TestCase
         $before = $product->landing;
         $this->assertCount(12, $pictures($before));
 
-        Livewire::test(EditProduct::class, ['record' => $product->getRouteKey()])->assertOk()->call('save')->assertHasNoFormErrors();
+        foreach ([EditProduct::class, EditProject::class] as $form) {
+            Livewire::test($form, ['record' => $product->getRouteKey()])->assertOk()->call('save')->assertHasNoFormErrors();
+        }
 
         $product->refresh();
         $this->assertSame($pictures($before), $pictures($product->landing));
