@@ -27,6 +27,12 @@ class ChannelControl extends ProjectPage
         'share' => 'A button that opens the WhatsApp of the agency itself with the text ready. Nothing is sent from here and it costs nothing.',
     ];
 
+    /** Help from a computer, for a tool that reports it under "extras". */
+    private const EXTRAS = [
+        'voice' => ['Booking by voice (AI)', 'Somebody at the counter says a booking and the form is filled in. The sentence goes to the AI company without telephone numbers; customer lists and pictures never do. Every sentence costs money.', 'Sentences a month'],
+        'forecast' => ['Forecast of busy days', 'Reckoned in the tool from the own bookings of a customer. Nothing leaves it and it costs nothing.', null],
+    ];
+
     protected static ?string $section = 'channels';
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-chat-bubble-left-right';
@@ -48,6 +54,9 @@ class ChannelControl extends ProjectPage
 
     /** @var array<string, array{ready: bool, has_key: bool}> */
     public array $carriers = [];
+
+    /** @var list<string> */
+    public array $extras = [];
 
     public ?string $silent = null;
 
@@ -85,6 +94,14 @@ class ChannelControl extends ProjectPage
                 TextInput::make('carriers.whatsapp.language')->label('Language of the template')->placeholder('bn')->maxLength(10),
                 $this->key('whatsapp'),
             ]),
+            ...array_map(fn (string $extra): Section => Section::make(self::EXTRAS[$extra][0])->description(self::EXTRAS[$extra][1])->columns(3)->schema([
+                Select::make("extras.$extra.mode")->label('State')->options(['off' => 'Off', 'on' => 'On'])->required()->selectablePlaceholder(false)->live()->helperText('Off: customers see no trace of it, and the tool refuses it.'),
+                ...($extra === 'voice' ? [$this->key('ai')->label('Key of the AI account')->columnSpan(2)] : []),
+                Grid::make(3)->columnSpanFull()->hidden(fn (Get $get): bool => $get("extras.$extra.mode") === 'off')->schema(fn (): array => array_map(fn (string $plan) => Grid::make(1)->schema([
+                    Toggle::make("extras.$extra.plans.$plan.on")->label(ucfirst($plan).' package')->helperText(fn (): string => ($n = $this->agencies[$plan] ?? 0) === 1 ? '1 agency' : "$n agencies"),
+                    ...(self::EXTRAS[$extra][2] === null ? [] : [TextInput::make("extras.$extra.plans.$plan.quota")->label(self::EXTRAS[$extra][2])->integer()->minValue(0)->maxValue(1000000)->placeholder('No limit of its own')]),
+                ]), $this->plans)),
+            ]), $this->extras),
         ]);
     }
 
@@ -118,10 +135,17 @@ class ChannelControl extends ProjectPage
                 fn (array $plan): array => ['on' => (bool) $plan['on'], 'quota' => filled($plan['quota'] ?? null) ? (int) $plan['quota'] : null], $one['plans'])];
         }
         $carriers = $this->data['carriers'];
+        $extras = [];
+        foreach ($this->extras as $extra) {
+            $one = $this->data['extras'][$extra];
+            $extras[$extra] = ['mode' => $one['mode'], 'plans' => array_map(fn (array $plan): array => ['on' => (bool) $plan['on'], 'quota' => filled($plan['quota'] ?? null) ? (int) $plan['quota'] : null], $one['plans'])];
+        }
+        // Only a tool that has them hears of them.
+        $more = $extras === [] ? [] : ['extras' => $extras];
         // The keys do not go into the audit log.
-        $answer = $this->tell('channels/save', ['channels' => $channels, 'carriers' => $carriers], $reason,
-            implode(', ', array_map(fn (string $channel): string => $channel.' '.$channels[$channel]['mode'], array_keys($channels))), 'Saved. It counts from now on',
-            ['channels' => $channels, 'carriers' => array_map(fn (array $account): array => ['key' => filled($account['key'] ?? null) ? 'new' : 'as before'] + $account, $carriers)]);
+        $answer = $this->tell('channels/save', ['channels' => $channels, 'carriers' => $carriers] + $more, $reason,
+            implode(', ', array_map(fn (string $name, array $one): string => $name.' '.$one['mode'], [...array_keys($channels), ...array_keys($extras)], [...array_values($channels), ...array_values($extras)])), 'Saved. It counts from now on',
+            ['channels' => $channels, 'carriers' => array_map(fn (array $account): array => ['key' => filled($account['key'] ?? null) ? 'new' : 'as before'] + $account, $carriers)] + $more);
         if ($answer !== null) {
             $this->show($answer);
         }
@@ -136,7 +160,9 @@ class ChannelControl extends ProjectPage
         }
         [$this->plans, $this->agencies] = [$answer['plans'], $answer['agencies']];
         $this->carriers = array_map(fn (array $account): array => ['ready' => $account['ready'], 'has_key' => $account['has_key']], $answer['carriers']);
+        $this->extras = array_values(array_intersect(array_keys(self::EXTRAS), array_keys($answer['extras'] ?? [])));
         $this->form->fill([
+            'extras' => array_intersect_key($answer['extras'] ?? [], array_flip($this->extras)),
             'channels' => array_map(fn (array $one): array => ['cost' => number_format($one['cost'] / 100, 2, '.', '')] + $one, $answer['channels']),
             'carriers' => array_map(fn (array $account): array => array_diff_key($account, ['ready' => 1, 'has_key' => 1]) + ['key' => null], $answer['carriers']),
         ]);
