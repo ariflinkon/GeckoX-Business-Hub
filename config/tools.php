@@ -82,4 +82,17 @@ return [
         'face' => ['name' => 'ট্রাভেল ও উমরাহ', 'name_en' => 'Travel & Umrah',
             'colours' => ['main' => '#0B4F5C', 'accent' => '#C8963E', 'deep' => '#0A2E38', 'ground' => '#F5F7F7', 'ink' => '#16242A']],
     ],
+    'geckox-salon' => [
+        'url' => env('SALON_URL', 'https://geckox.net/salon'),
+        'secret' => env('SALON_TOOL_SECRET'),
+        'push' => true,
+        'visitor_locale' => true,
+        'paid_ends_trial' => true,
+        // SMS and WhatsApp are refused: they never leave from GeckoX's own phones or number.
+        'messages' => ['email'],
+        'sign_out' => true,
+        'admin' => ['branding', 'channels', 'channel-report'],
+        'face' => ['name' => 'সেলুন ও পার্লার', 'name_en' => 'Salon & Parlour',
+            'colours' => ['main' => '#6B1F3D', 'accent' => '#B4654A', 'deep' => '#4A1229', 'ground' => '#FAF7F8', 'ink' => '#241A1E']],
+    ],
 ];
