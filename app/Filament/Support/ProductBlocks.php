@@ -23,7 +23,7 @@ class ProductBlocks extends PageBlocks
             self::guarantee(), self::productFaq(), self::tenderList(), self::tenderSample(), self::sitelogSample(), self::rentSample(), self::jewelSample(), self::testProfit(),
             // General blocks that fit a sales page
             self::stats(), self::features(), self::compare(), self::mediaText(), self::steps(), self::testimonials(), self::logos(),
-            self::faq(), self::richText(), self::leadForm(), self::html(),
+            self::faq(), self::cta(), self::richText(), self::leadForm(), self::html(),
         ];
     }
 

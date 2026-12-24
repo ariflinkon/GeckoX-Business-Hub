@@ -16,6 +16,7 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Components\Utilities\Get;
+use Illuminate\Support\Arr;
 use Illuminate\Support\HtmlString;
 use Illuminate\Support\Str;
 
@@ -57,7 +58,18 @@ class Fields
 
     public static function image(string $name, string $label = 'Image', string $dir = 'images'): FileUpload
     {
+        // Pictures that come with the website ("/images/tools/…") are not on the uploads disk. Without this the form drops them
+        // when it opens, and saving then asks for a picture that is there already, or quietly removes it from the page.
+        $ownPicture = fn (?string $file): bool => $file !== null && preg_match('#^/images/[\w./-]+$#', $file) && ! str_contains($file, '..') && is_file(public_path($file));
+
         return FileUpload::make($name)->label($label)->image()->disk('public_uploads')->directory($dir)
+            ->afterStateHydrated(function (FileUpload $component) use ($ownPicture): void {
+                $own = array_filter(Arr::wrap($component->getRawState()), fn ($file): bool => is_string($file) && $ownPicture($file));
+                $own === [] ? $component->hydrateFiles() : $component->rawState($own);
+            })
+            ->getUploadedFileUsing(fn (FileUpload $component, string $file, string|array|null $storedFileNames): ?array => $ownPicture($file)
+                ? ['name' => basename($file), 'size' => (int) filesize(public_path($file)), 'type' => mime_content_type(public_path($file)) ?: null, 'url' => url($file)]
+                : $component->getUploadedFile($file, $storedFileNames))
             ->imageEditor()->maxSize(8192)->visibility('public')
             ->helperText('JPG and PNG are resized and saved as WebP automatically, so pages stay fast.')
             ->saveUploadedFileUsing(fn (FileUpload $component, $file) => ($path = $component->saveUploadedFile($file))
