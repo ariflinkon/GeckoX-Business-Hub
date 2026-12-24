@@ -227,6 +227,7 @@ Order: License Panel 2.11.0 first, then this website, then the tool (`docs/GO_LI
 1. Back up the database, upload the release and run `php artisan migrate --force`. It adds only the hidden product and its packages, all without a price and off sale.
 2. Put `DIAGNOSTIC_TOOL_SECRET` in `.env`, the same value as `HUB_SECRET` in the tool, and run `php artisan config:cache`.
 3. Fill in Admin, Catalog, Diagnostic & Clinic, Prices. Open the demo centre once from the page.
-4. Switch the product on only after the expert and lawyer have checked what `docs/OPEN-ITEMS.md` of the tool asks them.
+4. The buttons to the demo centre lead to `/diagnostic-demo/demo`, an installation of its own with its own database. Make it as `docs/GO_LIVE.md` of the tool says before the product is switched on.
+5. Switch the product on in Admin, Catalog, Products. `docs/OPEN-ITEMS.md` of the tool lists what an expert and a lawyer are still asked to check.
 
 To go back: switch the product off.
