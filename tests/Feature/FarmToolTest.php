@@ -81,14 +81,14 @@ class FarmToolTest extends TestCase
         $this->assertSame('both-m', $product->activePlans()->sole()->license_plan);
     }
 
-    public function test_the_page_shows_real_screens_the_calculator_and_the_three_packages(): void
+    public function test_the_page_shows_real_screens_and_the_calculator_and_says_nothing_of_an_app_that_cannot_be_downloaded(): void
     {
         $product = $this->product();
         $product->forceFill(['is_active' => true])->saveQuietly();
         Menu::flush();
         $this->assertContains('/poultry-dairy-farm-software', array_column(ProductMenu::rows('products'), 'url'));
-        $page = $this->get('/poultry-dairy-farm-software?lang=bn')->assertOk()->assertSee('এক কেজি মুরগিতে আসলে কত খরচ?')->assertSee('id="cc-bags"', false)->assertSee('ইন্টারনেট ছাড়া লেখা')->assertDontSee('১০০%')->assertDontSee('farm.title');
-        foreach (['phone', 'flock', 'keep', 'cow', 'today'] as $picture) {
+        $page = $this->get('/poultry-dairy-farm-software?lang=bn')->assertOk()->assertSee('এক কেজি মুরগিতে আসলে কত খরচ?')->assertSee('id="cc-bags"', false)->assertSee('সব শেড এক ছকে')->assertDontSee('Bluetooth')->assertDontSee('ইন্টারনেট ছাড়া')->assertDontSee('__contextArgs', false)->assertSee('{"@context":"https://schema.org","@type":"FAQPage"', false)->assertDontSee('১০০%')->assertDontSee('farm.title');
+        foreach (['flock', 'keep', 'cow', 'today'] as $picture) {
             $page->assertSee('/images/tools/'.self::TOOL."/$picture.jpg", false);
             $this->assertFileExists(public_path('images/tools/'.self::TOOL."/$picture.jpg"));
         }
