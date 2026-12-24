@@ -7,6 +7,7 @@ use App\Models\License;
 use App\Models\Order;
 use App\Models\Plan;
 use App\Services\LicenseSync;
+use App\Services\PlanChange;
 use App\Services\Pricing;
 use App\Services\StoreApi;
 use App\Services\StoreApiException;
@@ -94,7 +95,8 @@ class PortalController extends Controller
             'renewPlans' => $renewPlans,
             'upgradePlans' => $upgradePlans,
             'quotes' => $quotes,
-            'orders' => Order::where('user_id', $user->id)->where(fn ($q) => $q->where('renew_license_id', $license->license_id)->orWhere('id', $license->order_id))->latest()->get(),
+            'changes' => app(PlanChange::class)->offers($license),
+            'orders' => Order::where('user_id', $user->id)->where(fn ($q) => $q->where('renew_license_id', $license->license_id)->orWhere('change_license_id', $license->license_id)->orWhere('id', $license->order_id))->latest()->get(),
         ]);
     }
 

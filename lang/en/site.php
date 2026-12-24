@@ -67,7 +67,7 @@ return [
         'waiting' => 'Online buying of this software is not open yet. Leave your name and number, and we will tell you the price and the opening day.',
         'waiting_button' => 'Tell me when it opens',
         'unavailable' => 'Online payment is not configured yet. Please contact us to order.',
-        'locked_rate' => 'Your locked renewal rate', 'locked_rate_all' => 'Your special price', 'was' => 'Public price',
+        'change_to' => 'From :from to :to, at once', 'change_how' => 'The difference is :diff for :of days. You pay for the :days days that are left. Your end date stays :date.', 'locked_rate' => 'Your locked renewal rate', 'locked_rate_all' => 'Your special price', 'was' => 'Public price',
         'charged_as' => 'About :shown. Charged as :bdt in Taka; your bank converts it.',
         'change' => 'Your package :id changes at once and still ends on :date. You pay only the difference for the :days days left.',
         'change_later' => 'Your current package runs until :date. Changing to this one earlier would lose what you paid for, so take it when the term ends.',

@@ -88,6 +88,12 @@ class Settings extends ProjectPage
         if ($this->isDiagnostic()) {
             return $schema->statePath('data')->components(DiagnosticSettingsForm::components());
         }
+        if ($this->isFarm()) {
+            return $schema->statePath('data')->components([Section::make('Support and weather')->columns(2)->schema([
+                TextInput::make('support_whatsapp')->label('WhatsApp of the support')->tel()->maxLength(20)->helperText('Farmers write to it from the page Help. Empty: no number is shown. Do not put the general number of GeckoX here.'),
+                TextInput::make('weather_agent')->label('Who asks for the weather')->maxLength(200)->placeholder('farmbook/1.0 https://example.com/contact')->helperText('The free weather service of MET Norway wants a name and a way to reach you. Empty: no weather and no warning of heat in the app.'),
+            ])]);
+        }
 
         return $schema->statePath('data')->components([
             Section::make('AI')->schema([
@@ -143,7 +149,7 @@ class Settings extends ProjectPage
     protected function getHeaderActions(): array
     {
         return [
-            Action::make('test')->label('Test the connection')->icon('heroicon-o-signal')->color('gray')->visible(fn () => $this->data !== null && ! $this->isRent() && ! $this->isJewel() && ! $this->isDiagnostic())->modalDescription('Asks the provider one very small question with the saved settings.')
+            Action::make('test')->label('Test the connection')->icon('heroicon-o-signal')->color('gray')->visible(fn () => $this->data !== null && ! $this->isRent() && ! $this->isJewel() && ! $this->isDiagnostic() && ! $this->isFarm())->modalDescription('Asks the provider one very small question with the saved settings.')
                 ->schema([Select::make('step')->options(self::STEPS)->default('extract')->required()->selectablePlaceholder(false), self::reason()])->modalWidth('md')
                 ->action(fn (array $data) => $this->test($data['step'], $data['reason'])),
             Action::make('save')->label('Save changes')->icon('heroicon-o-check')->visible(fn () => $this->data !== null)
@@ -174,9 +180,23 @@ class Settings extends ProjectPage
         return config("tools.{$this->code()}.settings_form") === 'diagnostic';
     }
 
+    /** Farm: the number of the support and the contact that the weather service asks for. */
+    protected function isFarm(): bool
+    {
+        return config("tools.{$this->code()}.settings_form") === 'farm';
+    }
+
     public function save(string $reason): void
     {
         $values = $this->form->getState();
+        if ($this->isFarm()) {
+            $answer = $this->tell('settings/save', ['settings' => ['support_whatsapp' => $values['support_whatsapp'] ?? null, 'weather_agent' => $values['weather_agent'] ?? null]], $reason, null, 'Saved');
+            if ($answer !== null) {
+                $this->show($answer);
+            }
+
+            return;
+        }
         if ($this->isDiagnostic()) {
             $answer = $this->tell('settings/save', ['settings' => DiagnosticSettingsForm::values($values)], $reason, null, 'Saved');
             if ($answer !== null) {
@@ -240,6 +260,12 @@ class Settings extends ProjectPage
         }
         $this->keys = array_map(fn (array $provider): string => $provider['key'], $answer['providers']);
         $values = $answer['settings'];
+        if ($this->isFarm()) {
+            $this->keys = [];
+            $this->form->fill($values);
+
+            return;
+        }
         if ($this->isRent()) {
             $this->form->fill($values + RentSettingsForm::limits());
 

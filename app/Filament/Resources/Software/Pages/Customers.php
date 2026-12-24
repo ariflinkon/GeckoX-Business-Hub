@@ -46,7 +46,7 @@ class Customers extends ProjectPage implements HasTable
     protected function counted(): array
     {
         return match (config("tools.{$this->code()}.settings_form")) {
-            'rent' => ['units' => 'Units'], 'jewel' => ['items' => 'Pieces', 'staff' => 'Staff', 'branches' => 'Branches'], 'diagnostic' => ['bills' => 'Bills this month'], default => [],
+            'rent' => ['units' => 'Units'], 'jewel' => ['items' => 'Pieces', 'staff' => 'Staff', 'branches' => 'Branches'], 'diagnostic' => ['bills' => 'Bills this month'], 'farm' => ['birds' => 'Birds', 'cattle' => 'Cattle', 'farms' => 'Farms'], default => [],
         };
     }
 
@@ -63,7 +63,7 @@ class Customers extends ProjectPage implements HasTable
             ->records(function (?string $search, array $filters, int $page, int $recordsPerPage): LengthAwarePaginator {
                 $found = $this->ask('customers', ['search' => $search ?: null, 'state' => $filters['state']['value'] ?? null, 'page' => $page, 'per_page' => $recordsPerPage]);
 
-                return new LengthAwarePaginator(collect($found['items'] ?? [])->keyBy('id'), $found['total'] ?? 0, $recordsPerPage, $page);
+                return new LengthAwarePaginator(collect(self::withEmails($found['items'] ?? []))->keyBy('id'), $found['total'] ?? 0, $recordsPerPage, $page);
             })
             ->searchable()
             ->searchPlaceholder('Company, owner or e-mail')
@@ -86,7 +86,7 @@ class Customers extends ProjectPage implements HasTable
             ->filters([SelectFilter::make('state')->options(self::STATES)])
             ->recordActions([
                 Action::make('details')->icon('heroicon-o-eye')->modalHeading(fn (array $record) => $record['name'])->modalSubmitAction(false)->modalCancelActionLabel('Close')
-                    ->modalContent(fn (array $record) => view('filament.pages.software.customer', ['one' => $this->ask('customer', ['company' => $record['id']]), 'problem' => $this->problem])),
+                    ->modalContent(fn (array $record) => view('filament.pages.software.customer', ['one' => ($one = $this->ask('customer', ['company' => $record['id']])) === null ? null : self::withEmails([$one])[0], 'problem' => $this->problem])),
                 ActionGroup::make([
                     self::withReason(Action::make('recheck')->label('Ask for the plan again')->icon('heroicon-o-arrow-path'),
                         fn (array $record, array $data) => $this->tell('customer/recheck', ['company' => $record['id']], $data['reason'], $record['name'], 'The plan was read again')),
@@ -106,7 +106,7 @@ class Customers extends ProjectPage implements HasTable
                         fn (array $record, array $data) => $this->tell('customer/suspend', ['company' => $record['id'], 'suspend' => true], $data['reason'], $record['name'], 'Customer suspended')),
                     self::withReason(Action::make('restore')->label('Restore')->icon('heroicon-o-check-circle')->color('success')->visible(fn (array $record) => $record['suspended_reason'] !== null),
                         fn (array $record, array $data) => $this->tell('customer/suspend', ['company' => $record['id'], 'suspend' => false], $data['reason'], $record['name'], 'Customer restored')),
-                    self::withReason(Action::make('logs')->label(config("tools.{$this->code()}.settings_form") === 'diagnostic' ? 'Look for support' : 'Read their logs')->icon('heroicon-o-lifebuoy')->visible(fn (array $record) => ($record['support_until'] ?? null) !== null)
+                    self::withReason(Action::make('logs')->label(in_array(config("tools.{$this->code()}.settings_form"), ['diagnostic', 'farm'], true) ? 'Look for support' : 'Read their logs')->icon('heroicon-o-lifebuoy')->visible(fn (array $record) => ($record['support_until'] ?? null) !== null)
                         ->modalDescription('This customer lets support look for a limited time. That you looked is written down.'),
                         fn (array $record, array $data) => $this->openLogs($record, $data['reason'])),
                     Action::make('license')->label('Open the license')->icon('heroicon-o-key')->visible(fn (array $record) => $record['license'] !== null)->url(fn (array $record) => LicenseResource::getUrl('index', ['search' => $record['license']])),
@@ -115,6 +115,24 @@ class Customers extends ProjectPage implements HasTable
             ])
             ->emptyStateHeading(fn () => $this->problem === null ? 'No customers here' : 'Nothing to show')
             ->emptyStateDescription(fn () => $this->problem);
+    }
+
+    /**
+     * A tool that keeps no e-mail addresses leaves them out. They are on the account here.
+     *
+     * @param  list<array<string, mixed>>  $items
+     * @return list<array<string, mixed>>
+     */
+    protected static function withEmails(array $items): array
+    {
+        $without = array_filter($items, fn (array $one): bool => ! isset($one['owner']['email']));
+        $emails = $without === [] ? collect() : User::whereIn('id', array_filter(array_map(fn (array $one) => $one['owner']['geckox_id'] ?? null, $without)))->pluck('email', 'id');
+
+        return array_map(function (array $one) use ($emails): array {
+            $one['owner']['email'] ??= $emails[$one['owner']['geckox_id'] ?? 0] ?? 'no account here';
+
+            return $one;
+        }, $items);
     }
 
     /** Tender Match Engine: the companies in the app. */
@@ -182,7 +200,7 @@ class Customers extends ProjectPage implements HasTable
     {
         $answer = $this->tell('customer/logs', ['company' => $record['id']], $reason, $record['name'], 'Opened');
         if (isset($answer['parts'])) {
-            $this->support = ['name' => $record['name'], 'parts' => $answer['parts']];
+            $this->support = ['name' => $record['name'], 'parts' => $answer['parts']] + (config("tools.{$this->code()}.settings_form") === 'farm' ? ['about' => 'Shown because the owner allowed it for 24 hours. Money, prices, names of buyers and phone numbers are not sent.'] : []);
 
             return;
         }

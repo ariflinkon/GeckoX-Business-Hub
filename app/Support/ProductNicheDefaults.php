@@ -21,6 +21,7 @@ class ProductNicheDefaults
         'property' => ['Property & rent', 'বাড়ি ও প্রপার্টি', 'home-modern', ['landlord-rent-manager']],
         'travel' => ['Travel, Hajj & Umrah', 'ট্রাভেল, হজ ও উমরাহ', 'globe-asia-australia', ['travel-umrah']],
         'beauty' => ['Salons & beauty parlours', 'সেলুন ও বিউটি পার্লার', 'user-group', ['salon-parlour-software']],
+        'agriculture' => ['Farms & agriculture', 'খামার ও কৃষি', 'sun', ['poultry-dairy-farm-software']],
     ];
 
     /** Adds the missing niches and files the products that have none yet. What the admin chose stays. */

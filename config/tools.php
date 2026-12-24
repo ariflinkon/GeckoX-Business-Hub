@@ -149,4 +149,27 @@ return [
         'face' => ['name' => 'মুদি ও জেনারেল স্টোর POS', 'name_en' => 'Grocery & General Store POS',
             'colours' => ['main' => '#14573C', 'accent' => '#F0B323', 'deep' => '#1B211D', 'ground' => '#F6F7F4', 'ink' => '#1B211D']],
     ],
+    'geckox-farm' => [
+        'url' => env('FARM_URL', 'https://geckox.net/farm'),
+        'secret' => env('FARM_TOOL_SECRET'),
+        // An Android and an iOS app, whose versions are kept under Releases.
+        'apps' => true,
+        'push' => true,
+        'visitor_locale' => true,
+        'paid_ends_trial' => true,
+        // Only the owner's own reports by e-mail. A farm's SMS and WhatsApp never leave from GeckoX's own phones or number.
+        'messages' => ['email'],
+        'branding' => true,
+        'sign_out' => true,
+        'admin' => ['branding', 'channels', 'channel-report', 'overview', 'customers', 'settings', 'lists', 'price-table'],
+        'settings_form' => 'farm',
+        // The package that holds both must cost more than each alone (App\Filament\Resources\Software\Pages\PriceTable).
+        'combined' => ['both' => ['mobile', 'web']],
+        // Has no price; a switch in the table of prices puts it on offer.
+        'free_plan' => 'free',
+        // A bigger package begins at once for the difference of the days that are left (App\Services\PlanChange). The sizes, small to large.
+        'plan_change' => ['s', 'm', 'l'],
+        'face' => ['name' => 'খামার', 'name_en' => 'Farm',
+            'colours' => ['main' => '#1F1B16', 'accent' => '#FFC832', 'deep' => '#1F1B16', 'ground' => '#FBF7EE', 'ink' => '#1F1B16']],
+    ],
 ];

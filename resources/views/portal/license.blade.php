@@ -112,6 +112,24 @@
         </section>
         @endif
 
+        {{-- A bigger package now, for the difference of the days that are left (App\Services\PlanChange) --}}
+        @if($changes->isNotEmpty())
+        <section id="change" class="pt-card scroll-mt-24 p-5 sm:p-6">
+            <h2 class="font-display text-lg font-semibold">{{ __('portal.change_title') }}</h2>
+            <p class="mt-1 text-sm text-muted">{{ __('portal.change_lead', ['date' => $date($license->expires_at)]) }}</p>
+            <div class="mt-4 grid gap-3 sm:grid-cols-2">
+                @foreach($changes as $c)
+                    @php($q = app(\App\Services\PlanChange::class)->price($c))
+                    <a href="{{ route('checkout.show', $c['plan']) }}" class="group flex items-center justify-between gap-3 rounded-[var(--gx-radius)] border border-line p-4 transition hover:border-primary hover:bg-primary/5">
+                        <span><span class="block font-semibold">{{ $c['plan']->tr('name') }}</span><span class="text-sm text-muted">{{ trans_choice('portal.change_days', $c['days'], ['n' => bn_digits((string) $c['days'])]) }}</span></span>
+                        <span class="text-right"><span class="block font-display text-xl font-semibold">{{ money($q['subtotal'], $q['currency']) }}</span><span class="text-xs font-semibold text-primary group-hover:underline">{{ __('portal.change_now') }} →</span></span>
+                    </a>
+                @endforeach
+            </div>
+            <p class="mt-4 text-sm text-muted">{{ __('portal.change_smaller') }}</p>
+        </section>
+        @endif
+
         {{-- Trial → paid: the license server converts the trial when the order is paid. --}}
         @if($license->upgradeable() && $upgradePlans->isNotEmpty())
         <section id="upgrade" class="pt-card scroll-mt-24 p-5 sm:p-6">

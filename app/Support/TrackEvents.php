@@ -116,7 +116,7 @@ class TrackEvents
     public static function orderExtras(Order $order): array
     {
         $plan = $order->plan;
-        if (! $plan || $order->renew_license_id || $order->is_renewal) {
+        if (! $plan || $order->renew_license_id || $order->is_renewal || $order->change_license_id) {
             return [];
         }
         if ($plan->is_trial) {

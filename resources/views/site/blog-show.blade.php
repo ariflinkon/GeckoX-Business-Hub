@@ -29,5 +29,5 @@
     @endif
 @endsection
 @push('head')
-<script type="application/ld+json">{!! json_encode(['@context' => 'https://schema.org', '@type' => 'BlogPosting', 'headline' => $post->tr('title'), 'datePublished' => $post->published_at?->toIso8601String(), 'dateModified' => $post->updated_at?->toIso8601String(), 'image' => media($post->cover), 'author' => ['@type' => 'Person', 'name' => $post->author?->name ?? 'GeckoX'], 'publisher' => ['@type' => 'Organization', 'name' => 'GeckoX']], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
+<script type="application/ld+json">{!! json_encode(['@@context' => 'https://schema.org', '@type' => 'BlogPosting', 'headline' => $post->tr('title'), 'datePublished' => $post->published_at?->toIso8601String(), 'dateModified' => $post->updated_at?->toIso8601String(), 'image' => media($post->cover), 'author' => ['@type' => 'Person', 'name' => $post->author?->name ?? 'GeckoX'], 'publisher' => ['@type' => 'Organization', 'name' => 'GeckoX']], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
 @endpush

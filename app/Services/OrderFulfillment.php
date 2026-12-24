@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Mail\AdminNotification;
 use App\Mail\OrderCompleted;
+use App\Models\License;
 use App\Models\MarketingMessage;
 use App\Models\Order;
 use App\Support\TrackEvents;
@@ -33,6 +34,7 @@ class OrderFulfillment
 
     /**
      * The order line the Store API expects for this order:
+     *   package change → {change_plan: LIC-…, plan}   (a bigger package for the days that are left, no time added)
      *   renewal       → {renew: LIC-…, months}   (also a same-package re-purchase, routed as an extension)
      *   package change → {change_plan: LIC-…, plan}   (the end date stays; only for a tool with its own price table)
      *   trial upgrade → the new-license line plus {convert_trial: LIC-…}
@@ -45,6 +47,9 @@ class OrderFulfillment
         $product = $order->product ?? $plan?->product;
         $item = ['line_id' => '1', 'qty' => 1, 'name' => mb_substr((string) $order->item_name, 0, 190)];
 
+        if ($order->change_license_id) {
+            return $item + ['change_plan' => $order->change_license_id, 'plan' => (string) $plan?->license_plan];
+        }
         // 0 months: another package for the rest of the term, at the price the tool worked out.
         if ($order->renew_license_id && $order->extend_months === 0) {
             return $item + ['change_plan' => $order->renew_license_id, 'plan' => $plan?->license_plan];
@@ -178,6 +183,17 @@ class OrderFulfillment
             return;
         }
 
+        if ($order->change_license_id) {
+            // Paid late, after another change: never make the package smaller than it is now.
+            $now = License::where('license_id', $order->change_license_id)->first();
+            $new = $order->plan?->license_plan;
+            if ($now && $now->plan_code !== $new && ! PlanChange::holds((string) $now->product_code, $now->plan_code, $new)) {
+                $order->update(['status' => 'processing', 'license_error' => 'The package of '.$now->license_id.' is now '.$now->plan_code.', which '.$new.' does not hold. Nothing was changed: refund this order or change the package in the License Panel.']);
+
+                return;
+            }
+        }
+
         try {
             $result = $this->store->order($this->licenses->orderRef($order), $order->number, $user, [self::storeItem($order)]);
             $line = (array) ($result['items'][0] ?? []);
@@ -241,6 +257,12 @@ class OrderFulfillment
             $this->tracking->send('Refund', $this->who($order), TrackEvents::order($order, $amount), 'refund-'.$order->number.'-'.(int) round($total), null, $order);
         }
 
+        if ($suspend && $order->change_license_id) {
+            // Only the difference is given back; the licence itself was paid with another order and keeps running.
+            $order->update(['notes' => trim($order->notes."\nThe licence ".$order->change_license_id.' was not suspended. Set its package back in the License Panel if it should be smaller again.')]);
+
+            return;
+        }
         if ($suspend && $this->licenses->enabled() && ($order->license_key || $order->license_ref)) {
             try {
                 $this->usesStore()
