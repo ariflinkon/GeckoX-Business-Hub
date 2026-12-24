@@ -57,6 +57,12 @@ return [
     'geckox-salon' => [
         'upgrade_lead' => 'Pick a package. Your bookings, customers, bills and accounts stay as they are.',
     ],
+    'geckox-mudi' => [
+        'try_free' => 'Try it free for 14 days',
+        'trial_title' => 'Try it free for 14 days first',
+        'trial_text' => 'Everything in the General store package. No payment needed, and nothing is charged by itself after 14 days.',
+        'upgrade_lead' => 'Pick a package. Your goods, due book, bills and accounts stay as they are.',
+    ],
 
     // The one page that opens every tool for the first time.
     'setup' => [

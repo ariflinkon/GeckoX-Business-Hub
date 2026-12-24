@@ -241,3 +241,13 @@ Order: License Panel 2.12.0 first, then this website. The tool runs on its own s
 3. When the tool is live: put its address and secret in `.env` (`KARKHANA_URL`, `KARKHANA_TOOL_SECRET`, the secret being the same as `GECKOX_TOOL_SECRET` there) and run `php artisan config:cache`. The first price table that the scheduler copies opens the sale and the free trial by itself, so enter the real prices in the tool's admin before that.
 
 To go back: switch the product off.
+
+## Grocery & General Store POS (online tool)
+
+The app itself is already installed at geckox.net/grocery. Order: License Panel 2.13.0 first, then this website.
+
+1. Back up the database, update the site and run `php artisan migrate --force`. It adds only the hidden product and its packages.
+2. Put `MUDI_TOOL_SECRET` in `.env`, the same value as `GECKOX_TOOL_SECRET` in `grocery-app/.env`, and run `php artisan config:cache` in both.
+3. Check the prices in Admin, Catalog, Products: they are starting values. Then switch the product on.
+
+To go back: switch the product off.
