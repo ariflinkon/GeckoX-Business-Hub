@@ -1,6 +1,6 @@
 # Online tools
 
-A tool can be a separate app on GeckoX's cloud. Customers use their geckox.net account, buy on geckox.net, and the License Panel keeps the term. The first one is Tender Match Engine (`geckox-tender`, app in `ariflinkon/Tender-Match-Engine`, served at `/tender`). The second is GeckoX Site Log (`geckox-sitelog`, app in `ariflinkon/Construction-Daily-Log`, served at `/sitelog`, product page `/construction-daily-log`), which also has phone and desktop apps. Both of these are listed under **Products**, Cloud software; the **Tools** menu is for small tools. The first small tool there is Construction Estimate Pack (`geckox-estimate`, app in `ariflinkon/Construction-Estimate-Pack`, served at `/estimate`, product page `/construction-estimate`). GeckoX Landlord & Rent Manager (`geckox-rent`, app in `ariflinkon/Landlord-Rent-Manager`, served at `/rent`, product page `/landlord-rent-manager`) is again under Products. GeckoX Jewellery Shop Manager (`geckox-jewel`, app in `ariflinkon/Jewellery-Shop-Manager`, served at `/jewel`, product page `/jewellery-shop-software`) is under Products too, with a 14-day trial of Pro. GeckoX Travel (`geckox-travel`, app in `ariflinkon/Travel-and-Umrah-Agency-Software`, served at `/travel`, product page `/travel-umrah`) is under Products as well, with a 7-day trial of Pro.
+A tool can be a separate app on GeckoX's cloud. Customers use their geckox.net account, buy on geckox.net, and the License Panel keeps the term. The first one is Tender Match Engine (`geckox-tender`, app in `ariflinkon/Tender-Match-Engine`, served at `/tender`). The second is GeckoX Site Log (`geckox-sitelog`, app in `ariflinkon/Construction-Daily-Log`, served at `/sitelog`, product page `/construction-daily-log`), which also has phone and desktop apps. Both of these are listed under **Products**, Cloud software; the **Tools** menu is for small tools. The first small tool there is Construction Estimate Pack (`geckox-estimate`, app in `ariflinkon/Construction-Estimate-Pack`, served at `/estimate`, product page `/construction-estimate`). GeckoX Landlord & Rent Manager (`geckox-rent`, app in `ariflinkon/Landlord-Rent-Manager`, served at `/rent`, product page `/landlord-rent-manager`) is again under Products. GeckoX Jewellery Shop Manager (`geckox-jewel`, app in `ariflinkon/Jewellery-Shop-Manager`, served at `/jewel`, product page `/jewellery-shop-software`) is under Products too, with a 14-day trial of Pro. Travel & Umrah (`geckox-travel`, app in `ariflinkon/Travel-and-Umrah-Agency-Software`, served at `/travel`, product page `/travel-umrah`) is under Products as well, with a 7-day trial of Pro.
 
 ## Adding a tool
 
@@ -96,9 +96,33 @@ A refusal keeps the panel's status and `error.code`, such as `PLATFORM_NOT_ALLOW
 
 Builds are published in Admin, Catalog, Site Log, App releases. The public address is `GET /downloads/{code}/{platform}`: the newest published build, from private storage or as a link to a store.
 
+## A tool with a look of its own
+
+A tool with `face` in `config/tools.php` has its own name, logo and colours (`App\Services\ToolFace`). The first one is Travel & Umrah; Factory Production & Wages (`geckox-karkhana`) has one too and changes it in its own admin. These places wear it: the first setup and the sign-in pages when the visitor came from the tool; the mails for a new account, confirming an address, resetting a password, a paid order and an unfinished one. Links in those mails carry `tool=…`, because they are often opened in another browser. In My account its logo and name stand beside the licence.
+
+The shop keeps GeckoX's look for every product: the product page, checkout and order of such a tool have the same main menu, logo, colours and footer as all others. So do My account and invoices.
+
+`POST {tool}/site/face` answers `{"name", "name_en", "pictures": {light, dark, icon, favicon, mail}, "colours": {main, accent, deep, ground, ink}}`. A picture is an address that changes with its content, or `null` for the plain name. `mail` is a PNG, because mail programs show no SVG. The answer is kept for a minute; a silent tool keeps its last one, and before the first the values in `config/tools.php` count. Mails in this look use the built-in texts, not a template from Outreach, because GeckoX's name and colours are written into those.
+
+The plain icon of a tool is `public/images/tools/{code}.svg`. The live server links only `build`, `css`, `fonts`, `images`, `js` and `videos` of `public`, and a folder `public/tools` would hide the page `/tools`.
+
+Three pages in Admin, Catalog, the product, for a tool that lists them under `admin`:
+
+- **Branding** (`branding`, `branding/save`, `branding/back`): the names, the font inside the tool (`font`: `store`, or one of the `fonts` that the tool lists), a logo for a light and a dark background, the small icon and the favicon, as PNG or SVG up to 2 MB, with a preview and a way back to the one before. The tool checks the files and cleans an SVG. Saving also renames the product and empties the page cache, so everybody sees it at once.
+- **Channel control** (`channels`, `channels/save`): automatic WhatsApp, SMS, e-mail and "Share on WhatsApp", each off, in test or on, by package and with a number a month. The accounts at the SMS company and at Meta belong to the tool; a key is written, never shown, and does not go into the audit log.
+- **Message report** (`channel-report`, asks `report`): messages, SMS parts and the estimated cost by customer, channel and month.
+
+## Fonts of this website in a tool
+
+A tool with `'fonts' => true` in `config/tools.php` uses the fonts picked in Admin, Theme & colours (`App\Services\ToolFonts`). `POST {tool}/site/fonts` tells it:
+
+`{"text": ["Outfit", "Noto Sans Bengali"], "heads": ["Outfit", "Baloo Da 2"], "faces": [{"family", "weight", "range", "file"}]}`
+
+English stands before Bangla. A `file` is a path such as `/fonts/gx/….woff2` on this website, so the tool must run on the same domain. It is sent after every save of that page and every hour (`geckox:tool-fonts`), because old files are deleted when the fonts change. The tool checks each part before it writes a style sheet, and has a font of its own for when nothing came. An administrator can give the tool another font on its Branding page.
+
 ## Messages through GeckoX
 
-Only for a tool with `'messages' => true` in `config/tools.php`. Its customers' bills, receipts and reminders go out through this website's own phones, WhatsApp numbers and mail service, as service notices. Tenants of a customer have no account here, so each text must begin with the name of the house or the owner. The tool must also work without this: the senders are few and may be off.
+Only for a tool with `'messages' => true` in `config/tools.php`, or a list of the channels it may use, such as `['email']` for Travel & Umrah. The others are refused with `CHANNEL_OFF`. Its customers' bills, receipts and reminders go out through this website's own phones, WhatsApp numbers and mail service, as service notices. Tenants of a customer have no account here, so each text must begin with the name of the house or the owner. The tool must also work without this: the senders are few and may be off.
 
 `POST /api/tools/{code}/messages` with `user`, `license` and up to 50 `messages`:
 

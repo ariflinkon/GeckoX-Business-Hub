@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Site;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\Mail\AccountMail;
+use App\Services\ToolFace;
 use App\Support\TrackEvents;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\Request;
@@ -102,6 +103,8 @@ class AccountController extends Controller
 
     public function resetForm(Request $request, string $token)
     {
+        app(ToolFace::class)->resume();
+
         return view('site.auth.reset', ['token' => $token, 'email' => $request->query('email')]);
     }
 

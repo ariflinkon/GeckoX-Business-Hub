@@ -27,6 +27,7 @@ use App\Models\TeamMember;
 use App\Models\Testimonial;
 use App\Services\Mail\MailSetup;
 use App\Services\Marketing\Contacts;
+use App\Services\ToolFace;
 use App\Support\AdminCache;
 use App\Support\IconSprite;
 use App\Support\Menu;
@@ -44,6 +45,7 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->app->singleton(Settings::class);
         $this->app->scoped(IconSprite::class);
+        $this->app->scoped(ToolFace::class);
         // Registered after Filament's own binding, so the panel uses the lighter asset list.
         $this->app->scoped(AssetManager::class, fn () => new LeanAssetManager);
         // The admin's mail setup (Outreach → Channel Settings → Email: SMTP, PHP mail or the five API providers with

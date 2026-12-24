@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Site;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\Mail\AccountMail;
+use App\Services\ToolFace;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -33,6 +34,7 @@ class EmailVerificationController extends Controller
         if ($user->isStaff()) {
             return redirect()->route('login');
         }
+        app(ToolFace::class)->resume();
         if (! $user->hasVerifiedEmail()) {
             $user->markEmailAsVerified();
             AccountMail::welcome($user);

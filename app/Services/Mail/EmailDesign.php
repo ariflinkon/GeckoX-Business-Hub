@@ -2,6 +2,9 @@
 
 namespace App\Services\Mail;
 
+use App\Services\ToolFace;
+use Closure;
+
 /**
  * The look of GeckoX e-mails: light and dark versions of two layouts, written as small inline-styled tables that
  * render fast in Gmail, Outlook, Apple Mail and phones (no external CSS, fonts, scripts or images besides the logo).
@@ -18,9 +21,53 @@ class EmailDesign
 
     public const FONT = "-apple-system,'Segoe UI',Roboto,Helvetica,Arial,'Noto Sans Bengali',sans-serif";
 
+    /** @var array<string, mixed>|null the look of an online tool while its mail is made (see App\Services\ToolFace) */
+    private static ?array $face = null;
+
+    /**
+     * Makes a mail with the name, logo and colours of an online tool, or with GeckoX's own for null.
+     *
+     * @template T
+     *
+     * @param  array<string, mixed>|null  $face
+     * @param  Closure(): T  $make
+     * @return T
+     */
+    public static function as(?array $face, Closure $make): mixed
+    {
+        [$before, self::$face] = [self::$face, $face];
+        try {
+            return $make();
+        } finally {
+            self::$face = $before;
+        }
+    }
+
+    /** @return array<string, mixed>|null */
+    public static function face(): ?array
+    {
+        return self::$face;
+    }
+
+    public static function site(string $locale): string
+    {
+        return self::$face ? ToolFace::name(self::$face, $locale) : (t(setting('general.site_name'), $locale) ?: (string) config('app.name'));
+    }
+
+    public static function home(): string
+    {
+        return self::$face ? ToolFace::home(self::$face) : url('/');
+    }
+
     /** @return array{bg:string, card:string, ink:string, muted:string, line:string, soft:string, accent:string, link:string, on:string, theme:string} */
     public static function palette(string $theme = 'light'): array
     {
+        if (self::$face) {
+            $own = self::$face['colours'];
+
+            return ['bg' => $own['ground'], 'card' => '#FFFFFF', 'ink' => $own['ink'], 'muted' => self::mix($own['ink'], '#FFFFFF', 0.35), 'line' => self::mix($own['ink'], '#FFFFFF', 0.87), 'soft' => $own['ground'],
+                'accent' => $own['main'], 'link' => $own['main'], 'on' => '#FFFFFF', 'theme' => 'light'];
+        }
         $primary = self::hex((string) setting('theme.primary', '#2A4E45')) ?? '#2A4E45';
 
         return $theme === 'dark'
@@ -34,8 +81,8 @@ class EmailDesign
     public static function wrap(string $body, string $theme = 'light', string $layout = 'card', string $locale = 'bn', ?string $preheader = null, ?string $footer = null): string
     {
         $p = self::palette($theme);
-        $site = e(t(setting('general.site_name'), $locale) ?: config('app.name'));
-        $url = e(url('/'));
+        $site = e(self::site($locale));
+        $url = e(self::home());
         $address = e(t(setting('general.address'), $locale));
         $support = e((string) (setting('general.support_email') ?: setting('general.email')));
         $font = self::FONT;
@@ -43,7 +90,10 @@ class EmailDesign
         $foot = $footer ?? '';
         $meta = '<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="'.($theme === 'dark' ? 'dark' : 'light').'"><meta name="supported-color-schemes" content="light dark">';
 
-        $brand = '<a href="'.$url.'" style="color:'.$p['ink'].';text-decoration:none;font-weight:700;font-size:18px;letter-spacing:-.01em">'.$site.'</a>';
+        // Mail programs show no SVG, so a tool sends a PNG for this place. Without one its name stands there.
+        $logo = self::$face['pictures']['mail'] ?? null;
+        $name = $logo ? '<img src="'.e($logo).'" alt="'.$site.'" height="36" style="display:block;border:0;height:36px;width:auto;max-width:240px">' : $site;
+        $brand = '<a href="'.$url.'" style="color:'.$p['ink'].';text-decoration:none;font-weight:700;font-size:18px;letter-spacing:-.01em">'.$name.'</a>';
         $footHtml = '<p style="margin:0;font-size:12px;line-height:19px;color:'.$p['muted'].'">'.$site.($address !== '' ? ' · '.$address : '').($support !== '' ? '<br><a href="mailto:'.$support.'" style="color:'.$p['muted'].'">'.$support.'</a>' : '').($foot !== '' ? '<br>'.$foot : '').'</p>';
 
         if ($layout === 'minimal') {

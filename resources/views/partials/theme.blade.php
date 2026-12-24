@@ -1,5 +1,13 @@
 @php
     $th = app(\App\Support\Settings::class)->group('theme');
+    // An online tool with a look of its own: its colours, and none of the extra CSS written for this website.
+    $look = app(\App\Services\ToolFace::class)->current()['colours'] ?? null;
+    if ($look) {
+        $soft = fn (int $part) => "color-mix(in oklab,{$look['ink']} {$part}%,{$look['ground']})";
+        $th = ['paper' => $look['ground'], 'surface' => '#FFFFFF', 'ink' => $look['ink'], 'muted' => $soft(68), 'line' => $soft(14), 'primary' => $look['main'], 'primary_ink' => '#FFFFFF',
+            'accent' => $look['accent'], 'dark' => $look['deep'], 'deep' => $look['main'], 'studio' => $look['main'], 'technology' => $look['main'], 'night' => '#0C181C', 'night_ink' => '#EEF3F3', 'hero_bg' => $look['deep'],
+            'radius' => 'soft', 'custom_css' => null] + $th;
+    }
     $radius = ['sharp' => '2px', 'soft' => '6px', 'round' => '14px'][$th['radius'] ?? 'soft'] ?? '6px';
     // Page width and side space on large screens: [max width, side padding].
     [$page, $gutter] = ['narrow' => ['1280px', '2.5rem'], 'wide' => ['1376px', '2rem'], 'wider' => ['1536px', '2rem']][$th['width'] ?? 'wide'] ?? ['1376px', '2rem'];
@@ -60,5 +68,12 @@ html[data-theme=dark]{
 html[data-theme=dark] .theme-scope{ {!! $darkT !!} }
 /* Always light: panels that sit on Spark or must keep dark text; .bg-dark keeps its light-on-dark text colours */
 .keep-light,html[data-theme=dark] .bg-dark{ {!! $light !!} }
+@if($look)
+/* The main button is the main colour, the fields are white, and corners and headings are the same as inside the tool */
+.btn{border-radius:var(--gx-radius)}
+.btn-dark{background:var(--gx-primary);color:var(--gx-primary-ink)}
+.btn-dark:hover{background:color-mix(in oklab,var(--gx-primary) 86%,black)}
+.field{background:var(--gx-surface);border-radius:var(--gx-radius)}
+@endif
 @if(!empty($th['custom_css'])){!! $th['custom_css'] !!}@endif
 </style>

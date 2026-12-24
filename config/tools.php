@@ -69,12 +69,18 @@ return [
         'push' => true,
         'visitor_locale' => true,
         'paid_ends_trial' => true,
-        // Sends its messages through this website's WhatsApp, SMS and e-mail.
-        'messages' => true,
+        // Only e-mail goes through this website. SMS and WhatsApp are refused: they never leave from GeckoX's own phones or number.
+        'messages' => ['email'],
         // Prints the letterhead of My account, Business, and hears at once when it changes.
         'branding' => true,
         // Ends its own sessions when a customer signs out other devices.
         'sign_out' => true,
+        // Uses the fonts of this website and hears when they change (App\Services\ToolFonts).
+        'fonts' => true,
+        'admin' => ['branding', 'channels', 'channel-report'],
+        // Has a name, a logo and colours of its own (App\Services\ToolFace). These are used until the tool has answered once.
+        'face' => ['name' => 'ট্রাভেল ও উমরাহ', 'name_en' => 'Travel & Umrah',
+            'colours' => ['main' => '#0B4F5C', 'accent' => '#C8963E', 'deep' => '#0A2E38', 'ground' => '#F5F7F7', 'ink' => '#16242A']],
     ],
     'geckox-karkhana' => [
         // Its own address, not a folder of this website: it needs PostgreSQL and is sold under its own name.
@@ -87,5 +93,8 @@ return [
         // The tool's own admin keeps the price table. geckox:tool-prices copies it here, and a change of package in the
         // middle of a term asks the tool what is left to pay (App\Services\ToolPrices).
         'prices' => true,
+        // Its own name and colours on the way in (App\Services\ToolFace); its admin changes them and answers site/face.
+        'face' => ['name' => 'উৎপাদন ও মজুরি', 'name_en' => 'Production & Wages',
+            'colours' => ['main' => '#C2480A', 'accent' => '#F28C4B', 'deep' => '#263340', 'ground' => '#F4F5F6', 'ink' => '#1A2027']],
     ],
 ];

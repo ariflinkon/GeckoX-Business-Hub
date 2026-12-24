@@ -3,6 +3,7 @@
 namespace App\Services\Mail;
 
 use App\Models\EmailTemplate;
+use App\Services\ToolFace;
 use Illuminate\Support\Str;
 
 /**
@@ -30,6 +31,11 @@ class EmailTemplates
     public static function renderWith(?array $row, string $key, string $locale, array $vars = [], array|callable $blocks = [], array $defaults = []): array
     {
         $locale = in_array($locale, ['bn', 'en'], true) ? $locale : 'bn';
+        $face = EmailDesign::face();
+        if ($face !== null) {
+            // A template from the admin has GeckoX's name and colours written into it.
+            [$row, $defaults['theme']] = [null, 'light'];
+        }
         $theme = $row['theme'] ?? ($defaults['theme'] ?? null) ?? (string) setting('mail.template_theme', 'light');
         $theme = isset(EmailDesign::THEMES[$theme]) ? $theme : 'light';
         $layout = isset(EmailDesign::LAYOUTS[$row['layout'] ?? '']) ? $row['layout'] : 'card';
@@ -51,7 +57,7 @@ class EmailTemplates
         $text['preheader'] = self::fillText($preheader, $text);
         $html = EmailHtml::fill($doc, $text, is_callable($blocks) ? $blocks(EmailDesign::palette($theme)) : $blocks);
 
-        return ['subject' => $subject, 'html' => $html, 'text' => EmailHtml::toText($html), 'theme' => $theme];
+        return ['subject' => $subject, 'html' => $html, 'text' => EmailHtml::toText($html), 'theme' => $theme] + ($face === null ? [] : ['from_name' => ToolFace::name($face, $locale)]);
     }
 
     /** Site-wide values plus the caller's (caller wins). */
@@ -61,8 +67,8 @@ class EmailTemplates
         $first = Str::words($full, 1, '') ?: ($locale === 'bn' ? 'আপনি' : 'there');
 
         return array_map(fn ($v) => (string) $v, array_merge([
-            'site_name' => t(setting('general.site_name'), $locale) ?: (string) config('app.name'),
-            'site_url' => url('/'),
+            'site_name' => EmailDesign::site($locale),
+            'site_url' => EmailDesign::home(),
             'support_email' => (string) (setting('general.support_email') ?: setting('general.email')),
             'year' => now()->format('Y'),
             'customer_email' => '',
