@@ -7,6 +7,7 @@ use App\Support\PageCache;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Checkbox;
+use Filament\Forms\Components\ColorPicker;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
@@ -67,6 +68,11 @@ class Branding extends ProjectPage
                 TextInput::make('name')->label('In Bangla')->required()->maxLength(60)->live(onBlur: true),
                 TextInput::make('name_en')->label('In English')->required()->maxLength(60)->live(onBlur: true),
             ]),
+            // Only for a tool that lets it be chosen: it then tells its `main` colour by itself.
+            Section::make('Colour')->visible(fn (): bool => isset($this->now['main']))->schema([
+                ColorPicker::make('main')->label('Main colour')->required()->regex('/^#[0-9a-fA-F]{6}$/')->live(onBlur: true)
+                    ->helperText('Menus and main buttons, with white letters on it. The tool refuses a colour that is too light for that.'),
+            ]),
             Section::make('Font')->visible(fn (): bool => $this->fonts !== [])->schema([
                 Select::make('font')->label('Font inside the software')->options(fn (): array => ['store' => 'Font of the store'] + $this->fonts)->required()->selectablePlaceholder(false)->native(false)
                     ->helperText('The font of the store is the one in Theme & colours, and changes with it. An agency can choose another one in its own settings. PDFs keep their font.'),
@@ -92,7 +98,7 @@ class Branding extends ProjectPage
             }
         }
 
-        return ['shown' => $shown, 'name' => $this->data['name'] ?? '', 'draws' => str_starts_with((string) $shown['light'], 'data:image/svg'), 'mark' => asset("images/tools/{$this->code()}.svg"), 'colours' => $this->now['colours'] ?? []];
+        return ['shown' => $shown, 'name' => $this->data['name'] ?? '', 'draws' => str_starts_with((string) $shown['light'], 'data:image/svg'), 'mark' => asset("images/tools/{$this->code()}.svg"), 'colours' => (isset($this->now['main']) && preg_match('/^#[0-9a-fA-F]{6}$/', (string) ($this->data['main'] ?? '')) ? ['main' => $this->data['main']] : []) + ($this->now['colours'] ?? [])];
     }
 
     protected function getHeaderActions(): array
@@ -127,7 +133,7 @@ class Branding extends ProjectPage
         if (isset($pictures['light']) && $this->mail !== null && ! str_starts_with((string) base64_decode($pictures['light']), "\x89PNG")) {
             $pictures['mail'] = $this->mail;
         }
-        $names = ['name' => $values['name'], 'name_en' => $values['name_en']] + (isset($values['font']) ? ['font' => $values['font']] : []);
+        $names = ['name' => $values['name'], 'name_en' => $values['name_en']] + (isset($values['font']) ? ['font' => $values['font']] : []) + (isset($values['main']) ? ['main' => $values['main']] : []);
         $this->took($this->tell('branding/save', $names + ['pictures' => (object) $pictures], $reason, $values['name_en'], 'Everybody sees it now',
             $names + ['pictures' => array_map(fn (?string $picture): string => $picture === null ? 'taken away' : 'new', $pictures)]));
     }
@@ -152,11 +158,11 @@ class Branding extends ProjectPage
         if ($answer === null) {
             return;
         }
-        $this->now = array_intersect_key($answer, array_flip(['name', 'name_en', 'pictures', 'colours']));
+        $this->now = array_intersect_key($answer, array_flip(['name', 'name_en', 'pictures', 'colours', 'main']));
         $this->before = $answer['before'] ?? null;
         $this->fonts = $answer['fonts'] ?? [];
         $this->mail = null;
-        $this->form->fill(['name' => $answer['name'], 'name_en' => $answer['name_en'], 'font' => $answer['font'] ?? 'store']);
+        $this->form->fill(['name' => $answer['name'], 'name_en' => $answer['name_en'], 'font' => $answer['font'] ?? 'store', 'main' => $answer['main'] ?? null]);
     }
 
     private function file(string $picture): ?TemporaryUploadedFile

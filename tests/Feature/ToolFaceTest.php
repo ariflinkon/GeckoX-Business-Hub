@@ -251,6 +251,25 @@ class ToolFaceTest extends TestCase
         $page->assertDontSee('very-secret');
     }
 
+    public function test_a_tool_that_has_voice_and_a_forecast_is_switched_on_the_same_page(): void
+    {
+        Livewire::test(ChannelControl::class, ['record' => $this->admin()])->assertDontSee('Booking by voice')->assertDontSee('Forecast of busy days')->callAction('save', ['reason' => 'Nothing new'])->assertNotified('Saved. It counts from now on');
+        $this->assertArrayNotHasKey('extras', $this->lastSent('admin/channels/save'));
+
+        $plans = array_fill_keys(['starter', 'pro', 'business'], ['on' => false, 'quota' => null]);
+        $this->answers['admin/channels']['extras'] = ['voice' => ['mode' => 'off', 'plans' => $plans], 'forecast' => ['mode' => 'off', 'plans' => $plans], 'later' => ['mode' => 'on', 'plans' => $plans]];
+        $this->answers['admin/channels']['carriers']['ai'] = ['ready' => false, 'has_key' => false];
+        $page = Livewire::test(ChannelControl::class, ['record' => $this->admin()])->assertSee('Booking by voice (AI)')->assertSee('Forecast of busy days')->assertFormSet(['extras.voice.mode' => 'off']);
+        $page->fillForm(['extras' => ['voice' => ['mode' => 'on', 'plans' => ['pro' => ['on' => true, 'quota' => 300]]]], 'carriers' => ['ai' => ['key' => 'ai-secret']]]);
+        $page->callAction('save', ['reason' => 'Trying voice'])->assertNotified('Saved. It counts from now on');
+        $sent = $this->lastSent('admin/channels/save');
+        $this->assertSame(['voice', 'forecast'], array_keys($sent['extras']));
+        $this->assertSame(['on', true, 300, 'off'], [$sent['extras']['voice']['mode'], $sent['extras']['voice']['plans']['pro']['on'], $sent['extras']['voice']['plans']['pro']['quota'], $sent['extras']['forecast']['mode']]);
+        $this->assertSame('ai-secret', $sent['carriers']['ai']['key']);
+        $this->assertStringNotContainsString('ai-secret', json_encode(ToolAudit::pluck('details')));
+        $page->assertDontSee('ai-secret');
+    }
+
     public function test_report_shows_who_sent_how_much(): void
     {
         $page = Livewire::test(ChannelReport::class, ['record' => $this->admin()])->assertSee('Al Noor')->assertSee('noor@example.com')->assertSee('৳7.00')->assertSee('December 2026');

@@ -220,9 +220,20 @@ Order: License Panel 2.9.0 first, then this website, then the tool (`docs/guides
 
 To go back: switch the product off.
 
+## Diagnostic & Clinic (online tool)
+
+Order: License Panel 2.11.0 first, then this website, then the tool (`docs/GO_LIVE.md` in `diagnostic-clinic-erp`).
+
+1. Back up the database, upload the release and run `php artisan migrate --force`. It adds only the hidden product and its packages, all without a price and off sale.
+2. Put `DIAGNOSTIC_TOOL_SECRET` in `.env`, the same value as `HUB_SECRET` in the tool, and run `php artisan config:cache`.
+3. Fill in Admin, Catalog, Diagnostic & Clinic, Prices. Open the demo centre once from the page.
+4. Switch the product on only after the expert and lawyer have checked what `docs/OPEN-ITEMS.md` of the tool asks them.
+
+To go back: switch the product off.
+
 ## Grocery & General Store POS (online tool)
 
-The app itself is already installed at geckox.net/grocery. Order: License Panel 2.10.0 first, then this website.
+The app itself is already installed at geckox.net/grocery. Order: License Panel 2.12.0 first, then this website.
 
 1. Back up the database, update the site and run `php artisan migrate --force`. It adds only the hidden product and its packages.
 2. Put `MUDI_TOOL_SECRET` in `.env`, the same value as `GECKOX_TOOL_SECRET` in `grocery-app/.env`, and run `php artisan config:cache` in both.
