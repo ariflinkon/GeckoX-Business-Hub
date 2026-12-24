@@ -16,6 +16,7 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Components\Utilities\Get;
+use Illuminate\Support\Arr;
 use Illuminate\Support\HtmlString;
 use Illuminate\Support\Str;
 
@@ -60,8 +61,22 @@ class Fields
         return FileUpload::make($name)->label($label)->image()->disk('public_uploads')->directory($dir)
             ->imageEditor()->maxSize(8192)->visibility('public')
             ->helperText('JPG and PNG are resized and saved as WebP automatically, so pages stay fast.')
+            // A picture that came with the website starts with "/" and is not on the upload disk. Without this the form
+            // drops it, and the page cannot be saved until somebody uploads every picture again.
+            ->afterStateHydrated(function (FileUpload $component): void {
+                $builtIn = array_filter(Arr::wrap($component->getRawState()), self::isBuiltIn(...));
+                $builtIn === [] ? $component->hydrateFiles() : $component->rawState($builtIn);
+            })
+            ->getUploadedFileUsing(fn (FileUpload $component, string $file, string|array|null $storedFileNames): ?array => self::isBuiltIn($file)
+                ? ['name' => basename($file), 'size' => 0, 'type' => null, 'url' => asset($file)]
+                : $component->getUploadedFile($file, $storedFileNames))
             ->saveUploadedFileUsing(fn (FileUpload $component, $file) => ($path = $component->saveUploadedFile($file))
                 ? ImageOptimizer::optimize($component->getDisk(), $path) : null);
+    }
+
+    private static function isBuiltIn(mixed $file): bool
+    {
+        return is_string($file) && str_starts_with($file, '/images/') && ! str_contains($file, '..');
     }
 
     /** A repeater of short bilingual lines ("points", "bullets"). */
@@ -157,7 +172,8 @@ class Fields
             'device-phone-mobile', 'computer-desktop', 'window', 'globe-alt', 'globe-asia-australia', 'link', 'shopping-cart', 'shopping-bag', 'credit-card', 'banknotes',
             'currency-bangladeshi', 'receipt-percent', 'building-storefront', 'building-office', 'briefcase', 'users', 'user-group', 'chat-bubble-left-right', 'envelope', 'phone',
             'shield-check', 'lock-closed', 'key', 'finger-print', 'check-badge', 'check-circle', 'clock', 'calendar-days', 'arrow-trending-up', 'adjustments-horizontal',
-            'cog-6-tooth', 'wrench-screwdriver', 'document-text', 'clipboard-document-check', 'academic-cap', 'book-open', 'lifebuoy', 'map', 'truck', 'beaker', 'language', 'squares-2x2', 'arrow-path', 'inbox-stack', 'qr-code', 'tag', 'ticket', 'bell-alert', 'home-modern', 'film', 'musical-note', 'newspaper', 'eye', 'hand-thumb-up', 'scale'];
+            'cog-6-tooth', 'wrench-screwdriver', 'document-text', 'clipboard-document-check', 'academic-cap', 'book-open', 'lifebuoy', 'map', 'truck', 'beaker', 'language', 'squares-2x2', 'arrow-path', 'inbox-stack', 'qr-code', 'tag', 'ticket', 'bell-alert', 'home-modern', 'film', 'musical-note', 'newspaper', 'eye', 'hand-thumb-up', 'scale',
+            'arrows-right-left', 'building-office-2', 'calculator', 'document-check', 'document-magnifying-glass', 'funnel', 'gift', 'identification', 'microphone', 'queue-list', 'share', 'shield-exclamation', 'signal-slash', 'table-cells'];
 
         return array_combine($names, $names);
     }
