@@ -49,6 +49,12 @@ return new class extends Migration
                 $feature('link', $raw('Your own booking page', 'নিজের অনলাইন বুকিং পেজ'), $raw('Customers choose a service and a free time from a link or QR. It is a booking once you accept it.', 'লিংক বা QR থেকে কাস্টমার সার্ভিস ও ফাঁকা সময় বেছে অনুরোধ পাঠান। আপনি গ্রহণ করলে তবেই বুকিং।')),
                 $feature('receipt-percent', $raw('Bills in Bangla', 'বাংলায় বিল ও রসিদ'), $raw('Services and products on one bill, discount limits, tips, split payment and dues. Prints on 58 mm, 80 mm and A4.', 'এক বিলে সার্ভিস ও পণ্য, ছাড়ের সীমা, টিপস, ভাগ করে পেমেন্ট ও বকেয়া। ৫৮ মি.মি., ৮০ মি.মি. ও A4 প্রিন্ট।')),
                 $feature('signal-slash', $raw('Works without internet', 'ইন্টারনেট না থাকলেও চলে'), $raw('Bills and tokens go on, and are sent by themselves when the connection is back.', 'বিল ও টোকেন চলতে থাকে, সংযোগ ফিরলে নিজে থেকেই জমা হয়ে যায়।')),
+                $feature('sparkles', $raw('Bridal files and home service', 'ব্রাইডাল ও হোম সার্ভিস'), $raw('Holud, wedding and reception in one quotation, with instalments and the team of each day.', 'হলুদ, বিয়ে ও বউভাত এক কোটেশনে। কিস্তি আর কোন দিন কে যাবেন, সব লেখা থাকে।')),
+                $feature('users', $raw('Commission and wages', 'কমিশন ও বেতন'), $raw('Commission is worked out from each bill. Attendance, leave, advances and tips go into one slip.', 'প্রতি বিল থেকে কমিশন নিজে হিসাব হয়। হাজিরা, ছুটি, অগ্রিম ও টিপস মিলে এক স্লিপ।')),
+                $feature('cube', $raw('Stock down to the gram', 'গ্রাম ধরে স্টক'), $raw('Each service takes its materials from the stock. Expired goods cannot be used.', 'কোন সার্ভিসে কতটুকু লাগল তা স্টক থেকে কমে। মেয়াদ শেষ পণ্য ব্যবহার করা যায় না।')),
+                $feature('gift', $raw('Packages, membership and gift cards', 'প্যাকেজ, মেম্বারশিপ ও গিফট কার্ড'), $raw('Money taken ahead is kept apart from income until the service is given.', 'আগে নেওয়া টাকা সেবা না দেওয়া পর্যন্ত আয় থেকে আলাদা থাকে।')),
+                $feature('banknotes', $raw('Cash, expenses and profit', 'ক্যাশ, খরচ ও লাভ'), $raw('Count the drawer at night, write rent and bills, and see the profit of the month.', 'রাতে ক্যাশ মেলান, ভাড়া ও বিল লিখুন, মাস শেষে লাভ দেখুন।')),
+                $feature('shield-check', $raw('Private notes and pictures', 'গোপন তথ্য ও ছবি'), $raw('Allergies, colour formulas and before and after pictures are encrypted. A picture is shown only with consent.', 'এলার্জি, রঙের ফর্মুলা ও আগে-পরের ছবি এনক্রিপ্ট থাকে। অনুমতি ছাড়া কোনো ছবি প্রচারে যায় না।')),
             ]),
             'faqs' => $json([
                 $faq($raw('Can my staff see the phone numbers of customers?', 'স্টাফ কি কাস্টমারের ফোন নম্বর দেখতে পাবে?'), $raw('No. Staff see only their own work of the day, without numbers, the customer list or the income.', 'না। স্টাফ শুধু নিজের দিনের কাজ দেখে। ফোন নম্বর, কাস্টমারের তালিকা বা মোট আয় দেখে না।')),
@@ -67,8 +73,8 @@ return new class extends Migration
                 ['type' => 'product_faq', 'data' => []],
             ]),
             'seo' => $json(['title' => $raw('Salon and beauty parlour software', 'সেলুন ও বিউটি পার্লার সফটওয়্যার'), 'description' => $raw(
-                'Booking board, walk-in tokens, online booking page, bills and day sheet for salons and beauty parlours in Bangladesh. In Bangla. Try it free for 7 days.',
-                'বাংলাদেশের সেলুন ও বিউটি পার্লারের বুকিং বোর্ড, ওয়াক-ইন টোকেন, অনলাইন বুকিং পেজ, বিল ও দিনের হিসাব। বাংলায়। ৭ দিন ফ্রি।',
+                'Booking board, online booking page, bridal files, bills, commission, stock and accounts for salons and beauty parlours in Bangladesh. In Bangla. Try it free for 7 days.',
+                'বাংলাদেশের সেলুন ও বিউটি পার্লারের বুকিং বোর্ড, অনলাইন বুকিং পেজ, ব্রাইডাল, বিল, কমিশন, স্টক ও হিসাব। বাংলায়। ৭ দিন ফ্রি।',
             )]),
         ];
 
@@ -77,7 +83,7 @@ return new class extends Migration
             if (DB::table('products')->where('slug', self::SLUG)->exists()) {
                 return;                                            // the address is taken by something an administrator made
             }
-            $product = DB::table('products')->insertGetId($content + ['is_featured' => false, 'is_active' => false, 'sort' => 540, 'created_at' => $now, 'updated_at' => $now]);
+            $product = DB::table('products')->insertGetId($content + ['is_featured' => false, 'is_active' => false, 'sort' => 550, 'created_at' => $now, 'updated_at' => $now]);
         } else {
             $product = $existing->id;
             $this->fill($existing, $content);
@@ -108,18 +114,20 @@ return new class extends Migration
     private function plans(int $product, Closure $raw, Closure $json): void
     {
         $line = fn (bool $included, string $en, string $bn) => ['text' => $raw($en, $bn), 'included' => $included];
-        $always = [$line(true, 'Booking board, tokens and online booking page', 'বুকিং বোর্ড, টোকেন ও অনলাইন বুকিং পেজ'), $line(true, 'Bills, dues and day sheet', 'বিল, বকেয়া ও দিনের হিসাব'), $line(true, 'WhatsApp share buttons', 'WhatsApp-এ শেয়ারের বাটন')];
+        $always = [$line(true, 'Booking board, tokens and online booking page', 'বুকিং বোর্ড, টোকেন ও অনলাইন বুকিং পেজ'), $line(true, 'Bills, dues and day sheet', 'বিল, বকেয়া ও দিনের হিসাব'), $line(true, 'WhatsApp share buttons', 'WhatsApp-এ শেয়ারের বাটন'),
+            $line(true, 'Stock, commission, wages and accounts', 'স্টক, কমিশন, বেতন ও হিসাব'), $line(true, 'Packages, membership and gift cards', 'প্যাকেজ, মেম্বারশিপ ও গিফট কার্ড')];
+        $bridal = fn (bool $in) => $line($in, 'Bridal files and home service', 'ব্রাইডাল ও হোম সার্ভিস');
         $size = fn (string $en, string $bn) => $line(true, $en, $bn);
         $tiers = [
-            'starter' => [$raw('Starter', 'স্টার্টার'), $raw('For a small salon', 'ছোট সেলুন বা পার্লারের জন্য'), [499, 2690, 4790], [$size('Up to 3 staff', '৩ জন পর্যন্ত কর্মচারী'), ...$always]],
-            'pro' => [$raw('Pro', 'প্রো'), $raw('For a busy parlour', 'ব্যস্ত পার্লারের জন্য'), [999, 5390, 9590], [$size('Up to 12 staff', '১২ জন পর্যন্ত কর্মচারী'), ...$always]],
-            'business' => [$raw('Business', 'বিজনেস'), $raw('For a large team', 'বড় টিমের জন্য'), [1999, 10790, 19190], [$size('Any number of staff', 'যত খুশি কর্মচারী'), ...$always]],
+            'starter' => [$raw('Starter', 'স্টার্টার'), $raw('For a small salon', 'ছোট সেলুন বা পার্লারের জন্য'), [499, 2690, 4790], [$size('Up to 3 staff', '৩ জন পর্যন্ত কর্মচারী'), ...$always, $bridal(false)]],
+            'pro' => [$raw('Pro', 'প্রো'), $raw('For a busy parlour', 'ব্যস্ত পার্লারের জন্য'), [999, 5390, 9590], [$size('Up to 12 staff', '১২ জন পর্যন্ত কর্মচারী'), ...$always, $bridal(true)]],
+            'business' => [$raw('Business', 'বিজনেস'), $raw('For a large team', 'বড় টিমের জন্য'), [1999, 10790, 19190], [$size('Any number of staff', 'যত খুশি কর্মচারী'), $size('Any number of branches', 'যত খুশি শাখা'), ...$always, $bridal(true)]],
         ];
         $sort = 1;
         $this->plan($product, [
             'name' => $json($raw('7-day free trial', '৭ দিনের ফ্রি ট্রায়াল')), 'summary' => $json($raw('Everything in Pro', 'Pro-র সব সুবিধা')), 'price_bdt' => 0, 'billing_period' => 'one_time',
             'license_plan' => 'pro', 'license_months' => null, 'is_trial' => true, 'is_popular' => false,
-            'features' => $json([$line(true, 'Everything in Pro for 7 days', '৭ দিন Pro-র সব সুবিধা'), ...$always]), 'sort' => $sort++,
+            'features' => $json([$line(true, 'Everything in Pro for 7 days', '৭ দিন Pro-র সব সুবিধা'), ...$always, $bridal(true)]), 'sort' => $sort++,
         ]);
         foreach (['monthly' => 1, 'half_yearly' => 6, 'yearly' => 12] as $period => $months) {
             foreach ($tiers as $code => [$name, $summary, $prices, $features]) {

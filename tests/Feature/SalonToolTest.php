@@ -66,7 +66,7 @@ class SalonToolTest extends TestCase
     {
         $product = Product::where('license_product_code', self::TOOL)->sole();
         Plan::where('product_id', $product->id)->where('license_plan', 'pro')->update(['price_bdt' => 777]);
-        (require database_path('migrations/2026_12_24_300000_salon_tool_product.php'))->up();
+        (require database_path('migrations/2026_12_24_310000_salon_tool_product.php'))->up();
         $this->assertSame([10, 4], [Plan::where('product_id', $product->id)->count(), Plan::where('product_id', $product->id)->where('price_bdt', 777)->count()]);
     }
 
