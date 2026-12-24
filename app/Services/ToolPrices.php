@@ -47,7 +47,8 @@ class ToolPrices
         return DB::transaction(function () use ($product, $rows) {
             $count = ['new' => 0, 'changed' => 0, 'hidden' => 0];
             $keep = [];
-            $opening = ! Plan::where(['product_id' => $product->id, 'is_trial' => false])->exists();
+            // The catalogue sync may have made hidden packages without a price; they do not count.
+            $opening = ! Plan::where(['product_id' => $product->id, 'is_trial' => false])->where('price_bdt', '>', 0)->exists();
             foreach (array_values($rows) as $i => $row) {
                 $plan = Plan::firstOrNew(['product_id' => $product->id, 'license_plan' => "{$row['package']}-{$row['workersUpTo']}", 'license_months' => $row['termMonths'], 'is_trial' => false]);
                 $new = ! $plan->exists || $plan->features === null;

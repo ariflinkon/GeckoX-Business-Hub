@@ -98,6 +98,8 @@ class KarkhanaToolTest extends TestCase
         $this->get("/checkout/{$trial->id}")->assertNotFound();
         $this->get('/products')->assertOk()->assertSee('/factory-production-wages');
 
+        // What the hourly catalogue sync makes from the License Panel: hidden and without a price.
+        Plan::create(['product_id' => $product->id, 'name' => ['en' => 'both-25', 'bn' => 'both-25'], 'price_bdt' => 0, 'billing_period' => 'monthly', 'license_plan' => 'both-25', 'license_months' => 1, 'is_active' => false]);
         app(ToolPrices::class)->sync(self::TOOL);
         $this->assertTrue($trial->fresh()->is_active);
         $this->get('/factory-production-wages?lang=bn')->assertOk()->assertDontSee('চালু হলে আমাকে জানান')->assertSee("/checkout/{$trial->id}");
