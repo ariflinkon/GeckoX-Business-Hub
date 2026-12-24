@@ -109,7 +109,7 @@ The plain icon of a tool is `public/images/tools/{code}.svg`. The live server li
 Three pages in Admin, Catalog, the product, for a tool that lists them under `admin`:
 
 - **Branding** (`branding`, `branding/save`, `branding/back`): the names, the font inside the tool (`font`: `store`, or one of the `fonts` that the tool lists), the main colour (`main`, only for a tool that answers it; the tool refuses one on which white letters cannot be read), a logo for a light and a dark background, the small icon and the favicon, as PNG or SVG up to 2 MB, with a preview and a way back to the one before. The tool checks the files and cleans an SVG. Saving also renames the product and empties the page cache, so everybody sees it at once.
-- **Channel control** (`channels`, `channels/save`): automatic WhatsApp, SMS, e-mail and "Share on WhatsApp", each off, in test or on, by package and with a number a month. The accounts at the SMS company and at Meta belong to the tool; a key is written, never shown, and does not go into the audit log.
+- **Channel control** (`channels`, `channels/save`): automatic WhatsApp, SMS, e-mail and "Share on WhatsApp", each off, in test or on, by package and with a number a month. The accounts at the SMS company and at Meta belong to the tool; a key is written, never shown, and does not go into the audit log. A tool may add `extras` (`voice`: booking by voice, `forecast`: busy days), each off or on by package, with `carriers.ai` for the key of the AI account; the page shows them only for a tool that reports them, and sends `extras` back with the rest.
 - **Message report** (`channel-report`, asks `report`): messages, SMS parts and the estimated cost by customer, channel and month.
 
 ## Fonts of this website in a tool
