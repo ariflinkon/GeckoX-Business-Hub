@@ -78,7 +78,7 @@ class Pricing
     public function grandfather(Order $order): ?CustomerPrice
     {
         $plan = $order->plan;
-        if (! setting('payment.grandfather_renewals', false) || ! $order->user_id || ! $plan || $order->is_renewal
+        if (! setting('payment.grandfather_renewals', false) || ! $order->user_id || ! $plan || $order->is_renewal || $order->change_license_id
             || $plan->is_trial || $plan->termMonths() === null || (float) $order->subtotal <= 0 || $order->quote_id) {
             return null;
         }

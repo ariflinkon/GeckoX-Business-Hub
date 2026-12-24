@@ -64,7 +64,7 @@ return [
         'sender' => 'Sender number', 'trx' => 'Transaction ID', 'total' => 'Total', 'secure' => 'Payments are processed by EPS, a Bangladesh Bank–licensed gateway.',
         'currency_note' => 'Prices in :currency.', 'currency' => 'Currency', 'free' => 'Free', 'billing' => 'Billing', 'license' => 'License delivered by email instantly after payment.',
         'unavailable' => 'Online payment is not configured yet. Please contact us to order.',
-        'locked_rate' => 'Your locked renewal rate', 'locked_rate_all' => 'Your special price', 'was' => 'Public price',
+        'change' => 'From :from to :to, at once', 'change_how' => 'The difference is :diff for :of days. You pay for the :days days that are left. Your end date stays :date.', 'locked_rate' => 'Your locked renewal rate', 'locked_rate_all' => 'Your special price', 'was' => 'Public price',
         'charged_as' => 'About :shown. Charged as :bdt in Taka; your bank converts it.',
         'extends' => 'You already have this product (:id, until :date). Paying adds :months to that license instead of buying a second one.',
         'extends_no_date' => 'You already have this product (:id). Paying adds :months to that license instead of buying a second one.',

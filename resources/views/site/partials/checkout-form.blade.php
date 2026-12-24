@@ -11,6 +11,7 @@
     $customPrice ??= null;
     $autoRenew ??= null;
     $upgradeLicense ??= null;
+    $change ??= null;
     $extraFields = \App\Support\CheckoutFields::for($plan);
     $extraOpen = ! setting('checkout.collapsed', false) || collect($extraFields)->contains(fn ($f) => ! empty($f['required']) || old('f_'.$f['key']));
     $wa = setting('general.whatsapp');
@@ -52,6 +53,14 @@
         @endif
         @if($upgradeLicense)
             <div class="rounded-[10px] bg-surface px-5 py-4 text-sm"><strong>{{ __('site.checkout.upgrading', ['id' => $upgradeLicense->license_id]) }}</strong></div>
+        @endif
+
+        @if($change)
+            <div class="gx-co-note" data-plan-change>
+                <x-site.icon name="arrow-path" class="h-5 w-5 shrink-0 text-primary" />
+                <span><strong class="font-semibold">{{ __('site.checkout.change', ['from' => $change['old']->tr('name'), 'to' => $plan->tr('name')]) }}</strong>
+                <span class="block text-muted">{{ __('site.checkout.change_how', ['diff' => money($change['to'] - $change['from']), 'of' => bn_digits((string) $change['of']), 'days' => bn_digits((string) $change['days']), 'date' => bn_digits($change['until']->translatedFormat('d M Y'))]) }}</span></span>
+            </div>
         @endif
 
         {{-- 1. Account --}}
@@ -161,7 +170,7 @@
             @if($product->logo)<img src="{{ media($product->logo) }}" alt="" class="h-12 w-12 shrink-0 rounded-xl bg-white object-contain p-1.5 ring-1 ring-line">@else<span class="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-surface text-primary"><x-site.icon name="{{ $product->sellsLicense() ? 'key' : 'sparkles' }}" class="h-6 w-6" /></span>@endif
             <div class="min-w-0">
                 <p class="font-semibold leading-snug text-ink">{{ $product->tr('name') }}</p>
-                <p class="mt-0.5 text-sm text-muted">{{ $plan->tr('name') }} · {{ __('site.period_name.'.$plan->billing_period) }}@if($renewal) · {{ __('site.order.renew') }}@endif</p>
+                <p class="mt-0.5 text-sm text-muted">{{ $plan->tr('name') }} @unless($change)· {{ __('site.period_name.'.$plan->billing_period) }}@endunless @if($renewal) · {{ __('site.order.renew') }}@endif</p>
                 @if($customPrice)<span class="mt-2 inline-block rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-semibold text-primary" data-locked-rate>{{ __($customPrice->applies_to === 'all' ? 'site.checkout.locked_rate_all' : 'site.checkout.locked_rate') }}</span>@endif
             </div>
         </div>
@@ -173,7 +182,7 @@
         @endif
 
         <dl class="mt-6 space-y-2.5 text-sm">
-            <div class="flex justify-between gap-4"><dt class="text-muted">{{ __('site.checkout.billing') }}</dt><dd class="text-ink">{{ __('site.period_name.'.$plan->billing_period) }}</dd></div>
+            <div class="flex justify-between gap-4"><dt class="text-muted">{{ __('site.checkout.billing') }}</dt><dd class="text-ink">{{ $change ? trans_choice('portal.change_days', $change['days'], ['n' => bn_digits((string) $change['days'])]) : __('site.period_name.'.$plan->billing_period) }}</dd></div>
             @if($plan->delivery_days)<div class="flex justify-between gap-4"><dt class="text-muted">{{ __('site.checkout.delivery') }}</dt><dd class="text-ink">{{ __('site.checkout.delivery_days', ['days' => bn_digits((string) $plan->delivery_days)]) }}</dd></div>@endif
             @if($customPrice && $display['list'] > $display['subtotal'])
                 <div class="flex justify-between gap-4 text-muted"><dt>{{ __('site.checkout.was') }}</dt><dd><s>{{ money($display['list'], $cur) }}</s></dd></div>
@@ -184,7 +193,7 @@
             @endif
         </dl>
 
-        @if((float) $plan->price_bdt > 0)
+        @if((float) $plan->price_bdt > 0 && ! $change)
             <details class="gx-co-coupon mt-4" @if($couponOpen) open @endif>
                 <summary class="cursor-pointer list-none text-sm font-medium text-primary hover:underline [&::-webkit-details-marker]:hidden">{{ $coupon ? __('promo.coupon.applied', ['code' => $coupon->code]) : __('promo.coupon.have_code') }}</summary>
                 <div class="mt-2.5 flex gap-2">
@@ -206,7 +215,7 @@
         </div>
         @if($foreign)<p class="mt-2 text-right text-xs text-muted">{{ __('site.checkout.charged_as', ['shown' => money($display['total'], $cur), 'bdt' => money($total)]) }}</p>@endif
 
-        @if($plan->deposit_percent && $total > 0)
+        @if($plan->deposit_percent && $total > 0 && ! $change)
             @php $now = round($total * $plan->deposit_percent / 100); @endphp
             <fieldset class="mt-5 space-y-2 text-sm">
                 <legend class="mb-2 text-sm font-semibold">{{ __('site.checkout.how_pay') }}</legend>
@@ -234,7 +243,7 @@
         @endif
         <button type="submit" data-loading="{{ __('site.form.sending') }}" class="btn btn-primary mt-6 w-full justify-center gap-2 !py-4 text-base">
             <x-site.icon name="lock-closed" class="h-[18px] w-[18px]" />
-            {{ $total <= 0 ? __('site.checkout.place') : ($plan->deposit_percent ? __('site.checkout.continue_pay') : __('site.checkout.pay', ['amount' => money($total)])) }}
+            {{ $total <= 0 ? __('site.checkout.place') : ($plan->deposit_percent && ! $change ? __('site.checkout.continue_pay') : __('site.checkout.pay', ['amount' => money($total)])) }}
         </button>
         <p class="mt-4 text-center text-xs leading-relaxed text-muted">{{ __('site.checkout.secure') }} @if($product->sellsLicense()){{ __('site.checkout.license') }}@endif</p>
         <div class="mt-4 flex items-center justify-center gap-x-4 gap-y-1 text-xs font-medium text-ink/70">

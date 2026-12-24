@@ -20,7 +20,7 @@ class ProductBlocks extends PageBlocks
     {
         return [
             self::problemSolution(), self::productFeatures(), self::gallery(), self::productPricing(), self::checkout(),
-            self::guarantee(), self::productFaq(), self::tenderList(), self::tenderSample(), self::sitelogSample(), self::rentSample(), self::jewelSample(), self::testProfit(),
+            self::guarantee(), self::productFaq(), self::tenderList(), self::tenderSample(), self::sitelogSample(), self::rentSample(), self::jewelSample(), self::testProfit(), self::chickCost(),
             // General blocks that fit a sales page
             self::stats(), self::features(), self::compare(), self::mediaText(), self::steps(), self::testimonials(), self::logos(),
             self::faq(), self::richText(), self::leadForm(), self::html(),
@@ -115,6 +115,13 @@ class ProductBlocks extends PageBlocks
     {
         return Block::make('test_profit')->label('Diagnostic: profit of one test, a small calculator')->icon('heroicon-o-calculator')->schema([
             Placeholder::make('note')->hiddenLabel()->content('Reads the price of the kit, how many tests it gives and what the patient pays. It works in the browser of the visitor and keeps nothing.'),
+        ]);
+    }
+
+    public static function chickCost(): Block
+    {
+        return Block::make('chick_cost')->label('Farm: cost of a kilogram, a small calculator')->icon('heroicon-o-calculator')->schema([
+            Placeholder::make('note')->hiddenLabel()->content('Reads the price of a chick, the feed and the price of the day. It works in the browser of the visitor and keeps nothing.'),
         ]);
     }
 

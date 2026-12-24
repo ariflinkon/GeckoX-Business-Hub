@@ -230,3 +230,15 @@ Order: License Panel 2.11.0 first, then this website, then the tool (`docs/GO_LI
 4. Switch the product on only after the expert and lawyer have checked what `docs/OPEN-ITEMS.md` of the tool asks them.
 
 To go back: switch the product off.
+
+## Farm: poultry and dairy (online tool)
+
+Order: License Panel (migration `022_farm_product_and_plans`) first, then this website, then the tool (`docs/GO-LIVE.md` in `poultry-dairy-erp`).
+
+1. Back up the database, upload the release and run `php artisan migrate --force`. It adds the hidden product with its packages, all without a price and off sale, one niche and one empty column on `orders`.
+2. Put `FARM_TOOL_SECRET` in `.env`, the same value as `HUB_TOOL_SECRET` in the tool, and run `php artisan config:cache`.
+3. Fill in Admin, Catalog, Farm, Prices. A package with phone and web must cost more than each alone; the page refuses it otherwise. The free package is a switch below the table and is off.
+4. Admin, Catalog, Farm, Lists: vaccine plans, medicines and breed standards need a source and the name of who approved them. Until then farmers write the days themselves.
+5. Switch the product on after that.
+
+To go back: switch the product off.

@@ -16,6 +16,7 @@ use App\Services\Mail\AccountMail;
 use App\Services\Marketing\Contacts;
 use App\Services\OrderFulfillment;
 use App\Services\OrderLifecycle;
+use App\Services\PlanChange;
 use App\Services\Pricing;
 use App\Services\Tracking;
 use App\Support\CheckoutFields;
@@ -48,6 +49,9 @@ class CheckoutController extends Controller
     public function show(Request $request, Plan $plan, EpsGateway $eps)
     {
         $this->available($plan);
+        if ($elsewhere = $this->insteadOf($request, $plan)) {
+            return $elsewhere;
+        }
         $data = $this->prepare($request, $plan, $eps);
         // Server copy of the checkout step, same event id as the browser pixel.
         $user = $request->user();
@@ -111,12 +115,14 @@ class CheckoutController extends Controller
         $renewal = $renewLicense !== null || $autoRenew !== null || ($request->boolean('renew') && auth()->check());
         $trackEvents = [['event' => 'InitiateCheckout', 'data' => TrackEvents::plan($plan), 'id' => 'ic-'.$plan->id.'-'.substr(sha1($request->session()->getId()), 0, 12)]];
 
-        $quote = app(Pricing::class)->quote($plan, $user, $renewal);
+        $change = $this->planChange($request, $plan);
+        $quote = $change ? app(PlanChange::class)->price($change) : app(Pricing::class)->quote($plan, $user, $renewal);
         $customPrice = $quote['custom'];
         $coupon = null;
         $couponError = null;
         // A code typed in, from a reminder link, or applied from a popup campaign (kept in the session).
-        if ($code = $request->query('coupon', old('coupon', $request->session()->get('coupon')))) {
+        // The difference for days already paid takes no coupon.
+        if (! $change && ($code = $request->query('coupon', old('coupon', $request->session()->get('coupon'))))) {
             $coupon = Coupon::findCode($code);
             $problem = $coupon ? $coupon->problemFor($plan, $this->couponContext($user, $renewal, $quote)) : 'invalid';
             if ($problem) {
@@ -130,7 +136,26 @@ class CheckoutController extends Controller
         $total = max(0, $quote['subtotal_bdt'] - $discount);
         $display = app(Pricing::class)->display($quote, $discount, $total);
 
-        return compact('plan', 'methods', 'renewal', 'renewLicense', 'autoRenew', 'upgradeLicense', 'trackEvents', 'coupon', 'couponError', 'discount', 'total', 'display', 'customPrice');
+        return compact('plan', 'methods', 'renewal', 'renewLicense', 'autoRenew', 'upgradeLicense', 'trackEvents', 'coupon', 'couponError', 'discount', 'total', 'display', 'customPrice', 'change');
+    }
+
+    /** A bigger package for the running licence, unless they want a separate licence. */
+    protected function planChange(Request $request, Plan $plan): ?array
+    {
+        return $request->boolean('new_license') ? null : app(PlanChange::class)->for($request->user(), $plan);
+    }
+
+    /** A running package that $plan cannot change now: to the same package for the term they have, or to their licence with the reason. */
+    protected function insteadOf(Request $request, Plan $plan)
+    {
+        $found = $request->boolean('new_license') ? null : app(PlanChange::class)->instead($request->user(), $plan);
+
+        return match (true) {
+            $found === null => null,
+            $found['plan'] !== null => redirect()->route('checkout.show', $found['plan']),
+            default => redirect()->route('portal.license', $found['license']->license_id)
+                ->with('status', __('portal.change_wait', ['plan' => $plan->tr('name'), 'date' => bn_digits($found['license']->expires_at->translatedFormat('d M Y'))])),
+        };
     }
 
     /** What the coupon rules may look at (customer, renewal or new purchase, currency and amount). */
@@ -232,6 +257,14 @@ class CheckoutController extends Controller
             'company' => $user->company ?: ($data['company'] ?? null),
         ]))->save();
 
+        if ($elsewhere = $this->insteadOf($request, $plan)) {
+            return $elsewhere;
+        }
+        $change = $this->planChange($request, $plan);
+        if ($change && $guest) {
+            return redirect()->route('checkout.show', $plan);      // signed in only now: first see the price for the days that are left
+        }
+
         // Renewal / extension of a license they already have (picked, or the same package bought again), or a trial upgrade.
         [$renewLicense, $autoRenew, $upgradeLicense] = $this->licenseTargets($request, $plan, $data['renew_license'] ?? null, $data['upgrade_license'] ?? null);
         $extends = $renewLicense ?? $autoRenew;
@@ -239,7 +272,8 @@ class CheckoutController extends Controller
 
         // Price for this customer (their own custom price first), coupon, and advance payment (e.g. 50% now, the rest on delivery).
         $pricing = app(Pricing::class);
-        $quote = $pricing->quote($plan, $user, $renewal);
+        $quote = $change ? app(PlanChange::class)->price($change) : $pricing->quote($plan, $user, $renewal);
+        $coupon = $change ? null : $coupon;
         $subtotal = $quote['subtotal_bdt'];
         // Customer rules (new / returning / listed, uses per customer) and this customer's price are checked again now that the buyer is known.
         if ($coupon && ($problem = $coupon->problemFor($plan, $this->couponContext($user, $renewal, $quote)))) {
@@ -247,7 +281,7 @@ class CheckoutController extends Controller
         }
         $discount = $coupon ? $coupon->discountOn($subtotal, 'BDT') : 0;
         $total = max(0, $subtotal - $discount);
-        $deposit = $plan->deposit_percent && $total > 0 && $request->boolean('pay_deposit');
+        $deposit = ! $change && $plan->deposit_percent && $total > 0 && $request->boolean('pay_deposit');
         $amount = $deposit ? round($total * $plan->deposit_percent / 100) : $total;
         if ($amount <= 0) {
             $data['payment_method'] = 'free';
@@ -259,7 +293,7 @@ class CheckoutController extends Controller
             'user_id' => $user?->id,
             'product_id' => $plan->product_id,
             'plan_id' => $plan->id,
-            'item_name' => $plan->product->tr('name', 'en').' — '.$plan->tr('name', 'en').' ('.$plan->billing_period.')',
+            'item_name' => $plan->product->tr('name', 'en').' — '.$plan->tr('name', 'en').' ('.($change ? 'package change, '.$change['days'].' days' : $plan->billing_period).')',
             'customer_name' => ($data['customer_name'] ?? null) ?: $user->name,
             'email' => strtolower($user->email),
             'phone' => ($data['phone'] ?? null) ?: $user->phone,
@@ -289,6 +323,7 @@ class CheckoutController extends Controller
             'renew_license_id' => $extends?->license_id,
             'extend_months' => $extends ? $plan->termMonths() : null,
             'upgrade_license_id' => $upgradeLicense?->license_id,
+            'change_license_id' => $change ? $change['license']->license_id : null,
             'utm' => session('utm'),
             'tracking' => Tracking::browserIds($request) ?: null,
             'ip' => $request->ip(),
