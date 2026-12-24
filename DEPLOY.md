@@ -242,6 +242,16 @@ Order: License Panel 2.12.0 first, then this website. The tool runs on its own s
 
 To go back: switch the product off.
 
+## Grocery & General Store POS (online tool)
+
+The app itself is already installed at geckox.net/grocery. Order: License Panel 2.13.0 first, then this website.
+
+1. Back up the database, update the site and run `php artisan migrate --force`. It adds only the hidden product and its packages.
+2. Put `MUDI_TOOL_SECRET` in `.env`, the same value as `GECKOX_TOOL_SECRET` in `grocery-app/.env`, and run `php artisan config:cache` in both.
+3. Check the prices in Admin, Catalog, Products: they are starting values. Then switch the product on.
+
+To go back: switch the product off.
+
 ## Farm: poultry and dairy (online tool)
 
 Order: License Panel (migration `024_farm_product_and_plans`) first, then this website, then the tool (`docs/GO-LIVE.md` in `poultry-dairy-erp`).

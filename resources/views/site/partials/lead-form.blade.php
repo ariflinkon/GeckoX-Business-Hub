@@ -41,7 +41,7 @@
                 </select>
             </div>
         @endunless
-        <div class="sm:col-span-2"><label class="label" for="{{ $formId }}-msg">{{ __('site.form.message') }}</label><textarea id="{{ $formId }}-msg" name="message" rows="4" class="field">{{ old('message', request('demo') && request('service') ? __('site.form.demo_message', ['product' => request('service')]) : '') }}</textarea></div>
+        <div class="sm:col-span-2"><label class="label" for="{{ $formId }}-msg">{{ __('site.form.message') }}</label><textarea id="{{ $formId }}-msg" name="message" rows="4" class="field">{{ old('message', request('service') && (request('demo') || request('opening')) ? __(request('opening') ? 'site.form.opening_message' : 'site.form.demo_message', ['product' => request('service')]) : '') }}</textarea></div>
     </div>
     <button type="submit" data-loading="{{ __('site.form.sending') }}" class="btn btn-primary mt-6 w-full sm:w-auto">{{ ($button ?? null) ?: __('site.form.send') }} <span aria-hidden="true">→</span></button>
 </form>
