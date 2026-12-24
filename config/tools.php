@@ -76,4 +76,16 @@ return [
         // Ends its own sessions when a customer signs out other devices.
         'sign_out' => true,
     ],
+    'geckox-karkhana' => [
+        // Its own address, not a folder of this website: it needs PostgreSQL and is sold under its own name.
+        'url' => env('KARKHANA_URL', 'https://karkhana.geckox.net'),
+        'secret' => env('KARKHANA_TOOL_SECRET'),
+        'push' => true,
+        'visitor_locale' => true,
+        'paid_ends_trial' => true,
+        'sign_out' => true,
+        // The tool's own admin keeps the price table. geckox:tool-prices copies it here, and a change of package in the
+        // middle of a term asks the tool what is left to pay (App\Services\ToolPrices).
+        'prices' => true,
+    ],
 ];

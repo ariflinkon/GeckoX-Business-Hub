@@ -10,6 +10,7 @@
     $foreign = $cur !== 'BDT' && $total > 0;
     $customPrice ??= null;
     $autoRenew ??= null;
+    $change ??= null;
     $upgradeLicense ??= null;
     $extraFields = \App\Support\CheckoutFields::for($plan);
     $extraOpen = ! setting('checkout.collapsed', false) || collect($extraFields)->contains(fn ($f) => ! empty($f['required']) || old('f_'.$f['key']));
@@ -49,6 +50,9 @@
             </div>
         @elseif(request()->boolean('new_license'))
             <input type="hidden" name="new_license" value="1">
+        @endif
+        @if($change)
+            <div class="rounded-[10px] bg-surface px-5 py-4 text-sm"><p>{{ \App\Services\ToolPrices::message($change) }}</p></div>
         @endif
         @if($upgradeLicense)
             <div class="rounded-[10px] bg-surface px-5 py-4 text-sm"><strong>{{ __('site.checkout.upgrading', ['id' => $upgradeLicense->license_id]) }}</strong></div>
