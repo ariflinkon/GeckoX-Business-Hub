@@ -82,6 +82,18 @@ return [
         'face' => ['name' => 'ট্রাভেল ও উমরাহ', 'name_en' => 'Travel & Umrah',
             'colours' => ['main' => '#0B4F5C', 'accent' => '#C8963E', 'deep' => '#0A2E38', 'ground' => '#F5F7F7', 'ink' => '#16242A']],
     ],
+    'geckox-pharmacy' => [
+        'url' => env('PHARMACY_URL', 'https://geckox.net/pharmacy'),
+        'secret' => env('PHARMACY_TOOL_SECRET'),
+        'push' => true,
+        'visitor_locale' => true,
+        'paid_ends_trial' => true,
+        // No 'messages': a pharmacy sends only through its own provider, never through this website.
+        'sign_out' => true,
+        'admin' => ['branding', 'channels', 'channel-report'],
+        'face' => ['name' => 'ফার্মেসি কাউন্টার', 'name_en' => 'Pharmacy Counter',
+            'colours' => ['main' => '#007A5E', 'accent' => '#007A5E', 'deep' => '#14211F', 'ground' => '#EEF2F1', 'ink' => '#14211F']],
+    ],
     'geckox-karkhana' => [
         // Its own address, not a folder of this website: it needs PostgreSQL and is sold under its own name.
         'url' => env('KARKHANA_URL', 'https://karkhana.geckox.net'),

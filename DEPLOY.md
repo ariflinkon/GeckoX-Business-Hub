@@ -208,3 +208,14 @@ Order: License Panel 2.8.0 first, then this website, then the tool (`docs/GO_LIV
 2. Put `TRAVEL_TOOL_SECRET` in `.env`, the same value as `GECKOX_TOOL_SECRET` in the tool, and run `php artisan config:cache`.
 3. Check the prices in Admin, Catalog, Products. Switch the product on only after the tool's smoke test passed.
 4. Outreach Hub, Settings: WhatsApp and SMS must be on for the tool's messages. One licence may send 100 a day and all customers of the tool together half of what the senders may send (settings group `tools`), so add senders as agencies come.
+
+## Pharmacy Counter (online tool)
+
+Order: License Panel 2.9.0 first, then this website, then the tool (`docs/guides/deploy.md` in `pharmacy-pos-erp`).
+
+1. Back up the database, upload the release and run `php artisan migrate --force`. It adds only the hidden product and its packages.
+2. Put `PHARMACY_TOOL_SECRET` in `.env`, the same value as `TOOL_SECRET` in the tool, and run `php artisan config:cache`.
+3. Check the prices in Admin, Catalog, Products: they are starting values. Open the demo shop once from the page.
+4. Switch the product on only after a pharmacist and a lawyer have checked what `docs/OPEN-ITEMS.md` of the tool asks them.
+
+To go back: switch the product off.
