@@ -20,7 +20,7 @@ class ProductBlocks extends PageBlocks
     {
         return [
             self::problemSolution(), self::productFeatures(), self::gallery(), self::productPricing(), self::checkout(),
-            self::guarantee(), self::productFaq(), self::tenderList(), self::tenderSample(), self::sitelogSample(), self::rentSample(), self::jewelSample(),
+            self::guarantee(), self::productFaq(), self::tenderList(), self::tenderSample(), self::sitelogSample(), self::rentSample(), self::jewelSample(), self::testProfit(),
             // General blocks that fit a sales page
             self::stats(), self::features(), self::compare(), self::mediaText(), self::steps(), self::testimonials(), self::logos(),
             self::faq(), self::richText(), self::leadForm(), self::html(),
@@ -108,6 +108,13 @@ class ProductBlocks extends PageBlocks
     {
         return Block::make('rent_sample')->label('Landlord & Rent: example month')->icon('heroicon-o-home-modern')->schema([
             Placeholder::make('note')->hiddenLabel()->content('A made-up bill, caretaker\'s cash and receipt, always marked as an example.'),
+        ]);
+    }
+
+    public static function testProfit(): Block
+    {
+        return Block::make('test_profit')->label('Diagnostic: profit of one test, a small calculator')->icon('heroicon-o-calculator')->schema([
+            Placeholder::make('note')->hiddenLabel()->content('Reads the price of the kit, how many tests it gives and what the patient pays. It works in the browser of the visitor and keeps nothing.'),
         ]);
     }
 

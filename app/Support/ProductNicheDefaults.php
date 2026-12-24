@@ -14,7 +14,7 @@ class ProductNicheDefaults
         'shops' => ['Shops & super shops', 'দোকান ও সুপার শপ', 'building-storefront', ['grocery-super-shop-pro']],
         'jewellery' => ['Jewellery & gold', 'জুয়েলারি ও স্বর্ণ', 'sparkles', ['jewellery-shop-software']],
         'garments' => ['Garments & manufacturing', 'গার্মেন্টস ও উৎপাদন', 'scissors', ['jobwork-pro']],
-        'medical' => ['Medical & pharmacy', 'মেডিকেল ও ফার্মেসি', 'heart', ['pharmacy-stock-expiry-manager', 'pharmacy-software']],
+        'medical' => ['Medical & pharmacy', 'মেডিকেল ও ফার্মেসি', 'heart', ['pharmacy-stock-expiry-manager', 'pharmacy-software', 'diagnostic-clinic-software']],
         'business' => ['Business management', 'ব্যবসা পরিচালনা', 'briefcase', ['inventory-business-manager']],
         'online-shops' => ['Online shops', 'অনলাইন শপ', 'shopping-bag', ['woo-order-flow']],
         'finance' => ['Samity & financial services', 'সমিতি ও আর্থিক সেবা', 'banknotes', ['samabay-samiti-manager', 'telex-pro-mobile-banking-telecom-system']],

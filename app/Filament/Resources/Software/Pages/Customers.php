@@ -38,7 +38,7 @@ class Customers extends ProjectPage implements HasTable
     #[Url(as: 'search')]
     public $tableSearch = '';
 
-    /** The logs of one customer who allowed support to look, while this page is open. @var array{name: string, items: list<array<string, mixed>>}|null */
+    /** The logs of one customer who allowed support to look, while this page is open. @var array{name: string, items?: list<array<string, mixed>>, parts?: list<array<string, mixed>>}|null */
     #[Locked]
     public ?array $support = null;
 
@@ -46,7 +46,7 @@ class Customers extends ProjectPage implements HasTable
     protected function counted(): array
     {
         return match (config("tools.{$this->code()}.settings_form")) {
-            'rent' => ['units' => 'Units'], 'jewel' => ['items' => 'Pieces', 'staff' => 'Staff', 'branches' => 'Branches'], default => [],
+            'rent' => ['units' => 'Units'], 'jewel' => ['items' => 'Pieces', 'staff' => 'Staff', 'branches' => 'Branches'], 'diagnostic' => ['bills' => 'Bills this month'], default => [],
         };
     }
 
@@ -106,7 +106,7 @@ class Customers extends ProjectPage implements HasTable
                         fn (array $record, array $data) => $this->tell('customer/suspend', ['company' => $record['id'], 'suspend' => true], $data['reason'], $record['name'], 'Customer suspended')),
                     self::withReason(Action::make('restore')->label('Restore')->icon('heroicon-o-check-circle')->color('success')->visible(fn (array $record) => $record['suspended_reason'] !== null),
                         fn (array $record, array $data) => $this->tell('customer/suspend', ['company' => $record['id'], 'suspend' => false], $data['reason'], $record['name'], 'Customer restored')),
-                    self::withReason(Action::make('logs')->label('Read their logs')->icon('heroicon-o-lifebuoy')->visible(fn (array $record) => ($record['support_until'] ?? null) !== null)
+                    self::withReason(Action::make('logs')->label(config("tools.{$this->code()}.settings_form") === 'diagnostic' ? 'Look for support' : 'Read their logs')->icon('heroicon-o-lifebuoy')->visible(fn (array $record) => ($record['support_until'] ?? null) !== null)
                         ->modalDescription('This customer lets support look for a limited time. That you looked is written down.'),
                         fn (array $record, array $data) => $this->openLogs($record, $data['reason'])),
                     Action::make('license')->label('Open the license')->icon('heroicon-o-key')->visible(fn (array $record) => $record['license'] !== null)->url(fn (array $record) => LicenseResource::getUrl('index', ['search' => $record['license']])),
@@ -181,6 +181,11 @@ class Customers extends ProjectPage implements HasTable
     protected function openLogs(array $record, string $reason): void
     {
         $answer = $this->tell('customer/logs', ['company' => $record['id']], $reason, $record['name'], 'Opened');
+        if (isset($answer['parts'])) {
+            $this->support = ['name' => $record['name'], 'parts' => $answer['parts']];
+
+            return;
+        }
         $this->support = $answer === null ? null : ['name' => $record['name'], 'items' => array_map(fn (array $log): array => [
             'title' => $log['project']['code'].'-'.str_pad((string) $log['number'], 3, '0', STR_PAD_LEFT).', '.$log['date'], 'status' => $log['status'], 'problem' => $log['problem'], 'summary' => $log['summary_bn'] ?? $log['summary_en'],
             'note' => $log['capture_notes'], 'heard' => array_values(array_filter(array_column($log['voice_notes'], 'transcript'))),

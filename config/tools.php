@@ -94,4 +94,19 @@ return [
         'face' => ['name' => 'ফার্মেসি কাউন্টার', 'name_en' => 'Pharmacy Counter',
             'colours' => ['main' => '#007A5E', 'accent' => '#007A5E', 'deep' => '#14211F', 'ground' => '#EEF2F1', 'ink' => '#14211F']],
     ],
+    'geckox-diag' => [
+        'url' => env('DIAGNOSTIC_URL', 'https://geckox.net/diagnostic'),
+        'secret' => env('DIAGNOSTIC_TOOL_SECRET'),
+        'push' => true,
+        'visitor_locale' => true,
+        'paid_ends_trial' => true,
+        // No 'messages': a centre writes to its patients only through its own WhatsApp or its own provider, never through this website.
+        'branding' => true,
+        'sign_out' => true,
+        'fonts' => true,
+        'admin' => ['branding', 'channels', 'channel-report', 'overview', 'customers', 'settings', 'country-rules', 'price-table'],
+        'settings_form' => 'diagnostic',
+        'face' => ['name' => 'ডায়াগনস্টিক ও ক্লিনিক', 'name_en' => 'Diagnostic & Clinic',
+            'colours' => ['main' => '#6B1737', 'accent' => '#F7C9D3', 'deep' => '#4A2230', 'ground' => '#F4F5F7', 'ink' => '#221A1D']],
+    ],
 ];
