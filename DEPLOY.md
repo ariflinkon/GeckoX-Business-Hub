@@ -234,7 +234,7 @@ To go back: switch the product off.
 
 ## Farm: poultry and dairy (online tool)
 
-Order: License Panel (migration `022_farm_product_and_plans`) first, then this website, then the tool (`docs/GO-LIVE.md` in `poultry-dairy-erp`).
+Order: License Panel (migration `024_farm_product_and_plans`) first, then this website, then the tool (`docs/GO-LIVE.md` in `poultry-dairy-erp`).
 
 1. Back up the database, upload the release and run `php artisan migrate --force`. It adds the hidden product with its packages, all without a price and off sale, one niche and one empty column on `orders`.
 2. Put `FARM_TOOL_SECRET` in `.env`, the same value as `HUB_TOOL_SECRET` in the tool, and run `php artisan config:cache`.
