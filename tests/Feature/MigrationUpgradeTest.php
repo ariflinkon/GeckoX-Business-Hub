@@ -82,7 +82,7 @@ class MigrationUpgradeTest extends TestCase
                 foreach ($before as $table => $was) {
                     $this->assertSame([], array_diff($was['columns'], $after[$table]['columns']), "Run $run: a column of $table is gone.");
                     $this->assertSame([], array_values(array_diff($was['rows'], $after[$table]['rows'])), "Run $run: a row of $table changed.");
-                    $added = ['products' => 8, 'plans' => 98, 'product_niches' => 1][$table] ?? 0;
+                    $added = ['products' => 9, 'plans' => 99, 'product_niches' => 1][$table] ?? 0;
                     $this->assertCount(count($was['rows']) + $added, $after[$table]['rows'], "Run $run: the number of rows of $table.");
                 }
             }

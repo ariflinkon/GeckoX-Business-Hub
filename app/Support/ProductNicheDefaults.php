@@ -13,7 +13,7 @@ class ProductNicheDefaults
         'tenders' => ['Tenders & procurement', 'টেন্ডার ও ক্রয়', 'clipboard-document-list', ['tenders']],
         'shops' => ['Shops & super shops', 'দোকান ও সুপার শপ', 'building-storefront', ['grocery-super-shop-pro']],
         'jewellery' => ['Jewellery & gold', 'জুয়েলারি ও স্বর্ণ', 'sparkles', ['jewellery-shop-software']],
-        'garments' => ['Garments & manufacturing', 'গার্মেন্টস ও উৎপাদন', 'scissors', ['jobwork-pro']],
+        'garments' => ['Garments & manufacturing', 'গার্মেন্টস ও উৎপাদন', 'scissors', ['jobwork-pro', 'factory-production-wages']],
         'medical' => ['Medical & pharmacy', 'মেডিকেল ও ফার্মেসি', 'heart', ['pharmacy-stock-expiry-manager', 'pharmacy-software', 'diagnostic-clinic-software']],
         'business' => ['Business management', 'ব্যবসা পরিচালনা', 'briefcase', ['inventory-business-manager']],
         'online-shops' => ['Online shops', 'অনলাইন শপ', 'shopping-bag', ['woo-order-flow']],

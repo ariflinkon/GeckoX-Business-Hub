@@ -1,6 +1,7 @@
 @extends('layouts.site', ['title' => t($product->seo['title'] ?? null) ?: $product->tr('name'), 'description' => t($product->seo['description'] ?? null) ?: $product->tr('tagline'), 'ogImage' => $product->cover, 'keywords' => $product->seo['keywords'] ?? null])
 @section('content')
     @php($tool = \App\Services\OnlineTools::is($product->license_product_code) ? $product->license_product_code : null)
+    @php($waiting = \App\Services\ToolPrices::waiting($product))
     @php($trial = $tool ? $product->activePlans->firstWhere('is_trial', true) : null)
     @php($video = \App\Services\OnlineTools::video($tool))
     {{-- Solid brand-colour top (Admin → Appearance → "Product & service page top"); no breadcrumb or category line --}}
@@ -12,7 +13,9 @@
                 <h1 class="font-display text-[2.4rem] font-semibold leading-[1.04] text-ink sm:text-5xl lg:text-[3.5rem]" style="letter-spacing:-.04em">{{ $product->tr('name') }}</h1>
                 <p class="mt-5 max-w-xl text-lg md:text-xl text-muted leading-relaxed">{{ $product->tr('tagline') }}</p>
                 <div class="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
-                    @if($tool)
+                    @if($waiting)
+                        <a href="{{ $product->enquiryUrl() }}" class="btn btn-accent !px-6">{{ __('site.checkout.waiting_button') }} <span class="gx-arrow" aria-hidden="true">→</span></a>
+                    @elseif($tool)
                         @if($trial)<a href="{{ route('checkout.show', $trial) }}" class="btn btn-accent !px-6">{{ \App\Services\OnlineTools::text($tool, 'try_free') }} <span class="gx-arrow" aria-hidden="true">→</span></a>@endif
                         <a href="{{ \App\Services\OnlineTools::openUrl($tool) }}" rel="nofollow" class="{{ $trial ? 'text-sm font-semibold text-ink' : 'btn btn-accent !px-6' }}"><span class="{{ $trial ? 'link-u' : '' }}">{{ \App\Services\OnlineTools::text($tool, 'open_tool') }}</span> <span class="gx-arrow" aria-hidden="true">→</span></a>
                     @endif

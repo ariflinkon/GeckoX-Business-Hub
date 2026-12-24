@@ -231,3 +231,13 @@ Order: License Panel 2.11.0 first, then this website, then the tool (`docs/GO_LI
 5. Switch the product on in Admin, Catalog, Products. `docs/OPEN-ITEMS.md` of the tool lists what an expert and a lawyer are still asked to check.
 
 To go back: switch the product off.
+
+## Factory Production & Wages (online tool)
+
+Order: License Panel 2.12.0 first, then this website. The tool runs on its own server, not on this hosting.
+
+1. Back up the database, upload the release and run `php artisan migrate --force`. It adds only the hidden product and a closed free trial.
+2. Switching the product on shows its page and menu entry. Until the tool has given its first prices the page only takes enquiries: nothing can be bought, tried or opened.
+3. When the tool is live: put its address and secret in `.env` (`KARKHANA_URL`, `KARKHANA_TOOL_SECRET`, the secret being the same as `GECKOX_TOOL_SECRET` there) and run `php artisan config:cache`. The first price table that the scheduler copies opens the sale and the free trial by itself, so enter the real prices in the tool's admin before that.
+
+To go back: switch the product off.

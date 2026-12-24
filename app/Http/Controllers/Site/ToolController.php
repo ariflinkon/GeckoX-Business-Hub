@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Site;
 
 use App\Http\Controllers\Controller;
 use App\Models\License;
+use App\Models\Plan;
 use App\Models\Product;
 use App\Models\User;
 use App\Services\OnlineTools;
@@ -107,6 +108,14 @@ class ToolController extends Controller
         abort_unless(OnlineTools::is($tool), 404);
         $license = $request->user() ? License::query()->where('user_id', $request->user()->id)->where('product_code', $tool)
             ->whereNotIn('status', ['converted', 'revoked'])->orderByRaw("type = 'trial'")->orderByDesc('expires_at')->first() : null;
+        // The package the customer picked inside the tool: straight to its order form.
+        $wanted = $request->query('plan');
+        $plan = is_string($wanted) ? Plan::where(['license_plan' => $wanted, 'license_months' => (int) $request->query('months'), 'is_active' => true, 'is_trial' => false])
+            ->whereHas('product', fn ($q) => $q->where('license_product_code', $tool)->where('is_active', true))->first() : null;
+        if ($plan) {
+            return redirect()->route('checkout.show', array_filter(['plan' => $plan->id, 'coupon' => is_string($request->query('coupon')) ? $request->query('coupon') : null,
+                'upgrade' => $license?->isTrial() ? $license->license_id : null]));
+        }
         if ($license) {
             return redirect()->to(route('portal.license', $license->license_id).($license->isTrial() ? '#upgrade' : '#renew'));
         }
