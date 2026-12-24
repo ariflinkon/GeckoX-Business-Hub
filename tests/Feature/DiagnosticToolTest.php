@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Filament\Resources\Software\Pages\CountryRules;
 use App\Filament\Resources\Software\Pages\Customers;
 use App\Filament\Resources\Software\Pages\DiagnosticSettingsForm;
+use App\Filament\Resources\Software\Pages\EditProject;
 use App\Filament\Resources\Software\Pages\Overview;
 use App\Filament\Resources\Software\Pages\PriceTable;
 use App\Filament\Resources\Software\Pages\Settings;
@@ -73,12 +74,34 @@ class DiagnosticToolTest extends TestCase
         $product->forceFill(['is_active' => true])->saveQuietly();
         Menu::flush();
         $this->assertContains('/diagnostic-clinic-software', array_column(ProductMenu::rows('products'), 'url'));
-        $page = $this->get('/diagnostic-clinic-software?lang=bn')->assertOk()->assertSee('https://geckox.net/diagnostic/demo', false)->assertSee('একটা টেস্টে আসলে কত থাকে?')->assertSee('id="tp-kit"', false)->assertDontSee('১০০%');
+        $page = $this->get('/diagnostic-clinic-software?lang=bn')->assertOk()->assertSee('https://geckox.net/diagnostic-demo/demo', false)->assertSee('একটা টেস্টে আসলে কত থাকে?')->assertSee('id="tp-kit"', false)->assertDontSee('১০০%');
+        $this->assertSame(2, substr_count($page->getContent(), 'href="https://geckox.net/diagnostic-demo/demo"'), 'Both doors to the demo centre are on the page.');
         foreach (['bill', 'path', 'rack', 'report', 'profit'] as $picture) {
             $page->assertSee('/images/tools/'.self::TOOL."/$picture.jpg", false);
             $this->assertFileExists(public_path('images/tools/'.self::TOOL."/$picture.jpg"));
         }
         $this->get('/diagnostic-clinic-software?lang=en')->assertOk()->assertSee('What does one test really leave you?')->assertDontSee('diagnostic.');
+    }
+
+    public function test_the_form_keeps_the_pictures_of_the_page_and_puts_it_on_sale(): void
+    {
+        $this->admin();
+        $product = $this->product();
+        Livewire::test(EditProject::class, ['record' => $product->id])->fillForm(['is_active' => true])->call('save')->assertHasNoFormErrors();
+        $product->refresh();
+        $pictures = array_column($product->landing[1]['data']['images'], 'image');
+        $this->assertTrue($product->is_active);
+        $this->assertSame('/images/tools/'.self::TOOL.'/bill.jpg', $product->landing[0]['data']['image']);
+        $this->assertSame(array_map(fn ($p) => '/images/tools/'.self::TOOL."/$p.jpg", ['path', 'rack', 'report', 'profit']), $pictures);
+        $this->get('/diagnostic-clinic-software')->assertOk()->assertSee('/images/tools/'.self::TOOL.'/rack.jpg', false);
+    }
+
+    public function test_the_form_of_every_tool_with_built_in_pictures_can_be_saved(): void
+    {
+        $this->admin();
+        foreach (Product::where('landing', 'like', '%images%tools%')->get() as $product) {
+            Livewire::test(EditProject::class, ['record' => $product->id])->call('save')->assertHasNoFormErrors();
+        }
     }
 
     public function test_all_prices_stand_in_one_table_and_an_empty_one_is_off_sale(): void
