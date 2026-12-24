@@ -17,6 +17,7 @@ use App\Services\Marketing\Contacts;
 use App\Services\OrderFulfillment;
 use App\Services\OrderLifecycle;
 use App\Services\Pricing;
+use App\Services\ToolPrices;
 use App\Services\Tracking;
 use App\Support\CheckoutFields;
 use App\Support\TrackEvents;
@@ -112,11 +113,15 @@ class CheckoutController extends Controller
         $trackEvents = [['event' => 'InitiateCheckout', 'data' => TrackEvents::plan($plan), 'id' => 'ic-'.$plan->id.'-'.substr(sha1($request->session()->getId()), 0, 12)]];
 
         $quote = app(Pricing::class)->quote($plan, $user, $renewal);
+        $change = $renewal || $upgradeLicense ? null : app(ToolPrices::class)->change($plan, $user);
+        if ($change && $change['pay'] !== null) {
+            $quote = ToolPrices::apply($quote, $change['pay']);
+        }
         $customPrice = $quote['custom'];
         $coupon = null;
         $couponError = null;
         // A code typed in, from a reminder link, or applied from a popup campaign (kept in the session).
-        if ($code = $request->query('coupon', old('coupon', $request->session()->get('coupon')))) {
+        if (! $change && ($code = $request->query('coupon', old('coupon', $request->session()->get('coupon'))))) {
             $coupon = Coupon::findCode($code);
             $problem = $coupon ? $coupon->problemFor($plan, $this->couponContext($user, $renewal, $quote)) : 'invalid';
             if ($problem) {
@@ -130,7 +135,7 @@ class CheckoutController extends Controller
         $total = max(0, $quote['subtotal_bdt'] - $discount);
         $display = app(Pricing::class)->display($quote, $discount, $total);
 
-        return compact('plan', 'methods', 'renewal', 'renewLicense', 'autoRenew', 'upgradeLicense', 'trackEvents', 'coupon', 'couponError', 'discount', 'total', 'display', 'customPrice');
+        return compact('plan', 'methods', 'renewal', 'renewLicense', 'autoRenew', 'upgradeLicense', 'trackEvents', 'coupon', 'couponError', 'discount', 'total', 'display', 'customPrice', 'change');
     }
 
     /** What the coupon rules may look at (customer, renewal or new purchase, currency and amount). */
@@ -240,6 +245,15 @@ class CheckoutController extends Controller
         // Price for this customer (their own custom price first), coupon, and advance payment (e.g. 50% now, the rest on delivery).
         $pricing = app(Pricing::class);
         $quote = $pricing->quote($plan, $user, $renewal);
+        // Another package in the middle of a term: only the difference for the days left, or not now.
+        $change = $renewal || $upgradeLicense ? null : app(ToolPrices::class)->change($plan, $user);
+        if ($change) {
+            if ($change['pay'] === null) {
+                return back()->withInput($request->except('password', 'login_password'))->withErrors(['payment_method' => ToolPrices::message($change)]);
+            }
+            $quote = ToolPrices::apply($quote, $change['pay']);
+            [$extends, $renewal, $coupon] = [$change['license'], true, null];
+        }
         $subtotal = $quote['subtotal_bdt'];
         // Customer rules (new / returning / listed, uses per customer) and this customer's price are checked again now that the buyer is known.
         if ($coupon && ($problem = $coupon->problemFor($plan, $this->couponContext($user, $renewal, $quote)))) {
@@ -287,7 +301,7 @@ class CheckoutController extends Controller
             'manual_trx' => isset($data['manual_trx']) ? strtoupper(trim($data['manual_trx'])) : null,
             'is_renewal' => $renewal,
             'renew_license_id' => $extends?->license_id,
-            'extend_months' => $extends ? $plan->termMonths() : null,
+            'extend_months' => $change ? 0 : ($extends ? $plan->termMonths() : null),
             'upgrade_license_id' => $upgradeLicense?->license_id,
             'utm' => session('utm'),
             'tracking' => Tracking::browserIds($request) ?: null,
@@ -336,6 +350,10 @@ class CheckoutController extends Controller
         }
         $license = License::where('user_id', Auth::id())->where('license_id', $id)->first();
         if (! $license || ! $license->renewable() || $license->product_code !== $plan->product?->license_product_code) {
+            return null;
+        }
+        // A tool with its own price table: another package is a change of package, never a renewal at that package's price.
+        if (config("tools.{$license->product_code}.prices") && ! $license->canBeExtendedBy($plan)) {
             return null;
         }
 

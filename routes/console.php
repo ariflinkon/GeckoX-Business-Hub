@@ -14,6 +14,7 @@ use App\Services\SmsGateway;
 use App\Services\StoreApi;
 use App\Services\ToolFonts;
 use App\Services\ToolMessages;
+use App\Services\ToolPrices;
 use App\Services\UsdRate;
 use App\Services\WhatsappRunner;
 use Illuminate\Foundation\Inspiring;
@@ -31,6 +32,13 @@ Artisan::command('geckox:sync-catalog', function (CatalogSync $sync, StoreApi $a
     $s = $sync->run();
     $this->info("Products: {$s['created']} new, {$s['updated']} updated, {$s['hidden']} hidden · plans: {$s['plans_created']} new");
 })->purpose('Pull products and plans from the license server');
+
+Artisan::command('geckox:tool-prices', function (ToolPrices $prices) {
+    foreach (array_keys(array_filter((array) config('tools'), fn (array $tool) => $tool['prices'] ?? false)) as $code) {
+        $r = $prices->sync($code);
+        $r === null ? $this->warn("$code: no answer, prices stay as they are") : $this->info("$code: {$r['new']} new, {$r['changed']} changed, {$r['hidden']} hidden");
+    }
+})->purpose('Copy the price table of tools that keep their own');
 
 Artisan::command('geckox:retry-licenses', function (OrderFulfillment $f) {
     $this->info($f->retryPending().' license deliveries completed on retry');
@@ -97,6 +105,7 @@ $task('geckox:retry-licenses')->everyTenMinutes()->withoutOverlapping();
 $task('orders:cancel-expired-pending')->everyFiveMinutes()->withoutOverlapping();
 $task('geckox:sync-catalog')->hourly()->withoutOverlapping()
     ->when(fn () => (bool) setting('license.auto_sync_catalog', true) && setting('license.driver', 'store') === 'store');
+$task('geckox:tool-prices')->everyTenMinutes()->withoutOverlapping();
 $task('geckox:tool-fonts')->hourly()->withoutOverlapping();
 $task('geckox:usd-rate')->dailyAt('06:00')->timezone($tz)->withoutOverlapping()
     ->when(fn () => (bool) setting('payment.usd_auto', true));
