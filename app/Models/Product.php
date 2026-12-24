@@ -71,7 +71,7 @@ class Product extends Model
 
     public function enquiryUrl(): string
     {
-        return url('/get-a-quote').'?service='.rawurlencode($this->tr('name', 'en'));
+        return url('/get-a-quote').'?service='.rawurlencode($this->tr('name')).'&opening=1';
     }
 
     public function activePlans()
