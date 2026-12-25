@@ -16,17 +16,17 @@ return new class extends Migration
 {
     /** Fingerprints of the texts before this one. */
     private const BEFORE = [
-        'geckox-diag' => ['name' => 'ae5fdef1f3326a6b7f5a297a6547858a', 'tagline' => '4e407aa693ded1d31bdbbc74c528d6c1', 'landing' => '3fa25e9531bdd5713386ba8d48c4dd2d', 'faqs' => '33e5fe7ec4e65c352ea9692fa1690865'],
-        'geckox-estimate' => ['name' => '0573e54c7aca795057d07023477f56a6', 'tagline' => 'bd4a04ad281c2ba622ffee0b6145ff0d', 'landing' => 'aaf1df00c5610df7193242d7e31a448e', 'faqs' => '9c139f5d0d0a53087f0de9603fab0d3e'],
-        'geckox-farm' => ['name' => 'ddfcb3a7d2c2138ff73654785f010937', 'tagline' => 'a98d5da4ac1fea8025fa56d3c1b2ccc8', 'landing' => 'ea72c55389ad630a188cd24590bf039b', 'faqs' => 'f5d53c2d31956135c8ca35c16baa4a42'],
-        'geckox-jewel' => ['name' => 'a502f01d8a92313fca3ce028886727aa', 'tagline' => 'b14f1fe467ad6611236c95a5e2cb4b9e', 'landing' => 'e649ffd168238be078510cf986170dc4', 'faqs' => '74e4b734942312f396e03d45750c264d'],
-        'geckox-karkhana' => ['name' => 'eba4d9b83a3f53045d4e6294074e3fa8'],
-        'geckox-mudi' => ['tagline' => '6bf8b2fcbe7e0a7b8199d8f8f179d429', 'landing' => '85a2e8bdf8124df6ad9d42140c709605', 'faqs' => 'f82d773239203d8f870605feac66cf14'],
-        'geckox-rent' => ['name' => '465b750d783ef1f21cd371ea27e9b1b8', 'tagline' => 'd6017f8063decd225eb4f1e1bedd37cd', 'landing' => '8f6f5e6e7646352abda93752a2ea8ae6', 'faqs' => '724ec3e15b72a3b9a60e5615f7b9e691'],
-        'geckox-salon' => ['name' => '6607d343138674b5e69696f068db2118', 'tagline' => 'fe34323b3083c01da5e8de744fee8c54', 'landing' => '3ee04a21e0f59405dd51144477fa6c40', 'faqs' => '617a130d30a274c62c56525dc615aa77'],
-        'geckox-sitelog' => ['name' => '4cde8549f2211d032d1c9e7fe0869a00', 'tagline' => '74f5233e6c4e7f7d8e5242c0663c6f30', 'landing' => 'ed83b152739c44f0889c1a989e54e8e6', 'faqs' => '5bc1a5ea4186672798256f7b8b6fcf5b'],
-        'geckox-tender' => ['name' => 'aabae9e9bc6439557b9d421229cdd930', 'tagline' => 'e7b790853a28f750650d8d9d273fad50', 'landing' => 'a85071f2058a392ca73f1dd5dc35aacc', 'faqs' => '0872114ae78322744835b4c2f95ccbcb'],
-        'geckox-travel' => ['name' => 'f41a8f61bbce4e7604cbb2a16100bbc3', 'tagline' => 'faaae1caa78f7f917da601a0c7ddd484', 'landing' => 'ee4165ecd34c3d4fa38884aa3527860f', 'faqs' => '5d4e0e905882c2b244f5cf9cd32b29e0'],
+        'geckox-diag' => ['name' => 'e72f9d98f2993ab16b519458dbe3acbb', 'tagline' => 'e5e93426269ea142cd80faef295c0769', 'landing' => '31473acbdac788cab303a507918cc50f', 'faqs' => '9ed8029e1c1bcad751b60874706cd85a'],
+        'geckox-estimate' => ['name' => '09964b8e7bfd62fb7863b090c73e4f6c', 'tagline' => '613f3e3fb8f4ab53dad363bf8419f4c2', 'landing' => '48d74dc32b1087fd2955eba245410bc8', 'faqs' => 'd7fbd40135beb01d6012c4d0ab9e5739'],
+        'geckox-farm' => ['name' => 'af7c813cbf927c2d9925be0cb9c1ae35', 'tagline' => '406669761a752c795704370ccf355092', 'landing' => '9230858ae29d02723273a339333af470', 'faqs' => 'bc48b0e121d3862fb0d8ae75ef8a24bd'],
+        'geckox-jewel' => ['name' => '41af9c418b36a83181053ef209195f12', 'tagline' => '2fd1917a474dc44872fa454fe95f7fc3', 'landing' => '14e827768f6dabe31b4d777588cb7133', 'faqs' => 'ddba4086108162986667e48906e31ea3'],
+        'geckox-karkhana' => ['name' => '62362e4be60e249bd8a36be0f6628ee4'],
+        'geckox-mudi' => ['tagline' => 'b896db52842ab7bd211a948cd0be22b7', 'landing' => '5f0a94bcf0fa90a28083fc81019bbbb3', 'faqs' => 'b1e2cdf25a0e5b96583e1a348b151130'],
+        'geckox-rent' => ['name' => '992dc8904954780a15990de67d5a8558', 'tagline' => '3c09fbdc104c8bdc271d36e8c48e3518', 'landing' => '9871be149f709b775494b63194221a2d', 'faqs' => '3f8bc455345e07596372ec8e304e315f'],
+        'geckox-salon' => ['name' => 'fc3231caa40aa6c7f2ff668f1f86d3b0', 'tagline' => 'afeabdcb839c4739033cdd653589a798', 'landing' => '128a7bf9f6c259321502a9aa5ebb638a', 'faqs' => 'e40dabb01c0f50535820bc12c268329d'],
+        'geckox-sitelog' => ['name' => '4e0b38ae7e0401a5e0ec2717e22f8c13', 'tagline' => 'e9a3e51a32fd16cfb1138e938662f08d', 'landing' => 'b6d54fd22025f227e33f2201f6ad7945', 'faqs' => '388db2fb3c68a89638c1e8cb3480b7bb'],
+        'geckox-tender' => ['name' => '0f759525e58ae9cffcdafbc581fafd93', 'tagline' => '251dbd3f8ee9bc8b7477ef030cd9a378', 'landing' => 'f70dbb73499959ba4ecb65e54957fe68', 'faqs' => '836aad8076bcc9da4acb24b28abdc717'],
+        'geckox-travel' => ['name' => '61fc78de62abeb2b9ec19e683b4f9340', 'tagline' => 'af69992b36f25299c7d2c9b6f03b3f65', 'landing' => '65746136bab527ebe5b5528729a0689a', 'faqs' => '151b5a84e8402061f3508a5693c22dd4'],
     ];
 
     /** The user renamed this one by hand, close to the name it has now. */
@@ -60,9 +60,21 @@ return new class extends Migration
         // Texts. Nothing depends on the earlier ones.
     }
 
+    /** The form of the admin adds its empty fields when it saves, so only what holds something counts. */
     private static function print(?string $json): string
     {
-        return md5(json_encode(json_decode((string) $json, true), JSON_UNESCAPED_UNICODE));
+        return md5(json_encode(self::filled(json_decode((string) $json, true)), JSON_UNESCAPED_UNICODE));
+    }
+
+    private static function filled(mixed $value): mixed
+    {
+        if (! is_array($value)) {
+            return $value;
+        }
+        $value = array_filter(array_map(self::filled(...), $value), fn ($v) => ! in_array($v, [null, '', false, []], true));
+        array_is_list($value) || ksort($value);
+
+        return $value;
     }
 
     /** @return array<string, mixed> */

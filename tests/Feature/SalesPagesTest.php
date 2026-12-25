@@ -61,6 +61,28 @@ class SalesPagesTest extends TestCase
         $this->get('/grocery-shop-software?lang=bn')->assertOk()->assertSee('মাসে ৳২৭৭ থেকে');
     }
 
+    /** Salon and Site Log were saved once in the admin without a change; that only adds empty fields. */
+    public function test_a_page_saved_without_a_change_still_gets_the_new_one(): void
+    {
+        $h = fn (string $en, string $bn) => ['en' => $en, 'bn' => $bn];
+        $empty = ['eyebrow' => $h('', ''), 'subheading' => ['en' => null, 'bn' => null], 'background' => null, 'spacing' => null, 'anchor' => null];
+        $old = [
+            ['type' => 'sitelog_sample', 'data' => []],
+            ['type' => 'product_features', 'data' => ['heading' => $h('From the site to the client, the same evening', 'সাইট থেকে ক্লায়েন্ট, একই সন্ধ্যায়')] + $empty],
+            ['type' => 'product_pricing', 'data' => ['background' => 'surface', 'heading' => $h('Packages', 'প্যাকেজ'), 'buy_here' => false] + $empty],
+            ['type' => 'product_faq', 'data' => ['heading' => ['en' => null, 'bn' => null]] + $empty],
+        ];
+        $types = function (array $landing): array {
+            DB::table('products')->where('license_product_code', 'geckox-sitelog')->update(['landing' => json_encode($landing)]);
+            (require database_path(self::MIGRATION))->up();
+
+            return array_column(Product::where('license_product_code', 'geckox-sitelog')->sole()->landing, 'type');
+        };
+        $this->assertSame('problem_solution', $types($old)[0]);
+        $old[1]['data']['heading']['en'] = 'My words';
+        $this->assertSame('sitelog_sample', $types($old)[0]);
+    }
+
     public function test_what_an_administrator_wrote_stays(): void
     {
         $was = ['name' => json_encode(['en' => 'My name', 'bn' => 'আমার নাম']), 'tagline' => json_encode(['en' => 'Mine']), 'landing' => json_encode([['type' => 'product_pricing', 'data' => []]]), 'faqs' => json_encode([]), 'cover' => 'mine.jpg'];
