@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\HasTranslations;
+use App\Services\OnlineTools;
 use App\Support\Menu;
 use Illuminate\Database\Eloquent\Model;
 
@@ -72,6 +73,23 @@ class Product extends Model
     public function enquiryUrl(?string $package = null): string
     {
         return url('/get-a-quote').'?service='.rawurlencode($this->tr('name').($package ? " ($package)" : '')).'&opening=1';
+    }
+
+    /** The free trial of an online tool: its order page, or the packages when there is none. A block on a sales page links to it as #trial. */
+    public function trialUrl(): string
+    {
+        $trial = OnlineTools::is($this->license_product_code) ? $this->activePlans->firstWhere('is_trial', true) : null;
+
+        return $trial ? route('checkout.show', $trial) : '#pricing';
+    }
+
+    /** The lowest price for one month, as the visitor sees it. */
+    public function monthlyFrom(): ?string
+    {
+        $plan = $this->activePlans->where('is_trial', false)->where('billing_period', 'monthly')->where('price_bdt', '>', 0)->sortBy(fn ($p) => (float) $p->price_bdt)->first();
+        $price = $plan?->priceFor();
+
+        return $price ? money($price['amount'], $price['currency']) : null;
     }
 
     public function activePlans()

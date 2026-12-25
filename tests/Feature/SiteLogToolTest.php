@@ -120,18 +120,18 @@ class SiteLogToolTest extends TestCase
         $this->assertSame('construction-daily-log', $product->slug);
         $this->assertSame('cloud', ProductCategory::find($product->product_category_id)->slug);
         $this->get('/construction-daily-log')->assertNotFound();
-        $this->get('/products?lang=en')->assertDontSee('GeckoX Site Log');
+        $this->get('/products?lang=en')->assertDontSee('Construction Site Management System');
 
         $product->forceFill(['is_active' => true])->saveQuietly();
         $this->assertSame(9, $product->activePlans()->where('is_trial', false)->count());
         $trial = $product->activePlans()->where('is_trial', true)->sole();
         $this->assertSame('pro', $trial->license_plan);
-        $this->get('/construction-daily-log?lang=bn')->assertOk()->assertSee('জেকোএক্স সাইট লগ')->assertSee('উদাহরণ')->assertSee('অ্যাপ খুলুন')->assertSee('উল্লেখ নেই')
+        $this->get('/construction-daily-log?lang=bn')->assertOk()->assertSee('কনস্ট্রাকশন সাইট ম্যানেজমেন্ট সিস্টেম')->assertSee('উদাহরণ')->assertSee('অ্যাপ খুলুন')->assertSee('উল্লেখ নেই')
             ->assertSee(route('checkout.show', $trial), false)->assertSee('/tools/'.self::TOOL.'/start', false)->assertDontSee('টেন্ডার ম্যাচ ইঞ্জিন চালান');
         $this->get('/construction-daily-log?lang=en')->assertOk()->assertSee('Open the app')->assertSee('Everything in the Pro package')->assertSee('made up')->assertDontSee('tools.geckox');
         // Under Products as cloud software, and no promise of an AI that no package has.
         Menu::flush();
-        $this->get('/products?lang=en')->assertOk()->assertSee('GeckoX Site Log')->assertSee('GeckoX cloud');
+        $this->get('/products?lang=en')->assertOk()->assertSee('Construction Site Management System')->assertSee('GeckoX cloud');
         $this->assertContains('/construction-daily-log', array_column(ProductMenu::rows('products'), 'url'));
         $this->assertNotContains('/construction-daily-log', array_column(ProductMenu::rows('tools'), 'url'));
         foreach (['en', 'bn'] as $lang) {

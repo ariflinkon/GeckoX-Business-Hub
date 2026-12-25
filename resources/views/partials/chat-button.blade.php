@@ -1,7 +1,7 @@
 @php($wa = setting('general.whatsapp'))
 @php($ms = setting('general.messenger'))
 @if($wa || $ms)
-<div class="fixed bottom-4 right-4 z-40 flex flex-col items-end gap-2">
+<div class="gx-chat fixed bottom-4 right-4 z-40 flex flex-col items-end gap-2">
     <div id="chat-pop" hidden class="card w-64 p-2">
         <p class="px-3 pt-2 pb-1 text-sm font-semibold">{{ __('site.common.chat') }}</p>
         @if($wa)

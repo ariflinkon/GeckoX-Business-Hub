@@ -87,12 +87,13 @@ class DiagnosticToolTest extends TestCase
     {
         $this->admin();
         $product = $this->product();
+        $pictures = fn (array $landing) => collect($landing)->flatMap(fn ($b) => [$b['data']['image'] ?? null, ...array_column($b['data']['images'] ?? [], 'image')])->filter()->values()->all();
+        $before = $pictures($product->landing);
         Livewire::test(EditProject::class, ['record' => $product->id])->fillForm(['is_active' => true])->call('save')->assertHasNoFormErrors();
         $product->refresh();
-        $pictures = array_column($product->landing[1]['data']['images'], 'image');
         $this->assertTrue($product->is_active);
-        $this->assertSame('/images/tools/'.self::TOOL.'/bill.jpg', $product->landing[0]['data']['image']);
-        $this->assertSame(array_map(fn ($p) => '/images/tools/'.self::TOOL."/$p.jpg", ['path', 'rack', 'report', 'profit']), $pictures);
+        $this->assertEqualsCanonicalizing(array_map(fn ($p) => '/images/tools/'.self::TOOL."/$p.jpg", ['bill', 'path', 'rack', 'report', 'profit']), $before);
+        $this->assertSame($before, $pictures($product->landing));
         $this->get('/diagnostic-clinic-software')->assertOk()->assertSee('/images/tools/'.self::TOOL.'/rack.jpg', false);
     }
 

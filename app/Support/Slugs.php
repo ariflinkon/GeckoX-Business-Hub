@@ -28,8 +28,11 @@ class Slugs
     /** Validation for a product's slug. */
     public static function forProduct(?Product $record = null): Closure
     {
-        return function (string $attribute, $value, Closure $fail) {
+        return function (string $attribute, $value, Closure $fail) use ($record) {
             $value = strtolower(trim((string) $value, '/'));
+            if ($record && $value === $record->slug) {
+                return;   // the page of a tool may stand on an address of the site (/tenders); it only cannot be taken anew
+            }
             if (in_array(explode('/', $value)[0], self::reserved(), true)) {
                 $fail('This address is used by the site itself. Pick another one.');
             } elseif (Page::where('slug', $value)->exists()) {
