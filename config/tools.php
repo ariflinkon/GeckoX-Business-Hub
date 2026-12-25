@@ -210,4 +210,23 @@ return [
             'colours' => ['main' => '#1F1B16', 'accent' => '#FFC832', 'deep' => '#1F1B16', 'ground' => '#FBF7EE', 'ink' => '#1F1B16']],
         'branding_page' => ['store_font' => false, 'mark_as_app' => true],
     ],
+    'geckox-gari' => [
+        'url' => env('GARI_URL', 'https://geckox.net/gari'),
+        'secret' => env('GARI_TOOL_SECRET'),
+        'push' => true,
+        'visitor_locale' => true,
+        'paid_ends_trial' => true,
+        // Only e-mail, and only when it is switched on under Channels. SMS and WhatsApp never leave from GeckoX's own phones or number.
+        'messages' => ['email'],
+        'branding' => true,
+        'sign_out' => true,
+        'admin' => ['branding', 'channels', 'channel-report', 'overview', 'customers', 'settings', 'lists', 'price-table'],
+        'settings_form' => 'gari',
+        // Who reads the lists with a source, in the words of the page Lists.
+        'list_readers' => 'Owners',
+        'free_plan' => 'free',
+        'face' => ['name' => 'গাড়ির মালিক ম্যানেজার', 'name_en' => 'Vehicle Owner Manager',
+            'colours' => ['main' => '#2340C7', 'accent' => '#FFC21A', 'deep' => '#141B2E', 'ground' => '#F3F5FA', 'ink' => '#141B2E']],
+        'branding_page' => ['store_font' => false, 'mark_as_app' => true],
+    ],
 ];

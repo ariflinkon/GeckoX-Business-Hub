@@ -162,11 +162,13 @@ class OnlineTools
             ->orderBy('price_bdt')->pluck('license_plan')->unique()->values()->flip();
         $running = fn (License $l): bool => in_array($l->state(), ['active', 'expiring'], true) && $l->expires_at !== null;
         $all = License::query()->where('user_id', $user->id)->where('product_code', $code)->whereIn('type', ['subscription', 'trial'])->get();
-        if (config("tools.$code.paid_ends_trial") && $all->contains(fn (License $l) => ! $l->isTrial())) {
+        // The package that is given away is no paid one: it neither ends a trial nor goes before it.
+        $paid = fn (License $l): bool => ! $l->isTrial() && $l->plan_code !== (config("tools.$code.free_plan") ?? '');
+        if (config("tools.$code.paid_ends_trial") && $all->contains($paid)) {
             $all = $all->reject(fn (License $l) => $l->isTrial());
         }
         $best = $all
-            ->sortByDesc(fn (License $l) => [(int) $running($l), (int) ! $l->isTrial(), (int) ($running($l) ? $rank->get($l->plan_code, 0) : 0), $l->expires_at?->timestamp ?? 0])->first();
+            ->sortByDesc(fn (License $l) => [(int) $running($l), (int) $paid($l), (int) ($running($l) ? $rank->get($l->plan_code, 0) : 0), $l->expires_at?->timestamp ?? 0])->first();
 
         return $best === null ? null : [
             'license' => $best->license_id, 'plan' => $best->plan_code, 'trial' => $best->isTrial(),

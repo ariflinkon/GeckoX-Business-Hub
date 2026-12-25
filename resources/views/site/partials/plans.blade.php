@@ -12,6 +12,10 @@
     $toggle = $tiered && $periods->count() > 1;
     $default = $plans->firstWhere('is_popular', true)?->billing_period ?? $periods->first();
     $groups = $toggle ? $plans->groupBy('billing_period') : collect(['all' => $plans]);
+    // A package that is given away stands beside the others whatever period is chosen.
+    if ($toggle && $tool && ($given = $plans->first(fn ($p) => (float) $p->price_bdt <= 0))) {
+        $groups = $groups->map(fn ($group) => $group->contains('id', $given->id) ? $group : $group->prepend($given));
+    }
     $currency = $plans->first()?->priceFor()['currency'] ?? 'BDT';
     $tones = ['lime', 'pine', 'sand', 'lake'];
     // Saving on a longer period, against the same tier billed monthly (e.g. "2 months free" on yearly).
