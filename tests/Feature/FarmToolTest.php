@@ -92,7 +92,7 @@ class FarmToolTest extends TestCase
             $page->assertSee('/images/tools/'.self::TOOL."/$picture.jpg", false);
             $this->assertFileExists(public_path('images/tools/'.self::TOOL."/$picture.jpg"));
         }
-        $this->get('/poultry-dairy-farm-software?lang=en')->assertOk()->assertSee('What does a kilogram of chicken really cost you?')->assertDontSee('farm.');
+        $this->get('/poultry-dairy-farm-software?lang=en')->assertOk()->assertSee('What does a kilogram of chicken really cost you?')->assertDontSeeText('farm.');   // no key of a text; the logo is a file named so
     }
 
     public function test_the_package_with_both_must_cost_more_than_each_alone(): void

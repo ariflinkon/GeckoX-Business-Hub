@@ -3,6 +3,7 @@
     @php($tool = \App\Services\OnlineTools::is($product->license_product_code) ? $product->license_product_code : null)
     @php($waiting = \App\Services\ToolPrices::waiting($product))
     @php($trial = $tool ? $product->activePlans->firstWhere('is_trial', true) : null)
+    @php($from = $tool ? $product->monthlyFrom() : null)
     @php($video = \App\Services\OnlineTools::video($tool))
     {{-- Solid brand-colour top (Admin → Appearance → "Product & service page top"); no breadcrumb or category line --}}
     <section class="band-hero relative isolate overflow-hidden">
@@ -25,6 +26,13 @@
                     @unless($tool)<a href="{{ url('/get-a-quote') }}?service={{ urlencode($product->tr('name', 'en')) }}&amp;demo=1" class="inline-flex items-center gap-1.5 text-sm font-semibold text-ink"><span class="link-u">{{ __('site.common.request_demo') }}</span> <span class="gx-arrow" aria-hidden="true">→</span></a>@endunless
                     @if($product->docs_url)<a href="{{ $product->docs_url }}" target="_blank" rel="noopener" class="text-sm font-semibold text-ink"><span class="link-u">{{ __('site.common.docs') }}</span> ↗</a>@endif
                 </div>
+                @if($tool && ! $waiting)
+                    <ul class="mt-7 flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted">
+                        @foreach(array_filter([$from ? __('site.product_facts.from_month', ['price' => $from]) : null, $trial ? __('site.product_facts.no_payment') : null, __('site.product_facts.payment_text')]) as $fact)
+                            <li class="flex items-center gap-2"><svg class="h-4 w-4 shrink-0 text-primary" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 8.5 3 3 6-7"/></svg>{{ $fact }}</li>
+                        @endforeach
+                    </ul>
+                @endif
             </div>
             <div class="reveal" style="--d:120ms">
                 @if($product->cover)
@@ -70,6 +78,14 @@
         @includeIf('blocks.'.$block['type'], ['d' => $block['data'] ?? [], 'i' => $i, 'product' => $product, 'checkout' => $checkout ?? null])
     @endforeach
     {{-- No closing banner: the footer opens with the call to action. --}}
+
+    {{-- On a phone the first step stays at hand while the visitor reads. It hides at the top of the page and beside the packages. --}}
+    @if($trial && ! $waiting)
+        <div data-buybar class="gx-buybar md:hidden" inert>
+            <p class="min-w-0 text-sm leading-tight text-ink">@if($from)<span class="font-semibold">{{ __('site.product_facts.from_month', ['price' => $from]) }}</span>@endif<a href="#pricing" class="block text-xs text-muted underline underline-offset-2">{{ __('site.pages.packages') }}</a></p>
+            <a href="{{ $product->trialUrl() }}" class="btn btn-accent shrink-0">{{ \App\Services\OnlineTools::text($tool, 'try_free') }}</a>
+        </div>
+    @endif
 @endsection
 
 @push('head')

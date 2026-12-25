@@ -91,7 +91,7 @@ class ProductResource extends Resource
                     Grid::make(3)->schema([
                         Fields::division(),
                         Hidden::make('type')->default(static::TYPE),
-                        Fields::slug('name.en')->rule(fn () => Slugs::forProduct())
+                        Fields::slug('name.en')->rule(fn (?Product $record) => Slugs::forProduct($record))
                             ->prefix(fn () => preg_replace('#^https?://#', '', url('/')).'/'),
                     ]),
                     Fields::text('name', 'Product name', true),

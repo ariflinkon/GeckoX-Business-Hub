@@ -117,7 +117,7 @@ return [
     'product_facts' => [
         'category' => 'Category', 'runs' => 'Runs on', 'licence' => 'Licence', 'delivery' => 'Delivery', 'payment' => 'Payment', 'support' => 'Support',
         'kind_device' => 'Activated on your computer or phone', 'kind_subscription' => 'Plan subscription',
-        'delivery_text' => 'Licence key by email, the moment you pay', 'payment_text' => 'bKash, Nagad, Rocket or card', 'support_text' => 'Phone and WhatsApp, in Bangla or English',
+        'delivery_text' => 'Licence key by email, the moment you pay', 'from_month' => 'From :price a month', 'no_payment' => 'No payment to try', 'payment_text' => 'bKash, Nagad, Rocket or card', 'support_text' => 'Phone and WhatsApp, in Bangla or English',
     ],
     'plans' => ['inr_note' => 'Prices in Indian Rupees. You pay the same amount in Taka through EPS, with any international card.', 'included' => 'What you get', 'if_monthly' => 'if paid monthly', 'usd_note' => 'Prices in US dollars. You pay the same amount in Taka through EPS, with any international card.'],
     'products_menu' => [

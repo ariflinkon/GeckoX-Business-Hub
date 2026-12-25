@@ -217,6 +217,7 @@ class PageBlocks
                 Fields::image('image', 'Image', 'blocks'),
                 Select::make('image_side')->options(['right' => 'Image on the right', 'left' => 'Image on the left'])->default('right')->native(false),
             ]),
+            Toggle::make('image_whole')->label('Show the whole picture')->helperText('For a screenshot: nothing is cut off at the sides.'),
             self::button('button', 'Button'),
             self::layout(),
         ]);

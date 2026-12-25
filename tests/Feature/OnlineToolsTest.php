@@ -61,7 +61,7 @@ class OnlineToolsTest extends TestCase
         $this->assertSame(9, $product->activePlans()->where('is_trial', false)->count());
         $trial = $product->activePlans()->where('is_trial', true)->sole();
 
-        $this->get('/tenders?lang=bn')->assertOk()->assertSee('টেন্ডার ম্যাচ ইঞ্জিন')->assertSee('৭ দিন ফ্রি চালান')
+        $this->get('/tenders?lang=bn')->assertOk()->assertSee('টেন্ডার ম্যাচ ও ট্র্যাকিং সিস্টেম')->assertSee('৭ দিন ফ্রি চালান')
             ->assertSee(route('checkout.show', $trial), false)->assertSee('৳৪,৭৯০')->assertSee('উদাহরণ')->assertSee('/tools/'.self::TOOL.'/start', false)
             ->assertSee('চূড়ান্ত যোগ্যতা নির্ধারণ করে ক্রয়কারী প্রতিষ্ঠান')->assertDontSee('data-period="one_time"', false);
         $this->get('/products?lang=en')->assertOk()->assertViewHas('products', fn ($products) => $products->contains('slug', 'tenders'));
@@ -127,7 +127,7 @@ class OnlineToolsTest extends TestCase
         $user = $this->customer(['company' => null]);
         $this->licence($user, 'LIC-T1', 'trial', 'pro', now()->addDays(4));
         Http::fake(['geckox.test/tender/site/setup' => Http::response($this->setupAnswer()), 'geckox.test/tender/site/setup/save' => Http::sequence()->push(['errors' => ['answers.districts' => ['Choose a district.']]], 422)->pushStatus(500)->push(['ok' => true])]);
-        $this->actingAs($user)->get("$start?lang=en")->assertOk()->assertSee('Set up Tender Match Engine')->assertSee('First project')->assertSee('&lt;b&gt;Bogura', false)->assertSee('name="answers[districts][]"', false)->assertDontSee('my team');
+        $this->actingAs($user)->get("$start?lang=en")->assertOk()->assertSee('Set up Tender Match & Tracking System')->assertSee('First project')->assertSee('&lt;b&gt;Bogura', false)->assertSee('name="answers[districts][]"', false)->assertDontSee('my team');
         Http::assertSent(fn ($r) => $r['user']['id'] === $user->id && $r['access']['plan'] === 'pro' && $r['locale'] === 'en'
             && $r->header('X-GX-Signature')[0] === OnlineTools::signature('tool-secret', 'site-to-tool', '/site/setup', $r->header('X-GX-Timestamp')[0], $r->body()));
 

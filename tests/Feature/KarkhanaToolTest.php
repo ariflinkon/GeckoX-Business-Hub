@@ -98,7 +98,7 @@ class KarkhanaToolTest extends TestCase
             // The packages with their sizes and the sample factory.
             ->assertSee('https://geckox.net/factory-demo/')->assertSee('এখনই ফ্রি চালিয়ে দেখুন')->assertSeeInOrder(['মোবাইল + ক্লাউড', '১৫ · ২৫ · ৫০ · ১০০ · ১৫০', 'এই প্যাকেজের দাম জানুন']);
         app()->setLocale('bn');
-        $this->get(str_replace(url('/'), '', $product->fresh()->enquiryUrl()).'&lang=bn')->assertOk()->assertSee('উৎপাদন ও মজুরি কবে চালু হবে ও দাম কত');
+        $this->get(str_replace(url('/'), '', $product->fresh()->enquiryUrl()).'&lang=bn')->assertOk()->assertSee('কারখানার উৎপাদন ও মজুরি সিস্টেম কবে চালু হবে ও দাম কত');
         $this->get("/checkout/{$trial->id}")->assertNotFound();
         $this->get('/products')->assertOk()->assertSee('/factory-production-wages');
 

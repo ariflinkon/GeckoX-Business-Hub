@@ -559,3 +559,13 @@
     .gx-popup.is-open .gx-popup-bar { transform: none; }
     @media (prefers-reduced-motion: reduce) { .gx-popup-card, .gx-popup-bar, .gx-popup-backdrop { transition: none; } }
 }
+
+/* Product page on a phone: the free trial stays at hand; the chat button moves up for it. */
+@layer components {
+    .gx-buybar { position: fixed; inset: auto 0 0 0; z-index: 39; display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .65rem 1rem calc(.65rem + env(safe-area-inset-bottom));
+        background: var(--gx-paper); border-top: 1px solid var(--gx-line); transform: translateY(110%); transition: transform .25s cubic-bezier(.22,.9,.24,1); }
+    .has-buybar .gx-buybar { transform: none; }
+    .gx-chat { transition: bottom .25s cubic-bezier(.22,.9,.24,1); }
+    @media (max-width: 767px) { .has-buybar .gx-chat { bottom: 5.25rem; } }
+    @media (prefers-reduced-motion: reduce) { .gx-buybar, .gx-chat { transition: none; } }
+}

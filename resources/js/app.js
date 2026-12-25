@@ -8,6 +8,19 @@ const io = 'IntersectionObserver' in window
     : null;
 document.querySelectorAll('.reveal').forEach((el) => (io ? io.observe(el) : el.classList.add('is-in')));
 
+// Product page on a phone: the bar with the free trial shows after the first screen and leaves while the packages are in view.
+const buybar = document.querySelector('[data-buybar]');
+if (buybar && 'IntersectionObserver' in window) {
+    const seen = new Map([document.querySelector('.band-hero'), document.getElementById('pricing'), document.querySelector('footer')].filter(Boolean).map((el) => [el, true]));
+    const watch = new IntersectionObserver((entries) => {
+        entries.forEach((e) => seen.set(e.target, e.isIntersecting));
+        const open = ![...seen.values()].includes(true);
+        buybar.inert = !open;
+        document.body.classList.toggle('has-buybar', open);
+    });
+    seen.forEach((_, el) => watch.observe(el));
+}
+
 // Mobile nav + generic toggles: <button data-toggle="#id">
 document.addEventListener('click', (e) => {
     const t = e.target.closest('[data-toggle]');

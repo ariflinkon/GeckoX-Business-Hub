@@ -69,7 +69,10 @@ class MigrationUpgradeTest extends TestCase
             $this->migrate(false);
             $this->fill();
             $categories = DB::table('products')->pluck('product_category_id', 'license_product_code')->all();
-            $only = ['products' => array_values(array_diff(Schema::getColumnListing('products'), ['product_category_id']))];   // checked by itself below
+            $texts = ['name', 'tagline', 'cover', 'landing', 'faqs', 'updated_at'];   // its sales page (2026_12_27_100000)
+            $pages = fn () => DB::table('products')->get(['license_product_code', ...$texts])->keyBy('license_product_code')->map(fn ($row) => md5(json_encode($row)))->all();
+            $page = $pages();
+            $only = ['products' => array_values(array_diff(Schema::getColumnListing('products'), ['product_category_id', ...$texts]))];   // checked by themselves below
             $before = $this->sums($only);
             $this->assertNotContains([], array_column($before, 'rows'));
             foreach ([1, 2] as $run) {
@@ -79,6 +82,7 @@ class MigrationUpgradeTest extends TestCase
                 // The one row an update may touch: Tender Match Engine moves from Tools to Products.
                 $moved = array_diff_assoc($categories, DB::table('products')->pluck('product_category_id', 'license_product_code')->all());
                 $this->assertSame(['geckox-tender'], array_keys($moved), "Run $run: the category of a product changed.");
+                $this->assertSame(['geckox-tender'], array_keys(array_diff_assoc($page, $pages())), "Run $run: the page of another product changed.");
                 foreach ($before as $table => $was) {
                     $this->assertSame([], array_diff($was['columns'], $after[$table]['columns']), "Run $run: a column of $table is gone.");
                     $this->assertSame([], array_values(array_diff($was['rows'], $after[$table]['rows'])), "Run $run: a row of $table changed.");

@@ -105,7 +105,7 @@ class RentToolTest extends TestCase
         $this->assertSame('pro', $product->activePlans()->where('is_trial', true)->sole()->license_plan);
         $this->assertContains('/landlord-rent-manager', array_column(ProductMenu::rows('products'), 'url'));
         $this->assertNotContains('/landlord-rent-manager', array_column(ProductMenu::rows('tools'), 'url'));
-        $this->get('/products?lang=bn')->assertOk()->assertSee('জেকোএক্স বাড়িওয়ালা ও ভাড়া ম্যানেজার');
+        $this->get('/products?lang=bn')->assertOk()->assertSee('বাড়ি ভাড়া ম্যানেজমেন্ট সিস্টেম');
 
         $trial = $product->activePlans()->where('is_trial', true)->sole();
         $bn = $this->get('/landlord-rent-manager?lang=bn')->assertOk()->assertSee('উদাহরণ')->assertSee('কেয়ারটেকারের হাতে')->assertSee('৳১৭,৩৪২.৫০')->assertSee('১৪ দিন')->assertDontSee('৭ দিন')

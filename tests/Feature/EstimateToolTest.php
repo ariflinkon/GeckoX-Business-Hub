@@ -36,7 +36,7 @@ class EstimateToolTest extends TestCase
         $this->assertSame('pro', $product->activePlans()->where('is_trial', true)->sole()->license_plan);
         $this->assertContains('/construction-estimate', array_column(ProductMenu::rows('tools'), 'url'));
         $this->assertNotContains('/construction-estimate', array_column(ProductMenu::rows('products'), 'url'));
-        $this->get('/tools?lang=bn')->assertOk()->assertSee('কনস্ট্রাকশন এস্টিমেট প্যাক');
+        $this->get('/tools?lang=bn')->assertOk()->assertSee('কনস্ট্রাকশন এস্টিমেট ও BOQ প্রো');
         $this->get('/construction-estimate?lang=bn')->assertOk()->assertSee('ফ্রি ক্যালকুলেটর চালান')->assertSee('/estimate/quick', false)->assertSee('/tools/'.self::TOOL.'/start', false);
         $this->get('/construction-estimate?lang=en')->assertOk()->assertSee('Open the app')->assertSee('30 saved estimates')->assertDontSee('tools.geckox');
     }
