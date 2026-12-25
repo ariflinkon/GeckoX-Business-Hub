@@ -94,7 +94,7 @@ class KarkhanaToolTest extends TestCase
         Menu::flush();
         $trial = Plan::where(['product_id' => $product->id, 'is_trial' => true])->sole();
         $this->get('/factory-production-wages?lang=bn')->assertOk()->assertSee('চালু হলে আমাকে জানান')->assertSee('/get-a-quote?service=')
-            ->assertSee('/images/tools/geckox-karkhana/wages.jpg')->assertDontSee('/checkout/')->assertDontSee('karkhana.geckox.net')
+            ->assertSee('/images/tools/geckox-karkhana/wages.jpg')->assertDontSee('/checkout/')->assertDontSee('karkhana.geckox.net')->assertDontSee('#trial', false)
             // The packages with their sizes and the sample factory.
             ->assertSee('https://geckox.net/factory-demo/')->assertSee('এখনই ফ্রি চালিয়ে দেখুন')->assertSeeInOrder(['মোবাইল + ক্লাউড', '১৫ · ২৫ · ৫০ · ১০০ · ১৫০', 'এই প্যাকেজের দাম জানুন']);
         app()->setLocale('bn');
@@ -111,6 +111,33 @@ class KarkhanaToolTest extends TestCase
         $trial->fresh()->update(['is_active' => false]);
         app(ToolPrices::class)->sync(self::TOOL);
         $this->assertFalse($trial->fresh()->is_active, 'An administrator switched the trial off.');
+    }
+
+    public function test_the_page_leads_to_the_trial_and_shows_the_packages_of_one_size_at_a_time(): void
+    {
+        $this->rows = [];
+        foreach ([15 => 399, 25 => 599, 50 => 999] as $workers => $price) {
+            foreach (['mobile' => $price, 'cloud' => $price, 'both' => $price * 1.5] as $package => $amount) {
+                foreach ([1, 12] as $months) {
+                    $this->rows[] = ['workersUpTo' => $workers, 'price' => (int) round($amount * $months) * 100] + $this->row($package, $months, 0);
+                }
+            }
+        }
+        $product = $this->product();
+        $this->assertSame(['problem_solution', 'cta'], [$product->landing[0]['type'], collect($product->landing)->last()['type']]);
+        $trial = $product->activePlans()->where('is_trial', true)->sole();
+        foreach (['bn', 'en'] as $locale) {
+            $html = $this->get("/factory-production-wages?lang=$locale")->assertOk()->assertDontSee('#trial', false)->getContent();
+            $this->assertSame(4, substr_count($html, 'href="'.route('checkout.show', $trial).'"'), $locale);
+            preg_match_all('/data-plan-size="(\d+)"\s+(hidden)?/', $html, $cards, PREG_SET_ORDER);
+            $this->assertCount(18, $cards);
+            $shown = array_filter($cards, fn (array $c) => ! isset($c[2]));
+            $this->assertSame(['25'], array_values(array_unique(array_column($shown, 1))));
+            $this->assertCount(6, $shown, 'Three packages for a month and three for a year.');
+            $this->assertSame(1, preg_match_all('/data-size="25" aria-pressed="true"/', $html));
+            $this->assertStringContainsString('data-default="monthly"', $html);
+        }
+        $this->get('/factory-production-wages?lang=bn')->assertSee('মাসে ৳৩৯৯ থেকে');
     }
 
     public function test_a_new_price_is_taken_a_missing_row_is_hidden_and_a_bad_answer_changes_nothing(): void

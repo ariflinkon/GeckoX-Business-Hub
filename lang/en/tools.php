@@ -18,7 +18,7 @@ return [
         'video_watch' => 'Watch the video',
     ],
     'geckox-karkhana' => [
-        'trial_text' => 'The mobile app and the web both work. No payment needed, and nothing is charged after 7 days.',
+        'trial_text' => 'The mobile app and the web both work, for up to 25 workers. No payment needed, and nothing is charged after 7 days.',
         'upgrade_lead' => 'Choose a package. Your workers, attendance, work and wages stay exactly as they are.',
     ],
     'geckox-tender' => [
