@@ -16,7 +16,7 @@ return new class extends Migration
 {
     private const CODE = 'geckox-karkhana';
 
-    private const DEMO = 'https://karkhana-demo.geckox.net';
+    private const DEMO = 'https://geckox.net/factory-demo/';
 
     /** Fingerprints of the first texts. */
     private const FIRST = ['tagline' => '14b4c1627be4b46dd9f053aa8bbf0da7', 'landing' => '435ead75fcbee53ad24e3890fb7f0941', 'faqs' => '27f825eb2ee3d1fff65c8b93cd11e7b1'];
