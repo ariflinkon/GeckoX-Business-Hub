@@ -38,6 +38,12 @@ class SourcedLists extends ProjectPage
     /** @var array<string, mixed>|null asked once per request */
     protected ?array $answer = null;
 
+    /** Who goes by these lists. */
+    protected function readers(): string
+    {
+        return config("tools.{$this->code()}.list_readers", 'Farmers');
+    }
+
     /** @return array<string, mixed>|null */
     protected function lists(): ?array
     {
@@ -50,7 +56,7 @@ class SourcedLists extends ProjectPage
         $kinds = $all['kinds'] ?? [];
         $kind = isset($kinds[$this->kind]) ? $this->kind : (string) array_key_first($kinds);
 
-        return ['problem' => $all === null ? $this->problem : null, 'kinds' => $kinds, 'now' => $kind, 'items' => array_values(array_filter($all['items'] ?? [], fn (array $l): bool => $l['kind'] === $kind)),
+        return ['readers' => $this->readers(), 'problem' => $all === null ? $this->problem : null, 'kinds' => $kinds, 'now' => $kind, 'items' => array_values(array_filter($all['items'] ?? [], fn (array $l): bool => $l['kind'] === $kind)),
             'waiting' => array_count_values(array_column(array_filter($all['items'] ?? [], fn (array $l): bool => $l['approved_at'] === null && ! $l['withdrawn']), 'kind'))];
     }
 
@@ -73,12 +79,12 @@ class SourcedLists extends ProjectPage
         return [
             Select::make('kind')->label('List')->options(fn (): array => array_column(array_map(fn (string $k, array $v): array => [$k, $v['name']], array_keys($this->lists()['kinds'] ?? []), $this->lists()['kinds'] ?? []), 1, 0))->required()->live(),
             Select::make('code')->label('Next version of')->placeholder('A new list')->options(fn (Get $get): array => collect($this->lists()['items'] ?? [])->where('kind', $get('kind'))->unique('code')->pluck('name', 'code')->all()),
-            TextInput::make('name')->label('Name')->required()->maxLength(160)->helperText('Farmers read this.'),
-            TextInput::make('source')->label('Source')->required()->minLength(5)->maxLength(1000)->helperText('The book, the label or the office, with its year or address. Farmers read it beside the numbers.'),
+            TextInput::make('name')->label('Name')->required()->maxLength(160)->helperText("{$this->readers()} read this."),
+            TextInput::make('source')->label('Source')->required()->minLength(5)->maxLength(1000)->helperText("The book, the label or the office, with its year or address. {$this->readers()} read it beside the numbers."),
             DatePicker::make('starts_on')->label('Counts from')->format('Y-m-d')->required(),
             Select::make('data.kind')->label('For which animal')->options(fn (): array => $same($this->lists()['animals'] ?? []))->required()->visible($has('kind')),
             Select::make('data.kinds')->label('For which animals')->multiple()->options(fn (): array => $same($this->lists()['animals'] ?? []))->visible($has('kinds')),
-            Textarea::make('data.words')->label('What farmers read')->required()->maxLength(600)->rows(3)->visible($has('words')),
+            Textarea::make('data.words')->label('What '.strtolower($this->readers()).' read')->required()->maxLength(600)->rows(3)->visible($has('words')),
             TextInput::make('data.what')->label('What it is')->required()->maxLength(120)->visible($has('what')),
             TextInput::make('data.phone')->label('Public phone number')->tel()->maxLength(20)->visible($has('phone')),
             Select::make('data.district')->label('District')->placeholder('The whole country')->searchable()->options(fn (): array => array_combine($places(), $places()))->visible($has('district'))->live(),
@@ -115,7 +121,7 @@ class SourcedLists extends ProjectPage
     public function approveAction(): Action
     {
         return self::withReason(Action::make('approve')->label('Approve')->size('sm')->icon('heroicon-o-check')->modalDescription(fn (array $arguments): string => ($arguments['expert'] ?? false)
-            ? 'Farmers go by these numbers with living animals and with food that people eat. A vet or animal scientist must have compared them with the source.' : 'Farmers see it from the day it counts.'),
+            ? 'Farmers go by these numbers with living animals and with food that people eat. A vet or animal scientist must have compared them with the source.' : "{$this->readers()} see it from the day it counts."),
             fn (array $arguments, array $data) => $this->done('lists/approve', ['id' => (int) $arguments['id'], 'by' => $data['by']], $data['reason'], $arguments['name'], 'Approved'), [
                 TextInput::make('by')->label('Who compared it with the source')->helperText('Name and degree or office.')->required()->minLength(3)->maxLength(120),
             ]);
@@ -123,7 +129,7 @@ class SourcedLists extends ProjectPage
 
     public function withdrawAction(): Action
     {
-        return self::withReason(Action::make('withdraw')->label('Withdraw')->size('sm')->color('danger')->modalDescription('It is no longer offered. Batches that began with it, and entries that were filled in with it, stay as they are.'),
+        return self::withReason(Action::make('withdraw')->label('Withdraw')->size('sm')->color('danger')->modalDescription($this->readers() === 'Farmers' ? 'It is no longer offered. Batches that began with it, and entries that were filled in with it, stay as they are.' : "{$this->readers()} no longer see it. What was entered stays as it is."),
             fn (array $arguments, array $data) => $this->done('lists/withdraw', ['id' => (int) $arguments['id']], $data['reason'], $arguments['name'], 'Withdrawn'));
     }
 

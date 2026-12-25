@@ -20,7 +20,7 @@
                             @if($l['approved_at'] !== null){{ ($this->withdrawAction)($args) }}@endif
                             <x-filament::button color="gray" size="sm" wire:click="mountAction('write', {{ \Illuminate\Support\Js::from(['kind' => $now, 'code' => $l['code'], 'name' => $l['name']]) }})">New version</x-filament::button>
                         </div></td></tr>
-                @empty<tr><td colspan="6">Nothing here yet. Farmers write these numbers themselves until there is a list.</td></tr>@endforelse
+                @empty<tr><td colspan="6">Nothing here yet. {{ $readers }} write these numbers themselves until there is a list.</td></tr>@endforelse
             </tbody></table></div>
         </x-filament::section>
     @endif
