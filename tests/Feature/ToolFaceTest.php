@@ -173,6 +173,7 @@ class ToolFaceTest extends TestCase
         $own = OrderCompleted::compose($order('GX-2', self::TOOL)->refresh());
         $this->assertSame('Safar', $own['from_name']);
         $this->assertStringContainsString('brand/mail.png', $own['html']);
+        config(['tools.geckox-jewel.face' => null]);
         $this->assertArrayNotHasKey('from_name', OrderCompleted::compose($order('GX-3', 'geckox-jewel')->refresh()));
         $this->assertArrayNotHasKey('tool', (fn () => AccountMail::tool())->bindTo(null, AccountMail::class)());
     }
@@ -261,6 +262,7 @@ class ToolFaceTest extends TestCase
         $license = fn (string $id, string $code): License => License::create(['license_id' => $id, 'user_id' => $user->id, 'product_code' => $code, 'product_name' => 'GeckoX '.$code, 'status' => 'active']);
         $license('LIC-1', self::TOOL);
         $license('LIC-2', 'geckox-jewel');
+        config(['tools.geckox-jewel.face' => null]);
         $this->actingAs($user)->get(route('portal.licenses').'?lang=en')->assertOk()->assertSee('Safar')->assertSee('brand/tab.png')->assertDontSee('GeckoX '.self::TOOL)->assertSee('GeckoX geckox-jewel');
         $this->get(route('portal.license', 'LIC-1').'?lang=en')->assertOk()->assertSee('brand/light.svg');
         $this->get(route('portal.license', 'LIC-2').'?lang=en')->assertOk()->assertDontSee('brand/light.svg');
@@ -328,6 +330,7 @@ class ToolFaceTest extends TestCase
     {
         $this->admin();
         $jewel = Product::where('license_product_code', 'geckox-jewel')->sole();
+        config(['tools.geckox-jewel.admin' => ['overview']]);
         $travel = Product::where('license_product_code', self::TOOL)->sole();
         foreach (['branding', 'channels', 'channel-report'] as $page) {
             $this->get(SoftwareResource::getUrl($page, ['record' => $travel]))->assertOk();

@@ -92,8 +92,8 @@ class SoftwareAdminTest extends TestCase
         $same = ['Overview', 'Customers', 'Product & packages', 'Settings', 'History'];
         $new = $this->add('clinic', ['hosting' => 'cloud']);
         $this->assertSame($same, $this->menu($new));
-        $this->assertSame(['Overview', 'Customers', 'Product & packages', 'Tender data', 'Matching rules', 'Reported matches', 'Settings', 'History'], $this->menu($this->product('geckox-tender')));
-        $this->assertSame(['Overview', 'Customers', 'Product & packages', 'AI log', 'App releases', 'Settings', 'History'], $this->menu($this->product('geckox-sitelog')));
+        $this->assertSame(['Overview', 'Customers', 'Product & packages', 'Tender data', 'Matching rules', 'Reported matches', 'Branding', 'Settings', 'History'], $this->menu($this->product('geckox-tender')));
+        $this->assertSame(['Overview', 'Customers', 'Product & packages', 'Branding', 'AI log', 'App releases', 'Settings', 'History'], $this->menu($this->product('geckox-sitelog')));
         foreach (['view', 'customers', 'edit', 'settings', 'history'] as $page) {
             $this->get(SoftwareResource::getUrl($page, ['record' => $new]))->assertOk()->assertSee('Clinic');
         }
