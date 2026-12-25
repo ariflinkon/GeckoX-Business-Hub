@@ -5,7 +5,7 @@
     $face = app(\App\Services\ToolFace::class)->current();
     $siteName = $face ? \App\Services\ToolFace::name($face) : t(setting('general.site_name'));
     $metaTitle = $face
-        ? (($title ?? '') !== '' && $title !== $siteName ? $title.' · '.$siteName : $siteName)
+        ? (($title ?? '') !== '' && $title !== $siteName ? $title.' · ' : '').\App\Services\ToolFace::title($face)
         : trim(($title ?? '') !== '' ? $title.setting('seo.title_suffix') : $siteName.' — '.t(setting('general.tagline')));
     $metaDescription = $description ?? ($face ? $siteName : t(setting('seo.description')));
     $ogImage = media($ogImage ?? null) ?? ($face ? null : media(setting('seo.og_image')));
