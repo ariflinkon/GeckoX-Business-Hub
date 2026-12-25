@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Filament\Resources\Software\Pages\AiLog;
+use App\Filament\Resources\Software\Pages\ChannelControl;
 use App\Filament\Resources\Software\Pages\Customers;
 use App\Filament\Resources\Software\Pages\Overview;
 use App\Filament\Resources\Software\Pages\Settings as SettingsPage;
@@ -219,6 +220,29 @@ class RentToolTest extends TestCase
         // A number chosen by the administrator wins, also zero.
         $s->setGroup('tools', ['sms_per_tool' => 0]);
         $this->assertSame('TOOL_LIMIT', $this->send($second, $this->message())->json('messages.0.reason'));
+    }
+
+    public function test_an_administrator_closes_a_way_of_sending_by_package_and_gives_it_a_number_a_month(): void
+    {
+        $this->phone('sms', 100);
+        $this->phone('whatsapp', 100);
+        $licence = $this->licence();
+        $reason = fn (string $channel) => $this->send($licence, $this->message(['channel' => $channel]))->assertOk()->json('messages.0.reason');
+        // Nothing was chosen yet, so all is as it was.
+        $this->assertNull($reason('sms'));
+        $this->actingAs(User::factory()->create(['role' => 'admin']));
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+        $page = Livewire::test(ChannelControl::class, ['record' => (string) Product::where('license_product_code', self::TOOL)->sole()->getRouteKey()])
+            ->assertSee('Automatic WhatsApp')->assertDontSee('Account at the SMS company')->assertDontSee('Share on WhatsApp')->assertFormSet(['channels.sms.mode' => 'on', "channels.sms.plans.{$licence->plan_code}.on" => true]);
+        $page->fillForm(['channels.whatsapp.mode' => 'off', "channels.sms.plans.{$licence->plan_code}.quota" => 2])->callAction('save', ['reason' => 'Costs too much'])->assertHasNoFormErrors()->assertNotified('Saved. It counts from now on');
+        $this->assertSame('CHANNEL_OFF', $reason('whatsapp'));
+        $this->assertSame([null, 'MONTH_LIMIT'], [$reason('sms'), $reason('sms')]);
+        $page->fillForm(["channels.sms.plans.{$licence->plan_code}.on" => false])->callAction('save', ['reason' => 'Not in this package'])->assertHasNoFormErrors();
+        $this->assertSame('CHANNEL_OFF', $reason('sms'));
+        $this->assertSame(['channels/save', 'channels/save'], ToolAudit::where('product_code', self::TOOL)->pluck('action')->all());
+        $this->travelTo(now()->addMonthNoOverflow()->startOfMonth()->addDays(2));
+        $page->fillForm(["channels.sms.plans.{$licence->plan_code}.on" => true])->callAction('save', ['reason' => 'Open again'])->assertHasNoFormErrors();
+        $this->assertNull($reason('sms'));
     }
 
     public function test_stop_a_wrong_number_and_a_closed_channel_are_refused(): void

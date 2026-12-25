@@ -10,7 +10,11 @@ return [
         'url' => env('TENDER_URL', 'https://geckox.net/tender'),
         'secret' => env('TENDER_TOOL_SECRET'),
         // What it answers at site/admin/*, shown live in Admin → Products.
-        'admin' => ['tender-overview', 'companies', 'data', 'rules', 'reports', 'notices'],
+        'admin' => ['tender-overview', 'companies', 'data', 'rules', 'reports', 'notices', 'branding'],
+        // Its own name and colours, chosen on its Branding page (App\Services\ToolFace). These count until the tool has answered once.
+        'face' => ['name' => 'টেন্ডার ম্যাচ', 'name_en' => 'Tender Match',
+            'colours' => ['main' => '#2A4E45', 'accent' => '#D8FF85', 'deep' => '#172B26', 'ground' => '#F4F7F1', 'ink' => '#0B0D0C']],
+        'branding_page' => ['store_font' => false, 'mark_as_app' => true],
         // Its own admin page asks for a code from the phone. Customers' own data and the security log are only there.
         'admin_page' => 'admin',
     ],
@@ -18,7 +22,11 @@ return [
         'url' => env('SITELOG_URL', 'https://geckox.net/sitelog'),
         'secret' => env('SITELOG_TOOL_SECRET'),
         // What it answers at site/admin/*, shown live in Admin → Products.
-        'admin' => ['overview', 'customers', 'ai-log', 'settings'],
+        'admin' => ['overview', 'customers', 'ai-log', 'settings', 'branding'],
+        // Its own name and colours, chosen on its Branding page (App\Services\ToolFace). These count until the tool has answered once.
+        'face' => ['name' => 'সাইট লগ', 'name_en' => 'Site Log',
+            'colours' => ['main' => '#2A4E45', 'accent' => '#D8FF85', 'deep' => '#172B26', 'ground' => '#F4F7F1', 'ink' => '#0B0D0C']],
+        'branding_page' => ['store_font' => false, 'mark_as_app' => true],
         // Has phone and desktop apps, and wants to hear at once when a customer's licence changes.
         'apps' => true,
         'push' => true,
@@ -34,6 +42,11 @@ return [
         'prices_page' => 'admin/rates',
         // How to use it, in public/ as .mp4 and .jpg. Give a new version a new name: browsers keep the old file.
         'video' => 'videos/estimate-guide',
+        'admin' => ['branding'],
+        // Its own name and colours, chosen on its Branding page (App\Services\ToolFace). These count until the tool has answered once.
+        'face' => ['name' => 'এস্টিমেট প্যাক', 'name_en' => 'Estimate Pack',
+            'colours' => ['main' => '#1B4F8A', 'accent' => '#FFB703', 'deep' => '#0F2B4C', 'ground' => '#F3F5F8', 'ink' => '#101828']],
+        'branding_page' => ['store_font' => false, 'mark_as_app' => true],
         'push' => true,
         'visitor_locale' => true,
         'paid_ends_trial' => true,
@@ -41,7 +54,11 @@ return [
     'geckox-rent' => [
         'url' => env('RENT_URL', 'https://geckox.net/rent'),
         'secret' => env('RENT_TOOL_SECRET'),
-        'admin' => ['overview', 'customers', 'settings'],
+        'admin' => ['overview', 'customers', 'settings', 'branding', 'channels'],
+        // Its own name and colours, chosen on its Branding page (App\Services\ToolFace). These count until the tool has answered once.
+        'face' => ['name' => 'বাড়ি ভাড়া', 'name_en' => 'House Rent',
+            'colours' => ['main' => '#0F7A4A', 'accent' => '#C8F031', 'deep' => '#084329', 'ground' => '#F6F5F0', 'ink' => '#10140F']],
+        'branding_page' => ['store_font' => false, 'mark_as_app' => true],
         // Which form Settings shows (App\Filament\Resources\Software\Pages\RentSettingsForm).
         'settings_form' => 'rent',
         'push' => true,
@@ -49,12 +66,18 @@ return [
         'paid_ends_trial' => true,
         // May send its customers' bills, receipts and reminders through this website's SMS, WhatsApp and e-mail (App\Services\ToolMessages).
         'messages' => true,
+        // They leave from here, so this website keeps which ways are open, for which package and how many a month (App\Services\ToolChannels).
+        'channels_here' => true,
     ],
     'geckox-jewel' => [
         'url' => env('JEWEL_URL', 'https://geckox.net/jewel'),
         'secret' => env('JEWEL_TOOL_SECRET'),
         // What it answers at site/admin/*. The rate desk writes there too.
-        'admin' => ['overview', 'customers', 'rates', 'settings'],
+        'admin' => ['overview', 'customers', 'rates', 'settings', 'branding', 'channels'],
+        // Its own name and colours, chosen on its Branding page (App\Services\ToolFace). These count until the tool has answered once.
+        'face' => ['name' => 'জুয়েলারি শপ', 'name_en' => 'Jewellery Shop',
+            'colours' => ['main' => '#2A4E45', 'accent' => '#D8FF85', 'deep' => '#172B26', 'ground' => '#FFFFFF', 'ink' => '#0B0D0C']],
+        'branding_page' => ['store_font' => false, 'mark_as_app' => true],
         // Which form Admin → Products → Settings shows for it.
         'settings_form' => 'jewel',
         'push' => true,
@@ -62,6 +85,8 @@ return [
         'paid_ends_trial' => true,
         // Memos and reminders of a shop go through this website, as for the rent app.
         'messages' => true,
+        // They leave from here, so this website keeps which ways are open, for which package and how many a month (App\Services\ToolChannels).
+        'channels_here' => true,
     ],
     'geckox-travel' => [
         'url' => env('TRAVEL_URL', 'https://geckox.net/travel'),
@@ -95,7 +120,8 @@ return [
             'colours' => ['main' => '#007A5E', 'accent' => '#007A5E', 'deep' => '#14211F', 'ground' => '#EEF2F1', 'ink' => '#14211F']],
         // Where the Branding page differs for it: a white menu on top and a dark theme, a supporting colour with white letters,
         // no font of the store, and its plain mark is also the icon on a phone while there is no other.
-        'branding_page' => ['top_menu' => true, 'accent_letters' => '#FFFFFF', 'store_font' => false, 'mark_as_app' => true],
+        'branding_page' => ['top_menu' => true, 'accent_letters' => '#FFFFFF', 'store_font' => false, 'mark_as_app' => true,
+            'accent_hint' => 'Marks the page that is open. The tool refuses a colour that is too light. Leave out red and amber: in this software they are warnings.'],
     ],
     'geckox-salon' => [
         'url' => env('SALON_URL', 'https://geckox.net/salon'),
@@ -109,6 +135,7 @@ return [
         'admin' => ['branding', 'channels', 'channel-report'],
         'face' => ['name' => 'সেলুন ও পার্লার', 'name_en' => 'Salon & Parlour',
             'colours' => ['main' => '#6B1F3D', 'accent' => '#B4654A', 'deep' => '#4A1229', 'ground' => '#FAF7F8', 'ink' => '#241A1E']],
+        'branding_page' => ['accent_letters' => '#FFFFFF', 'store_font' => false, 'mark_as_app' => true],
     ],
     'geckox-diag' => [
         'url' => env('DIAGNOSTIC_URL', 'https://geckox.net/diagnostic'),
@@ -124,6 +151,7 @@ return [
         'settings_form' => 'diagnostic',
         'face' => ['name' => 'ডায়াগনস্টিক ও ক্লিনিক', 'name_en' => 'Diagnostic & Clinic',
             'colours' => ['main' => '#6B1737', 'accent' => '#F7C9D3', 'deep' => '#4A2230', 'ground' => '#F4F5F7', 'ink' => '#221A1D']],
+        'branding_page' => ['top_menu' => true, 'mark_as_app' => true],
     ],
     'geckox-karkhana' => [
         // Its own address, not a folder of this website: it needs PostgreSQL and is sold under its own name.
@@ -138,9 +166,11 @@ return [
         'prices' => true,
         // Sizes the page shows while the tool has not given its prices yet. The tool's own table decides once it has.
         'sizes' => [15, 25, 50, 100, 150],
-        // Its own name and colours on the way in (App\Services\ToolFace); its admin changes them and answers site/face.
+        // Its own name and colours on the way in (App\Services\ToolFace); changed on its Branding page or in its own admin.
         'face' => ['name' => 'উৎপাদন ও মজুরি', 'name_en' => 'Production & Wages',
             'colours' => ['main' => '#C2480A', 'accent' => '#F28C4B', 'deep' => '#263340', 'ground' => '#F4F5F6', 'ink' => '#1A2027']],
+        'branding_page' => ['store_font' => false, 'mark_as_app' => true],
+        'admin' => ['branding'],
     ],
     'geckox-mudi' => [
         'url' => env('MUDI_URL', 'https://geckox.net/grocery'),
@@ -150,9 +180,11 @@ return [
         'paid_ends_trial' => true,
         // No 'messages': what a shop sends its customers never goes through GeckoX's own phones, number or mail.
         'sign_out' => true,
-        // Name, logo, packages and channels are edited in its own admin, /grocery/admin.
+        // The whole look is on its Branding page here, and in its own admin, /grocery/admin, where its packages and channels are.
         'face' => ['name' => 'মুদি ও জেনারেল স্টোর POS', 'name_en' => 'Grocery & General Store POS',
             'colours' => ['main' => '#14573C', 'accent' => '#F0B323', 'deep' => '#1B211D', 'ground' => '#F6F7F4', 'ink' => '#1B211D']],
+        'branding_page' => ['store_font' => false, 'mark_as_app' => true],
+        'admin' => ['branding'],
     ],
     'geckox-farm' => [
         'url' => env('FARM_URL', 'https://geckox.net/farm'),
@@ -176,5 +208,6 @@ return [
         'plan_change' => ['s', 'm', 'l'],
         'face' => ['name' => 'খামার', 'name_en' => 'Farm',
             'colours' => ['main' => '#1F1B16', 'accent' => '#FFC832', 'deep' => '#1F1B16', 'ground' => '#FBF7EE', 'ink' => '#1F1B16']],
+        'branding_page' => ['store_font' => false, 'mark_as_app' => true],
     ],
 ];
