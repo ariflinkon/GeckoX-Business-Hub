@@ -148,7 +148,7 @@ With `'prices' => true`, the prices are kept in the tool's admin and nowhere els
 
 When a customer with a running paid licence picks another package, the order form asks `POST {tool}/site/quote` with `user`, `package`, `workersUpTo` and `termMonths`. `{"kind": "upgrade", "pay": …}` is charged, and the License Panel changes the plan and keeps the end date (order line `change_plan`). For anything smaller the form says to wait for the end of the term. If the tool does not answer, nothing is sold rather than the full price charged. Coupons do not count on such a change.
 
-GeckoX's product for this is `geckox-karkhana` (app in `ariflinkon/factory-production-wage-management`, product page `/factory-production-wages`): wages and production of small factories, sold under its own name.
+GeckoX's product for this is `geckox-karkhana` (app in `ariflinkon/factory-production-wage-management`, product page `/factory-production-wages`): wages and production of small factories, sold under its own name. Its page shows the packages of one size at a time: the visitor picks the number of workers first. `php artisan migrate` with `2026_12_28_100000_karkhana_launch_page` belongs to the day its prices are saved, because that page leads to the free trial. Its Android app is a release here, at `/downloads/geckox-karkhana/android`.
 
 ## Push to the tool
 

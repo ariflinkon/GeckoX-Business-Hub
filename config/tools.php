@@ -166,6 +166,8 @@ return [
         'prices' => true,
         // Sizes the page shows while the tool has not given its prices yet. The tool's own table decides once it has.
         'sizes' => [15, 25, 50, 100, 150],
+        // Its Android app is published under Releases; the tool shows the link to customers whose package has it.
+        'apps' => true,
         // Its own name and colours on the way in (App\Services\ToolFace); changed on its Branding page or in its own admin.
         'face' => ['name' => 'উৎপাদন ও মজুরি', 'name_en' => 'Production & Wages',
             'colours' => ['main' => '#C2480A', 'accent' => '#F28C4B', 'deep' => '#263340', 'ground' => '#F4F5F6', 'ink' => '#1A2027']],

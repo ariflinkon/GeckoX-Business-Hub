@@ -29,7 +29,7 @@ class SalesPagesTest extends TestCase
             $this->assertStringNotContainsStringIgnoringCase('geckox', $product->tr('name', 'en').$product->tr('name', 'bn'));
             $this->assertStringNotContainsString('জেকোএক্স', $product->tr('name', 'bn'));
             if ($code === 'geckox-karkhana') {
-                continue;   // its page is of 2026_12_26_120000
+                continue;   // it has no prices of its own: KarkhanaToolTest
             }
             $types = array_column($product->landing, 'type');
             $this->assertSame(['problem_solution', 'cta'], [$types[0], end($types)], $code);

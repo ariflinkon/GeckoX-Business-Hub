@@ -12,6 +12,16 @@
     $toggle = $tiered && $periods->count() > 1;
     $default = $plans->firstWhere('is_popular', true)?->billing_period ?? $periods->first();
     $groups = $toggle ? $plans->groupBy('billing_period') : collect(['all' => $plans]);
+    // A tool with its own price table sells the same few packages in several sizes (both-25: up to 25 workers), so the visitor
+    // picks the size first and sees only the cards of that size.
+    $sizeOf = fn ($p) => preg_match('/-(\d+)$/', (string) $p->license_plan, $m) ? (int) $m[1] : 0;
+    $sizes = $toggle && config("tools.{$product->license_product_code}.prices") ? $plans->map($sizeOf)->filter()->unique()->sort()->values() : collect();
+    $sized = $sizes->count() > 1;
+    if ($sized) {
+        $size = $sizeOf($toolTrial ?? $plans->first());
+        $size = $sizes->contains($size) ? $size : $sizes->first();
+        $default = $periods->first();
+    }
     $currency = $plans->first()?->priceFor()['currency'] ?? 'BDT';
     $tones = ['lime', 'pine', 'sand', 'lake'];
     // Saving on a longer period, against the same tier billed monthly (e.g. "2 months free" on yearly).
@@ -25,7 +35,17 @@
         <a href="{{ route('checkout.show', $toolTrial) }}" class="btn btn-dark">{{ \App\Services\OnlineTools::text($product->license_product_code, 'try_free') }} <span class="gx-arrow" aria-hidden="true">→</span></a>
     </div>
 @endif
-<div data-currency-scope @if($toggle) data-billing data-default="{{ $default }}" @endif class="mt-10">
+<div data-currency-scope @if($toggle) data-billing data-default="{{ $default }}" @endif @if($sized) data-default-size="{{ $size }}" @endif class="mt-10">
+    @if($sized)
+        <div class="mb-6 text-center">
+            <p class="mb-3 text-sm font-semibold text-ink" id="plan-size">{{ __('site.checkout.waiting_sizes') }}</p>
+            <div class="gx-seg" role="group" aria-labelledby="plan-size">
+                @foreach($sizes as $s)
+                    <button type="button" data-size="{{ $s }}" aria-pressed="{{ $s === $size ? 'true' : 'false' }}">{{ bn_digits((string) $s) }}</button>
+                @endforeach
+            </div>
+        </div>
+    @endif
     <div class="mb-8 flex flex-wrap items-center justify-center gap-3">
         @if($toggle)
             <div class="gx-seg" role="group" aria-label="{{ __('site.checkout.billing') }}">
@@ -48,20 +68,20 @@
     </div>
     @foreach($groups as $period => $group)
         <div @if($toggle) data-plan-period="{{ $period }}" @if($period !== $default) hidden @endif @endif
-             class="grid gap-4 {{ ($n = $group->count()) >= 4 ? 'gx-swipe-lg lg:grid-cols-4' : ($n === 3 ? 'gx-swipe-lg lg:grid-cols-3' : ($n === 2 ? 'gx-swipe-md mx-auto max-w-4xl md:grid-cols-2' : 'mx-auto max-w-md')) }}">
+             class="grid gap-4 {{ ($n = $sized ? $group->groupBy($sizeOf)->max->count() : $group->count()) >= 4 ? 'gx-swipe-lg lg:grid-cols-4' : ($n === 3 ? 'gx-swipe-lg lg:grid-cols-3' : ($n === 2 ? 'gx-swipe-md mx-auto max-w-4xl md:grid-cols-2' : 'mx-auto max-w-md')) }}">
             @foreach($group as $plan)
                 @php
-                    $n = $group->count();
+                    $best = $sized ? str_starts_with((string) $plan->license_plan, 'both-') : $plan->is_popular;
                     $price = $plan->priceFor();
                     $old = $plan->comparePriceFor();
                     $base = $months[$plan->billing_period] ?? null ? $monthly->get(mb_strtolower($plan->tr('name', 'en'))) : null;
                     $baseTotal = $base ? $base->priceFor()['amount'] * $months[$plan->billing_period] : 0;
                     $saving = $baseTotal > 0 && $price['amount'] > 0 && $price['amount'] < $baseTotal ? (int) round(100 - $price['amount'] / $baseTotal * 100) : 0;
                 @endphp
-                <div class="gx-pcard reveal {{ $plan->is_popular ? 'is-popular band-pine' : '' }}" data-tone="{{ $tones[$loop->index % 4] }}" style="--d:{{ $loop->index * 70 }}ms">
+                <div class="gx-pcard reveal {{ $best ? 'is-popular band-pine' : '' }}" @if($sized) data-plan-size="{{ $sizeOf($plan) }}" @if($sizeOf($plan) !== $size) hidden @endif @endif data-tone="{{ $tones[$loop->index % 4] }}" style="--d:{{ $loop->index * 70 }}ms">
                     <div class="flex min-h-7 items-center justify-between gap-3">
                         <h3 class="text-base font-semibold text-ink">{{ $toggle || $tiered ? $plan->tr('name') : ($plan->tr('name') ?: __('site.period_name.'.$plan->billing_period)) }}</h3>
-                        @if($plan->is_popular)
+                        @if($best)
                             <span class="rounded-[5px] bg-spark px-2 py-1 text-xs font-semibold leading-none text-dark">{{ __($tool ? 'site.common.recommended' : 'site.common.popular') }}</span>
                         @elseif($saving >= 5)
                             <span class="gx-save">{{ __('site.common.save', ['percent' => bn_digits((string) $saving)]) }}</span>
@@ -83,7 +103,7 @@
                         @endif
                     </p>
 
-                    <a href="{{ !empty($buyHere) ? ($buyBase ?? $product->url()).'?plan='.$plan->id.'#buy' : route('checkout.show', $plan) }}" data-gx-event="AddToCart" data-gx-data="{{ json_encode(\App\Support\TrackEvents::plan($plan)) }}" class="btn mt-6 w-full {{ $plan->is_popular ? 'btn-accent' : 'btn-dark' }}">{{ $plan->tr('cta_label') ?: __('site.common.get_started') }} <span class="gx-arrow" aria-hidden="true">→</span></a>
+                    <a href="{{ !empty($buyHere) ? ($buyBase ?? $product->url()).'?plan='.$plan->id.'#buy' : route('checkout.show', $plan) }}" data-gx-event="AddToCart" data-gx-data="{{ json_encode(\App\Support\TrackEvents::plan($plan)) }}" class="btn mt-6 w-full {{ $best ? 'btn-accent' : 'btn-dark' }}">{{ $plan->tr('cta_label') ?: __('site.common.get_started') }} <span class="gx-arrow" aria-hidden="true">→</span></a>
 
                     @if(!empty($plan->features))
                         <p class="mt-7 text-xs font-semibold text-muted">{{ __('site.plans.included') }}</p>

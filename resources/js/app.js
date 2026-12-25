@@ -43,7 +43,8 @@ document.addEventListener('click', (e) => {
 });
 
 // Billing toggle on pricing blocks: <div data-billing> with buttons [data-period] and items [data-plan-period]
-const initBilling = (root, keep) => {
+// and, for a tool sold in sizes, buttons [data-size] with cards [data-plan-size]
+const initBilling = (root, keep, keepSize) => {
     const buttons = root.querySelectorAll('[data-period]');
     const apply = (p) => {
         root.dataset.current = p;
@@ -51,6 +52,14 @@ const initBilling = (root, keep) => {
         root.querySelectorAll('[data-plan-period]').forEach((el) => el.toggleAttribute('hidden', el.dataset.planPeriod !== p));
     };
     buttons.forEach((b) => b.addEventListener('click', () => apply(b.dataset.period)));
+    const sizes = root.querySelectorAll('[data-size]');
+    const fit = (s) => {
+        root.dataset.currentSize = s;
+        sizes.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.size === s)));
+        root.querySelectorAll('[data-plan-size]').forEach((el) => el.toggleAttribute('hidden', el.dataset.planSize !== s));
+    };
+    sizes.forEach((b) => b.addEventListener('click', () => fit(b.dataset.size)));
+    if (sizes[0]) fit(keepSize || root.dataset.defaultSize || sizes[0].dataset.size);
     if (buttons[0]) apply(keep || root.dataset.default || buttons[0].dataset.period);
 };
 document.querySelectorAll('[data-billing]').forEach((root) => initBilling(root));
@@ -79,7 +88,7 @@ document.addEventListener('click', async (e) => {
             next.querySelectorAll('.reveal').forEach((r) => r.classList.add('is-in'));
             if (next.classList.contains('reveal')) next.classList.add('is-in');
             el.replaceWith(next);
-            if (next.matches('[data-billing]')) initBilling(next, el.dataset.current);
+            if (next.matches('[data-billing]')) initBilling(next, el.dataset.current, el.dataset.currentSize);
         });
     } catch {
         try { sessionStorage.setItem('gx-scroll', JSON.stringify({ p: location.pathname, y: scrollY })); } catch {}
