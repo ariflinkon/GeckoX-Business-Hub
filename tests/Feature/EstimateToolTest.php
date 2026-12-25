@@ -69,7 +69,7 @@ class EstimateToolTest extends TestCase
     {
         $example = (string) file_get_contents(base_path('.env.example'));
         $this->assertStringContainsString('ESTIMATE_TOOL_SECRET=', $example);
-        $this->assertSame(['prices_page' => 'admin/rates', 'video' => 'videos/estimate-guide', 'push' => true, 'visitor_locale' => true, 'paid_ends_trial' => true], array_diff_key(config('tools.'.self::TOOL), ['url' => 1, 'secret' => 1]));
+        $this->assertSame(['prices_page' => 'admin/rates', 'video' => 'videos/estimate-guide', 'admin' => ['branding'], 'push' => true, 'visitor_locale' => true, 'paid_ends_trial' => true], array_diff_key(config('tools.'.self::TOOL), ['url' => 1, 'secret' => 1, 'face' => 1, 'branding_page' => 1]));
     }
 
     /** On the product page, and for a customer on the licence and on the paid order. */

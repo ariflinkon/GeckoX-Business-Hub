@@ -216,18 +216,21 @@ class Branding extends ProjectPage
         $names = ['name' => $values['name'], 'name_en' => $values['name_en']] + array_intersect_key($values, array_flip(array_filter(['font', 'font_en', 'main', 'accent'], fn (string $part): bool => isset($values[$part]))))
             + array_filter(['title' => $values['title'] ?? null, 'title_en' => $values['title_en'] ?? null], $this->has(...), ARRAY_FILTER_USE_KEY);
         $this->took($this->tell('branding/save', $names + ['pictures' => (object) $pictures], $reason, $values['name_en'], 'Everybody sees it now',
-            $names + ['pictures' => array_map(fn (?string $picture): string => $picture === null ? 'taken away' : 'new', $pictures)]));
+            $names + ['pictures' => array_map(fn (?string $picture): string => $picture === null ? 'taken away' : 'new', $pictures)]),
+            [$values['name'], $values['name_en']] !== [$this->now['name'], $this->now['name_en']]);
     }
 
     /** @param array<string, mixed>|null $answer null when the tool refused, so what was typed stays */
-    protected function took(?array $answer): void
+    protected function took(?array $answer, bool $renamed = true): void
     {
         if ($answer === null) {
             return;
         }
         app(ToolFace::class)->keep($this->code(), $answer);
         // The checkout, the order and the invoice take the name from the product. A new colour alone does not rename it: its sales page may have a longer name.
-        [$answer['name'], $answer['name_en']] === [$this->now['name'] ?? null, $this->now['name_en'] ?? null] || $this->getRecord()->update(['name' => ['en' => $answer['name_en'], 'bn' => $answer['name']]]);
+        if ($renamed) {
+            $this->getRecord()->update(['name' => ['en' => $answer['name_en'], 'bn' => $answer['name']]]);
+        }
         PageCache::flush();
         $this->show($answer);
     }
