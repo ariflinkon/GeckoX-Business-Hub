@@ -93,6 +93,9 @@ return [
         'admin' => ['branding', 'channels', 'channel-report'],
         'face' => ['name' => 'ফার্মেসি কাউন্টার', 'name_en' => 'Pharmacy Counter',
             'colours' => ['main' => '#007A5E', 'accent' => '#007A5E', 'deep' => '#14211F', 'ground' => '#EEF2F1', 'ink' => '#14211F']],
+        // Where the Branding page differs for it: a white menu on top and a dark theme, a supporting colour with white letters,
+        // no font of the store, and its plain mark is also the icon on a phone while there is no other.
+        'branding_page' => ['top_menu' => true, 'accent_letters' => '#FFFFFF', 'store_font' => false, 'mark_as_app' => true],
     ],
     'geckox-salon' => [
         'url' => env('SALON_URL', 'https://geckox.net/salon'),

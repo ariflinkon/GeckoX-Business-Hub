@@ -60,6 +60,9 @@ class Branding extends ProjectPage
     /** The address of the plain mark, with {main} and {accent} in it, for a tool that draws it in any colours. */
     public ?string $markIn = null;
 
+    /** @var array<string, array<string, string>> the font files of the tool for Bangla (bn) and English (en), for the preview */
+    public array $fontFiles = [];
+
     /** The app icon as a square PNG, drawn by the browser, because phones show no SVG. */
     public ?string $app = null;
 
@@ -89,12 +92,13 @@ class Branding extends ProjectPage
                 ColorPicker::make('main')->label('Main colour')->required()->regex('/^#[0-9a-fA-F]{6}$/')->live(onBlur: true)
                     ->helperText('Menus and main buttons, with white letters on it. The tool refuses a colour that is too light for that.'),
                 ColorPicker::make('accent')->label('Supporting colour')->required()->regex('/^#[0-9a-fA-F]{6}$/')->live(onBlur: true)->visible(fn (): bool => isset($this->now['accent']))
-                    ->helperText('Lines, marks and small badges, with dark letters on it. The tool refuses a colour that is too dark for that.'),
+                    ->helperText(fn (): string => $this->special('accent_letters') === null ? 'Lines, marks and small badges, with dark letters on it. The tool refuses a colour that is too dark for that.'
+                        : 'Marks the page that is open. The tool refuses a colour that is too light. Leave out red and amber: in this software they are warnings.'),
             ]),
             Section::make('Font')->visible(fn (): bool => $this->fonts !== [])->columns(fn (): int => $this->fontsEn === [] ? 1 : 2)->schema([
-                Select::make('font')->label(fn (): string => $this->fontsEn === [] ? 'Font inside the software' : 'Bangla letters inside the software')->options(fn (): array => ['store' => 'Font of the store'] + $this->fonts)->required()->selectablePlaceholder(false)->native(false)
-                    ->helperText('The font of the store is the one in Theme & colours, and changes with it. An agency can choose another one in its own settings. PDFs keep their font.'),
-                Select::make('font_en')->label('English letters inside the software')->options(fn (): array => ['store' => 'Font of the store'] + $this->fontsEn)->required()->selectablePlaceholder(false)->native(false)->visible(fn (): bool => $this->fontsEn !== []),
+                Select::make('font')->label(fn (): string => $this->fontsEn === [] ? 'Font inside the software' : 'Bangla letters inside the software')->options(fn (): array => $this->storeFont() + $this->fonts)->required()->selectablePlaceholder(false)->native(false)->live()
+                    ->helperText(fn (): string => $this->storeFont() === [] ? 'Names of medicines and printed papers keep their font.' : 'The font of the store is the one in Theme & colours, and changes with it. An agency can choose another one in its own settings. PDFs keep their font.'),
+                Select::make('font_en')->label('English letters inside the software')->options(fn (): array => $this->storeFont() + $this->fontsEn)->required()->selectablePlaceholder(false)->native(false)->live()->visible(fn (): bool => $this->fontsEn !== []),
             ]),
             Section::make('Pictures')->description('PNG or SVG, 2 MB at most. Without a picture the name stands there as plain text.')->schema([
                 Grid::make(2)->schema(array_map(fn (string $key, array $words) => Grid::make(1)->schema([
@@ -119,7 +123,7 @@ class Branding extends ProjectPage
 
         $chosen = array_filter(array_map(fn (string $part): ?string => isset($this->now[$part]) && preg_match('/^#[0-9a-fA-F]{6}$/D', (string) ($this->data[$part] ?? '')) ? strtoupper($this->data[$part]) : null, ['main' => 'main', 'accent' => 'accent']));
         // The tool reckons the dark shade from the main colour. Until it is saved this is close enough.
-        if ($this->themes !== [] && isset($chosen['main']) && $chosen['main'] !== strtoupper($this->now['main'])) {
+        if ($this->themes !== [] && ! $this->special('top_menu') && isset($chosen['main']) && $chosen['main'] !== strtoupper($this->now['main'])) {
             $chosen['deep'] = EmailDesign::mix($chosen['main'], '#000000', 0.45);
         }
         $colours = $chosen + ($this->now['colours'] ?? []);
@@ -127,7 +131,8 @@ class Branding extends ProjectPage
 
         return ['shown' => $shown, 'name' => $this->data['name'] ?? '', 'title' => ($this->data['title'] ?? null) ?: ($this->data['name'] ?? ''), 'draws' => str_starts_with((string) $shown['light'], 'data:image/svg'),
             // Drawn only from a new file: the one that is there has its PNG already.
-            'drawsApp' => array_key_exists('app', $this->now['pictures'] ?? []) && str_starts_with((string) $shown['icon'], 'data:image/'), 'mark' => $mark, 'colours' => $colours];
+            'drawsApp' => array_key_exists('app', $this->now['pictures'] ?? []) && (str_starts_with((string) $shown['icon'], 'data:image/') || $this->drawsMark($shown['icon'])),
+            'topMenu' => (bool) $this->special('top_menu'), 'accentLetters' => $this->special('accent_letters') ?? '#16242A', 'letters' => $this->letters(), 'mark' => $mark, 'colours' => $colours];
     }
 
     /** One click fills in both colours. They count after saving, like everything else here. */
@@ -138,6 +143,32 @@ class Branding extends ProjectPage
             $this->data['main'] = $theme['main'];
             $this->data['accent'] = $theme['accent'];
         }
+    }
+
+    /** How the page differs for this tool ("branding_page" in config/tools.php). */
+    private function special(string $key): mixed
+    {
+        return config("tools.{$this->code()}.branding_page.$key");
+    }
+
+    /** @return array<string, string> */
+    private function storeFont(): array
+    {
+        return $this->special('store_font') === false ? [] : ['store' => 'Font of the store'];
+    }
+
+    /** Without an icon the plain mark is drawn for phones, in the colours that are chosen. */
+    private function drawsMark(?string $icon): bool
+    {
+        return $icon === null && $this->markIn !== null && $this->special('mark_as_app');
+    }
+
+    /** @return array<string, string> addresses of the chosen fonts, English before Bangla */
+    private function letters(): array
+    {
+        $files = ['en' => $this->fontFiles['en'][$this->data['font_en'] ?? ''] ?? null, 'bn' => $this->fontFiles['bn'][$this->data['font'] ?? ''] ?? null];
+
+        return array_filter($files, fn (mixed $file): bool => is_string($file) && preg_match('#^https?://[\w./:-]+\.woff2$#D', $file) === 1);
     }
 
     /** Only what the tool tells can be chosen for it. */
@@ -178,7 +209,8 @@ class Branding extends ProjectPage
         if (isset($pictures['light']) && $this->mail !== null && ! str_starts_with((string) base64_decode($pictures['light']), "\x89PNG")) {
             $pictures['mail'] = $this->mail;
         }
-        if (isset($pictures['icon']) && $this->app !== null && array_key_exists('app', $this->now['pictures'])) {
+        $icon = array_key_exists('icon', $pictures) ? $pictures['icon'] : ($this->now['pictures']['icon'] ?? null);
+        if ((isset($pictures['icon']) || $this->drawsMark($icon)) && $this->app !== null && array_key_exists('app', $this->now['pictures'])) {
             $pictures['app'] = $this->app;
         }
         $names = ['name' => $values['name'], 'name_en' => $values['name_en']] + array_intersect_key($values, array_flip(array_filter(['font', 'font_en', 'main', 'accent'], fn (string $part): bool => isset($values[$part]))))
@@ -213,6 +245,7 @@ class Branding extends ProjectPage
         $this->fontsEn = $answer['fonts_en'] ?? [];
         $this->themes = $answer['themes'] ?? [];
         $this->markIn = $answer['mark'] ?? null;
+        $this->fontFiles = $answer['font_files'] ?? [];
         $this->mail = $this->app = null;
         $this->form->fill(['title' => $answer['title'] ?? null, 'title_en' => $answer['title_en'] ?? null, 'accent' => $answer['accent'] ?? null, 'font_en' => $answer['font_en'] ?? 'store', 'name' => $answer['name'], 'name_en' => $answer['name_en'], 'font' => $answer['font'] ?? 'store', 'main' => $answer['main'] ?? null]);
     }
