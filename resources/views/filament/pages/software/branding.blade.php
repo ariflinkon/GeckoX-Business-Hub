@@ -73,6 +73,6 @@
             </x-filament::section>
         @endif
         {{ $this->form }}
-        <p style="font-size:.875rem;color:var(--gray-500)">The logo an agency prints on its own invoices, vouchers and receipts is not changed here. Every agency sets that itself.</p>
+        <p style="font-size:.875rem;color:var(--gray-500)">The logo a customer prints on its own papers is not changed here. Every customer sets that itself. An app that is already installed on a phone keeps its icon until it is installed or updated again.</p>
     @endif
 </x-filament-panels::page>
