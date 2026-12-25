@@ -210,6 +210,51 @@ class ToolFaceTest extends TestCase
         $this->assertSame('baloo', ToolAudit::sole()->details['font']);
     }
 
+    /** What a tool answers whose look can be changed as a whole. */
+    private function wholeLook(): void
+    {
+        $extra = ['title' => null, 'title_en' => null];
+        $this->answers['face'] = ['pictures' => ['mark' => 'https://geckox.test/travel/brand/mark/0B4F5C-C8963E-svg'] + $this->answers['face']['pictures']] + $this->answers['face'] + $extra;
+        $this->answers['admin/branding'] = ['pictures' => $this->answers['admin/branding']['pictures'] + ['app' => null], 'main' => '#0B4F5C', 'accent' => '#C8963E', 'font_en' => 'store', 'fonts_en' => ['inter' => 'Inter'], 'mark' => 'https://geckox.test/travel/brand/mark/{main}-{accent}-svg',
+            'themes' => [['name' => 'Teal', 'main' => '#0B4F5C', 'accent' => '#C8963E'], ['name' => 'Maroon', 'main' => '#7A1F35', 'accent' => '#D8A24A']]] + $extra + $this->answers['admin/branding'];
+    }
+
+    public function test_an_administrator_chooses_a_theme_titles_and_two_fonts(): void
+    {
+        $this->wholeLook();
+        $svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><path d="M0 0h10v10H0z"/></svg>';
+        $page = Livewire::test(Branding::class, ['record' => $this->admin()])->assertSee('Maroon')->assertSee('Browser title in Bangla')->assertSee('mark/0B4F5C-C8963E-svg');
+        // One click changes the preview, and nothing else until it is saved.
+        $page->call('theme', 9)->assertFormSet(['main' => '#0B4F5C'])->call('theme', 1)->assertFormSet(['main' => '#7A1F35', 'accent' => '#D8A24A'])->assertSee('mark/7A1F35-D8A24A-svg');
+        Http::assertSentCount(1);
+        $page->fillForm(['accent' => 'red'])->mountAction('save')->assertHasFormErrors(['accent']);
+        $page->fillForm(['title' => 'সফর, এজেন্সির সফটওয়্যার', 'accent' => '#D8A24A', 'font_en' => 'inter', 'icon' => UploadedFile::fake()->createWithContent('icon.svg', $svg)])->set('app', base64_encode('png'))
+            ->callAction('save', ['reason' => 'Our own colours'])->assertHasNoFormErrors()->assertNotified('Everybody sees it now');
+
+        $sent = $this->lastSent('admin/branding/save');
+        $this->assertSame(['সফর, এজেন্সির সফটওয়্যার', null, '#7A1F35', '#D8A24A', 'store', 'inter'], [$sent['title'], $sent['title_en'], $sent['main'], $sent['accent'], $sent['font'], $sent['font_en']]);
+        $this->assertSame(['icon' => base64_encode($svg), 'app' => base64_encode('png')], $sent['pictures']);
+        $this->assertSame('#D8A24A', ToolAudit::sole()->details['accent']);
+    }
+
+    public function test_a_tool_without_themes_keeps_its_page_and_gets_nothing_new(): void
+    {
+        $page = Livewire::test(Branding::class, ['record' => $this->admin()])->assertSee('Font inside the software');
+        foreach (['Colour theme', 'Browser title', 'Supporting colour', 'English letters', 'Buttons, links and marks'] as $words) {
+            $page->assertDontSee($words);
+        }
+        $page->fillForm(['name_en' => 'Safar 2'])->callAction('save', ['reason' => 'A new name'])->assertHasNoFormErrors();
+        $this->assertSame([], array_intersect(['title', 'title_en', 'main', 'accent', 'font_en'], array_keys($this->lastSent('admin/branding/save'))));
+    }
+
+    public function test_the_tab_shows_the_title_and_the_mark_of_the_tool(): void
+    {
+        $this->wholeLook();
+        $this->answers['face'] = ['title_en' => 'Safar for agencies', 'pictures' => ['favicon' => null] + $this->answers['face']['pictures']] + $this->answers['face'];
+        $this->get('/login?lang=en&tool='.self::TOOL)->assertOk()->assertSee('Safar for agencies</title>', false)->assertSee('mark/0B4F5C-C8963E-svg');
+        $this->get('/login?lang=bn&tool='.self::TOOL)->assertOk()->assertSee('সফর</title>', false);
+    }
+
     public function test_the_logo_stands_beside_the_licence_in_my_account(): void
     {
         $user = User::factory()->create(['role' => 'customer']);

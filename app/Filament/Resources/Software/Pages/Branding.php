@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Software\Pages;
 
+use App\Services\Mail\EmailDesign;
 use App\Services\ToolFace;
 use App\Support\PageCache;
 use BackedEnum;
@@ -26,7 +27,7 @@ class Branding extends ProjectPage
     private const PICTURES = [
         'light' => ['Logo for a light background', 'Sign-in, My account and e-mails.'],
         'dark' => ['Logo for a dark background', 'The side menu.'],
-        'icon' => ['Small icon', 'The side menu when it is folded. Square.'],
+        'icon' => ['App icon', 'The side menu when it is folded, and the app on a phone. Square, 512 pixels or more.'],
         'favicon' => ['Favicon', 'The browser tab. Square.'],
     ];
 
@@ -47,8 +48,20 @@ class Branding extends ProjectPage
     /** @var array<string, mixed>|null what "back to the one before" brings */
     public ?array $before = null;
 
-    /** @var array<string, string> the fonts that come with the tool */
+    /** @var array<string, string> the fonts that come with the tool, for Bangla and English together when is empty */
     public array $fonts = [];
+
+    /** @var array<string, string> its fonts for English alone */
+    public array $fontsEn = [];
+
+    /** @var list<array{name: string, main: string, accent: string}> pairs of colours to choose with one click */
+    public array $themes = [];
+
+    /** The address of the plain mark, with {main} and {accent} in it, for a tool that draws it in any colours. */
+    public ?string $markIn = null;
+
+    /** The app icon as a square PNG, drawn by the browser, because phones show no SVG. */
+    public ?string $app = null;
 
     /** The light logo as PNG, drawn by the browser from an SVG, because mail programs show no SVG. */
     public ?string $mail = null;
@@ -67,15 +80,21 @@ class Branding extends ProjectPage
             Section::make('Name')->columns(2)->schema([
                 TextInput::make('name')->label('In Bangla')->required()->maxLength(60)->live(onBlur: true),
                 TextInput::make('name_en')->label('In English')->required()->maxLength(60)->live(onBlur: true),
+                TextInput::make('title')->label('Browser title in Bangla')->maxLength(80)->live(onBlur: true)->placeholder(fn (): ?string => $this->data['name'] ?? null)->visible(fn (): bool => $this->has('title')),
+                TextInput::make('title_en')->label('Browser title in English')->maxLength(80)->live(onBlur: true)->placeholder(fn (): ?string => $this->data['name_en'] ?? null)->visible(fn (): bool => $this->has('title_en'))
+                    ->helperText('Empty: the name.'),
             ]),
             // Only for a tool that lets it be chosen: it then tells its `main` colour by itself.
-            Section::make('Colour')->visible(fn (): bool => isset($this->now['main']))->schema([
+            Section::make(fn (): string => $this->themes === [] ? 'Colour' : 'Colours of your own')->visible(fn (): bool => isset($this->now['main']))->columns(fn (): int => isset($this->now['accent']) ? 2 : 1)->schema([
                 ColorPicker::make('main')->label('Main colour')->required()->regex('/^#[0-9a-fA-F]{6}$/')->live(onBlur: true)
                     ->helperText('Menus and main buttons, with white letters on it. The tool refuses a colour that is too light for that.'),
+                ColorPicker::make('accent')->label('Supporting colour')->required()->regex('/^#[0-9a-fA-F]{6}$/')->live(onBlur: true)->visible(fn (): bool => isset($this->now['accent']))
+                    ->helperText('Lines, marks and small badges, with dark letters on it. The tool refuses a colour that is too dark for that.'),
             ]),
-            Section::make('Font')->visible(fn (): bool => $this->fonts !== [])->schema([
-                Select::make('font')->label('Font inside the software')->options(fn (): array => ['store' => 'Font of the store'] + $this->fonts)->required()->selectablePlaceholder(false)->native(false)
+            Section::make('Font')->visible(fn (): bool => $this->fonts !== [])->columns(fn (): int => $this->fontsEn === [] ? 1 : 2)->schema([
+                Select::make('font')->label(fn (): string => $this->fontsEn === [] ? 'Font inside the software' : 'Bangla letters inside the software')->options(fn (): array => ['store' => 'Font of the store'] + $this->fonts)->required()->selectablePlaceholder(false)->native(false)
                     ->helperText('The font of the store is the one in Theme & colours, and changes with it. An agency can choose another one in its own settings. PDFs keep their font.'),
+                Select::make('font_en')->label('English letters inside the software')->options(fn (): array => ['store' => 'Font of the store'] + $this->fontsEn)->required()->selectablePlaceholder(false)->native(false)->visible(fn (): bool => $this->fontsEn !== []),
             ]),
             Section::make('Pictures')->description('PNG or SVG, 2 MB at most. Without a picture the name stands there as plain text.')->schema([
                 Grid::make(2)->schema(array_map(fn (string $key, array $words) => Grid::make(1)->schema([
@@ -98,14 +117,40 @@ class Branding extends ProjectPage
             }
         }
 
-        return ['shown' => $shown, 'name' => $this->data['name'] ?? '', 'draws' => str_starts_with((string) $shown['light'], 'data:image/svg'), 'mark' => asset("images/tools/{$this->code()}.svg"), 'colours' => (isset($this->now['main']) && preg_match('/^#[0-9a-fA-F]{6}$/', (string) ($this->data['main'] ?? '')) ? ['main' => $this->data['main']] : []) + ($this->now['colours'] ?? [])];
+        $chosen = array_filter(array_map(fn (string $part): ?string => isset($this->now[$part]) && preg_match('/^#[0-9a-fA-F]{6}$/D', (string) ($this->data[$part] ?? '')) ? strtoupper($this->data[$part]) : null, ['main' => 'main', 'accent' => 'accent']));
+        // The tool reckons the dark shade from the main colour. Until it is saved this is close enough.
+        if ($this->themes !== [] && isset($chosen['main']) && $chosen['main'] !== strtoupper($this->now['main'])) {
+            $chosen['deep'] = EmailDesign::mix($chosen['main'], '#000000', 0.45);
+        }
+        $colours = $chosen + ($this->now['colours'] ?? []);
+        $mark = $this->markIn === null || ! isset($colours['main'], $colours['accent']) ? asset("images/tools/{$this->code()}.svg") : strtr($this->markIn, ['{main}' => ltrim($colours['main'], '#'), '{accent}' => ltrim($colours['accent'], '#')]);
+
+        return ['shown' => $shown, 'name' => $this->data['name'] ?? '', 'title' => ($this->data['title'] ?? null) ?: ($this->data['name'] ?? ''), 'draws' => str_starts_with((string) $shown['light'], 'data:image/svg'),
+            // Drawn only from a new file: the one that is there has its PNG already.
+            'drawsApp' => array_key_exists('app', $this->now['pictures'] ?? []) && str_starts_with((string) $shown['icon'], 'data:image/'), 'mark' => $mark, 'colours' => $colours];
+    }
+
+    /** One click fills in both colours. They count after saving, like everything else here. */
+    public function theme(int $number): void
+    {
+        $theme = $this->themes[$number] ?? null;
+        if ($theme !== null) {
+            $this->data['main'] = $theme['main'];
+            $this->data['accent'] = $theme['accent'];
+        }
+    }
+
+    /** Only what the tool tells can be chosen for it. */
+    private function has(string $part): bool
+    {
+        return array_key_exists($part, $this->now);
     }
 
     protected function getHeaderActions(): array
     {
         return [
             self::withReason(Action::make('back')->label('Back to the one before')->icon('heroicon-o-arrow-uturn-left')->color('gray')->visible(fn (): bool => $this->before !== null)
-                ->modalDescription(fn (): string => 'Name, font and pictures change places with the ones before'.($this->before ? ' ("'.$this->before['name'].'")' : '').'. Customers see it at once.'),
+                ->modalDescription(fn (): string => 'Name, colours, fonts and pictures change places with the ones before'.($this->before ? ' ("'.$this->before['name'].'")' : '').'. Customers see it at once.'),
                 fn (array $data) => $this->took($this->tell('branding/back', [], $data['reason'], null, 'The one before is back'))),
             Action::make('save')->label('Save and show to everybody')->icon('heroicon-o-check')->visible(fn (): bool => $this->data !== null)
                 // A mistake in the form shows before the reason is asked for.
@@ -133,7 +178,11 @@ class Branding extends ProjectPage
         if (isset($pictures['light']) && $this->mail !== null && ! str_starts_with((string) base64_decode($pictures['light']), "\x89PNG")) {
             $pictures['mail'] = $this->mail;
         }
-        $names = ['name' => $values['name'], 'name_en' => $values['name_en']] + (isset($values['font']) ? ['font' => $values['font']] : []) + (isset($values['main']) ? ['main' => $values['main']] : []);
+        if (isset($pictures['icon']) && $this->app !== null && array_key_exists('app', $this->now['pictures'])) {
+            $pictures['app'] = $this->app;
+        }
+        $names = ['name' => $values['name'], 'name_en' => $values['name_en']] + array_intersect_key($values, array_flip(array_filter(['font', 'font_en', 'main', 'accent'], fn (string $part): bool => isset($values[$part]))))
+            + array_filter(['title' => $values['title'] ?? null, 'title_en' => $values['title_en'] ?? null], $this->has(...), ARRAY_FILTER_USE_KEY);
         $this->took($this->tell('branding/save', $names + ['pictures' => (object) $pictures], $reason, $values['name_en'], 'Everybody sees it now',
             $names + ['pictures' => array_map(fn (?string $picture): string => $picture === null ? 'taken away' : 'new', $pictures)]));
     }
@@ -158,11 +207,14 @@ class Branding extends ProjectPage
         if ($answer === null) {
             return;
         }
-        $this->now = array_intersect_key($answer, array_flip(['name', 'name_en', 'pictures', 'colours', 'main']));
+        $this->now = array_intersect_key($answer, array_flip(['name', 'name_en', 'title', 'title_en', 'pictures', 'colours', 'main', 'accent']));
         $this->before = $answer['before'] ?? null;
         $this->fonts = $answer['fonts'] ?? [];
-        $this->mail = null;
-        $this->form->fill(['name' => $answer['name'], 'name_en' => $answer['name_en'], 'font' => $answer['font'] ?? 'store', 'main' => $answer['main'] ?? null]);
+        $this->fontsEn = $answer['fonts_en'] ?? [];
+        $this->themes = $answer['themes'] ?? [];
+        $this->markIn = $answer['mark'] ?? null;
+        $this->mail = $this->app = null;
+        $this->form->fill(['title' => $answer['title'] ?? null, 'title_en' => $answer['title_en'] ?? null, 'accent' => $answer['accent'] ?? null, 'font_en' => $answer['font_en'] ?? 'store', 'name' => $answer['name'], 'name_en' => $answer['name_en'], 'font' => $answer['font'] ?? 'store', 'main' => $answer['main'] ?? null]);
     }
 
     private function file(string $picture): ?TemporaryUploadedFile

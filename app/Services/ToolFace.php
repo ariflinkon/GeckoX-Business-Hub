@@ -21,7 +21,7 @@ class ToolFace
 {
     private const SECONDS = 60;
 
-    private const PICTURES = ['light', 'dark', 'icon', 'favicon', 'mail'];
+    private const PICTURES = ['light', 'dark', 'icon', 'favicon', 'mail', 'mark'];
 
     /** Sign-in pages show the face of the tool the visitor came from. */
     private const SIGN_IN = ['login', 'register', 'password.*', 'verification.*', 'social.*', 'second-step', 'second-step.*'];
@@ -33,13 +33,13 @@ class ToolFace
         return OnlineTools::is($code) && is_array(config("tools.$code.face"));
     }
 
-    /** @return array{code: string, names: array{bn: string, en: string}, pictures: array<string, string|null>, colours: array<string, string>}|null null for GeckoX's own look */
+    /** @return array{code: string, names: array{bn: string, en: string}, titles: array{bn: string, en: string}, pictures: array<string, string|null>, colours: array<string, string>}|null null for GeckoX's own look */
     public function current(): ?array
     {
         return $this->of($this->fromRequest());
     }
 
-    /** @return array{code: string, names: array{bn: string, en: string}, pictures: array<string, string|null>, colours: array<string, string>}|null */
+    /** @return array{code: string, names: array{bn: string, en: string}, titles: array{bn: string, en: string}, pictures: array<string, string|null>, colours: array<string, string>}|null */
     public function of(?string $code): ?array
     {
         if (! self::has($code)) {
@@ -67,13 +67,19 @@ class ToolFace
      */
     public function keep(string $code, array $answer): array
     {
-        return $this->store($code, array_intersect_key($answer, array_flip(['name', 'name_en', 'pictures', 'colours'])));
+        return $this->store($code, array_intersect_key($answer, array_flip(['name', 'name_en', 'title', 'title_en', 'pictures', 'colours'])));
     }
 
     /** @param array{names: array<string, string>} $face */
     public static function name(array $face, ?string $locale = null): string
     {
         return $face['names'][($locale ?? app()->getLocale()) === 'en' ? 'en' : 'bn'];
+    }
+
+    /** What the tab of the browser says after the name of the page. */
+    public static function title(array $face): string
+    {
+        return $face['titles'][app()->getLocale() === 'en' ? 'en' : 'bn'];
     }
 
     /** Where the logo leads: the product page, or the tool itself while the product is hidden. */
@@ -85,13 +91,13 @@ class ToolFace
     /** The small picture for the browser tab. */
     public static function favicon(array $face): string
     {
-        return $face['pictures']['favicon'] ?? $face['pictures']['icon'] ?? asset("images/tools/{$face['code']}.svg");
+        return $face['pictures']['favicon'] ?? $face['pictures']['icon'] ?? $face['pictures']['mark'] ?? asset("images/tools/{$face['code']}.svg");
     }
 
     /** The small picture beside the name of the tool. */
     public static function icon(array $face): string
     {
-        return $face['pictures']['icon'] ?? $face['pictures']['favicon'] ?? asset("images/tools/{$face['code']}.svg");
+        return $face['pictures']['icon'] ?? $face['pictures']['favicon'] ?? $face['pictures']['mark'] ?? asset("images/tools/{$face['code']}.svg");
     }
 
     /** @param array<string, mixed> $data @return array{at: int, data: array<string, mixed>} */
@@ -106,7 +112,7 @@ class ToolFace
         return $kept;
     }
 
-    /** @param array<string, mixed> $data @return array{code: string, names: array{bn: string, en: string}, pictures: array<string, string|null>, colours: array<string, string>} */
+    /** @param array<string, mixed> $data @return array{code: string, names: array{bn: string, en: string}, titles: array{bn: string, en: string}, pictures: array<string, string|null>, colours: array<string, string>} */
     private function whole(string $code, array $data): array
     {
         $own = config("tools.$code.face");
@@ -122,7 +128,9 @@ class ToolFace
             $colours[$colour] = is_string($sent) && preg_match('/^#[0-9a-f]{6}$/i', $sent) ? $sent : $value;
         }
 
-        return ['code' => $code, 'names' => ['bn' => $text($data['name'] ?? null, $own['name']), 'en' => $text($data['name_en'] ?? null, $own['name_en'])], 'pictures' => $pictures, 'colours' => $colours];
+        $names = ['bn' => $text($data['name'] ?? null, $own['name']), 'en' => $text($data['name_en'] ?? null, $own['name_en'])];
+
+        return ['code' => $code, 'names' => $names, 'titles' => ['bn' => $text($data['title'] ?? null, $names['bn']), 'en' => $text($data['title_en'] ?? null, $names['en'])], 'pictures' => $pictures, 'colours' => $colours];
     }
 
     private function fromRequest(): ?string
