@@ -65,6 +65,8 @@ return [
         'sender' => 'Sender number', 'trx' => 'Transaction ID', 'total' => 'Total', 'secure' => 'Payments are processed by EPS, a Bangladesh Bank–licensed gateway.',
         'currency_note' => 'Prices in :currency.', 'currency' => 'Currency', 'free' => 'Free', 'billing' => 'Billing', 'license' => 'License delivered by email instantly after payment.',
         'waiting' => 'Online buying of this software is not open yet. Leave your name and number, and we will tell you the price and the opening day.',
+        'waiting_try' => 'Try it free now', 'waiting_try_title' => 'Try it yourself before you buy', 'waiting_try_text' => 'A sample factory full of data opens at once. No account, no payment, nothing to install.',
+        'waiting_sizes' => 'Up to how many workers', 'waiting_take' => 'Ask the price of this package',
         'waiting_button' => 'Tell me when it opens',
         'unavailable' => 'Online payment is not configured yet. Please contact us to order.',
         'change_to' => 'From :from to :to, at once', 'change_how' => 'The difference is :diff for :of days. You pay for the :days days that are left. Your end date stays :date.', 'locked_rate' => 'Your locked renewal rate', 'locked_rate_all' => 'Your special price', 'was' => 'Public price',

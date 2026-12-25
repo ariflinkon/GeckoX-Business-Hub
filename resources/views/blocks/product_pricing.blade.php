@@ -4,8 +4,7 @@
     <div class="container-x">
         <x-site.heading :d="$d + ['eyebrow' => ['en' => __('site.pages.pricing', [], 'en'), 'bn' => __('site.pages.pricing', [], 'bn')], 'heading' => ['en' => 'Simple plans. Cancel anytime.', 'bn' => 'সহজ প্ল্যান। যখন খুশি বন্ধ করুন।']]" align="center" />
         @if(\App\Services\ToolPrices::waiting($product))
-            <p class="mx-auto mt-10 max-w-xl text-center text-muted">{{ __('site.checkout.waiting') }}</p>
-            <p class="mt-6 text-center"><a href="{{ $product->enquiryUrl() }}" class="btn btn-dark">{{ __('site.checkout.waiting_button') }} <span class="gx-arrow" aria-hidden="true">→</span></a></p>
+            @include('site.partials.plans-waiting')
         @elseif($product->activePlans->isEmpty())
             <p class="mt-10 text-center text-muted">{{ __('site.checkout.unavailable') }}</p>
         @else
