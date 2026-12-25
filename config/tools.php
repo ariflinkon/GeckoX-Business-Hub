@@ -133,6 +133,8 @@ return [
         // The tool's own admin keeps the price table. geckox:tool-prices copies it here, and a change of package in the
         // middle of a term asks the tool what is left to pay (App\Services\ToolPrices).
         'prices' => true,
+        // Sizes the page shows while the tool has not given its prices yet. The tool's own table decides once it has.
+        'sizes' => [15, 25, 50, 100, 150],
         // Its own name and colours on the way in (App\Services\ToolFace); its admin changes them and answers site/face.
         'face' => ['name' => 'উৎপাদন ও মজুরি', 'name_en' => 'Production & Wages',
             'colours' => ['main' => '#C2480A', 'accent' => '#F28C4B', 'deep' => '#263340', 'ground' => '#F4F5F6', 'ink' => '#1A2027']],

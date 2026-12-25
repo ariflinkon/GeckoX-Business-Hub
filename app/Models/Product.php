@@ -69,9 +69,9 @@ class Product extends Model
         return $this->hasMany(Plan::class)->orderBy('sort');
     }
 
-    public function enquiryUrl(): string
+    public function enquiryUrl(?string $package = null): string
     {
-        return url('/get-a-quote').'?service='.rawurlencode($this->tr('name')).'&opening=1';
+        return url('/get-a-quote').'?service='.rawurlencode($this->tr('name').($package ? " ($package)" : '')).'&opening=1';
     }
 
     public function activePlans()

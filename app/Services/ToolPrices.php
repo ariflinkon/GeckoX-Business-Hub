@@ -28,6 +28,18 @@ class ToolPrices
         return config("tools.{$product->license_product_code}.prices") && $product->activePlans->isEmpty();
     }
 
+    /**
+     * What the packages hold, for the page of a tool that has no prices yet. It never says an amount.
+     *
+     * @return list<array{package: string, name: array, features: array, sizes: list<int>}>
+     */
+    public static function packages(Product $product): array
+    {
+        $sizes = config("tools.{$product->license_product_code}.sizes", []);
+
+        return $sizes === [] ? [] : array_map(fn (string $p) => ['package' => $p, 'name' => array_combine(['en', 'bn'], self::NAMES[$p]), 'features' => self::features($p), 'sizes' => $sizes], array_keys(self::NAMES));
+    }
+
     /** @return array{new: int, changed: int, hidden: int}|null null when the tool gave no usable answer; then nothing changes */
     public function sync(string $code): ?array
     {
@@ -72,17 +84,23 @@ class ToolPrices
     private function texts(array $row): array
     {
         [$en, $bn] = self::NAMES[$row['package']];
-        $line = fn (bool $included, string $en, string $bn) => ['text' => ['en' => $en, 'bn' => $bn], 'included' => $included];
         $workers = strtr((string) $row['workersUpTo'], ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯']);   // also in the scheduler, where the language is English
 
         return [
             'name' => ['en' => "$en, up to {$row['workersUpTo']} workers", 'bn' => "$bn, $workers জন শ্রমিক পর্যন্ত"],
-            'features' => [
-                $line($row['package'] !== 'cloud', 'Android app, also without internet', 'Android অ্যাপ, নেট ছাড়াও চলে'),
-                $line($row['package'] !== 'mobile', 'Every page in the browser of a computer', 'কম্পিউটারের ব্রাউজারে সব পাতা'),
-                $line(true, 'All features and all staff accounts', 'সব ফিচার ও সব কর্মচারীর account'),
-                $line(true, 'Your data stays when you change the package', 'প্যাকেজ বদলালেও সব হিসাব থাকে'),
-            ],
+            'features' => self::features($row['package']),
+        ];
+    }
+
+    private static function features(string $package): array
+    {
+        $line = fn (bool $included, string $en, string $bn) => ['text' => ['en' => $en, 'bn' => $bn], 'included' => $included];
+
+        return [
+            $line($package !== 'cloud', 'Android app, also without internet', 'Android অ্যাপ, নেট ছাড়াও চলে'),
+            $line($package !== 'mobile', 'Every page in the browser of a computer', 'কম্পিউটারের ব্রাউজারে সব পাতা'),
+            $line(true, 'All features and all staff accounts', 'সব ফিচার ও সব কর্মচারীর account'),
+            $line(true, 'Your data stays when you change the package', 'প্যাকেজ বদলালেও সব হিসাব থাকে'),
         ];
     }
 
