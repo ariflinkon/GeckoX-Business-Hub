@@ -22,7 +22,7 @@
 
 @if($state === 'setup')
 <div class="grid gap-6 lg:grid-cols-[1.7fr_1fr] lg:items-start">
-    <form method="post" action="{{ route('tools.setup', $tool) }}" class="pt-card space-y-7 p-5 sm:p-7" data-tool-setup>@csrf
+    <form method="post" action="{{ route('tools.setup', $tool) }}" class="pt-card space-y-7 p-5 sm:p-7" data-tool-setup @if($missing) data-missing="{{ $missing }}" @endif>@csrf
         @foreach($questions as $q)
             @php
                 $key = 'answers.'.$q['name'];
@@ -34,7 +34,7 @@
             @if($q['type'] === 'text')
                 <div>
                     <label class="label" for="q-{{ $q['name'] }}">{{ $q['label'] }}</label>
-                    <input id="q-{{ $q['name'] }}" name="{{ $input }}" class="field" required maxlength="{{ $q['max'] ?? 200 }}" value="{{ $value }}" @if(!empty($q['autocomplete'])) autocomplete="{{ $q['autocomplete'] }}" @endif @if($describe) aria-describedby="{{ $describe }}" @endif @if($errors->has($key)) aria-invalid="true" @endif>
+                    <input id="q-{{ $q['name'] }}" name="{{ $input }}" class="field" @if(empty($q['optional'])) required @endif maxlength="{{ $q['max'] ?? 200 }}" value="{{ $value }}" @if(!empty($q['autocomplete'])) autocomplete="{{ $q['autocomplete'] }}" @endif @if($describe) aria-describedby="{{ $describe }}" @endif @if($errors->has($key)) aria-invalid="true" @endif>
                     @if(!empty($q['hint']))<p id="h-{{ $q['name'] }}" class="mt-1.5 text-sm text-muted">{{ $q['hint'] }}</p>@endif
                     @error($key)<p id="e-{{ $q['name'] }}" class="mt-1.5 text-sm font-medium text-red-700">{{ $message }}</p>@enderror
                 </div>

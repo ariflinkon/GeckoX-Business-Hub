@@ -142,6 +142,17 @@ class OnlineToolsTest extends TestCase
         Http::assertSent(fn ($r) => str_ends_with($r->url(), '/setup/save') && $r['answers'] === $answers);
     }
 
+    public function test_a_tool_may_let_a_question_stay_empty(): void
+    {
+        $user = $this->customer();
+        $this->licence($user, 'LIC-P1', 'subscription', 'pro', now()->addMonth());
+        $fields = [['name' => 'phone', 'type' => 'text', 'label' => 'Phone'], ['name' => 'refer', 'type' => 'text', 'label' => 'Referral code', 'optional' => true]];
+        Http::fake(['geckox.test/tender/site/setup' => Http::response($this->setupAnswer(['fields' => $fields, 'missing' => 'Please fill this in.']))]);
+        $page = $this->actingAs($user)->get('/tools/'.self::TOOL.'/start?lang=en')->assertOk()->assertSee('data-missing="Please fill this in."', false)->getContent();
+        $this->assertMatchesRegularExpression('/<input id="q-phone"[^>]* required /', $page);
+        $this->assertDoesNotMatchRegularExpression('/<input id="q-refer"[^>]* required /', $page);
+    }
+
     public function test_opening_goes_straight_in_when_there_is_nothing_to_set_up(): void
     {
         $user = $this->customer();

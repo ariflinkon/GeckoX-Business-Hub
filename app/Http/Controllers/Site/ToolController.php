@@ -34,7 +34,7 @@ class ToolController extends Controller
         $access = $tools->access($tool, $user);
         $state = in_array($access['status'] ?? null, ['active', 'grace'], true) ? 'setup' : 'no_plan';
 
-        return view('portal.tool-start', $this->page($tool, $state) + ['access' => $access, 'member' => $setup['member'] ?? false, 'fields' => $setup['fields'] ?? []]);
+        return view('portal.tool-start', $this->page($tool, $state) + ['access' => $access, 'member' => $setup['member'] ?? false, 'fields' => $setup['fields'] ?? [], 'missing' => $setup['missing'] ?? null]);
     }
 
     public function storeSetup(Request $request, string $tool, OnlineTools $tools)
