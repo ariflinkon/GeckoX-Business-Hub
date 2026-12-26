@@ -32,7 +32,10 @@ Both calls are signed (below) and carry `user` and `access` as in the answer of 
 | `name`, `label` | required; `company` is taken |
 | `type` | `text`, `choice` (one of `options`) or `choices` (one or more; above 20 options it gets a search and "choose all") |
 | `hint`, `value`, `max` | optional: help text, first answer, longest text |
+| `optional` | `true` on a `text` field that may stay empty; without it the page asks for an answer |
 | `options` | list of `{"value", "label", "find"}`; `find` is optional extra text for the search |
+
+Next to `fields`, `missing` is optional: the words shown at an answer left empty, instead of the browser's own.
 
 `site/setup/save` also has `answers` (`company` and the fields). It creates the company and answers `{"ok": true}`, also when the company was there already, so sending twice does no harm. It has 40 seconds. A wrong answer is `422 {"errors": {"answers.project": ["…"]}}`. A tool that answers `site/setup` with 404 is opened straight away.
 

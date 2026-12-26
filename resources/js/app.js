@@ -242,6 +242,15 @@ document.querySelector('[data-tool-setup]')?.addEventListener('submit', (e) => {
     button.disabled = true;
     button.textContent = button.dataset.going;
 });
+// A tool may give its own words for an empty answer, instead of the browser's in the browser's language.
+document.querySelectorAll('[data-tool-setup][data-missing]').forEach((form) => {
+    form.addEventListener('invalid', (e) => { if (e.target.validity.valueMissing) e.target.setCustomValidity(form.dataset.missing); }, true);
+    // A new answer takes away what was said about the old one.
+    form.addEventListener('input', (e) => {
+        form.querySelectorAll(`[name="${CSS.escape(e.target.name)}"]`).forEach((field) => { field.setCustomValidity(''); field.removeAttribute('aria-invalid'); });
+        document.getElementById('e-' + e.target.name.match(/\[(.+?)\]/)?.[1])?.remove();
+    });
+});
 // The Back button may show the page as it was left.
 window.addEventListener('pageshow', (e) => { if (e.persisted && document.querySelector('[data-tool-setup]')) location.reload(); });
 
