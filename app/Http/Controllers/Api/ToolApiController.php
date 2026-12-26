@@ -5,7 +5,9 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\AppRelease;
 use App\Models\BusinessProfile;
+use App\Models\Coupon;
 use App\Models\License;
+use App\Models\Product;
 use App\Models\User;
 use App\Services\LicenseSync;
 use App\Services\OnlineTools;
@@ -16,6 +18,7 @@ use Closure;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 /** Signed calls from an online tool: swap a sign-in code for the account, re-read a customer's access, app devices and releases. */
@@ -45,6 +48,25 @@ class ToolApiController extends Controller
         $user = User::find((int) $request->json('user'));
 
         return $user === null ? response()->json(['ok' => false, 'error' => 'user'], 422) : response()->json(['ok' => true, 'branding' => BusinessProfile::of($user)->letterhead()]);
+    }
+
+    /**
+     * Two shops know each other and the new one has bought: both get a coupon that only they can use, once, for this product.
+     * Asked again for the same two it gives the same codes, so a lost answer costs nothing.
+     */
+    public function referral(Request $request, string $tool, OnlineTools $tools): JsonResponse
+    {
+        abort_unless($tools->verify($tool, $request) && config("tools.$tool.referral"), 401);
+        $data = Validator::make($request->json()->all(), ['from' => 'required|integer|exists:users,id', 'friend' => 'required|integer|different:from|exists:users,id', 'percent' => ['required', 'integer', 'between:1,'.config("tools.$tool.referral")]])->validate();
+        $product = Product::where('license_product_code', $tool)->firstOrFail();
+        $codes = [];
+        foreach (['from', 'friend'] as $who) {
+            $mark = "Referral in $tool: account {$data['from']} brought {$data['friend']}, for the ".($who === 'from' ? 'first' : 'second');
+            $codes[$who] = (Coupon::firstWhere('description', $mark) ?? Coupon::create(['code' => 'REF'.strtoupper(Str::random(8)), 'description' => $mark, 'type' => 'percent', 'value' => $data['percent'], 'product_ids' => [$product->id],
+                'customers' => 'listed', 'user_ids' => [$data[$who]], 'max_uses' => 1, 'per_customer_limit' => 1, 'ends_at' => now()->addYear(), 'is_active' => true]))->code;
+        }
+
+        return response()->json(['ok' => true, 'coupons' => $codes]);
     }
 
     /** A phone or desktop app takes a slot of the owner's licence. */

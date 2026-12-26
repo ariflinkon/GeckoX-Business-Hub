@@ -96,9 +96,9 @@ class Branding extends ProjectPage
                         : 'Marks and small buttons, with white letters on it. The tool refuses a colour that is too light for that.')),
             ]),
             Section::make('Font')->visible(fn (): bool => $this->fonts !== [])->columns(fn (): int => $this->fontsEn === [] ? 1 : 2)->schema([
-                Select::make('font')->label(fn (): string => $this->fontsEn === [] ? 'Font inside the software' : 'Bangla letters inside the software')->options(fn (): array => $this->storeFont() + $this->fonts)->required()->selectablePlaceholder(false)->native(false)->live()
-                    ->helperText(fn (): string => $this->storeFont() === [] ? 'Printed papers keep their font.' : 'The font of the store is the one in Theme & colours, and changes with it. A customer can choose another one in its own settings, where the software has that. PDFs keep their font.'),
-                Select::make('font_en')->label('English letters inside the software')->options(fn (): array => $this->storeFont() + $this->fontsEn)->required()->selectablePlaceholder(false)->native(false)->live()->visible(fn (): bool => $this->fontsEn !== []),
+                Select::make('font')->label(fn (): string => $this->special('font_labels')[0] ?? ($this->fontsEn === [] ? 'Font inside the software' : 'Bangla letters inside the software'))->options(fn (): array => $this->storeFont() + $this->fonts)->required()->selectablePlaceholder(false)->native(false)->live()
+                    ->helperText(fn (): string => $this->special('font_hint') ?? ($this->storeFont() === [] ? 'Printed papers keep their font.' : 'The font of the store is the one in Theme & colours, and changes with it. A customer can choose another one in its own settings, where the software has that. PDFs keep their font.')),
+                Select::make('font_en')->label(fn (): string => $this->special('font_labels')[1] ?? 'English letters inside the software')->options(fn (): array => $this->storeFont() + $this->fontsEn)->required()->selectablePlaceholder(false)->native(false)->live()->visible(fn (): bool => $this->fontsEn !== []),
             ]),
             Section::make('Pictures')->description('PNG or SVG, 2 MB at most. Without a picture the name stands there as plain text.')->schema([
                 Grid::make(2)->schema(array_map(fn (string $key, array $words) => Grid::make(1)->schema([

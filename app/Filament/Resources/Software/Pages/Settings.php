@@ -100,6 +100,13 @@ class Settings extends ProjectPage
             ])]);
         }
 
+        if ($this->isDorji()) {
+            return $schema->statePath('data')->components([Section::make('Support and referrals')->columns(2)->schema([
+                TextInput::make('support_whatsapp')->label('WhatsApp of the support')->tel()->maxLength(20)->helperText('Shops write to it from the page Help. Empty: no number is shown.'),
+                TextInput::make('referral_percent')->label('Discount for a referral')->suffix('%')->integer()->minValue(0)->maxValue(50)->required()->helperText('A shop that brings another one gets a coupon of this size when the new one buys its first package, and so does the new one. 0: off.'),
+            ])]);
+        }
+
         return $schema->statePath('data')->components([
             Section::make('AI')->schema([
                 Toggle::make('ai_on')->label('AI is on')->helperText('The main switch. Off: everyone writes logs by hand.'),
@@ -154,7 +161,7 @@ class Settings extends ProjectPage
     protected function getHeaderActions(): array
     {
         return [
-            Action::make('test')->label('Test the connection')->icon('heroicon-o-signal')->color('gray')->visible(fn () => $this->data !== null && ! $this->isRent() && ! $this->isJewel() && ! $this->isDiagnostic() && ! $this->isFarm() && ! $this->isGari())->modalDescription('Asks the provider one very small question with the saved settings.')
+            Action::make('test')->label('Test the connection')->icon('heroicon-o-signal')->color('gray')->visible(fn () => $this->data !== null && ! $this->isRent() && ! $this->isJewel() && ! $this->isDiagnostic() && ! $this->isFarm() && ! $this->isGari() && ! $this->isDorji())->modalDescription('Asks the provider one very small question with the saved settings.')
                 ->schema([Select::make('step')->options(self::STEPS)->default('extract')->required()->selectablePlaceholder(false), self::reason()])->modalWidth('md')
                 ->action(fn (array $data) => $this->test($data['step'], $data['reason'])),
             Action::make('save')->label('Save changes')->icon('heroicon-o-check')->visible(fn () => $this->data !== null)
@@ -197,9 +204,23 @@ class Settings extends ProjectPage
         return config("tools.{$this->code()}.settings_form") === 'gari';
     }
 
+    /** Dorji & Tailors: the number of the support and the discount for a referral. */
+    protected function isDorji(): bool
+    {
+        return config("tools.{$this->code()}.settings_form") === 'dorji';
+    }
+
     public function save(string $reason): void
     {
         $values = $this->form->getState();
+        if ($this->isDorji()) {
+            $answer = $this->tell('settings/save', ['settings' => ['support_whatsapp' => $values['support_whatsapp'] ?? null, 'referral_percent' => (int) $values['referral_percent']]], $reason, null, 'Saved');
+            if ($answer !== null) {
+                $this->show($answer);
+            }
+
+            return;
+        }
         if ($this->isGari()) {
             $answer = $this->tell('settings/save', ['settings' => ['support_whatsapp' => $values['support_whatsapp'] ?? null]], $reason, null, 'Saved');
             if ($answer !== null) {
@@ -279,7 +300,7 @@ class Settings extends ProjectPage
         }
         $this->keys = array_map(fn (array $provider): string => $provider['key'], $answer['providers']);
         $values = $answer['settings'];
-        if ($this->isFarm() || $this->isGari()) {
+        if ($this->isFarm() || $this->isGari() || $this->isDorji()) {
             $this->keys = [];
             $this->form->fill($values);
 

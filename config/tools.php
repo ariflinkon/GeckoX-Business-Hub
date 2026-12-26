@@ -229,4 +229,28 @@ return [
             'colours' => ['main' => '#2340C7', 'accent' => '#FFC21A', 'deep' => '#141B2E', 'ground' => '#F3F5FA', 'ink' => '#141B2E']],
         'branding_page' => ['store_font' => false, 'mark_as_app' => true],
     ],
+    'geckox-dorji' => [
+        'url' => env('DORJI_URL', 'https://geckox.net/dorji'),
+        'secret' => env('DORJI_TOOL_SECRET'),
+        // An Android app, whose versions are kept under Releases.
+        'apps' => true,
+        'push' => true,
+        'visitor_locale' => true,
+        'paid_ends_trial' => true,
+        // Only e-mail, and only when it is switched on under Channels. SMS and WhatsApp of a shop never leave from GeckoX's own phones or number.
+        'messages' => ['email'],
+        'branding' => true,
+        'sign_out' => true,
+        'admin' => ['branding', 'channels', 'channel-report', 'overview', 'customers', 'settings', 'price-table'],
+        'settings_form' => 'dorji',
+        // The package that holds both must cost more than each alone.
+        'combined' => ['both' => ['mobile', 'web']],
+        // The tool may ask for the two coupons of a referral, with this discount at most.
+        'referral' => 50,
+        'face' => ['name' => 'দর্জি ও টেইলার্স', 'name_en' => 'Dorji & Tailors',
+            'colours' => ['main' => '#00585E', 'accent' => '#F5B700', 'deep' => '#003F44', 'ground' => '#F3F6F5', 'ink' => '#14262B']],
+        // Its two fonts are one for text and one for headings, both in Bangla and English.
+        'branding_page' => ['store_font' => false, 'mark_as_app' => true, 'font_labels' => ['Letters for text', 'Letters for headings, big numbers and buttons'],
+            'font_hint' => 'What a shop sees until it chooses its own under Settings, Fonts. Memos follow it too.'],
+    ],
 ];
