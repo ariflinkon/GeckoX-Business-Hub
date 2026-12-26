@@ -275,4 +275,27 @@ return [
         'branding_page' => ['store_font' => false, 'mark_as_app' => true, 'font_labels' => ['Letters of the text', 'Letters of the headings'],
             'font_hint' => 'What a shop sees until it chooses its own under Settings. Memos follow it too.'],
     ],
+    'geckox-resto' => [
+        'url' => env('RESTO_URL', 'https://geckox.net/resto'),
+        'secret' => env('RESTO_TOOL_SECRET'),
+        // An Android app, whose versions are kept under Releases.
+        'apps' => true,
+        'push' => true,
+        'visitor_locale' => true,
+        'paid_ends_trial' => true,
+        // Only e-mail, and only when it is switched on under Channels. SMS and WhatsApp never leave from GeckoX's own phones or number.
+        'messages' => ['email'],
+        // The highest discount for a shop that brings another one. The percentage itself is on the page Settings.
+        'referral' => 50,
+        'branding' => true,
+        'sign_out' => true,
+        'admin' => ['branding', 'channels', 'channel-report', 'overview', 'customers', 'settings', 'price-table'],
+        'settings_form' => 'resto',
+        'combined' => ['both' => ['mobile', 'web']],
+        'face' => ['name' => 'রেস্টুরেন্ট ও ফাস্টফুড', 'name_en' => 'Restaurant & Fast Food',
+            'colours' => ['main' => '#C62A1B', 'accent' => '#F2B01E', 'deep' => '#241614', 'ground' => '#F5F5F5', 'ink' => '#241614']],
+        // This tool has letters for the text and letters for the headings, each for Bangla and English together.
+        'branding_page' => ['store_font' => false, 'mark_as_app' => true, 'font_labels' => ['Letters of the text', 'Letters of the headings'],
+            'font_hint' => 'What a restaurant sees until it chooses its own under Settings. Bills and the QR menu follow it too.'],
+    ],
 ];
