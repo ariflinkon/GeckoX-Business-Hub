@@ -46,7 +46,7 @@ class Customers extends ProjectPage implements HasTable
     protected function counted(): array
     {
         return match (config("tools.{$this->code()}.settings_form")) {
-            'rent' => ['units' => 'Units'], 'jewel' => ['items' => 'Pieces', 'staff' => 'Staff', 'branches' => 'Branches'], 'diagnostic' => ['bills' => 'Bills this month'], 'farm' => ['birds' => 'Birds', 'cattle' => 'Cattle', 'farms' => 'Farms'], 'gari' => ['vehicles' => 'Vehicles', 'drivers' => 'Drivers'], default => [],
+            'rent' => ['units' => 'Units'], 'jewel' => ['items' => 'Pieces', 'staff' => 'Staff', 'branches' => 'Branches'], 'diagnostic' => ['bills' => 'Bills this month'], 'farm' => ['birds' => 'Birds', 'cattle' => 'Cattle', 'farms' => 'Farms'], 'gari' => ['vehicles' => 'Vehicles', 'drivers' => 'Drivers'], 'dorji' => ['orders' => 'Orders this month', 'staff' => 'Staff', 'branches' => 'Branches'], default => [],
         };
     }
 

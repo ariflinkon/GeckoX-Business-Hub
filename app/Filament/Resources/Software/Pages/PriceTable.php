@@ -112,7 +112,7 @@ class PriceTable extends ProjectPage
         $pairs = [];
         foreach ((array) config("tools.{$this->code()}.combined") as $both => $parts) {
             foreach ($price as $key => $taka) {
-                if ($taka > 0 && str_starts_with($key, "$both-")) {
+                if ($taka > 0 && (str_starts_with($key, "$both-") || str_starts_with($key, "$both "))) {
                     $rest = substr($key, strlen($both));
                     $pairs[$key] = ['both' => $taka, 'alone' => array_values(array_filter(array_map(fn (string $part): float => $price[$part.$rest] ?? 0.0, $parts)))];
                 }
