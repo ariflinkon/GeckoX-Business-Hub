@@ -253,4 +253,24 @@ return [
         'branding_page' => ['store_font' => false, 'mark_as_app' => true, 'font_labels' => ['Letters for text', 'Letters for headings, big numbers and buttons'],
             'font_hint' => 'What a shop sees until it chooses its own under Settings, Fonts. Memos follow it too.'],
     ],
+    'geckox-gadget' => [
+        'url' => env('GADGET_URL', 'https://geckox.net/gadget'),
+        'secret' => env('GADGET_TOOL_SECRET'),
+        'push' => true,
+        'visitor_locale' => true,
+        'paid_ends_trial' => true,
+        // Only e-mail, and only when it is switched on under Channels. SMS and WhatsApp never leave from GeckoX's own phones or number.
+        'messages' => ['email'],
+        'branding' => true,
+        'sign_out' => true,
+        'admin' => ['branding', 'channels', 'channel-report', 'overview', 'customers', 'settings', 'lists', 'price-table', 'phone-reports'],
+        'settings_form' => 'gadget',
+        'combined' => ['both' => ['mobile', 'web']],
+        'list_readers' => 'Shops',
+        'face' => ['name' => 'মোবাইল শপ ম্যানেজার', 'name_en' => 'Mobile Shop Manager',
+            'colours' => ['main' => '#0B4FD8', 'accent' => '#DCE6FB', 'deep' => '#15171C', 'ground' => '#F2F4F7', 'ink' => '#15171C']],
+        // This tool has letters for the text and letters for the headings, each for Bangla and English together.
+        'branding_page' => ['store_font' => false, 'mark_as_app' => true, 'font_labels' => ['Letters of the text', 'Letters of the headings'],
+            'font_hint' => 'What a shop sees until it chooses its own under Settings. Memos follow it too.'],
+    ],
 ];

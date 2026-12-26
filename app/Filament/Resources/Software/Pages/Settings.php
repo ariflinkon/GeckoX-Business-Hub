@@ -82,6 +82,9 @@ class Settings extends ProjectPage
         if ($this->isRent()) {
             return $schema->statePath('data')->components(RentSettingsForm::components());
         }
+        if ($this->isGadget()) {
+            return $schema->statePath('data')->components(GadgetSettingsForm::components());
+        }
         if ($this->isJewel()) {
             return $schema->statePath('data')->components(JewelSettingsForm::components());
         }
@@ -161,7 +164,7 @@ class Settings extends ProjectPage
     protected function getHeaderActions(): array
     {
         return [
-            Action::make('test')->label('Test the connection')->icon('heroicon-o-signal')->color('gray')->visible(fn () => $this->data !== null && ! $this->isRent() && ! $this->isJewel() && ! $this->isDiagnostic() && ! $this->isFarm() && ! $this->isGari() && ! $this->isDorji())->modalDescription('Asks the provider one very small question with the saved settings.')
+            Action::make('test')->label('Test the connection')->icon('heroicon-o-signal')->color('gray')->visible(fn () => $this->data !== null && ! $this->isRent() && ! $this->isJewel() && ! $this->isDiagnostic() && ! $this->isFarm() && ! $this->isGari() && ! $this->isDorji() && ! $this->isGadget())->modalDescription('Asks the provider one very small question with the saved settings.')
                 ->schema([Select::make('step')->options(self::STEPS)->default('extract')->required()->selectablePlaceholder(false), self::reason()])->modalWidth('md')
                 ->action(fn (array $data) => $this->test($data['step'], $data['reason'])),
             Action::make('save')->label('Save changes')->icon('heroicon-o-check')->visible(fn () => $this->data !== null)
@@ -210,11 +213,26 @@ class Settings extends ProjectPage
         return config("tools.{$this->code()}.settings_form") === 'dorji';
     }
 
+    /** Mobile Shop Manager: the rules of NEIR, the texts of the papers and the keys of what it can be connected with. */
+    protected function isGadget(): bool
+    {
+        return config("tools.{$this->code()}.settings_form") === 'gadget';
+    }
+
     public function save(string $reason): void
     {
         $values = $this->form->getState();
         if ($this->isDorji()) {
             $answer = $this->tell('settings/save', ['settings' => ['support_whatsapp' => $values['support_whatsapp'] ?? null, 'referral_percent' => (int) $values['referral_percent']]], $reason, null, 'Saved');
+            if ($answer !== null) {
+                $this->show($answer);
+            }
+
+            return;
+        }
+        if ($this->isGadget()) {
+            [$settings, $kept] = GadgetSettingsForm::values($values);
+            $answer = $this->tell('settings/save', ['settings' => $settings], $reason, null, 'Saved', ['settings' => $kept]);
             if ($answer !== null) {
                 $this->show($answer);
             }
@@ -300,7 +318,7 @@ class Settings extends ProjectPage
         }
         $this->keys = array_map(fn (array $provider): string => $provider['key'], $answer['providers']);
         $values = $answer['settings'];
-        if ($this->isFarm() || $this->isGari() || $this->isDorji()) {
+        if ($this->isFarm() || $this->isGari() || $this->isDorji() || $this->isGadget()) {
             $this->keys = [];
             $this->form->fill($values);
 

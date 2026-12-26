@@ -24,6 +24,7 @@ class ProductNicheDefaults
         'agriculture' => ['Farms & agriculture', 'খামার ও কৃষি', 'sun', ['poultry-dairy-farm-software']],
         'tailoring' => ['Tailors & boutiques', 'দর্জি ও বুটিক', 'scissors', ['tailor-software']],
         'transport' => ['Transport & vehicles', 'পরিবহন ও গাড়ি', 'truck', ['vehicle-owner-software']],
+        'electronics' => ['Mobile & electronics shops', 'মোবাইল ও ইলেকট্রনিক্স দোকান', 'device-phone-mobile', ['mobile-shop-software']],
     ];
 
     /** Adds the missing niches and files the products that have none yet. What the admin chose stays. */
