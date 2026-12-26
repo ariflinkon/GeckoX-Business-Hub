@@ -106,8 +106,11 @@ class ToolController extends Controller
     public function plans(Request $request, string $tool)
     {
         abort_unless(OnlineTools::is($tool), 404);
-        $license = $request->user() ? License::query()->where('user_id', $request->user()->id)->where('product_code', $tool)
-            ->whereNotIn('status', ['converted', 'revoked'])->orderByRaw("type = 'trial'")->orderByDesc('expires_at')->first() : null;
+        // One owner, several institutes: the tool says which licence is meant, or that a new one is wanted.
+        $many = (bool) config("tools.$tool.many");
+        $license = $request->user() && ! ($many && $request->boolean('new_license')) ? License::query()->where('user_id', $request->user()->id)->where('product_code', $tool)
+            ->whereNotIn('status', ['converted', 'revoked'])
+            ->when($many && is_string($request->query('license')), fn ($q) => $q->where('license_id', $request->query('license')))->orderByRaw("type = 'trial'")->orderByDesc('expires_at')->first() : null;
         // The package the customer picked inside the tool: straight to its order form.
         $wanted = $request->query('plan');
         $plan = is_string($wanted) ? Plan::where(['license_plan' => $wanted, 'license_months' => (int) $request->query('months'), 'is_active' => true, 'is_trial' => false])

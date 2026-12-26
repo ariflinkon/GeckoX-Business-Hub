@@ -91,7 +91,7 @@ class OnlineTools
             'area' => $found['area'],
             'user' => $this->account($code, $user, $found['locale'] ?? app()->getLocale()),
             'access' => $this->access($code, $user),
-        ];
+        ] + $this->licenses($code, $user);
     }
 
     /** @return array<string, mixed> what a tool learns about a person */
@@ -141,7 +141,7 @@ class OnlineTools
     /** @return array<string, mixed> */
     protected function person(string $code, User $user): array
     {
-        return ['user' => $this->account($code, $user, app()->getLocale()), 'access' => $this->access($code, $user), 'locale' => app()->getLocale()];
+        return ['user' => $this->account($code, $user, app()->getLocale()), 'access' => $this->access($code, $user), 'locale' => app()->getLocale()] + $this->licenses($code, $user);
     }
 
     // ------------------------------------------------------------------ access
@@ -170,9 +170,31 @@ class OnlineTools
         $best = $all
             ->sortByDesc(fn (License $l) => [(int) $running($l), (int) $paid($l), (int) ($running($l) ? $rank->get($l->plan_code, 0) : 0), $l->expires_at?->timestamp ?? 0])->first();
 
-        return $best === null ? null : [
+        return $best === null ? null : $this->shape($best, $running($best));
+    }
+
+    /**
+     * Every licence of this customer, for a tool where one person has several businesses (`many`). Nothing for other tools.
+     *
+     * @return array{licenses?: list<array<string, mixed>>}
+     */
+    public function licenses(string $code, User $user): array
+    {
+        if (! config("tools.$code.many")) {
+            return [];
+        }
+
+        return ['licenses' => License::query()->where('user_id', $user->id)->where('product_code', $code)->whereIn('type', ['subscription', 'trial'])->orderBy('id')->get()
+            ->reject(fn (License $l): bool => $l->state() === 'converted')
+            ->map(fn (License $l): array => $this->shape($l, in_array($l->state(), ['active', 'expiring'], true) && $l->expires_at !== null))->values()->all()];
+    }
+
+    /** @return array<string, mixed> one licence as a tool reads it */
+    private function shape(License $best, bool $running): array
+    {
+        return [
             'license' => $best->license_id, 'plan' => $best->plan_code, 'trial' => $best->isTrial(),
-            'starts_at' => ($best->activated_at ?? $best->issued_at)?->timestamp, 'ends_at' => $best->expires_at?->timestamp, 'active' => $running($best),
+            'starts_at' => ($best->activated_at ?? $best->issued_at)?->timestamp, 'ends_at' => $best->expires_at?->timestamp, 'active' => $running,
             'plan_name' => $best->plan_name, 'status' => match ($best->state()) {
                 'active', 'expiring', 'pending' => 'active',
                 'converted' => 'expired',

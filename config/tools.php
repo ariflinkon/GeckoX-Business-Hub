@@ -298,4 +298,29 @@ return [
         'branding_page' => ['store_font' => false, 'mark_as_app' => true, 'font_labels' => ['Letters of the text', 'Letters of the headings'],
             'font_hint' => 'What a restaurant sees until it chooses its own under Settings. Bills and the QR menu follow it too.'],
     ],
+    'geckox-academy' => [
+        'url' => env('ACADEMY_URL', 'https://geckox.net/academy'),
+        'secret' => env('ACADEMY_TOOL_SECRET'),
+        // An Android app, whose versions are kept under Releases.
+        'apps' => true,
+        'push' => true,
+        'visitor_locale' => true,
+        'paid_ends_trial' => true,
+        // One owner can run several institutes, each with a package of its own: the tool gets every licence, not only the best one.
+        'many' => true,
+        // Only e-mail, and only when it is switched on under Channels. SMS and WhatsApp never leave from GeckoX's own phones or number.
+        'messages' => ['email'],
+        'referral' => 50,
+        'branding' => true,
+        'sign_out' => true,
+        'admin' => ['branding', 'channels', 'channel-report', 'overview', 'customers', 'settings', 'price-table'],
+        'settings_form' => 'academy',
+        'combined' => ['kg-both' => ['kg-mobile', 'kg-web'], 'school-both' => ['school-mobile', 'school-web'], 'madrasa-both' => ['madrasa-mobile', 'madrasa-web'], 'coaching-both' => ['coaching-mobile', 'coaching-web']],
+        // The packages are kind-place-size. The page shows one kind and one size at a time (tools.php in lang names them).
+        'choose' => ['kinds' => ['kg', 'school', 'madrasa', 'coaching'], 'kind' => 'school', 'sizes' => ['s', 'm', 'l'], 'size' => 'm'],
+        'face' => ['name' => 'স্কুল, মাদ্রাসা ও কোচিং', 'name_en' => 'School, Madrasa & Coaching',
+            'colours' => ['main' => '#2A3150', 'accent' => '#2456A6', 'deep' => '#17211C', 'ground' => '#F4F6F5', 'ink' => '#17211C']],
+        'branding_page' => ['store_font' => false, 'mark_as_app' => true, 'font_labels' => ['Letters of the text', 'Letters of the headings'],
+            'font_hint' => 'What an institute sees until it chooses its own under Settings. Receipts and mark sheets follow it too. Arabic keeps its own letters.'],
+    ],
 ];
