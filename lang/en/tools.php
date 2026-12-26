@@ -63,6 +63,12 @@ return [
         'trial_text' => 'Everything of the Pro package is switched on. No payment is needed, and nothing is charged after 14 days.',
         'upgrade_lead' => 'Pick a package. Your vehicles, drivers, dues and accounts stay as they are.',
     ],
+    'geckox-gadget' => [
+        'try_free' => 'Try it free for 14 days',
+        'trial_title' => 'Try it free for 14 days first',
+        'trial_text' => 'The phone app and the web version are both switched on. No payment is needed, and nothing is charged after 14 days.',
+        'upgrade_lead' => 'Pick a package. Your stock, IMEIs, warranties, instalments and accounts stay as they are.',
+    ],
     'geckox-pharmacy' => [
         'upgrade_lead' => 'Pick a package. Your medicines, batches, registers and accounts stay as they are.',
     ],

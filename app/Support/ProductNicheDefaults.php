@@ -23,6 +23,7 @@ class ProductNicheDefaults
         'beauty' => ['Salons & beauty parlours', 'সেলুন ও বিউটি পার্লার', 'user-group', ['salon-parlour-software']],
         'agriculture' => ['Farms & agriculture', 'খামার ও কৃষি', 'sun', ['poultry-dairy-farm-software']],
         'transport' => ['Transport & vehicles', 'পরিবহন ও গাড়ি', 'truck', ['vehicle-owner-software']],
+        'electronics' => ['Mobile & electronics shops', 'মোবাইল ও ইলেকট্রনিক্স দোকান', 'device-phone-mobile', ['mobile-shop-software']],
     ];
 
     /** Adds the missing niches and files the products that have none yet. What the admin chose stays. */

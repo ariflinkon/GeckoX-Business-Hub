@@ -54,7 +54,7 @@ class SoftwareResource extends Resource
     {
         return $page->generateNavigationItems([
             Pages\Overview::class, Pages\Customers::class, Pages\EditProject::class,
-            Pages\TenderData::class, Pages\TenderRules::class, Pages\TenderReports::class, Pages\GoldRates::class, Pages\GoldRules::class, Pages\CountryRules::class, Pages\PriceTable::class, Pages\SourcedLists::class, Pages\Branding::class, Pages\ChannelControl::class, Pages\ChannelReport::class, Pages\AiLog::class, Pages\Releases::class, Pages\Settings::class, Pages\History::class,
+            Pages\TenderData::class, Pages\TenderRules::class, Pages\TenderReports::class, Pages\PhoneReports::class, Pages\GoldRates::class, Pages\GoldRules::class, Pages\CountryRules::class, Pages\PriceTable::class, Pages\SourcedLists::class, Pages\Branding::class, Pages\ChannelControl::class, Pages\ChannelReport::class, Pages\AiLog::class, Pages\Releases::class, Pages\Settings::class, Pages\History::class,
         ]);
     }
 
@@ -82,6 +82,7 @@ class SoftwareResource extends Resource
             'data' => Pages\TenderData::route('/{record}/data'),
             'rules' => Pages\TenderRules::route('/{record}/rules'),
             'reports' => Pages\TenderReports::route('/{record}/reports'),
+            'phone-reports' => Pages\PhoneReports::route('/{record}/phone-reports'),
             'gold-rates' => Pages\GoldRates::route('/{record}/gold-rates'),
             'gold-rules' => Pages\GoldRules::route('/{record}/gold-rules'),
             'country-rules' => Pages\CountryRules::route('/{record}/country-rules'),
