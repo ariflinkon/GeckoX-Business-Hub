@@ -29,7 +29,11 @@ class HandleRedirects
             $rule = $map[$path];
             Redirect::whereKey($rule['id'])->increment('hits');
 
-            return redirect()->to($rule['to_url'], (int) $rule['code']);
+            // What stood behind the old address (?plan=, ?lang=, the marks of an advertisement) goes along.
+            $query = (string) $request->getQueryString();
+            $to = $rule['to_url'].($query === '' || str_contains($rule['to_url'], '#') ? '' : (str_contains($rule['to_url'], '?') ? '&' : '?').$query);
+
+            return redirect()->to($to, (int) $rule['code']);
         }
 
         return $next($request);

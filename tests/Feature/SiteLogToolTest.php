@@ -117,29 +117,39 @@ class SiteLogToolTest extends TestCase
     {
         $product = Product::where('license_product_code', self::TOOL)->sole();
         $this->assertFalse($product->is_active);
-        $this->assertSame('construction-daily-log', $product->slug);
+        $this->assertSame('construction-management-software', $product->slug);
         $this->assertSame('cloud', ProductCategory::find($product->product_category_id)->slug);
-        $this->get('/construction-daily-log')->assertNotFound();
+        $this->get('/construction-management-software')->assertNotFound();
         $this->get('/products?lang=en')->assertDontSee('Construction Site Management System');
 
         $product->forceFill(['is_active' => true])->saveQuietly();
         $this->assertSame(9, $product->activePlans()->where('is_trial', false)->count());
         $trial = $product->activePlans()->where('is_trial', true)->sole();
         $this->assertSame('pro', $trial->license_plan);
-        $this->get('/construction-daily-log?lang=bn')->assertOk()->assertSee('কনস্ট্রাকশন সাইট ম্যানেজমেন্ট সিস্টেম')->assertSee('উদাহরণ')->assertSee('অ্যাপ খুলুন')->assertSee('উল্লেখ নেই')
+        $this->get('/construction-management-software?lang=bn')->assertOk()->assertSee('কনস্ট্রাকশন সাইট ম্যানেজমেন্ট সিস্টেম')->assertSee('উদাহরণ')->assertSee('অ্যাপ খুলুন')->assertSee('উল্লেখ নেই')
             ->assertSee(route('checkout.show', $trial), false)->assertSee('/tools/'.self::TOOL.'/start', false)->assertDontSee('টেন্ডার ম্যাচ ইঞ্জিন চালান');
-        $this->get('/construction-daily-log?lang=en')->assertOk()->assertSee('Open the app')->assertSee('Everything in the Pro package')->assertSee('made up')->assertDontSee('tools.geckox');
+        $this->get('/construction-management-software?lang=en')->assertOk()->assertSee('Open the app')->assertSee('Everything in the Pro package')->assertSee('made up')->assertDontSee('tools.geckox');
         // Under Products as cloud software, and no promise of an AI that no package has.
         Menu::flush();
         $this->get('/products?lang=en')->assertOk()->assertSee('Construction Site Management System')->assertSee('GeckoX cloud');
-        $this->assertContains('/construction-daily-log', array_column(ProductMenu::rows('products'), 'url'));
-        $this->assertNotContains('/construction-daily-log', array_column(ProductMenu::rows('tools'), 'url'));
+        $this->assertContains('/construction-management-software', array_column(ProductMenu::rows('products'), 'url'));
+        $this->assertNotContains('/construction-management-software', array_column(ProductMenu::rows('tools'), 'url'));
         foreach (['en', 'bn'] as $lang) {
-            preg_match('~<main.*</main>~s', (string) $this->get("/construction-daily-log?lang=$lang")->getContent(), $page);
+            preg_match('~<main.*</main>~s', (string) $this->get("/construction-management-software?lang=$lang")->getContent(), $page);
             $words = strip_tags((string) preg_replace('~<(script|style)\b.*?</\1>~s', '', $page[0]));
             preg_match_all('/.{0,60}(?:\bAI\b|\bvoice|ভয়েস).{0,60}/ui', $words, $promises);
             $this->assertSame([], $promises[0]);
         }
+    }
+
+    public function test_the_old_address_of_the_product_page_leads_to_the_new_one(): void
+    {
+        $this->get('/construction-daily-log')->assertStatus(301)->assertRedirect('/construction-management-software');
+        $this->get('/construction-daily-log?lang=en&plan=3')->assertRedirect('/construction-management-software?lang=en&plan=3');
+        // An address that an administrator chose stays.
+        Product::where('license_product_code', self::TOOL)->update(['slug' => 'my-own-address']);
+        (require database_path('migrations/2027_01_01_100000_construction_management_address.php'))->up();
+        $this->assertSame('my-own-address', Product::where('license_product_code', self::TOOL)->sole()->slug);
     }
 
     public function test_migration_fills_an_empty_shell_and_never_overwrites(): void
@@ -202,7 +212,7 @@ class SiteLogToolTest extends TestCase
         $this->assertNotContains('Party ledgers, cheques and payment approval', $line('starter'));
         $this->assertContains('BOQ, measurement book, running bills and variations', $line('business'));
         $product->forceFill(['is_active' => true])->save();
-        $this->get('/construction-daily-log')->assertOk()->assertDontSee('AI logs');
+        $this->get('/construction-management-software')->assertOk()->assertDontSee('AI logs');
 
         // A second run changes nothing, and what an administrator took out or wrote stays.
         $plan = Plan::where('product_id', $product->id)->where('license_plan', 'pro')->where('license_months', 1)->sole();
