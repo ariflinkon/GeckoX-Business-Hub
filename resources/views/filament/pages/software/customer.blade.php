@@ -4,7 +4,7 @@
     @php
         $page = \App\Filament\Resources\Software\Pages\ProjectPage::class;
         $labels = ['ai_logs' => 'AI logs', 'voice_minutes' => 'Voice minutes', 'storage_mb' => 'Storage, MB', 'users' => 'People', 'projects' => 'Open projects', 'mobile_devices' => 'Phones', 'desktop_devices' => 'Computers',
-            'units' => 'Units', 'birds' => 'Birds in running batches', 'cattle' => 'Cattle and goats', 'farms' => 'Farms', 'vehicles' => 'Vehicles that are not sold', 'drivers' => 'Drivers and helpers', 'items' => 'Tagged pieces in stock', 'staff' => isset($one['usage']['items']) ? 'Staff' : 'Caretakers and managers', 'branches' => 'Branches', 'devices' => 'Devices', 'messages' => 'Messages through GeckoX this month', 'assist' => 'Assistant readings this month'];
+            'units' => 'Units', 'birds' => 'Birds in running batches', 'cattle' => 'Cattle and goats', 'farms' => 'Farms', 'vehicles' => 'Vehicles that are not sold', 'drivers' => 'Drivers and helpers', 'orders' => 'New orders this month', 'items' => 'Tagged pieces in stock', 'staff' => isset($one['usage']['items']) || isset($one['usage']['orders']) ? 'Staff' : 'Caretakers and managers', 'branches' => 'Branches', 'devices' => 'Devices', 'messages' => 'Messages through GeckoX this month', 'assist' => 'Assistant readings this month'];
         $day = fn (?string $time) => $time === null ? 'none' : \Illuminate\Support\Carbon::parse($time)->timezone('Asia/Dhaka')->format('d M Y, H:i');
     @endphp
     <dl style="display:grid;grid-template-columns:minmax(9rem,auto) 1fr;gap:.45rem 1.25rem;font-size:.9rem">
