@@ -52,6 +52,16 @@ class AcademyToolTest extends TestCase
         $this->assertSame([108, 4], [Plan::where('product_id', $this->product()->id)->where('is_trial', false)->count(), Plan::where('product_id', $this->product()->id)->where('is_trial', true)->count()]);
     }
 
+    public function test_every_picture_exists(): void
+    {
+        $product = $this->product();
+        preg_match_all('#/images/tools/[\w/-]+\.(?:jpg|svg)#', stripslashes(json_encode([$product->landing, $product->cover, $product->logo, Page::whereIn('slug', array_keys(self::PAGES))->pluck('blocks')])), $pictures);
+        $this->assertGreaterThan(5, count($pictures[0]));
+        foreach ($pictures[0] as $picture) {
+            $this->assertFileExists(public_path($picture));
+        }
+    }
+
     public function test_the_product_page_shows_one_kind_and_size_at_a_time(): void
     {
         $product = $this->open();
