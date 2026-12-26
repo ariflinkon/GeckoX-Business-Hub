@@ -256,6 +256,8 @@ return [
     'geckox-gadget' => [
         'url' => env('GADGET_URL', 'https://geckox.net/gadget'),
         'secret' => env('GADGET_TOOL_SECRET'),
+        // An Android app, whose versions are kept under Releases.
+        'apps' => true,
         'push' => true,
         'visitor_locale' => true,
         'paid_ends_trial' => true,
