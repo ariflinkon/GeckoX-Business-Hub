@@ -99,7 +99,7 @@ class ProductBlocks extends PageBlocks
 
     public static function sitelogSample(): Block
     {
-        return Block::make('sitelog_sample')->label('Site Log: example report')->icon('heroicon-o-document-text')->schema([
+        return Block::make('sitelog_sample')->label('Construction Management: example report')->icon('heroicon-o-document-text')->schema([
             Placeholder::make('note')->hiddenLabel()->content('A made-up report, always marked as an example.'),
         ]);
     }

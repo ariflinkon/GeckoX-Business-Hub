@@ -9,7 +9,7 @@ class ProductNicheDefaults
 {
     /** slug => [English, Bangla, heroicon, products filed here by address] */
     public const NICHES = [
-        'engineering' => ['Engineering & construction', 'ইঞ্জিনিয়ারিং ও কনস্ট্রাকশন', 'building-office-2', ['construction-daily-log', 'construction-estimate']],
+        'engineering' => ['Engineering & construction', 'ইঞ্জিনিয়ারিং ও কনস্ট্রাকশন', 'building-office-2', ['construction-daily-log', 'construction-management-software', 'construction-estimate']],
         'tenders' => ['Tenders & procurement', 'টেন্ডার ও ক্রয়', 'clipboard-document-list', ['tenders']],
         'shops' => ['Shops & super shops', 'দোকান ও সুপার শপ', 'building-storefront', ['grocery-super-shop-pro', 'grocery-shop-software']],
         'jewellery' => ['Jewellery & gold', 'জুয়েলারি ও স্বর্ণ', 'sparkles', ['jewellery-shop-software']],

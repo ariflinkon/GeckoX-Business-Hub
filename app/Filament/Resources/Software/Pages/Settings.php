@@ -24,7 +24,7 @@ use Illuminate\Support\Carbon;
 
 /**
  * How the project is connected, the same for every project, and below it the tool's own settings when it keeps them here
- * (Site Log: AI providers, budgets and the notice to users). Those are stored in the tool. Keys stay in its .env file.
+ * (Construction Management: AI providers, budgets and the notice to users). Those are stored in the tool. Keys stay in its .env file.
  */
 class Settings extends ProjectPage
 {

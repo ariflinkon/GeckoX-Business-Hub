@@ -91,10 +91,10 @@ class NavigationTest extends TestCase
         // [category, niche, address] of every product link, in the order of the menu.
         $links = fn () => Menu::get('header')->firstWhere('url', '/products')->children->filter(fn ($c) => $c->section_count > 0)
             ->map(fn ($c) => [$c->tr('group', 'en'), $c->tr('niche', 'en'), $c->url])->values()->all();
-        Product::where('slug', 'construction-daily-log')->firstOrFail()->update(['is_active' => true]);
+        Product::where('slug', 'construction-management-software')->firstOrFail()->update(['is_active' => true]);
         $cloud = array_values(array_filter($links(), fn ($l) => $l[0] === 'Cloud software'));
         $this->assertSame([
-            ['Cloud software', 'Engineering & construction', '/construction-daily-log'],
+            ['Cloud software', 'Engineering & construction', '/construction-management-software'],
             ['Cloud software', 'Tenders & procurement', '/tenders'],
             ['Cloud software', 'Shops & super shops', '/grocery-super-shop-pro'],
             ['Cloud software', 'Garments & manufacturing', '/jobwork-pro'],

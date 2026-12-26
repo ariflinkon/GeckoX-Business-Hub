@@ -188,7 +188,7 @@ hPanel → Advanced → Cron Jobs-এ প্রতি মিনিটে এক�
 13. Own WhatsApp server: same device API as SMS, see docs/whatsapp-gateway-api.md.
 14. Before launch: APP_DEBUG=false, one real purchase end to end (payment, license e-mail, portal, refund record), a quotation and a support request round trip, Conversion log shows "sent", sitemap submitted to Search Console and Bing, backups on.
 
-## GeckoX Site Log (online tool)
+## Construction Management (online tool)
 
 Order: License Panel 2.4.0 first, then this website, then the tool (`docs/GO_LIVE.md` in `Construction-Daily-Log`).
 
@@ -196,7 +196,7 @@ Order: License Panel 2.4.0 first, then this website, then the tool (`docs/GO_LIV
 2. Put `SITELOG_TOOL_SECRET` in `.env`, the same value as `GECKOX_TOOL_SECRET` in the tool, and run `php artisan config:cache`.
 3. Check the prices in Admin, Catalog, Products. Switch the product on only after the tool's live smoke test passed. While it is hidden, saving it in the admin marks it as retired in the License Panel; switching it on makes it active there again.
 
-After that, look at Admin, Products, GeckoX Site Log: customers, AI cost, health, app releases and settings of the tool.
+After that, look at Admin, Products, Construction Management: customers, AI cost, health, app releases and settings of the tool.
 
 To go back: switch the product off. The tables may stay.
 

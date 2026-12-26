@@ -19,12 +19,12 @@ return [
         'admin_page' => 'admin',
     ],
     'geckox-sitelog' => [
-        'url' => env('SITELOG_URL', 'https://geckox.net/sitelog'),
+        'url' => env('SITELOG_URL', 'https://geckox.net/construction-management'),
         'secret' => env('SITELOG_TOOL_SECRET'),
         // What it answers at site/admin/*, shown live in Admin → Products.
         'admin' => ['overview', 'customers', 'ai-log', 'settings', 'branding'],
         // Its own name and colours, chosen on its Branding page (App\Services\ToolFace). These count until the tool has answered once.
-        'face' => ['name' => 'সাইট লগ', 'name_en' => 'Site Log',
+        'face' => ['name' => 'কনস্ট্রাকশন ম্যানেজমেন্ট', 'name_en' => 'Construction Management',
             'colours' => ['main' => '#2A4E45', 'accent' => '#D8FF85', 'deep' => '#172B26', 'ground' => '#F4F7F1', 'ink' => '#0B0D0C']],
         'branding_page' => ['store_font' => false, 'mark_as_app' => true],
         // Has phone and desktop apps, and wants to hear at once when a customer's licence changes.
