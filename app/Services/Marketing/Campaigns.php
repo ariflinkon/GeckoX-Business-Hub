@@ -18,6 +18,7 @@ use App\Services\Mail\EmailHtml;
 use App\Services\Mail\EmailTemplateLibrary;
 use App\Services\Mail\EmailTemplates;
 use App\Services\SmsGateway;
+use App\Support\Wording;
 use Illuminate\Support\Str;
 use Throwable;
 
@@ -139,8 +140,9 @@ class Campaigns
     public function render(Broadcast|Automation $source, MarketingMessage $m): array
     {
         $locale = $m->contact->locale === 'bn' ? 'bn' : ($m->contact->locale ?: 'en');
-        $subject = $this->fill($source->tr('subject', $locale), $m);
-        $body = $this->fill($source->tr('body', $locale), $m);
+        $subscription = $this->aboutSubscription($m);
+        $subject = $this->fill(Wording::for($subscription, $source->tr('subject', $locale)), $m);
+        $body = $this->fill(Wording::for($subscription, $source->tr('body', $locale)), $m);
         $preheader = $source instanceof Broadcast ? $this->fill($source->tr('preheader', $locale), $m) : '';
         $unsubscribe = $m->unsubscribeUrl();
         $pixel = setting('marketing.track_opens', true) && $m->exists ? route('marketing.open', $m->token) : null;
@@ -159,7 +161,7 @@ class Campaigns
                 'coupon_box' => EmailTemplates::couponBox($coupon, $p, $locale),
                 'renew_plans' => $license ? RenewalOffer::block($license, $locale, $p) : '',
                 'unsubscribe_footer' => EmailTemplates::unsubscribeFooter($unsubscribe, $pixel, $p, $locale),
-            ], ['subject' => $subject !== '' ? $subject : null, 'preheader' => $preheader !== '' ? $preheader : null]);
+            ], ['subject' => $subject !== '' ? $subject : null, 'preheader' => $preheader !== '' ? $preheader : null, 'subscription' => $subscription]);
             [$subject, $html] = [$out['subject'], $out['html']];
         } else {
             $subject = EmailTemplates::fillText($subject, $extra + ['coupon' => strtoupper($coupon)]);
@@ -192,6 +194,18 @@ class Campaigns
         return $type === 'license' && $id ? License::with(['user', 'order', 'product.category'])->find((int) $id) : null;
     }
 
+    /** The message is about a subscription the customer has or bought, so it must not say "license". */
+    protected function aboutSubscription(MarketingMessage $m): bool
+    {
+        [$type, $id] = array_pad(explode('-', (string) $m->ref, 3), 2, null);
+
+        return match ($type) {
+            'license' => (bool) $this->refLicense($m)?->soldAsSubscription(),
+            'order' => (bool) Order::with('plan.product.category')->find((int) $id)?->plan?->product?->isSubscription(),
+            default => false,
+        };
+    }
+
     /**
      * Placeholders that come from what the message is about (its "ref"): a license (expiry reminders, trials),
      * an order (after purchase), an enquiry or a quotation.
@@ -204,7 +218,7 @@ class Campaigns
 
         return match ($type) {
             'license' => ($l = $this->refLicense($m)) ? [
-                'product' => (string) ($l->product_name ?: $l->product_code), 'license' => (string) $l->license_id,
+                'product' => (string) ($l->product_name ?: $l->product_code), 'license' => $l->label(),
                 'date' => $date($l->expires_at), 'days' => (string) max(0, (int) $l->daysLeft()),
                 'category' => (string) $l->product?->category?->tr('name', $locale),
                 'link' => RenewalOffer::link($l),
@@ -275,7 +289,7 @@ class Campaigns
         if ($text === '') {
             return '';
         }
-        $text = $this->fill($text, $m);
+        $text = $this->fill(Wording::for($this->aboutSubscription($m), $text), $m);
         $vars = $m->exists || $m->ref ? $this->refVars($m, $locale) : [];
 
         return html_entity_decode(EmailTemplates::fillText($text, EmailTemplates::globals($vars + [

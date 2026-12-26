@@ -4,6 +4,7 @@ namespace App\Services\Mail;
 
 use App\Models\EmailTemplate;
 use App\Services\ToolFace;
+use App\Support\Wording;
 use Illuminate\Support\Str;
 
 /**
@@ -19,7 +20,7 @@ class EmailTemplates
     /**
      * @param  array<string, string|null>  $vars  text placeholders (escaped)
      * @param  array<string, string>|callable(array): array<string, string>  $blocks  HTML placeholders; a callable gets the palette
-     * @param  array{subject?: ?string, preheader?: ?string, theme?: ?string, footer?: ?string}  $defaults  used when the admin has no template
+     * @param  array{subject?: ?string, preheader?: ?string, theme?: ?string, footer?: ?string, subscription?: bool}  $defaults  used when the admin has no template; subscription: the e-mail is about one, so it does not say "license"
      * @return array{subject: string, html: string, text: string, theme: string}
      */
     public static function render(string $key, string $locale, array $vars = [], array|callable $blocks = [], array $defaults = []): array
@@ -50,6 +51,10 @@ class EmailTemplates
             $doc = EmailTemplateLibrary::document($key, $locale, $theme, $layout);
         } elseif (! EmailHtml::isDocument($doc)) {
             $doc = EmailDesign::wrap($doc, $theme, $layout, $locale, '{preheader}', EmailTemplateLibrary::hasFooter($key, $row['category'] ?? null) ? '{unsubscribe_footer}' : null);
+        }
+
+        if ($defaults['subscription'] ?? false) {
+            [$subject, $preheader, $doc] = array_map(Wording::subscription(...), [$subject, $preheader, $doc]);
         }
 
         $text = self::globals($vars, $locale);

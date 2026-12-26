@@ -61,8 +61,8 @@ class TextTemplateLibrary
                     'bn' => '{site_name}-এ স্বাগতম, {name}! অ্যাকাউন্ট: {link}',
                 ],
                 'whatsapp' => [
-                    'en' => "Welcome to {site_name}, {name}! 👋\nYour account is ready: licenses, downloads and support in one place.\n{link}",
-                    'bn' => "{site_name}-এ স্বাগতম, {name}! 👋\nআপনার অ্যাকাউন্ট তৈরি: লাইসেন্স, ডাউনলোড আর সাপোর্ট এক জায়গায়।\n{link}",
+                    'en' => "Welcome to {site_name}, {name}! 👋\nYour account is ready: software, downloads and support in one place.\n{link}",
+                    'bn' => "{site_name}-এ স্বাগতম, {name}! 👋\nআপনার অ্যাকাউন্ট তৈরি: সফটওয়্যার, ডাউনলোড আর সাপোর্ট এক জায়গায়।\n{link}",
                 ],
             ],
             'license_expiring' => [

@@ -30,7 +30,7 @@ class SupportController extends Controller
     public function create(Request $request)
     {
         return view('portal.support.create', [
-            'licenses' => License::where('user_id', $request->user()->id)->orderBy('product_name')->get(['license_id', 'product_name', 'product_code']),
+            'licenses' => License::where('user_id', $request->user()->id)->with('product.category')->orderBy('product_name')->get(),
             'selected' => $request->query('license'),
         ]);
     }

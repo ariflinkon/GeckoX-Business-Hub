@@ -46,6 +46,6 @@ class CartRecoveryMail extends TemplatedMail
                 'coupon_box' => $coupon !== '' ? EmailTemplates::couponBox($coupon, $p, $locale).EmailDesign::small($bn ? 'লিংক খুললেই কোডটি বসে যাবে।' : 'The code is applied when you open the link.', $p) : '',
                 'unsubscribe_footer' => ($bn ? 'এই অর্ডার নিয়ে আর রিমাইন্ডার চান না? ' : 'No more reminders about this order? ').$stop,
             ];
-        }, ['subject' => $subject !== '' ? $subject : null]));
+        }, ['subject' => $subject !== '' ? $subject : null, 'subscription' => $cart->plan->product->isSubscription()]));
     }
 }

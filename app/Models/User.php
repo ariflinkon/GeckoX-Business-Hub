@@ -42,6 +42,18 @@ class User extends Authenticatable implements FilamentUser
         return $this->hasMany(License::class)->latest('issued_at');
     }
 
+    /**
+     * The lists this customer has in the portal menu. Only a customer who owns a license sees "Licenses".
+     *
+     * @return list<'subscriptions'|'licenses'>
+     */
+    public function portalLists(): array
+    {
+        [$subscriptions, $licenses] = $this->licenses()->with('product.category')->get()->partition(fn (License $l) => $l->soldAsSubscription());
+
+        return $licenses->isEmpty() ? ['subscriptions'] : ($subscriptions->isEmpty() ? ['licenses'] : ['subscriptions', 'licenses']);
+    }
+
     public function orders()
     {
         return $this->hasMany(Order::class)->latest();
@@ -54,7 +66,7 @@ class User extends Authenticatable implements FilamentUser
     }
 
     /** Portal pages an order e-mail may sign the customer straight into. */
-    public const MAGIC_TARGETS = ['account.dashboard', 'portal.orders', 'portal.licenses'];
+    public const MAGIC_TARGETS = ['account.dashboard', 'portal.orders', 'portal.licenses', 'portal.subscriptions'];
 
     /** Ties a sign-in link to the current password, so changing it voids every link already sent. */
     public function magicHash(): string

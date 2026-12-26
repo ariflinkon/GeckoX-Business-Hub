@@ -106,6 +106,6 @@
     @endforeach
     <p class="mt-7 text-center text-xs text-muted">
         {{ match ($currency) { 'USD' => __('site.plans.usd_note'), 'INR' => __('site.plans.inr_note'), default => __('site.checkout.currency_note', ['currency' => 'BDT (৳)']) } }}
-        @if($tool){{ \App\Services\OnlineTools::text($product->license_product_code, 'once') }}@elseif($product->sellsLicense()){{ __('site.checkout.license') }}@endif
+        @if($tool){{ \App\Services\OnlineTools::text($product->license_product_code, 'once') }}@elseif($product->sellsLicense()){{ __($product->isSubscription() ? 'site.checkout.subscription' : 'site.checkout.license') }}@endif
     </p>
 </div>

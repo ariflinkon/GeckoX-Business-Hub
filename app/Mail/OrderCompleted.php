@@ -5,7 +5,9 @@ namespace App\Mail;
 use App\Models\Order;
 use App\Services\Mail\EmailDesign;
 use App\Services\Mail\EmailTemplates;
+use App\Services\OnlineTools;
 use App\Services\ToolFace;
+use App\Support\Wording;
 
 /**
  * The purchase confirmation, sent the moment an order is paid: order summary, license key (or download), a one-click
@@ -26,10 +28,11 @@ class OrderCompleted extends TemplatedMail
         try {
             $product = $order->product ?? $order->plan?->product;
             $licensed = $product ? $product->sellsLicense() : (bool) $order->plan?->requires_license;
-            $portal = $order->user?->magicLoginUrl($order->license_key ? 'portal.licenses' : 'portal.orders');
+            $subscription = (bool) $product?->isSubscription();
+            $portal = $order->user?->magicLoginUrl($order->license_key ? ($subscription ? 'portal.subscriptions' : 'portal.licenses') : 'portal.orders');
             $download = $order->downloadUrl();
             $note = $product ? $product->tr('download_note') : null;
-            $tr = fn (string $key, array $r = []) => __($key, $r, $locale);
+            $tr = fn (string $key, array $r = []) => Wording::for($subscription, __($key, $r, $locale));
 
             $vars = [
                 'full_name' => $order->customer_name,
@@ -44,11 +47,15 @@ class OrderCompleted extends TemplatedMail
                 'invoice_url' => $order->invoiceUrl(),
             ];
 
-            $blocks = function (array $p) use ($order, $licensed, $download, $note, $tr, $portal) {
+            $blocks = function (array $p) use ($order, $product, $licensed, $subscription, $download, $note, $tr, $portal) {
                 $license = '';
-                if ($licensed && ! $order->isService()) {
+                if ($order->license_ref && OnlineTools::is($product?->license_product_code)) {
+                    // An online tool opens with the website account: there is no key to type in.
+                    $code = $product->license_product_code;
+                    $license = EmailDesign::p(e(OnlineTools::text($code, 'in_browser')), $p).EmailDesign::button(e(OnlineTools::text($code, 'open_tool')).' →', e(OnlineTools::openUrl($code)), $p);
+                } elseif ($licensed && ! $order->isService()) {
                     $license = $order->license_key
-                        ? EmailDesign::label(e($tr('site.order.license_key')), $p).EmailDesign::code(e($order->license_key), $p)
+                        ? EmailDesign::label(e($tr($subscription ? 'portal.activation_key' : 'site.order.license_key')), $p).EmailDesign::code(e($order->license_key), $p)
                         : EmailDesign::box(e($tr('site.order.license_pending')), $p);
                 }
                 $downloadBox = $download
@@ -68,7 +75,7 @@ class OrderCompleted extends TemplatedMail
                 ];
             };
 
-            return EmailDesign::as(app(ToolFace::class)->of($product?->license_product_code), fn (): array => EmailTemplates::render('order_completed', $locale, $vars, $blocks));
+            return EmailDesign::as(app(ToolFace::class)->of($product?->license_product_code), fn (): array => EmailTemplates::render('order_completed', $locale, $vars, $blocks, ['subscription' => $subscription]));
         } finally {
             app()->setLocale($previous);
         }

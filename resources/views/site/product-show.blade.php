@@ -42,8 +42,8 @@
                     @php($facts = array_filter([
                         __('site.product_facts.category') => $product->category?->tr('name'),
                         __('site.product_facts.runs') => $product->hosting ? __('site.hosting.'.$product->hosting) : null,
-                        __('site.product_facts.licence') => $product->license_kind && ! $tool ? __('site.product_facts.kind_'.$product->license_kind) : null,
-                        __('site.product_facts.delivery') => $tool ? \App\Services\OnlineTools::text($tool, 'in_browser') : __('site.product_facts.delivery_text'),
+                        ($product->isSubscription() ? __('portal.type') : __('site.product_facts.licence')) => $product->license_kind && ! $tool ? __('site.product_facts.kind_'.$product->license_kind) : null,
+                        __('site.product_facts.delivery') => $tool ? \App\Services\OnlineTools::text($tool, 'in_browser') : __($product->isSubscription() ? 'site.checkout.subscription' : 'site.product_facts.delivery_text'),
                         __('site.product_facts.payment') => __('site.product_facts.payment_text'),
                         __('site.product_facts.support') => __('site.product_facts.support_text'),
                     ]))

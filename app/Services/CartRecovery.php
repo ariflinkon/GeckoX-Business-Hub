@@ -7,6 +7,7 @@ use App\Models\CheckoutCart;
 use App\Models\MessageTemplate;
 use App\Models\Order;
 use App\Models\Plan;
+use App\Support\Wording;
 use Carbon\CarbonInterface;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
@@ -156,7 +157,7 @@ class CartRecovery
         if ($text === '') {
             $text = MessageTemplate::textFor($channel, $step[$channel.'_template'] ?? self::defaultTemplate((int) $cart->step), $locale);
         }
-        $text = strtr($text, $vars + ['{site_name}' => t(setting('general.site_name'), $locale) ?: (string) config('app.name')]);
+        $text = strtr(Wording::for($cart->plan->product->isSubscription(), $text), $vars + ['{site_name}' => t(setting('general.site_name'), $locale) ?: (string) config('app.name')]);
 
         return trim((string) preg_replace('/\{[a-z][a-z0-9_]{1,40}\}/', '', $text));
     }

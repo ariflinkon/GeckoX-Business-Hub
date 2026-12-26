@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\OnlineTools;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -64,6 +65,25 @@ class License extends Model
     public function isSubscription(): bool
     {
         return $this->type === 'subscription';
+    }
+
+    /** The customer bought a subscription, not a license: also true for its free trial (the product decides). */
+    public function soldAsSubscription(): bool
+    {
+        return $this->product?->isSubscription()
+            ?? ($this->isSubscription() || in_array($this->category, ['cloud', 'self_hosted'], true) || OnlineTools::is($this->product_code));
+    }
+
+    /** What names it in a sentence: the license ID, or for a subscription its package. */
+    public function label(): string
+    {
+        return (string) ($this->soldAsSubscription() ? ($this->plan_name ?: $this->product_name ?: $this->product_code) : $this->license_id);
+    }
+
+    /** Its page in the customer portal. */
+    public function portalUrl(): string
+    {
+        return route($this->soldAsSubscription() ? 'portal.subscription' : 'portal.license', $this->license_id);
     }
 
     /** Fixed-period licenses and subscriptions can be renewed from the portal. */
@@ -152,7 +172,7 @@ class License extends Model
     {
         $user = $this->user;
         if (! $user || $user->isStaff()) {
-            return route('portal.license', $this->license_id).'#renew';
+            return $this->portalUrl().'#renew';
         }
 
         return URL::temporarySignedRoute('renew.quick', now()->addDays($days), ['license' => $this->license_id, 'h' => $user->magicHash()]);

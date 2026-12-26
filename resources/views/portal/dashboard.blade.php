@@ -20,21 +20,24 @@
             @foreach($attention as $l)
                 <li class="flex flex-wrap items-center justify-between gap-3 py-3">
                     <div><p class="font-semibold">{{ $l->product_name ?: $l->product_code }}</p><div class="mt-1.5 flex flex-wrap items-center gap-3 text-sm">@include('portal._badge', ['license' => $l])<span class="flex gap-2 text-amber-900/80 [&>span]:inline">@include('portal._expiry', ['license' => $l])</span></div></div>
-                    <a href="{{ route('portal.license', $l->license_id) }}#renew" class="btn btn-primary btn-sm">{{ __('portal.renew_now') }}</a>
+                    <a href="{{ $l->portalUrl() }}#renew" class="btn btn-primary btn-sm">{{ __('portal.renew_now') }}</a>
                 </li>
             @endforeach
         </ul>
     </section>
 @endif
 
+@foreach($user->portalLists() as $list)
+@php($own = $licenses->filter(fn ($l) => $l->soldAsSubscription() === ($list === 'subscriptions')))
 <section class="mt-8">
-    <div class="mb-3 flex items-center justify-between"><h2 class="font-display text-xl font-semibold">{{ __('portal.your_licenses') }}</h2>@if($licenses->count() > 6)<a href="{{ route('portal.licenses') }}" class="text-sm font-semibold text-primary">{{ __('portal.see_all') }} →</a>@endif</div>
-    @if($licenses->isEmpty())
+    <div class="mb-3 flex items-center justify-between"><h2 class="font-display text-xl font-semibold">{{ __('portal.your_'.$list) }}</h2>@if($own->count() > 6)<a href="{{ route('portal.'.$list) }}" class="text-sm font-semibold text-primary">{{ __('portal.see_all') }} →</a>@endif</div>
+    @if($own->isEmpty())
         @include('portal._empty')
     @else
-        @include('portal._license-table', ['licenses' => $licenses->take(6)])
+        @include('portal._license-table', ['licenses' => $own->take(6)])
     @endif
 </section>
+@endforeach
 
 @if($orders->isNotEmpty())
 <section class="mt-8">

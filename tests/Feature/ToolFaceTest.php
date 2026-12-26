@@ -263,7 +263,7 @@ class ToolFaceTest extends TestCase
         $license('LIC-1', self::TOOL);
         $license('LIC-2', 'geckox-jewel');
         config(['tools.geckox-jewel.face' => null]);
-        $this->actingAs($user)->get(route('portal.licenses').'?lang=en')->assertOk()->assertSee('Safar')->assertSee('brand/tab.png')->assertDontSee('GeckoX '.self::TOOL)->assertSee('GeckoX geckox-jewel');
+        $this->actingAs($user)->get(route('portal.subscriptions').'?lang=en')->assertOk()->assertSee('Safar')->assertSee('brand/tab.png')->assertDontSee('GeckoX '.self::TOOL)->assertSee('GeckoX geckox-jewel');
         $this->get(route('portal.license', 'LIC-1').'?lang=en')->assertOk()->assertSee('brand/light.svg');
         $this->get(route('portal.license', 'LIC-2').'?lang=en')->assertOk()->assertDontSee('brand/light.svg');
     }

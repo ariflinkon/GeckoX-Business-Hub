@@ -1,6 +1,8 @@
 @extends('layouts.site', ['title' => __('site.order.title', ['number' => $order->number]), 'noindex' => true])
 @section('content')
 @php
+    $product = $order->plan?->product;
+    $subscription = (bool) $product?->isSubscription();
     $paid = $order->isPaid();
     $state = $paid ? 'paid' : ($order->payment_method === 'manual' && $order->payment_status === 'pending' ? 'manual_pending' : $order->payment_status);
     $dot = $paid ? 'bg-primary' : (in_array($state, ['failed', 'cancelled']) ? 'bg-red-600' : 'bg-accent ring-1 ring-ink/25');
@@ -26,7 +28,7 @@
                             @include('site.partials.tool-video', ['tool' => $toolCode])
                         @endif
                     @elseif($order->license_key)
-                        <p class="text-sm font-semibold">{{ __('site.order.license_key') }}</p>
+                        <p class="text-sm font-semibold">{{ __($subscription ? 'portal.activation_key' : 'site.order.license_key') }}</p>
                         <div class="mt-2 flex items-center gap-3 rounded-[10px] bg-surface p-4 md:p-5">
                             <code class="flex-1 break-all font-mono text-lg">{{ $order->license_key }}</code>
                             <button type="button" class="btn btn-dark btn-sm" data-copy="{{ $order->license_key }}" data-copied="{{ __('site.order.copied') }}">{{ __('site.order.copy') }}</button>
@@ -37,7 +39,7 @@
                     @elseif($order->license_ref && $order->is_renewal)
                         <p class="rounded-[10px] bg-surface p-4">{{ $order->notes ?: __('site.order.paid') }}</p>
                     @elseif($order->plan?->requires_license)
-                        <p class="rounded-[10px] bg-surface p-4">{{ __('site.order.license_pending') }}</p>
+                        <p class="rounded-[10px] bg-surface p-4">{{ \App\Support\Wording::for($subscription, __('site.order.license_pending')) }}</p>
                     @endif
                 @elseif($state === 'manual_pending')
                     <p class="text-muted">{{ __('site.order.manual_pending') }}</p>
@@ -66,7 +68,7 @@
                     <div><dt class="text-muted text-sm">{{ __('site.order.status') }}</dt><dd class="font-semibold">{{ __('site.order.statuses.'.$order->payment_status) }}</dd></div>
                 </dl>
                 <div class="mt-8 flex flex-wrap gap-3">
-                    @auth<a href="{{ route('account.dashboard') }}" class="btn btn-dark">{{ __('site.order.manage') }}</a>@endauth
+                    @auth<a href="{{ route('account.dashboard') }}" class="btn btn-dark">{{ $product?->sellsLicense() ? \App\Support\Wording::for($subscription, __('site.order.manage')) : __('portal.nav.my_account') }}</a>@endauth
                     @if($order->plan?->product?->docs_url)<a href="{{ $order->plan->product->docs_url }}" class="btn btn-ghost" target="_blank" rel="noopener">{{ __('site.common.docs') }} ↗</a>@endif
                     @if($paid)<a href="{{ $order->invoiceUrl() }}" class="btn btn-ghost" target="_blank">{{ __('site.order.invoice') }}</a>@endif
                     <a href="{{ url('/contact') }}" class="btn btn-ghost">{{ __('site.common.contact_us') }}</a>

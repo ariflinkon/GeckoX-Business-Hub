@@ -19,6 +19,7 @@
     $phone = setting('general.phone');
     $couponOpen = $coupon || $couponError || $errors->has('coupon') || old('coupon');
     $step = 0;
+    $subscription = $product->isSubscription();
 @endphp
 @if(empty($methods))
     <div class="gx-co-card mt-8 max-w-xl"><p class="text-lg text-ink">{{ __('site.checkout.unavailable') }}</p><a href="{{ url('/contact') }}" class="btn btn-dark mt-6">{{ __('site.common.contact_us') }}</a></div>
@@ -39,15 +40,15 @@
         @if($renewLicense)
             <div class="gx-co-note">
                 <x-site.icon name="arrow-path" class="h-5 w-5 shrink-0 text-primary" />
-                <span><strong class="font-semibold">{{ __('site.checkout.renewing', ['id' => $renewLicense->license_id]) }}</strong>
+                <span><strong class="font-semibold">{{ \App\Support\Wording::for($subscription, __('site.checkout.renewing', ['id' => $renewLicense->label()])) }}</strong>
                 @if($renewLicense->expires_at)<span class="block text-muted">{{ __('site.checkout.renew_expires', ['date' => $renewLicense->expires_at->format('d M Y')]) }}</span>@endif</span>
             </div>
         @endif
         @if($autoRenew)
             {{-- Same package bought again: added onto the license they already have, unless they want a separate one. --}}
             <div class="rounded-[10px] bg-surface px-5 py-4 text-sm">
-                <p>{{ __($autoRenew->expires_at ? 'site.checkout.extends' : 'site.checkout.extends_no_date', ['id' => $autoRenew->license_id, 'date' => $autoRenew->expires_at?->format('d M Y'), 'months' => trans_choice('portal.months', (int) $plan->termMonths(), ['n' => bn_digits((string) $plan->termMonths())])]) }}</p>
-                <a href="{{ request()->fullUrlWithQuery(['new_license' => 1]) }}" class="mt-2 inline-block text-xs font-semibold text-primary underline-offset-4 hover:underline">{{ __('site.checkout.new_license') }}</a>
+                <p>{{ \App\Support\Wording::for($subscription, __($autoRenew->expires_at ? 'site.checkout.extends' : 'site.checkout.extends_no_date', ['id' => $autoRenew->label(), 'date' => $autoRenew->expires_at?->format('d M Y'), 'months' => trans_choice('portal.months', (int) $plan->termMonths(), ['n' => bn_digits((string) $plan->termMonths())])])) }}</p>
+                <a href="{{ request()->fullUrlWithQuery(['new_license' => 1]) }}" class="mt-2 inline-block text-xs font-semibold text-primary underline-offset-4 hover:underline">{{ \App\Support\Wording::for($subscription, __('site.checkout.new_license')) }}</a>
             </div>
         @elseif(request()->boolean('new_license'))
             <input type="hidden" name="new_license" value="1">
@@ -56,7 +57,7 @@
             <div class="rounded-[10px] bg-surface px-5 py-4 text-sm"><p>{{ \App\Services\ToolPrices::message($toolChange) }}</p></div>
         @endif
         @if($upgradeLicense)
-            <div class="rounded-[10px] bg-surface px-5 py-4 text-sm"><strong>{{ __('site.checkout.upgrading', ['id' => $upgradeLicense->license_id]) }}</strong></div>
+            <div class="rounded-[10px] bg-surface px-5 py-4 text-sm"><strong>{{ \App\Support\Wording::for($subscription, __('site.checkout.upgrading', ['id' => $upgradeLicense->label()])) }}</strong></div>
         @endif
 
         @if($change)
@@ -85,7 +86,7 @@
                 </div>
             @else
                 @php $mode = old('account_mode', request('account') === 'login' ? 'login' : 'register'); @endphp
-                <p class="mt-1.5 text-sm text-muted">{{ __('site.checkout.account_why') }}</p>
+                <p class="mt-1.5 text-sm text-muted">{{ \App\Support\Wording::for($subscription, __('site.checkout.account_why')) }}</p>
                 @include('partials.social-buttons', ['return' => '/'.ltrim(request()->getRequestUri(), '/'), 'class' => 'mt-5'])
                 <div class="gx-co-seg mt-5" role="radiogroup">
                     <label><input type="radio" name="account_mode" value="register" class="sr-only" data-account-mode @checked($mode === 'register')>{{ __('site.checkout.tab_new') }}</label>
@@ -158,7 +159,7 @@
 
         {{-- Why it is safe to buy here --}}
         <div class="grid gap-3 sm:grid-cols-3">
-            <div class="gx-co-trust"><x-site.icon name="bolt" class="h-5 w-5 text-primary" /><span><strong>{{ __('promo.checkout.instant') }}</strong>{{ $product->sellsLicense() ? __('promo.checkout.instant_text') : __('promo.checkout.instant_service') }}</span></div>
+            <div class="gx-co-trust"><x-site.icon name="bolt" class="h-5 w-5 text-primary" /><span><strong>{{ __('promo.checkout.instant') }}</strong>{{ $product->sellsLicense() ? __($subscription ? 'site.checkout.subscription' : 'promo.checkout.instant_text') : __('promo.checkout.instant_service') }}</span></div>
             <div class="gx-co-trust"><x-site.icon name="shield-check" class="h-5 w-5 text-primary" /><span><strong>{{ __('promo.checkout.licensed') }}</strong>{{ __('site.checkout.trust_encrypted') }} · {{ __('site.checkout.trust_receipt') }}</span></div>
             <div class="gx-co-trust"><x-site.icon name="lifebuoy" class="h-5 w-5 text-primary" /><span><strong>{{ __('promo.checkout.help') }}</strong>
                 @if($wa)<a href="https://wa.me/{{ preg_replace('/\D+/', '', (string) $wa) }}" target="_blank" rel="noopener" class="font-medium text-primary hover:underline">{{ __('promo.checkout.whatsapp') }} →</a>
@@ -249,7 +250,7 @@
             <x-site.icon name="lock-closed" class="h-[18px] w-[18px]" />
             {{ $total <= 0 ? __('site.checkout.place') : ($plan->deposit_percent && ! $change ? __('site.checkout.continue_pay') : __('site.checkout.pay', ['amount' => money($total)])) }}
         </button>
-        <p class="mt-4 text-center text-xs leading-relaxed text-muted">{{ __('site.checkout.secure') }} @if($product->sellsLicense()){{ __('site.checkout.license') }}@endif</p>
+        <p class="mt-4 text-center text-xs leading-relaxed text-muted">{{ __('site.checkout.secure') }} @if($product->sellsLicense()){{ __($subscription ? 'site.checkout.subscription' : 'site.checkout.license') }}@endif</p>
         <div class="mt-4 flex items-center justify-center gap-x-4 gap-y-1 text-xs font-medium text-ink/70">
             <span class="inline-flex items-center gap-1.5"><x-site.icon name="lock-closed" class="h-4 w-4 text-primary" />SSL</span>
             <span class="inline-flex items-center gap-1.5"><x-site.icon name="arrow-path" class="h-4 w-4 text-primary" />{{ __('promo.checkout.guarantee') }}</span>
