@@ -150,6 +150,9 @@ Route::middleware('site')->group(function () {
         Route::get('tools/{tool}/open', [ToolController::class, 'open'])->middleware('throttle:30,1')->name('tools.open');
         // Customer portal
         Route::get('account', [PortalController::class, 'dashboard'])->name('account.dashboard');
+        // Subscriptions and licenses are separate lists of the same records (License::soldAsSubscription()).
+        Route::get('account/subscriptions', [PortalController::class, 'subscriptions'])->name('portal.subscriptions');
+        Route::get('account/subscriptions/{license}', [PortalController::class, 'license'])->where('license', 'LIC-[A-Za-z0-9]+')->name('portal.subscription');
         Route::get('account/licenses', [PortalController::class, 'licenses'])->name('portal.licenses');
         Route::get('account/licenses/{license}', [PortalController::class, 'license'])->where('license', 'LIC-[A-Za-z0-9]+')->name('portal.license');
         Route::post('account/licenses/{license}/reset-key', [PortalController::class, 'resetKey'])->middleware('throttle:5,1')->name('portal.license.reset');

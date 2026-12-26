@@ -183,7 +183,8 @@ class ProductResource extends Resource
                         TextInput::make('license_product_code')->label('Product code on the license server')
                             ->helperText('Exactly as in the License Panel (e.g. PSEM, INVENTPRO, geckox-grocery). Products synced from the server fill this in.')
                             ->datalist(fn () => collect(cache('geckox.license_products', []))->pluck('code')->all()),
-                        Select::make('license_kind')->label('License kind')->options(['device' => 'Device license (Excel / desktop / Android)', 'subscription' => 'Subscription (cloud / self-hosted)'])->native(false),
+                        Select::make('license_kind')->label('License kind')->options(['device' => 'Device license (Excel / desktop / Android)', 'subscription' => 'Subscription (cloud / self-hosted)'])->native(false)
+                            ->helperText('Decides the word customers read: "License" for a device license, "Subscription" for a subscription. Set by the license server for synced products.'),
                         Select::make('source')->options(['local' => 'Made on the website', 'license' => 'Synced from the license server'])->default('local')->disabled()->dehydrated(false),
                     ]),
                     Placeholder::make('license_synced_at')->label('Last sync')

@@ -159,7 +159,7 @@ class CheckoutController extends Controller
         return match (true) {
             $found === null => null,
             $found['plan'] !== null => redirect()->route('checkout.show', $found['plan']),
-            default => redirect()->route('portal.license', $found['license']->license_id)
+            default => redirect()->to($found['license']->portalUrl())
                 ->with('status', __('portal.change_wait', ['plan' => $plan->tr('name'), 'date' => bn_digits($found['license']->expires_at->translatedFormat('d M Y'))])),
         };
     }

@@ -4,7 +4,9 @@
     $initials = collect(preg_split('/\s+/', trim((string) $user->name)))->filter()->take(2)->map(fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)))->implode('') ?: 'G';
     $nav = [
         ['account.dashboard', 'home', __('portal.nav.overview'), 'account.dashboard'],
-        ['portal.licenses', 'key', __('portal.nav.licenses'), 'portal.license*'],
+        ...array_map(fn ($list) => $list === 'licenses'
+            ? ['portal.licenses', 'key', __('portal.nav.licenses'), 'portal.license*']
+            : ['portal.subscriptions', 'arrow-path', __('portal.nav.subscriptions'), 'portal.subscription*'], $user->portalLists()),
         ['portal.orders', 'receipt-percent', __('portal.nav.orders'), 'portal.orders'],
         ['portal.support', 'lifebuoy', __('portal.nav.tickets'), 'portal.support*'],
         ['portal.profile', 'user-circle', __('portal.nav.profile'), 'portal.profile'],

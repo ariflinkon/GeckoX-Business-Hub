@@ -1,4 +1,4 @@
-@extends('layouts.portal', ['title' => $ticket->subject, 'lead' => $ticket->number.' · '.__('portal.support.categories.'.$ticket->category).($ticket->license_id ? ' · '.$ticket->license_id : '')])
+@extends('layouts.portal', ['title' => $ticket->subject, 'lead' => $ticket->number.' · '.__('portal.support.categories.'.$ticket->category).(($about = $ticket->license_id ? \App\Models\License::firstWhere('license_id', $ticket->license_id)?->label() ?? $ticket->license_id : null) ? ' · '.$about : '')])
 @section('content')
 <div class="max-w-3xl">
     <div class="mb-5 flex flex-wrap items-center justify-between gap-3">

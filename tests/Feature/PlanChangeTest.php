@@ -121,8 +121,8 @@ class PlanChangeTest extends TestCase
     {
         $license = $this->license(['plan_code' => 'both-s']);
         $small = $this->plan('mobile-s');
-        $this->actingAs($this->user)->get('/checkout/'.$small->id)->assertRedirect(route('portal.license', $license->license_id))->assertSessionHas('status');
-        $this->post('/checkout/'.$small->id, $this->order($small))->assertRedirect(route('portal.license', $license->license_id));
+        $this->actingAs($this->user)->get('/checkout/'.$small->id)->assertRedirect(route('portal.subscription', $license->license_id))->assertSessionHas('status');
+        $this->post('/checkout/'.$small->id, $this->order($small))->assertRedirect(route('portal.subscription', $license->license_id));
         $this->assertDatabaseCount('orders', 0);
 
         $license->update(['expires_at' => now()->subDay(), 'grace_until' => now()->addDays(6), 'status' => 'active']);

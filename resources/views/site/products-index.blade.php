@@ -38,5 +38,5 @@
             @endif
         </div>
     </section>
-    @include('blocks.faq', ['d' => ['heading' => ['en' => 'Licensing & billing', 'bn' => 'লাইসেন্স ও বিলিং'], 'group' => 'billing']])
+    @include('blocks.faq', ['d' => ['heading' => ['en' => 'Buying & billing', 'bn' => 'কেনা ও বিলিং'], 'group' => 'billing']])
 @endsection

@@ -30,7 +30,7 @@ class PortalController extends Controller
     {
         $user = $request->user();
         $this->sync->refreshIfStale($user);
-        $licenses = $user->licenses()->get();
+        $licenses = $user->licenses()->with('product.category')->get();
         $orders = $this->orders($request)->take(5)->get();
         $attention = $licenses->filter(fn (License $l) => in_array($l->state(), ['expiring', 'grace', 'expired'], true) && $l->renewable());
 
@@ -48,17 +48,33 @@ class PortalController extends Controller
         ]);
     }
 
+    public function subscriptions(Request $request)
+    {
+        return $this->list($request, true);
+    }
+
     public function licenses(Request $request)
+    {
+        return $this->list($request, false);
+    }
+
+    protected function list(Request $request, bool $subscriptions)
     {
         $user = $request->user();
         $this->sync->refreshIfStale($user);
-        $licenses = $user->licenses()->get();
+        [$licenses, $others] = $user->licenses()->with('product.category')->get()->partition(fn (License $l) => $l->soldAsSubscription() === $subscriptions);
+        if ($licenses->isEmpty() && $others->isNotEmpty()) {
+            // An older link or e-mail: everything this customer has is on the other list.
+            $request->session()->reflash();
+
+            return redirect()->route($subscriptions ? 'portal.licenses' : 'portal.subscriptions', $request->query());
+        }
         $filter = (string) $request->query('state', '');
         if ($filter !== '') {
             $licenses = $licenses->filter(fn (License $l) => $l->state() === $filter);
         }
 
-        return view('portal.licenses', compact('user', 'licenses', 'filter'));
+        return view('portal.licenses', compact('user', 'licenses', 'filter', 'subscriptions'));
     }
 
     public function license(Request $request, string $licenseId)
@@ -122,7 +138,7 @@ class PortalController extends Controller
             return redirect()->route('checkout.show', ['plan' => $plan->id, 'renew_license' => $license->license_id]);
         }
 
-        return redirect()->route('portal.license', $license->license_id);
+        return redirect()->to($license->portalUrl());
     }
 
     public function resetKey(Request $request, string $licenseId)

@@ -17,7 +17,7 @@
             <label class="label" for="s-lic">{{ __('portal.support.license') }}</label>
             <select id="s-lic" name="license_id" class="field">
                 <option value="">{{ __('portal.support.no_license') }}</option>
-                @foreach($licenses as $l)<option value="{{ $l->license_id }}" @selected(old('license_id', $selected) === $l->license_id)>{{ $l->product_name ?: $l->product_code }} · {{ $l->license_id }}</option>@endforeach
+                @foreach($licenses as $l)<option value="{{ $l->license_id }}" @selected(old('license_id', $selected) === $l->license_id)>{{ $l->product_name ?: $l->product_code }} · {{ $l->label() }}</option>@endforeach
             </select>
             @error('license_id')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
         </div>

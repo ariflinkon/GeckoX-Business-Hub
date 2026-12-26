@@ -192,7 +192,7 @@
                             <p class="truncate text-xs text-muted">{{ auth()->user()->email }}</p>
                         </div>
                         <div class="border-t border-line pt-1.5">
-                            @foreach([['account.dashboard', 'squares-2x2', 'site.nav.acc_home'], ['portal.licenses', 'key', 'site.nav.acc_licenses'], ['portal.orders', 'receipt-percent', 'site.nav.acc_orders'], ['portal.support', 'lifebuoy', 'site.nav.acc_support']] as [$r, $ic, $lb])
+                            @foreach([['account.dashboard', 'squares-2x2', 'site.nav.acc_home'], ...array_map(fn ($list) => $list === 'licenses' ? ['portal.licenses', 'key', 'site.nav.acc_licenses'] : ['portal.subscriptions', 'arrow-path', 'site.nav.acc_subscriptions'], auth()->user()->portalLists()), ['portal.orders', 'receipt-percent', 'site.nav.acc_orders'], ['portal.support', 'lifebuoy', 'site.nav.acc_support']] as [$r, $ic, $lb])
                                 @if(\Illuminate\Support\Facades\Route::has($r))
                                     <a href="{{ route($r) }}" class="flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium text-ink/85 transition hover:bg-surface hover:text-ink"><x-site.icon :name="$ic" class="h-[18px] w-[18px] text-muted" />{{ __($lb) }}</a>
                                 @endif

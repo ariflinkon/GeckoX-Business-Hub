@@ -122,6 +122,17 @@ class Product extends Model
         return $this->type === 'saas' && $this->delivery !== 'download';
     }
 
+    /**
+     * Sold as a subscription, so its customers never read "license" (App\Support\Wording). Chosen per product in
+     * Admin → Products → License server → License kind; without a choice its category decides.
+     */
+    public function isSubscription(): bool
+    {
+        return $this->type === 'saas' && ($this->license_kind !== null
+            ? $this->license_kind === 'subscription'
+            : OnlineTools::is($this->license_product_code) || in_array($this->category?->slug, ['cloud', 'tools'], true));
+    }
+
     public function startingPlan(): ?Plan
     {
         return $this->activePlans->sortBy('price_bdt')->first();

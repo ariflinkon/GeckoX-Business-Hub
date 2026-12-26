@@ -225,7 +225,7 @@ class OnlineToolsTest extends TestCase
         $this->actingAs($user)->get(route('orders.show', 'GX-TT1'))->assertOk()->assertSee('/tools/'.self::TOOL.'/start', false)->assertDontSee('GXT-GXTM-AAAA-72ER');
         $this->get('/account')->assertOk()->assertSee('/tools/'.self::TOOL.'/start', false);
         $this->get('/account/licenses/LIC-NEW1')->assertOk()->assertDontSee('GXT-GXTM-AAAA-72ER')->assertSee('id="upgrade"', false);
-        $this->get('/tools/'.self::TOOL.'/plans')->assertRedirect(route('portal.license', 'LIC-NEW1').'#upgrade');
+        $this->get('/tools/'.self::TOOL.'/plans')->assertRedirect(route('portal.subscription', 'LIC-NEW1').'#upgrade');
     }
 
     public function test_registering_on_the_way_to_a_tool_returns_to_it(): void

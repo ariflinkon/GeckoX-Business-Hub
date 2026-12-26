@@ -117,7 +117,7 @@ class ToolController extends Controller
                 'upgrade' => $license?->isTrial() ? $license->license_id : null]));
         }
         if ($license) {
-            return redirect()->to(route('portal.license', $license->license_id).($license->isTrial() ? '#upgrade' : '#renew'));
+            return redirect()->to($license->portalUrl().($license->isTrial() ? '#upgrade' : '#renew'));
         }
 
         return redirect()->to(Product::where('license_product_code', $tool)->where('is_active', true)->firstOrFail()->url().'#pricing');

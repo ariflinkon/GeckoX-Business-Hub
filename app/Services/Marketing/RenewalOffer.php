@@ -55,6 +55,6 @@ class RenewalOffer
             }
         }
 
-        return route('portal.license', $license->license_id).($license->type === 'trial' ? '' : '#renew');
+        return $license->portalUrl().($license->type === 'trial' ? '' : '#renew');
     }
 }
