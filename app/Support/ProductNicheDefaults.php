@@ -26,6 +26,7 @@ class ProductNicheDefaults
         'transport' => ['Transport & vehicles', 'পরিবহন ও গাড়ি', 'truck', ['vehicle-owner-software']],
         'electronics' => ['Mobile & electronics shops', 'মোবাইল ও ইলেকট্রনিক্স দোকান', 'device-phone-mobile', ['mobile-shop-software']],
         'restaurants' => ['Restaurants & food', 'রেস্টুরেন্ট ও খাবার', 'cake', ['restaurant-software']],
+        'education' => ['Schools, madrasas & coaching', 'স্কুল, মাদ্রাসা ও কোচিং', 'academic-cap', ['school-madrasa-coaching-software']],
     ];
 
     /** Adds the missing niches and files the products that have none yet. What the admin chose stays. */

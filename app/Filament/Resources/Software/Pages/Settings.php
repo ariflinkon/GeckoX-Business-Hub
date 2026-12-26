@@ -125,6 +125,31 @@ class Settings extends ProjectPage
             ]);
         }
 
+        if ($this->isAcademy()) {
+            return $schema->statePath('data')->components([
+                Section::make('Support and packages')->columns(2)->schema([
+                    TextInput::make('support_whatsapp')->label('WhatsApp of the support')->tel()->maxLength(20)->helperText('Institutes write to it from the page Help. Empty: no number is shown.'),
+                    TextInput::make('help_video')->label('Video that shows how to start')->url()->maxLength(300)->helperText('Shown on the page Help. Empty: no video.'),
+                    TextInput::make('warn_days')->label('Warn before a package ends')->suffix('days')->integer()->minValue(1)->maxValue(60)->required(),
+                    TextInput::make('referral_percent')->label('Discount for a referral')->suffix('%')->integer()->minValue(0)->maxValue(50)->required()->helperText('For the institute that brings another one, and for the new one, when it buys its first package. 0: off.'),
+                ]),
+                Section::make('Kinds of institutes')->description('Off: nobody new can choose this kind. Institutes that already use it keep everything.')->columns(4)->schema([
+                    Toggle::make('kind_kg')->label('Kindergarten'), Toggle::make('kind_school')->label('School'), Toggle::make('kind_madrasa')->label('Madrasa'), Toggle::make('kind_coaching')->label('Coaching'),
+                ]),
+                Section::make('Rules of the government')->description('These change. Check the latest circular before you edit them.')->columns(3)->schema([
+                    TextInput::make('readmission_words')->label('Fee names that give the readmission warning')->maxLength(500)->required()->helperText('With a comma between them.')->columnSpanFull(),
+                    Textarea::make('readmission_text')->label('Text of that warning')->rows(3)->maxLength(1000)->required()->columnSpanFull(),
+                    Textarea::make('teacher_text')->label('Warning when a coaching adds a teacher who works in a school')->rows(3)->maxLength(1000)->required()->columnSpanFull(),
+                    TextInput::make('extra_most')->label('Extra classes: most students')->integer()->minValue(1)->maxValue(500)->required(),
+                    TextInput::make('extra_classes')->label('Fewest classes a month')->integer()->minValue(1)->maxValue(60)->required(),
+                    TextInput::make('extra_teacher')->label('Share of the teacher')->suffix('%')->integer()->minValue(0)->maxValue(100)->required(),
+                    TextInput::make('extra_metro')->label('Highest fee, metropolitan city')->prefix('৳')->integer()->minValue(0)->required(),
+                    TextInput::make('extra_district')->label('Highest fee, district town')->prefix('৳')->integer()->minValue(0)->required(),
+                    TextInput::make('extra_other')->label('Highest fee, elsewhere')->prefix('৳')->integer()->minValue(0)->required(),
+                ]),
+            ]);
+        }
+
         return $schema->statePath('data')->components([
             Section::make('AI')->schema([
                 Toggle::make('ai_on')->label('AI is on')->helperText('The main switch. Off: everyone writes logs by hand.'),
@@ -179,7 +204,7 @@ class Settings extends ProjectPage
     protected function getHeaderActions(): array
     {
         return [
-            Action::make('test')->label('Test the connection')->icon('heroicon-o-signal')->color('gray')->visible(fn () => $this->data !== null && ! $this->isRent() && ! $this->isJewel() && ! $this->isDiagnostic() && ! $this->isFarm() && ! $this->isGari() && ! $this->isDorji() && ! $this->isGadget() && ! $this->isResto())->modalDescription('Asks the provider one very small question with the saved settings.')
+            Action::make('test')->label('Test the connection')->icon('heroicon-o-signal')->color('gray')->visible(fn () => $this->data !== null && ! $this->isRent() && ! $this->isJewel() && ! $this->isDiagnostic() && ! $this->isFarm() && ! $this->isGari() && ! $this->isDorji() && ! $this->isGadget() && ! $this->isResto() && ! $this->isAcademy())->modalDescription('Asks the provider one very small question with the saved settings.')
                 ->schema([Select::make('step')->options(self::STEPS)->default('extract')->required()->selectablePlaceholder(false), self::reason()])->modalWidth('md')
                 ->action(fn (array $data) => $this->test($data['step'], $data['reason'])),
             Action::make('save')->label('Save changes')->icon('heroicon-o-check')->visible(fn () => $this->data !== null)
@@ -240,9 +265,30 @@ class Settings extends ProjectPage
         return config("tools.{$this->code()}.settings_form") === 'resto';
     }
 
+    /** School, Madrasa & Coaching: support, the kinds on sale and the rules of the government. */
+    protected function isAcademy(): bool
+    {
+        return config("tools.{$this->code()}.settings_form") === 'academy';
+    }
+
     public function save(string $reason): void
     {
         $values = $this->form->getState();
+        if ($this->isAcademy()) {
+            $numbers = ['warn_days', 'referral_percent', 'extra_most', 'extra_classes', 'extra_teacher', 'extra_metro', 'extra_district', 'extra_other'];
+            $kinds = ['kind_kg', 'kind_school', 'kind_madrasa', 'kind_coaching'];
+            $settings = [];
+            foreach (['support_whatsapp', 'help_video', 'readmission_words', 'readmission_text', 'teacher_text', ...$numbers, ...$kinds] as $name) {
+                $value = $values[$name] ?? null;
+                $settings[$name] = in_array($name, $numbers, true) ? (int) $value : (in_array($name, $kinds, true) ? (bool) $value : $value);
+            }
+            $answer = $this->tell('settings/save', ['settings' => $settings], $reason, null, 'Saved');
+            if ($answer !== null) {
+                $this->show($answer);
+            }
+
+            return;
+        }
         if ($this->isResto()) {
             $answer = $this->tell('settings/save', ['settings' => ['support_whatsapp' => $values['support_whatsapp'] ?? null, 'help_video' => $values['help_video'] ?? null, 'warn_days' => (int) $values['warn_days'],
                 'referral_percent' => (int) $values['referral_percent'], 'vat_restaurant' => (float) $values['vat_restaurant'], 'vat_catering' => (float) $values['vat_catering']]], $reason, null, 'Saved');
@@ -348,7 +394,7 @@ class Settings extends ProjectPage
         }
         $this->keys = array_map(fn (array $provider): string => $provider['key'], $answer['providers']);
         $values = $answer['settings'];
-        if ($this->isFarm() || $this->isGari() || $this->isDorji() || $this->isGadget() || $this->isResto()) {
+        if ($this->isFarm() || $this->isGari() || $this->isDorji() || $this->isGadget() || $this->isResto() || $this->isAcademy()) {
             $this->keys = [];
             $this->form->fill($values);
 
