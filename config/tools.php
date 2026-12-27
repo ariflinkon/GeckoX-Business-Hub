@@ -323,4 +323,18 @@ return [
         'branding_page' => ['store_font' => false, 'mark_as_app' => true, 'font_labels' => ['Letters of the text', 'Letters of the headings'],
             'font_hint' => 'What an institute sees until it chooses its own under Settings. Receipts and mark sheets follow it too. Arabic keeps its own letters.'],
     ],
+    'geckox-chamber' => [
+        'url' => env('CHAMBER_URL', 'https://geckox.net/chamber'),
+        'secret' => env('CHAMBER_TOOL_SECRET'),
+        // An Android app, whose versions are kept under Releases.
+        'apps' => true,
+        'visitor_locale' => true,
+        'paid_ends_trial' => true,
+        'branding' => true,
+        'sign_out' => true,
+        'admin' => ['branding', 'overview'],
+        'face' => ['name' => 'চেম্বারডেস্ক', 'name_en' => 'ChamberDesk',
+            'colours' => ['main' => '#1E4D6B', 'accent' => '#C84B28', 'deep' => '#14232E', 'ground' => '#F4F7F8', 'ink' => '#14232E']],
+        'branding_page' => ['store_font' => false, 'mark_as_app' => true],
+    ],
 ];
