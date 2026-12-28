@@ -204,6 +204,15 @@ The same pages as Vehicle Owner Manager, and:
 - **Look**: `font` is for the text and `font_en` for the headings (`font_labels` in `branding_page`).
 - Its list is service centres of the brands. It begins empty.
 
+## Administration of SajGhor
+
+For cosmetics shops, wholesalers, Facebook sellers and importers. The same pages as Vehicle Owner Manager with prices, and:
+
+- **Ready list and warnings** (`cosmetics-list` in `admin`): the products every shop can choose from, with kind, brand, name and size and never a price or a barcode, and the products an agency has warned of or banned. A warning needs the agency, the day and the address of its notice. Items can be added, changed, hidden, merged, and brought in or out as CSV. A shop holds its own copy of a product; a new warning reaches every shop within minutes and stops the sale of what matches. Names that shops added themselves wait below for a yes; they come without a price, a stock or the name of the shop. The tool answers `site/admin/catalog`, `catalog/save`, `catalog/merge`, `catalog/export`, `catalog/import` and `catalog/decide`. `php artisan cosmetics:catalog` on its server adds what is new in the files and leaves alone what was changed here.
+- **Settings** (`settings_form` is `cosmetics`) holds the kinds of business on offer, the VAT rates, title and note, the note beside banned products, the notice to users, the support, and the Google keys of the second backup. An emptied field goes back to what the product started with.
+- **Look**: `font` is for the text and `font_en` for the headings.
+- Customers of a shop and buying prices never reach these pages.
+
 ## Administration of Diagnostic & Clinic
 
 Besides the pages every tool has (Look, Ways to write, Customers, Settings) it has two of its own, switched on by the words `price-table` and `country-rules` in `admin` of `config/tools.php`:

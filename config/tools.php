@@ -337,4 +337,25 @@ return [
             'colours' => ['main' => '#1E4D6B', 'accent' => '#C84B28', 'deep' => '#14232E', 'ground' => '#F4F7F8', 'ink' => '#14232E']],
         'branding_page' => ['store_font' => false, 'mark_as_app' => true],
     ],
+    'geckox-cosmetics' => [
+        'url' => env('COSMETICS_URL', 'https://geckox.net/cosmetics'),
+        'secret' => env('COSMETICS_TOOL_SECRET'),
+        // An Android app, whose versions are kept under Releases.
+        'apps' => true,
+        'push' => true,
+        'visitor_locale' => true,
+        'paid_ends_trial' => true,
+        // Only e-mail, and only when it is switched on under Channels. SMS and WhatsApp leave from the shop's own phone.
+        'messages' => ['email'],
+        'branding' => true,
+        'sign_out' => true,
+        'admin' => ['branding', 'channels', 'channel-report', 'overview', 'customers', 'settings', 'price-table', 'cosmetics-list'],
+        'settings_form' => 'cosmetics',
+        'combined' => ['both' => ['mobile', 'web']],
+        'face' => ['name' => 'সাজঘর', 'name_en' => 'SajGhor',
+            'colours' => ['main' => '#47215A', 'accent' => '#F2A477', 'deep' => '#24161E', 'ground' => '#F6F5F7', 'ink' => '#24161E']],
+        'branding_page' => ['store_font' => false, 'mark_as_app' => true, 'font_labels' => ['Letters of the text', 'Letters of the headings'],
+            'accent_hint' => 'Only the main button of a page, with dark letters on it. The tool refuses a colour that is too dark for that.',
+            'font_hint' => 'What a shop sees until it chooses its own under Settings. Receipts and the catalogue follow it too.'],
+    ],
 ];
