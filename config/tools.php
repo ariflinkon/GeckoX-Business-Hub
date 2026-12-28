@@ -353,7 +353,7 @@ return [
         'settings_form' => 'garage',
         'combined' => ['both' => ['mobile', 'web']],
         'face' => ['name' => 'গ্যারেজ ও পার্টস ম্যানেজার', 'name_en' => 'Garage & Parts Manager',
-            'colours' => ['main' => '#3B4248', 'accent' => '#F06A1A', 'deep' => '#14191F', 'ground' => '#F3F4F2', 'ink' => '#14191F']],
+            'colours' => ['main' => '#27323C', 'accent' => '#F06A1A', 'deep' => '#14191F', 'ground' => '#EEF1F2', 'ink' => '#14191F']],
         'branding_page' => ['store_font' => false, 'mark_as_app' => true, 'font_labels' => ['Letters of the text', 'Letters of the headings'],
             'accent_hint' => 'Only the main button of a page, with dark letters on it. The tool refuses a colour that is too dark for that.',
             'font_hint' => 'What a garage sees until it chooses its own under Settings. Receipts follow it too.'],
