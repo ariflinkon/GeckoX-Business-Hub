@@ -27,6 +27,8 @@ class ProductNicheDefaults
         'electronics' => ['Mobile & electronics shops', 'মোবাইল ও ইলেকট্রনিক্স দোকান', 'device-phone-mobile', ['mobile-shop-software']],
         'restaurants' => ['Restaurants & food', 'রেস্টুরেন্ট ও খাবার', 'cake', ['restaurant-software']],
         'education' => ['Schools, madrasas & coaching', 'স্কুল, মাদ্রাসা ও কোচিং', 'academic-cap', ['school-madrasa-coaching-software']],
+        'garages' => ['Garages & parts shops', 'গ্যারেজ ও পার্টসের দোকান', 'wrench-screwdriver', ['garage-parts-software']],
+        'cosmetics' => ['Cosmetics & fancy shops', 'কসমেটিকস ও ফ্যান্সি দোকান', 'swatch', ['cosmetics-shop-software']],
     ];
 
     /** Adds the missing niches and files the products that have none yet. What the admin chose stays. */
