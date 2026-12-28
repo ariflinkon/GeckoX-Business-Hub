@@ -204,6 +204,14 @@ The same pages as Vehicle Owner Manager, and:
 - **Look**: `font` is for the text and `font_en` for the headings (`font_labels` in `branding_page`).
 - Its list is service centres of the brands. It begins empty.
 
+## Administration of Garage & Parts Manager
+
+The same pages as Vehicle Owner Manager with prices, and:
+
+- **Ready list** (`ready-list` in `admin`): the models, parts and works that every garage can choose from, with a sample retail price, its range and its month. Items can be added, changed, hidden, merged, sorted, and brought in or out as CSV. A garage that took an item holds its own copy, so a change here never touches its names, prices or stock. Names that garages added themselves wait below for a yes; they come without a price, a stock or the name of the garage. The tool answers `site/admin/catalog`, `catalog/save`, `catalog/merge`, `catalog/export`, `catalog/import` and `catalog/decide`. `php artisan garage:catalog` on its server adds what is new in the files and leaves alone what was changed here.
+- **Settings** (`settings_form` is `garage`) holds the kinds of business on offer, the VAT rates, title, note and limit, the notes beside sample prices, oil records and waste, the notice to users, the support, and the Google keys of the second backup. An emptied field goes back to what the product started with.
+- **Look**: `font` is for the text and `font_en` for the headings.
+
 ## Administration of Diagnostic & Clinic
 
 Besides the pages every tool has (Look, Ways to write, Customers, Settings) it has two of its own, switched on by the words `price-table` and `country-rules` in `admin` of `config/tools.php`:

@@ -337,4 +337,25 @@ return [
             'colours' => ['main' => '#1E4D6B', 'accent' => '#C84B28', 'deep' => '#14232E', 'ground' => '#F4F7F8', 'ink' => '#14232E']],
         'branding_page' => ['store_font' => false, 'mark_as_app' => true],
     ],
+    'geckox-garage' => [
+        'url' => env('GARAGE_URL', 'https://geckox.net/garage'),
+        'secret' => env('GARAGE_TOOL_SECRET'),
+        // An Android app, whose versions are kept under Releases.
+        'apps' => true,
+        'push' => true,
+        'visitor_locale' => true,
+        'paid_ends_trial' => true,
+        // Only e-mail, and only when it is switched on under Channels. SMS and WhatsApp leave from the garage's own phone.
+        'messages' => ['email'],
+        'branding' => true,
+        'sign_out' => true,
+        'admin' => ['branding', 'channels', 'channel-report', 'overview', 'customers', 'settings', 'price-table', 'ready-list'],
+        'settings_form' => 'garage',
+        'combined' => ['both' => ['mobile', 'web']],
+        'face' => ['name' => 'গ্যারেজ ও পার্টস ম্যানেজার', 'name_en' => 'Garage & Parts Manager',
+            'colours' => ['main' => '#3B4248', 'accent' => '#F06A1A', 'deep' => '#14191F', 'ground' => '#F3F4F2', 'ink' => '#14191F']],
+        'branding_page' => ['store_font' => false, 'mark_as_app' => true, 'font_labels' => ['Letters of the text', 'Letters of the headings'],
+            'accent_hint' => 'Only the main button of a page, with dark letters on it. The tool refuses a colour that is too dark for that.',
+            'font_hint' => 'What a garage sees until it chooses its own under Settings. Receipts follow it too.'],
+    ],
 ];
