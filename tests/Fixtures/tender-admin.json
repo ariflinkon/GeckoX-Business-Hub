@@ -848,7 +848,7 @@
                         "users_count": 1,
                         "plan": "Pro",
                         "trial": true,
-                        "ends_at": "2026-12-29T06:00:00+00:00",
+                        "ends_at": "2031-12-29T06:00:00+00:00",
                         "suspended": false
                     }
                 ],
@@ -901,7 +901,7 @@
                 "state": "trial",
                 "plan": "Pro",
                 "plan_code": "pro",
-                "ends_at": "2026-12-29T06:00:00+00:00",
+                "ends_at": "2031-12-29T06:00:00+00:00",
                 "features": {
                     "analyses": 30,
                     "companies": 1,
