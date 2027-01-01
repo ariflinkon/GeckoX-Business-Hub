@@ -91,6 +91,9 @@ class Settings extends ProjectPage
         if ($this->isCosmetics()) {
             return $schema->statePath('data')->components(CosmeticsSettingsForm::components());
         }
+        if ($this->isMill()) {
+            return $schema->statePath('data')->components(MillSettingsForm::components());
+        }
         if ($this->isAgri()) {
             return $schema->statePath('data')->components(AgriSettingsForm::components());
         }
@@ -213,7 +216,7 @@ class Settings extends ProjectPage
     protected function getHeaderActions(): array
     {
         return [
-            Action::make('test')->label('Test the connection')->icon('heroicon-o-signal')->color('gray')->visible(fn () => $this->data !== null && ! $this->isRent() && ! $this->isJewel() && ! $this->isDiagnostic() && ! $this->isFarm() && ! $this->isGari() && ! $this->isDorji() && ! $this->isGadget() && ! $this->isGarage() && ! $this->isCosmetics() && ! $this->isAgri() && ! $this->isResto() && ! $this->isAcademy())->modalDescription('Asks the provider one very small question with the saved settings.')
+            Action::make('test')->label('Test the connection')->icon('heroicon-o-signal')->color('gray')->visible(fn () => $this->data !== null && ! $this->isRent() && ! $this->isJewel() && ! $this->isDiagnostic() && ! $this->isFarm() && ! $this->isGari() && ! $this->isDorji() && ! $this->isGadget() && ! $this->isGarage() && ! $this->isCosmetics() && ! $this->isAgri() && ! $this->isMill() && ! $this->isResto() && ! $this->isAcademy())->modalDescription('Asks the provider one very small question with the saved settings.')
                 ->schema([Select::make('step')->options(self::STEPS)->default('extract')->required()->selectablePlaceholder(false), self::reason()])->modalWidth('md')
                 ->action(fn (array $data) => $this->test($data['step'], $data['reason'])),
             Action::make('save')->label('Save changes')->icon('heroicon-o-check')->visible(fn () => $this->data !== null)
@@ -286,6 +289,12 @@ class Settings extends ProjectPage
         return config("tools.{$this->code()}.settings_form") === 'agri';
     }
 
+    /** Rice Mill Manager: the kinds of business, switches of features, notes, the support and the key for Google Drive. */
+    protected function isMill(): bool
+    {
+        return config("tools.{$this->code()}.settings_form") === 'mill';
+    }
+
     /** Restaurant & Fast Food: support, warning, referral and the VAT to begin with. */
     protected function isResto(): bool
     {
@@ -333,8 +342,8 @@ class Settings extends ProjectPage
 
             return;
         }
-        if ($this->isAgri()) {
-            [$settings, $kept] = AgriSettingsForm::values($values);
+        if ($this->isAgri() || $this->isMill()) {
+            [$settings, $kept] = $this->isMill() ? MillSettingsForm::values($values) : AgriSettingsForm::values($values);
             $answer = $this->tell('settings/save', ['settings' => $settings], $reason, null, 'Saved', ['settings' => $kept]);
             if ($answer !== null) {
                 $this->show($answer);
@@ -430,9 +439,9 @@ class Settings extends ProjectPage
         }
         $this->keys = array_map(fn (array $provider): string => $provider['key'], $answer['providers']);
         $values = $answer['settings'];
-        if ($this->isAgri()) {
+        if ($this->isAgri() || $this->isMill()) {
             $this->keys = [];
-            $this->form->fill(AgriSettingsForm::state($values));
+            $this->form->fill($this->isMill() ? MillSettingsForm::state($values) : AgriSettingsForm::state($values));
 
             return;
         }

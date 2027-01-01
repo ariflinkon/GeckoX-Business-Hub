@@ -402,4 +402,27 @@ return [
             'accent_hint' => 'Only the main button of a page, with dark letters on it. The tool refuses a colour that is too dark for that.',
             'font_hint' => 'What a shop sees until it chooses its own under Settings. Receipts and the board follow it too.'],
     ],
+    'geckox-mill' => [
+        'url' => env('MILL_URL', 'https://geckox.net/mill'),
+        'secret' => env('MILL_TOOL_SECRET'),
+        // An Android app, whose versions are kept under Releases.
+        'apps' => true,
+        'push' => true,
+        'visitor_locale' => true,
+        'paid_ends_trial' => true,
+        // Only e-mail, and only when it is switched on under Channels. SMS and WhatsApp leave from the mill's own phone.
+        'messages' => ['email'],
+        'branding' => true,
+        'sign_out' => true,
+        // Government prices, stock limits, quality scales, bag rules, varieties and papers are on the page Lists, each with its source.
+        'admin' => ['branding', 'channels', 'channel-report', 'overview', 'customers', 'settings', 'lists', 'price-table'],
+        'settings_form' => 'mill',
+        'list_readers' => 'Millers',
+        'combined' => ['both' => ['mobile', 'web']],
+        'face' => ['name' => 'ধান ও চাল মিল', 'name_en' => 'Rice Mill Manager',
+            'colours' => ['main' => '#6E2438', 'accent' => '#C8DC3C', 'deep' => '#4A1826', 'ground' => '#F6F7F7', 'ink' => '#141B21']],
+        'branding_page' => ['store_font' => false, 'mark_as_app' => true, 'font_labels' => ['Letters of the text', 'Letters of the headings'],
+            'accent_hint' => 'Only the main button of a page, with dark letters on it. The tool refuses a colour that is too dark for that.',
+            'font_hint' => 'What a mill sees until it chooses its own under Settings. Slips, bag labels and the board follow it too.'],
+    ],
 ];

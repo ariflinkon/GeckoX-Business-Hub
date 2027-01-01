@@ -230,6 +230,14 @@ For fertilizer dealers, card-holding retailers, and seed and pesticide shops. Th
 - **Look**: `font` is for the text and `font_en` for the headings.
 - Names of farmers and buying prices never reach these pages.
 
+## Administration of Rice Mill Manager
+
+For auto and husking rice mills, chatals, mills that work for a fee, paddy arots and rice wholesalers. The same pages as KrishiGhor, and:
+
+- **Lists** (`list_readers` is Millers): government prices of a season with the last day, stock limits for each kind of mill, the quality scale of the food godown, the rule for bags, varieties, papers of a mill, the form of the fortnightly report, the weekly self-check and news. Each version has a source and a day from which it counts, and is marked "check this" in every mill until somebody has approved it with the name of who compared it. No mill is told that it passed a stock limit that nobody approved. `php artisan mill:lists` on its server adds the first versions and leaves alone what is there.
+- **Settings** (`settings_form` is `mill`) holds the kinds of business on offer, the switches of features, the notes, VAT rates, the notice to users, the support, and the Google client for backups to the Drive of a mill.
+- Names of farmers, NIDs, costs and profit of a mill never reach these pages.
+
 ## Administration of Diagnostic & Clinic
 
 Besides the pages every tool has (Look, Ways to write, Customers, Settings) it has two of its own, switched on by the words `price-table` and `country-rules` in `admin` of `config/tools.php`:
