@@ -221,6 +221,15 @@ For cosmetics shops, wholesalers, Facebook sellers and importers. The same pages
 - **Look**: `font` is for the text and `font_en` for the headings.
 - Customers of a shop and buying prices never reach these pages.
 
+## Administration of KrishiGhor
+
+For fertilizer dealers, card-holding retailers, and seed and pesticide shops. The same pages as Vehicle Owner Manager with prices, and:
+
+- **Lists** (`lists` in `admin`, `list_readers` is Shopkeepers): government prices of fertilizer, banned ingredients, what must not lie in one godown, ready products, crops, the fertilizer guide, seed rates, papers of a shop, the form of the office report, numbers that change, emergency phones and news. A list is pasted from Excel or a CSV file, has a source and a day from which it counts, and nobody sees it before it is approved with the name of who compared it. A version is never changed: old bills keep their price. `php artisan agri:lists` on its server adds the first versions and leaves alone what is there.
+- **Settings** (`settings_form` is `agri`) holds the kinds of business on offer, the switches of features, the notes, the notice to users and the support.
+- **Look**: `font` is for the text and `font_en` for the headings.
+- Names of farmers and buying prices never reach these pages.
+
 ## Administration of Diagnostic & Clinic
 
 Besides the pages every tool has (Look, Ways to write, Customers, Settings) it has two of its own, switched on by the words `price-table` and `country-rules` in `admin` of `config/tools.php`:

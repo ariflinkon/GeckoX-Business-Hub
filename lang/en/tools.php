@@ -90,6 +90,12 @@ return [
         'trial_text' => 'The phone app and the cloud are both switched on. No payment is needed, and nothing is charged after 14 days.',
         'upgrade_lead' => 'Pick a package. Your products, shades, expiry dates, customers, dues and accounts stay as they are.',
     ],
+    'geckox-agri' => [
+        'try_free' => 'Try it free for 14 days',
+        'trial_title' => 'Try it free for 14 days first',
+        'trial_text' => 'The phone app and the cloud are both switched on. No payment is needed, and nothing is charged after 14 days.',
+        'upgrade_lead' => 'Pick a package. Your goods, farmers, dues, papers and accounts stay as they are.',
+    ],
     'geckox-resto' => [
         'try_free' => 'Try it free for 14 days',
         'trial_title' => 'Try it free for 14 days first',

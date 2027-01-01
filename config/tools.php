@@ -379,4 +379,27 @@ return [
             'accent_hint' => 'Only the main button of a page, with dark letters on it. The tool refuses a colour that is too dark for that.',
             'font_hint' => 'What a shop sees until it chooses its own under Settings. Receipts and the catalogue follow it too.'],
     ],
+    'geckox-agri' => [
+        'url' => env('AGRI_URL', 'https://geckox.net/agri'),
+        'secret' => env('AGRI_TOOL_SECRET'),
+        // An Android app, whose versions are kept under Releases.
+        'apps' => true,
+        'push' => true,
+        'visitor_locale' => true,
+        'paid_ends_trial' => true,
+        // Only e-mail, and only when it is switched on under Channels. SMS and WhatsApp leave from the shop's own phone.
+        'messages' => ['email'],
+        'branding' => true,
+        'sign_out' => true,
+        // Government prices, banned names, crops and rules are on the page Lists, each with its source.
+        'admin' => ['branding', 'channels', 'channel-report', 'overview', 'customers', 'settings', 'lists', 'price-table'],
+        'settings_form' => 'agri',
+        'list_readers' => 'Shopkeepers',
+        'combined' => ['both' => ['mobile', 'web']],
+        'face' => ['name' => 'কৃষিঘর', 'name_en' => 'KrishiGhor',
+            'colours' => ['main' => '#5A2E1F', 'accent' => '#F08A24', 'deep' => '#221510', 'ground' => '#F4F6F7', 'ink' => '#221510']],
+        'branding_page' => ['store_font' => false, 'mark_as_app' => true, 'font_labels' => ['Letters of the text', 'Letters of the headings'],
+            'accent_hint' => 'Only the main button of a page, with dark letters on it. The tool refuses a colour that is too dark for that.',
+            'font_hint' => 'What a shop sees until it chooses its own under Settings. Receipts and the board follow it too.'],
+    ],
 ];
