@@ -204,6 +204,40 @@ The same pages as Vehicle Owner Manager, and:
 - **Look**: `font` is for the text and `font_en` for the headings (`font_labels` in `branding_page`).
 - Its list is service centres of the brands. It begins empty.
 
+## Administration of Garage & Parts Manager
+
+The same pages as Vehicle Owner Manager with prices, and:
+
+- **Ready list** (`ready-list` in `admin`): the models, parts and works that every garage can choose from, with a sample retail price, its range and its month. Items can be added, changed, hidden, merged, sorted, and brought in or out as CSV. A garage that took an item holds its own copy, so a change here never touches its names, prices or stock. Names that garages added themselves wait below for a yes; they come without a price, a stock or the name of the garage. The tool answers `site/admin/catalog`, `catalog/save`, `catalog/merge`, `catalog/export`, `catalog/import` and `catalog/decide`. `php artisan garage:catalog` on its server adds what is new in the files and leaves alone what was changed here.
+- **Settings** (`settings_form` is `garage`) holds the kinds of business on offer, the VAT rates, title, note and limit, the notes beside sample prices, oil records and waste, the notice to users, the support, and the Google keys of the second backup. An emptied field goes back to what the product started with.
+- **Look**: `font` is for the text and `font_en` for the headings.
+
+## Administration of SajGhor
+
+For cosmetics shops, wholesalers, Facebook sellers and importers. The same pages as Vehicle Owner Manager with prices, and:
+
+- **Ready list and warnings** (`cosmetics-list` in `admin`): the products every shop can choose from, with kind, brand, name and size and never a price or a barcode, and the products an agency has warned of or banned. A warning needs the agency, the day and the address of its notice. Items can be added, changed, hidden, merged, and brought in or out as CSV. A shop holds its own copy of a product; a new warning reaches every shop within minutes and stops the sale of what matches. Names that shops added themselves wait below for a yes; they come without a price, a stock or the name of the shop. The tool answers `site/admin/catalog`, `catalog/save`, `catalog/merge`, `catalog/export`, `catalog/import` and `catalog/decide`. `php artisan cosmetics:catalog` on its server adds what is new in the files and leaves alone what was changed here.
+- **Settings** (`settings_form` is `cosmetics`) holds the kinds of business on offer, the VAT rates, title and note, the note beside banned products, the notice to users, the support, and the Google keys of the second backup. An emptied field goes back to what the product started with.
+- **Look**: `font` is for the text and `font_en` for the headings.
+- Customers of a shop and buying prices never reach these pages.
+
+## Administration of KrishiGhor
+
+For fertilizer dealers, card-holding retailers, and seed and pesticide shops. The same pages as Vehicle Owner Manager with prices, and:
+
+- **Lists** (`lists` in `admin`, `list_readers` is Shopkeepers): government prices of fertilizer, banned ingredients, what must not lie in one godown, ready products, crops, the fertilizer guide, seed rates, papers of a shop, the form of the office report, numbers that change, emergency phones and news. A list is pasted from Excel or a CSV file, has a source and a day from which it counts, and nobody sees it before it is approved with the name of who compared it. A version is never changed: old bills keep their price. `php artisan agri:lists` on its server adds the first versions and leaves alone what is there.
+- **Settings** (`settings_form` is `agri`) holds the kinds of business on offer, the switches of features, the notes, the notice to users and the support.
+- **Look**: `font` is for the text and `font_en` for the headings.
+- Names of farmers and buying prices never reach these pages.
+
+## Administration of Rice Mill Manager
+
+For auto and husking rice mills, chatals, mills that work for a fee, paddy arots and rice wholesalers. The same pages as KrishiGhor, and:
+
+- **Lists** (`list_readers` is Millers): government prices of a season with the last day, stock limits for each kind of mill, the quality scale of the food godown, the rule for bags, varieties, papers of a mill, the form of the fortnightly report, the weekly self-check and news. Each version has a source and a day from which it counts, and is marked "check this" in every mill until somebody has approved it with the name of who compared it. No mill is told that it passed a stock limit that nobody approved. `php artisan mill:lists` on its server adds the first versions and leaves alone what is there.
+- **Settings** (`settings_form` is `mill`) holds the kinds of business on offer, the switches of features, the notes, VAT rates, the notice to users, the support, and the Google client for backups to the Drive of a mill.
+- Names of farmers, NIDs, costs and profit of a mill never reach these pages.
+
 ## Administration of Diagnostic & Clinic
 
 Besides the pages every tool has (Look, Ways to write, Customers, Settings) it has two of its own, switched on by the words `price-table` and `country-rules` in `admin` of `config/tools.php`:
